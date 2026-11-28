@@ -444,6 +444,7 @@
   function detalheDia(d, x) {
     const futuro = x.dia >= d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
     const pts = (p) => el("span", { class: "mon-pts p" + p, text: `+${p} ${p === 1 ? "ponto" : "pontos"}` });
+    const refSem = x.s_dia ? `${sem.toLowerCase()} ${App.u.dia(x.s_dia).slice(0, 5)}` : "semana passada";
     const minT = (v) => (v == null ? "—" : `${Math.round(v)} min`), pctT = (v) => (v == null ? "—" : `${n1(v)}%`);
     const clima = x.chance == null ? ["Sem previsão", d.tem_chave ? "a previsão sai até 5 dias antes" : "falta a chave do OpenWeatherMap"]
       : [x.descricao ? x.descricao[0].toUpperCase() + x.descricao.slice(1) : x.p_clima ? "Chuva" : "Sem chuva",
@@ -465,12 +466,12 @@
         el("button", { class: "btn link", type: "button", onclick: () => { K.sel = null; renderCalendario(); } }, "Fechar")),
       el("div", { class: "mon-fatores" },
         fator("Clima", clima[0], clima[1], x.p_clima),
-        fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo),
-        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc),
+        fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo),
+        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc),
         x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado) : null,
         x.meta_tempo != null || x.meta_canc != null
           ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
-              `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? " (pelo mesmo dia da semana passada)" : ""}`,
+              `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? ` (contando pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}, o mesmo dia da semana mais recente com dados)` : ""}`,
               (x.p_meta_tempo || 0) + (x.p_meta_canc || 0))
           : null),
       el("h4", { text: "Comparativo" }),

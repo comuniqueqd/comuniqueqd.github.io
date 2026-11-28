@@ -29,6 +29,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z21-calculo-em-partes.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z23-impacto-geral.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z24-metas-no-calendario.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z25-calendario-referencia.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -581,6 +582,25 @@ await t("009z24: feriados nacionais (com Páscoa), estaduais e municipais somam 
   await rpc(mon, "excluir_feriado", { p_id: id });
   igual(await f("ITABAIANA - SE", "2027-08-28"), null, "tirado");
   await db.query("delete from feriados where cidade is not null");
+});
+
+await t("009z25: dia futuro além de uma semana compara com o último mesmo dia da semana que tem dados", async () => {
+  const c = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE" });
+  const ult = c.ultimo_dado;
+  verdade(ult, "tem último dia com dados");
+  const longe = c.dias.filter((x) => x.futuro && x.s_dia);
+  verdade(longe.every((x) => x.s_dia <= ult && (new Date(x.dia) - new Date(x.s_dia)) % (7 * 86400000) === 0),
+    "a referência é sempre um dia com dados e no mesmo dia da semana");
+  const comDados = new Set(c.dias.filter((x) => !x.futuro && x.pedidos).map((x) => new Date(x.dia + "T12:00:00").getDay()));
+  (await um("select array_agg(distinct extract(dow from dia)::int) d from pedidos_resumo where cidade = 'ITABAIANA - SE'")).d.forEach((d) => comDados.add(d));
+  const sem = c.dias.filter((x) => x.futuro && !x.s_dia && comDados.has(new Date(x.dia + "T12:00:00").getDay()));
+  igual(sem.length, 0, "nenhum dia futuro fica sem referência quando o dia da semana tem dados");
+  const prox = new Date(c.mes + "T12:00:00"); prox.setMonth(prox.getMonth() + 1);
+  const c2 = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: prox.toISOString().slice(0, 8) + "01" });
+  const longe2 = c2.dias.filter((x) => comDados.has(new Date(x.dia + "T12:00:00").getDay()));
+  verdade(longe2.length && longe2.every((x) => x.s_dia && x.s_dia <= ult && (new Date(x.dia) - new Date(x.s_dia)) % (7 * 86400000) === 0)
+    && longe2.some((x) => new Date(x.dia) - new Date(x.s_dia) > 7 * 86400000),
+    "no mês seguinte, cada dia pega a referência mais recente com dados, no mesmo dia da semana");
 });
 
 await t("009z18: pedidos com sinal mais antigos que guardar_sinal_dias saem do banco (o resumo fica)", async () => {
