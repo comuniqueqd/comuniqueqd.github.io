@@ -27,6 +27,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z19-envio-que-cabe.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z20-envio-leve.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z21-calculo-em-partes.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z23-impacto-geral.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -482,6 +483,9 @@ await t("009z18: ranking dos entregadores (quem mais pesa / quem mais ajuda no S
   igual([mes.pedidos, mes.at_entregador, mes.atraso], [3, 2, 1], "números");
   igual(mes.impacto_cidade, Math.round(2 * 10000 / r.pedidos) / 100, "impacto = 2 atrasos do entregador / pedidos da cidade");
   igual(r.lista[0].chave, "mes0001", "quem mais pesa primeiro");
+  const todas = Number((await um("select sum(pedidos) n from pedidos_resumo_entregador where dia between $1 and $2 and public.cidade_monitorada(cidade)", [r.de, r.ate])).n);
+  verdade(todas > Number(r.pedidos), "há pedidos de outras cidades no período");
+  igual(mes.impacto_geral, Math.round(2 * 10000 / todas) / 100, "009z23: o impacto geral é contra todas as cidades, mesmo com uma cidade escolhida");
   verdade(r.sla > 0 && r.sla <= 100, "SLA");
   const aj = await rpc(sup, "monitor_entregadores", { p_cidade: "ITABAIANA - SE", p_min: 0, p_modo: "ajuda" });
   verdade(!aj.lista.some((x) => x.chave === "mes0001"), "quem atrasa acima da média não ajuda");
