@@ -366,12 +366,12 @@ try {
         ob: cs.overscrollBehaviorY, bdOb: bd.overscrollBehaviorY, bdOv: bd.overflowY };
     });
     ok(r.toasts === 1, "um #toast só na página (estava duplicado)");
-    ok(await s.evaluate(() => getComputedStyle(document.querySelector("header.top")).backgroundColor === "rgb(20, 53, 43)"
-        && ((a) => a.classList.contains("lateral-marca") || getComputedStyle(a).backgroundColor === "rgb(244, 239, 230)")(document.querySelector('nav.modulos a[aria-current="page"]'))
+    ok(await s.evaluate(() => getComputedStyle(document.querySelector("header.top")).backgroundColor === "rgb(250, 247, 241)"
+        && ((a) => a.classList.contains("lateral-marca") || getComputedStyle(a).backgroundColor === "rgb(238, 233, 223)")(document.querySelector('nav.modulos a[aria-current="page"]'))
         && !!document.querySelector("header.top h1 svg.simbolo") && document.querySelector("header.top h1").textContent.trim() === "Comunique"
         && /Inter/.test(getComputedStyle(document.body).fontFamily) && /Manrope/.test(getComputedStyle(document.querySelector("h2")).fontFamily)
         && document.querySelector('meta[name="theme-color"]').content === "#14352B"),
-      "009q: identidade Dino sério (topo floresta, menu ativo areia, símbolo do dino, Manrope nos títulos e Inter no texto)");
+      "009q/009z22: identidade Dino (topo claro, menu ativo em cinza-areia, símbolo do dino, Manrope nos títulos e Inter no texto)");
     ok(/^sha384-/.test(r.sri) && r.co === "anonymous" && r.rp === "no-referrer", "supabase-js com integridade (SRI), crossorigin e sem referrer: " + r.sri.slice(0, 16));
     ok(r.esquema === "light dark", "meta color-scheme no head (tema escuro sem piscar claro)");
     ok(r.acento !== "auto" && r.acentoTok, "accent-color na cor do app: " + r.acento);
