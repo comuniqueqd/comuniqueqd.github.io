@@ -1142,7 +1142,7 @@ try {
       "009z18: Cidade mostra os bairros com o tempo até associar");
     ok(await s.isVisible("#mc-corpo h3:text-is('Parceiros com mais pedidos atrasados')") && await s.isVisible("#mc-corpo h3:text-is('Quando acontece')"), "009z18: Cidade com as lojas e o mapa");
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
-    ok(await esperar(s, "#mc-corpo .mon-mapa >> text=% de pedidos cancelados"), "009z18: o mapa troca para cancelamentos");
+    ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
     await s.click('nav.tabs a[href="#monitoramento/calendario"]');

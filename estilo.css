@@ -1448,3 +1448,38 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 @media (max-width: 640px) { .mon-dia .res { display: none; } }
 .inicio-topo [data-mon-enviar] { margin-left: auto; }
 #ped-progresso.erro-envio { color: var(--bad); font-weight: 600; }
+
+/* 009z22 (pedido do usuário, 28/11): as cores do desenho "Monitoramento: proposta das 4 abas" em todo o app:
+   barra lateral e topo claros, abas em pílula com a atual em âmbar. Substitui o cabeçalho floresta da 009q. */
+header.top { background: var(--bg); color: var(--ink); border-bottom: 0; }
+header.top h1 a { color: var(--ink) !important; }
+header.top .who { color: var(--muted); }
+header.top .role { background: var(--gray-soft); color: var(--ink); }
+header.top .sino { background: var(--surface); border-color: var(--line-forte); color: var(--ink); }
+header.top .sino[data-novas="true"] { background: var(--ambar); border-color: var(--ambar); color: var(--floresta); }
+header.top .btn.link { color: var(--accent); }
+header.top .busca-topo input { background: var(--surface); border-color: var(--line-forte); color: var(--ink); }
+header.top .busca-topo input::placeholder { color: var(--muted); }
+header.top .count { background: var(--gray-soft); color: var(--ink); }
+header.top .count.alert { background: var(--ambar); color: var(--floresta); }
+header.top :focus-visible { outline-color: var(--accent); }
+nav.modulos a { color: var(--muted); }
+nav.modulos a:hover { color: var(--ink); border-color: var(--line); }
+nav.modulos a[aria-current="page"] { background: var(--gray-soft); color: var(--ink); font-weight: 700; }
+nav.grupo { border-top-color: var(--line); }
+nav.grupo a { background: var(--surface); border-color: var(--line); color: var(--muted); }
+nav.grupo a:hover { color: var(--ink); border-color: var(--line-forte); }
+nav.grupo a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+nav.tabs { gap: 8px; flex-wrap: wrap; padding-bottom: 4px; }
+nav.tabs a { padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-weight: 600; font-size: 14px; }
+nav.tabs a:hover { color: var(--ink); border-color: var(--line-forte); }
+nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--ambar); color: var(--floresta); }
+@media (min-width: 1024px) {
+  nav.modulos { background: var(--surface); border-right: 1px solid var(--line); }
+  nav.modulos a.lateral-marca, nav.modulos a.lateral-marca[aria-current="page"] { color: var(--ink); border-bottom-color: var(--line); }
+  nav.modulos a.lateral-marca:hover { border-bottom-color: var(--line-forte); }
+}
+.mon-cidade-sel { display: inline-flex; align-items: center; gap: 10px; margin: var(--s3) 0; font-weight: 600; color: var(--accent); }
+.mon-cidade-sel select { width: auto; min-width: 240px; }
+.mon-cidade-sel[hidden] { display: none; }

@@ -154,7 +154,7 @@
       .map(([v, x]) => `${DIAS[x.dow]} ${x.hora}h (${n1(v)}%)`);
     return el("section", { class: "panel mon-mapa" },
       el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Quando acontece" }),
-        el("p", { class: "meta", style: "margin:0", text: at ? `% de pedidos acima de ${d.limite} min, por dia da semana e hora do chamado.` : "% de pedidos cancelados, por dia da semana e hora do chamado." })),
+        el("p", { class: "meta", style: "margin:0", text: at ? `Entregas acima de ${d.limite} min por dia da semana e hora do chamado; a cor é a % do horário.` : "Pedidos cancelados por dia da semana e hora do chamado; a cor é a % do horário." })),
         el("div", { class: "seg", role: "group", "aria-label": "O que mostrar no mapa" },
           ["atrasos", "cancelamentos"].map((m) => el("button", { type: "button", "aria-pressed": String(C.modo === m), onclick: () => { C.modo = m; renderCidade(); } }, m === "atrasos" ? "Atrasos" : "Cancelamentos")))),
       el("div", { class: "mon-mapa-corpo" },
@@ -163,8 +163,9 @@
           ordemDias.map((dw) => el("div", { class: "mon-mapa-linha", role: "row" }, el("span", { role: "rowheader", text: DIAS[dw].slice(0, 3) }),
             horas.map((h) => { const x = k(dw, h), v = val(x), on = C.cel && C.cel[0] === dw && C.cel[1] === h;
               return el("button", { type: "button", role: "gridcell", class: `mon-cel n${nivel(v)}${on ? " on" : ""}`, "aria-pressed": String(!!on),
-                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : n1(v) + "%"}`, onclick: () => { C.cel = [dw, h]; renderCidade(); },
-                text: v == null ? "" : Math.round(v) }); })))),
+                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : `${at ? x.atraso + " atrasadas" : x.cancelados + " canceladas"} (${n1(v)}%)`}`, onclick: () => { C.cel = [dw, h]; renderCidade(); },
+                // 28/11 (pedido do usuário): o número de entregas (atrasadas ou canceladas); a cor continua pela %
+                text: v == null ? "" : String(at ? x.atraso : x.cancelados) }); })))),
         el("div", { class: "mon-mapa-lado" }, cel ? [
           el("span", { class: "mon-det-rot", text: "Horário escolhido" }), el("b", { text: `${DIAS[cel.dow]} ${cel.hora}h` }),
           el("div", { class: "mon-det-linha" }, el("span", { text: "Pedidos" }), el("b", { text: cel.pedidos })),
@@ -262,6 +263,7 @@
     GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná",
     PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima",
     SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins" };
+  $("#mk-cidade").addEventListener("change", (e) => { K.cidade = e.target.value; K.sel = null; recarregarCalendario(); });
   async function carregarCalendario() {
     K.dados = await rpc("monitor_calendario", { p_cidade: K.cidade || null, p_mes: K.mes });
     if (!K.dados.vazio) { K.cidade = K.dados.cidade; buscarClima(); }
@@ -309,9 +311,10 @@
     const d = K.dados, box = $("#mk-corpo");
     if (!d) return box.replaceChildren(carregandoEl());
     if (d.vazio) return box.replaceChildren(vazio("Ainda não há pedidos do Tableau", mod() ? "Envie os arquivos na aba Enviar dados." : "Quando um moderador enviar os dados do Tableau, o calendário aparece aqui."));
-    $("#mk-cidades").replaceChildren(...d.cidades.map((c) => el("button", { type: "button", "aria-pressed": String(c === d.cidade),
-      onclick: () => { K.cidade = c; K.sel = null; recarregarCalendario(); } }, c)));
-    $("#mk-cidades").hidden = d.cidades.length <= 1;
+    // 28/11 (pedido do usuário): as cidades num seletor, no lugar dos botões
+    const selK = $("#mk-cidade");
+    selK.replaceChildren(...d.cidades.map((c) => el("option", { value: c, text: c }))); selK.value = d.cidade;
+    selK.closest("label").hidden = d.cidades.length <= 1;
     $("#mk-dados").textContent = `Dados do Tableau até ${d.ultimo_dado ? App.u.dia(d.ultimo_dado) : "—"}${d.clima_em ? ` · previsão do tempo de ${App.u.dt(d.clima_em)}` : d.tem_chave ? "" : " · sem previsão do tempo"}`;
     const hoje = d.hoje, futuros = d.dias.filter((x) => x.dia >= hoje), mesNome = new Date(d.mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     const prox = futuros.find((x) => x.nivel >= 3);
