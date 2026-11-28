@@ -125,6 +125,7 @@
     { versao: "009z24", tema: "Metas no calendário", itens: [
       ["Veja os dias fora da meta do mês", "No Calendário do Monitoramento, cada dia ganha um ponto a mais quando fica abaixo da meta de entregas em até 30 min e outro quando os cancelamentos passam da meta.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Entenda o dia pelos ícones", "Os dias mostram um ícone para cada coisa que deu ponto (chuva, tempo de entrega, cancelamentos, meta) e um alerta nos dias críticos ou extremos; a cor continua dizendo o nível."],
+      ["Veja os feriados no calendário", "Feriados nacionais, do estado e da cidade somam 1 ponto no dia; o detalhe avisa quando a comparação foi com um feriado. Monitorador e moderador cadastram os feriados da cidade no fim do Calendário."],
       ["Olhe todas as cidades juntas", "O seletor de cidade do Calendário tem Todas as cidades, com as cidades da Regras de equipe somadas."],
     ] },
     { versao: "009z18", tema: "Monitoramento novo", itens: [

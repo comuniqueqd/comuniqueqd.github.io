@@ -556,6 +556,33 @@ await t("009z24: Calendário ganha +1 ponto quando o dia fica abaixo da meta de 
   await db.query("delete from metas_mes where mes is not null");
 });
 
+await t("009z24: feriados nacionais (com Páscoa), estaduais e municipais somam 1 ponto e avisam a comparação", async () => {
+  const f = async (c, d) => (await um("select public.feriado_do_dia($1, $2::date) n", [c, d])).n;
+  igual([await f("*", "2026-02-17"), await f("*", "2026-04-03"), await f("*", "2026-06-04"), await f("*", "2026-11-20"), await f("*", "2026-11-19")],
+    ["Carnaval", "Sexta-feira Santa", "Corpus Christi", "Dia da Consciência Negra", null], "nacionais, inclusive os da Páscoa");
+  igual([await f("ITABAIANA - SE", "2026-07-08"), await f("*", "2026-07-08")], ["Emancipação Política de Sergipe", null], "estadual só na cidade do estado");
+  await erro(rpc(sup, "salvar_feriado", { p_cidade: "ITABAIANA - SE", p_dia: "2026-08-28", p_nome: "Aniversário" }), "");
+  await erro(rpc(mon, "salvar_feriado", { p_cidade: "CIDADE DE FORA - XX", p_dia: "2026-08-28", p_nome: "Aniversário" }), "");
+  const id = await rpc(mon, "salvar_feriado", { p_cidade: "ITABAIANA - SE", p_dia: "2026-08-28", p_nome: "Aniversário da cidade", p_todo_ano: true });
+  igual(await f("ITABAIANA - SE", "2027-08-28"), "Aniversário da cidade", "municipal de todo ano vale no ano seguinte");
+  igual(await f("LAGARTO - SE", "2026-08-28"), null, "municipal só na própria cidade");
+  verdade((await rpc(sup, "feriados_da_cidade", { p_cidade: "ITABAIANA - SE" })).some((x) => x.estadual), "a lista traz os estaduais");
+  const est = (await rpc(sup, "feriados_da_cidade", { p_cidade: "ITABAIANA - SE" })).find((x) => x.estadual);
+  await erro(rpc(mod, "excluir_feriado", { p_id: est.id }), "estaduais");
+  // ponto no dia e aviso na comparação: feriado municipal num dia de dados e no dia + 7
+  const r = await um("select to_char(dia, 'YYYY-MM-DD') d from pedidos_resumo where cidade = 'ITABAIANA - SE' group by dia order by sum(pedidos) desc limit 1");
+  const sem = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: r.d.slice(0, 8) + "01" })).dias.find((x) => x.dia === r.d);
+  await rpc(mon, "salvar_feriado", { p_cidade: "ITABAIANA - SE", p_dia: r.d, p_nome: "Feriado de teste", p_todo_ano: false });
+  const com = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: r.d.slice(0, 8) + "01" })).dias;
+  const x = com.find((y) => y.dia === r.d);
+  igual([x.p_feriado, x.pontos - sem.pontos, x.feriado.includes("Feriado de teste")], [1, 1, true], "feriado soma 1 ponto");
+  const semana = com.find((y) => y.s_dia === r.d);
+  if (semana) igual(semana.s_feriado.includes("Feriado de teste"), true, "a semana seguinte sabe que a comparação foi com um feriado");
+  await rpc(mon, "excluir_feriado", { p_id: id });
+  igual(await f("ITABAIANA - SE", "2027-08-28"), null, "tirado");
+  await db.query("delete from feriados where cidade is not null");
+});
+
 await t("009z18: pedidos com sinal mais antigos que guardar_sinal_dias saem do banco (o resumo fica)", async () => {
   await db.query("update parametros_pedidos set guardar_sinal_dias = 35, guardar_resumo_dias = 70 where unico");
   const d = (await um("select to_char((now() at time zone 'America/Sao_Paulo')::date - 50, 'YYYY-MM-DD') d")).d;

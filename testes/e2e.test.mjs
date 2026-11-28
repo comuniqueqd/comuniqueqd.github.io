@@ -1147,12 +1147,14 @@ try {
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
-    await db.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
+    { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
+      await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
+      await dbm.end(); }
     await s.click('nav.tabs a[href="#monitoramento/calendario"]');
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
     ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
       "009z24: os dias não escrevem o nível (a cor já diz)");
-    ok(await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='alerta']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='chuva']"),
+    ok(await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='alerta']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='chuva']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='feriado']"),
       "009z24: legenda dos ícones (crítico, chuva, tempo, cancelamentos, meta, planejado)");
     const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia svg[data-ic='meta']", (l) => l.length) > 0, "009z24: dia fora da meta do mês ganha o ícone da meta");

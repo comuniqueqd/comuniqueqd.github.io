@@ -364,6 +364,7 @@
     const x = K.sel && d.dias.find((y) => y.dia === K.sel);
     if (x) partes.push(detalheDia(d, x));
     if (mod() && !d.tem_chave) partes.push(chaveClima());
+    if (!d.todas && ["moderador", "monitorador"].includes(papel())) partes.push(feriadosCidade(d));
     if (mod()) partes.push(metasMes(d));
     box.replaceChildren(...partes);
   }
@@ -381,11 +382,42 @@
   }
   // ícones do dia: [ícone, texto]
   const MARCAS = [["alerta", "crítico ou extremo"], ["chuva", "chuva"], ["tempo", "tempo de entrega pior"], ["cancelado", "mais cancelamentos"],
-    ["meta", "fora da meta do mês"], ["tarefa", "planejado"]];
+    ["meta", "fora da meta do mês"], ["feriado", "feriado"], ["tarefa", "planejado"]];
   function marcasDia(x) {
     const t = Object.fromEntries(MARCAS);
     return [x.nivel >= 3 ? "alerta" : null, x.p_clima > 0 ? "chuva" : null, x.p_tempo > 0 ? "tempo" : null, x.p_canc > 0 ? "cancelado" : null,
-      x.p_meta_tempo || x.p_meta_canc ? "meta" : null, x.planejado ? "tarefa" : null].filter(Boolean).map((k) => [k, t[k]]);
+      x.p_meta_tempo || x.p_meta_canc ? "meta" : null, x.feriado ? "feriado" : null, x.planejado ? "tarefa" : null].filter(Boolean).map((k) => [k, t[k]]);
+  }
+  // 009z24: feriados municipais da cidade (os nacionais o banco calcula; os estaduais vêm prontos)
+  function feriadosCidade(d) {
+    const box = el("details", { class: "panel mon-dia-det mon-metas", id: "mk-feriados" }, el("summary", { text: `Feriados de ${d.cidade}` }));
+    const lista = el("ul", { class: "mon-feriados" }, el("li", { class: "meta", text: "Carregando…" }));
+    const dia = el("input", { type: "date", required: true }), nome = el("input", { maxlength: 80, required: true, placeholder: "Ex.: Aniversário da cidade" });
+    const todo = el("input", { type: "checkbox", checked: true });
+    const carregar = async () => {
+      try {
+        const fs = await rpc("feriados_da_cidade", { p_cidade: d.cidade });
+        lista.replaceChildren(...(fs.length ? fs.map((f) => el("li", {},
+          el("b", { text: f.mes_dia ? `${f.mes_dia.slice(3)}/${f.mes_dia.slice(0, 2)}` : App.u.dia(f.dia) }), " ", f.nome,
+          el("span", { class: "meta", text: f.estadual ? " · estadual" : f.mes_dia ? " · todo ano" : " · só neste ano" }),
+          f.estadual ? null : el("button", { class: "btn link", type: "button", onclick: async () => {
+            try { await rpc("excluir_feriado", { p_id: f.id }); toast("Feriado tirado."); await recarregarCalendario(); } catch (err) { toast(msgErro(err)); }
+          } }, "Tirar"))) : [el("li", { class: "meta", text: "Nenhum feriado municipal cadastrado." })]));
+      } catch (err) { lista.replaceChildren(el("li", { class: "meta", text: msgErro(err) })); }
+    };
+    box.addEventListener("toggle", () => { if (box.open) carregar(); }, { once: true });
+    box.append(el("p", { class: "meta", text: "Os feriados nacionais (inclusive Carnaval, Sexta-feira Santa e Corpus Christi) e os do estado já entram sozinhos. Aqui vão os da cidade. Dia de feriado soma 1 ponto." }),
+      lista,
+      el("form", { onsubmit: async (e) => {
+        e.preventDefault();
+        try { await rpc("salvar_feriado", { p_cidade: d.cidade, p_dia: dia.value, p_nome: nome.value, p_todo_ano: todo.checked });
+          toast("Feriado salvo."); await recarregarCalendario(); }
+        catch (err) { toast(msgErro(err)); }
+      } },
+        el("div", { class: "linha" }, el("label", {}, "Dia", dia), el("label", {}, "Nome", nome)),
+        el("label", {}, todo, " Repete todo ano"),
+        el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar feriado"))));
+    return box;
   }
   // 009z24: metas do mês (planilha da empresa), só o moderador muda
   function metasMes(d) {
@@ -430,12 +462,16 @@
         fator("Clima", clima[0], clima[1], x.p_clima),
         fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo),
         fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc),
+        x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado) : null,
         x.meta_tempo != null || x.meta_canc != null
           ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
               `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? " (pelo mesmo dia da semana passada)" : ""}`,
               (x.p_meta_tempo || 0) + (x.p_meta_canc || 0))
           : null),
-      el("h4", { text: "Comparativo" }), comp,
+      el("h4", { text: "Comparativo" }),
+      x.s_feriado || x.m_feriado ? el("p", { class: "warn-msg mon-aviso-feriado", text: [x.s_feriado ? `O mesmo dia da semana passada foi feriado (${x.s_feriado})` : null,
+        x.m_feriado ? `o mesmo dia do mês passado foi feriado (${x.m_feriado})` : null].filter(Boolean).join("; ").replace(/^o/, "O") + ": a comparação pode enganar." }) : null,
+      comp,
       x.pior_hora != null ? el("p", { class: "meta", text: `Horário que mais pesou: ${x.pior_hora}h às ${x.pior_hora + 1}h.` }) : null,
       d.todas ? el("p", { class: "meta", text: "Para planejar, escolha uma cidade." }) : planejamento(d, x, futuro));
   }
