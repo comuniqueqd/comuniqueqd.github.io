@@ -1159,6 +1159,8 @@ try {
     const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia svg[data-ic='meta']", (l) => l.length) > 0, "009z24: dia fora da meta do mês ganha o ícone da meta");
     ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
+    if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia .res", (l) => l.every((x) => x.querySelector("svg[data-ic]") && !x.textContent.trim())),
+      "009z24b: o resultado do dia que passou é um ícone (melhor, pior, igual ou misto), sem texto");
     const ontemCal = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.findIndex((b) => /^p/.test([...b.classList].find((c) => /^[pf]\d$/.test(c)) || "") && b.querySelector(".res")));
     if (ontemCal >= 0) {
       await (await s.$$("#mk-corpo button.mon-dia"))[ontemCal].click();

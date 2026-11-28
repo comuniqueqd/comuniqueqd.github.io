@@ -350,16 +350,19 @@
           const res = futuro ? null : resultado(x);
           return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " hoje" : ""}${K.sel === x.dia ? " on" : ""}`,
             "aria-pressed": String(K.sel === x.dia),
-            title: marcas.map((m) => m[1]).join(" · ") || null,
+            title: [res, ...marcas.map((m) => m[1])].filter(Boolean).join(" · ") || null,
             "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? "previsão" : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,
             onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
-            res ? el("span", { class: "res", text: res }) : null,
+            res && RES[res] ? el("span", { class: "res " + RES[res], "aria-hidden": "true" }, App.ic(RES[res], { classe: "mon-marca" })) : null,
             marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca " + m[0] }))) : null);
         })),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
         el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
-      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca " + ic }), t))));
+      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca " + ic }), t))),
+      el("div", { class: "mon-cal-leg icones" }, el("b", { text: "Dias que já passaram:" }),
+        Object.entries(RES).map(([t, ic]) => el("span", { class: "res " + ic }, App.ic(ic, { classe: "mon-marca" }), t.replace(" que a semana passada", "").replace(" à semana passada", ""))),
+        el("span", { class: "meta", text: "(contra o mesmo dia da semana passada)" })));
     const partes = [numeros, cal];
     const x = K.sel && d.dias.find((y) => y.dia === K.sel);
     if (x) partes.push(detalheDia(d, x));
@@ -380,6 +383,8 @@
     if (!r.length) return "Sem comparação";
     return r.includes("pior") && r.includes("melhor") ? "Misto" : r.includes("pior") ? "Pior que a semana passada" : r.includes("melhor") ? "Melhor que a semana passada" : "Igual à semana passada";
   }
+  // 28/11 (pedido do usuário): o resultado do dia que passou em ícone, no lugar do texto
+  const RES = { "Melhor que a semana passada": "melhor", "Pior que a semana passada": "pior", "Igual à semana passada": "igual", "Misto": "misto" };
   // ícones do dia: [ícone, texto]
   const MARCAS = [["alerta", "crítico ou extremo"], ["chuva", "chuva"], ["tempo", "tempo de entrega pior"], ["cancelado", "mais cancelamentos"],
     ["meta", "fora da meta do mês"], ["feriado", "feriado"], ["tarefa", "planejado"]];

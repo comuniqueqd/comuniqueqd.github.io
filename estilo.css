@@ -1450,8 +1450,12 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-plano .linha label { flex: 0 1 180px; }
 .mon-plano fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
 .mon-plano legend { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
-.mon-dia .res { font-size: 11px; font-weight: 600; line-height: 1.2; }
-@media (max-width: 640px) { .mon-dia .res { display: none; } }
+.mon-dia .res { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--surface); }
+.mon-dia .res svg.mon-marca { width: 16px; height: 16px; margin: 0; }
+.res.melhor { color: var(--ok); } .res.pior { color: var(--bad); } .res.igual, .res.misto { color: var(--muted); }
+.mon-cal-leg span.res { display: inline-flex; align-items: center; gap: 2px; }
+.mon-cal-leg span.res.melhor, .mon-cal-leg span.res.pior, .mon-cal-leg span.res.igual, .mon-cal-leg span.res.misto { color: var(--muted); }
+.mon-cal-leg span.res.melhor svg { color: var(--ok); } .mon-cal-leg span.res.pior svg { color: var(--bad); }
 .inicio-topo [data-mon-enviar] { margin-left: auto; }
 #ped-progresso.erro-envio { color: var(--bad); font-weight: 600; }
 
