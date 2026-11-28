@@ -28,6 +28,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z20-envio-leve.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z21-calculo-em-partes.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z23-impacto-geral.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z24-metas-no-calendario.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -520,12 +521,39 @@ await t("009z18: Calendário soma clima, tempo e cancelamentos (semana e mês pa
   const c = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: amanha });
   const d = c.dias.find((x) => x.dia === amanha);
   igual([d.p_clima, d.planejado, d.plano.acoes, d.plano.convocar, d.futuro], [2, true, ["mensagem"], 6, true], "amanhã: chuva forte e planejado");
-  verdade(d.nivel >= 1 && d.nivel <= 4 && d.pontos === d.p_clima + d.p_tempo + d.p_canc, "nível pelos pontos");
+  verdade(d.nivel >= 1 && d.nivel <= 4 && d.pontos === d.p_clima + d.p_tempo + d.p_canc + d.p_meta_tempo + d.p_meta_canc, "nível pelos pontos");
   const ontem2 = c.dias.find((x) => x.pedidos > 0);
   if (ontem2) verdade(!ontem2.futuro, "dia com dados já aconteceu");
   await rpc(mod, "salvar_chave_clima", { p_chave: "abc123abc123abc123" });
   igual(await rpc(sup, "chave_clima"), "abc123abc123abc123", "a chave do clima para quem é da equipe");
   await erro(rpc(sup, "salvar_chave_clima", { p_chave: "zzzzzzzzzzzzzzzzzzzz" }), "");
+});
+
+await t("009z24: Calendário ganha +1 ponto quando o dia fica abaixo da meta de tempo e +1 acima da de cancelamentos, por cidade e em Todas as cidades", async () => {
+  const r = await um("select to_char(dia, 'YYYY-MM-DD') d, to_char(dia - 7, 'YYYY-MM-DD') s from pedidos_resumo where cidade = 'ITABAIANA - SE' group by dia having sum(atraso) > 0 order by sum(pedidos) desc limit 1");
+  const dia = r.d, mes = dia.slice(0, 8) + "01";
+  await erro(rpc(sup, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 90, p_canc_pct: 1 }), "");
+  await erro(rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 120, p_canc_pct: 1 }), "");
+  const sem = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((x) => x.dia === dia);
+  igual([sem.p_meta_tempo, sem.p_meta_canc, sem.meta_tempo], [0, 0, null], "sem meta, nada muda");
+  await rpc(mod, "salvar_meta_mes", { p_mes: dia, p_tempo_pct: Number(sem.sla) + 1, p_canc_pct: 0 });
+  igual((await rpc(sup, "metas_monitor", { p_ano: Number(dia.slice(0, 4)) })).find((m) => m.mes === mes).tempo_pct, Number(sem.sla) + 1, "metas do ano (mês guardado no dia 1)");
+  const c = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes });
+  const x = c.dias.find((y) => y.dia === dia);
+  igual([x.p_meta_tempo, x.p_meta_canc], [1, Number(x.canc_pct) > 0 ? 1 : 0], "abaixo da meta de tempo: +1; cancelamento acima: +1");
+  igual(x.pontos, x.p_clima + x.p_tempo + x.p_canc + x.p_meta_tempo + x.p_meta_canc, "pontos somam as metas");
+  igual(x.nivel, x.pontos >= 5 ? 4 : Math.max(0, x.pontos - 1), "níveis como antes");
+  await rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: Math.max(0, Number(sem.sla) - 1), p_canc_pct: 100 });
+  const y = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((z) => z.dia === dia);
+  igual([y.p_meta_tempo, y.p_meta_canc], [0, 0], "acima da meta de tempo e abaixo da de cancelamento: sem ponto");
+  const t = await rpc(sup, "monitor_calendario", { p_cidade: "*", p_mes: mes });
+  const tot = await um("select sum(pedidos)::int p from pedidos_resumo r where dia = $1 and exists (select 1 from cidades c where c.nome = r.cidade)", [dia]);
+  verdade(t.todas && t.dias.find((z) => z.dia === dia).pedidos === tot.p, "Todas as cidades soma as cidades da Regras de equipe");
+  // dia que ainda vai acontecer: conta pelo mesmo dia da semana passada
+  const hoje = (await um("select to_char(public.hoje_brasilia() + 7, 'YYYY-MM-DD') d, to_char(public.hoje_brasilia(), 'YYYY-MM-DD') h")).d;
+  const fut = (await rpc(sup, "monitor_calendario", { p_cidade: "*", p_mes: hoje.slice(0, 8) + "01" })).dias.find((z) => z.dia === hoje);
+  if (fut) verdade(fut.futuro && fut.p_meta_tempo === (fut.s_sla != null && fut.meta_tempo != null && Number(fut.s_sla) < Number(fut.meta_tempo) ? 1 : 0), "futuro pela semana passada");
+  await db.query("delete from metas_mes where mes is not null");
 });
 
 await t("009z18: pedidos com sinal mais antigos que guardar_sinal_dias saem do banco (o resumo fica)", async () => {

@@ -88,6 +88,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z19-envio-que-cabe.s
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z20-envio-leve.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z21-calculo-em-partes.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z23-impacto-geral.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z24-metas-no-calendario.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -146,7 +147,7 @@ async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) 
   await c.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: fs.readFileSync(path.join(UMD, r.request().url().split("/").pop())) }));
   await c.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
   // a janela "O que há de novo" só aparece quando o teste pede (senão cobriria a tela nos outros passos)
-  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z18"); localStorage.setItem("comunique-tour", "009z18"); } catch (_) {} });
+  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z24"); localStorage.setItem("comunique-tour", "009z24"); } catch (_) {} });
   // Trusted Types (009j): o Playwright usa eval nas esperas (waitForFunction); a política "default" libera só isso.
   // innerHTML/outerHTML com texto continuam recusados (a política não tem createHTML).
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
@@ -1146,8 +1147,16 @@ try {
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
+    await db.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
     await s.click('nav.tabs a[href="#monitoramento/calendario"]');
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
+    ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
+      "009z24: os dias não escrevem o nível (a cor já diz)");
+    ok(await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='alerta']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='chuva']"),
+      "009z24: legenda dos ícones (crítico, chuva, tempo, cancelamentos, meta, planejado)");
+    const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
+    if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia svg[data-ic='meta']", (l) => l.length) > 0, "009z24: dia fora da meta do mês ganha o ícone da meta");
+    ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
     const ontemCal = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.findIndex((b) => /^p/.test([...b.classList].find((c) => /^[pf]\d$/.test(c)) || "") && b.querySelector(".res")));
     if (ontemCal >= 0) {
       await (await s.$$("#mk-corpo button.mon-dia"))[ontemCal].click();
@@ -1179,7 +1188,7 @@ try {
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
   ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um só");
   await n7.click("#tour-passo >> text=Entendi");
-  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z18"), "009n: “Entendi” fecha o tour e ele não volta");
+  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z24"), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
   // suporte envia sem nome: marca revisar e tarefa para o admin (opcional para os outros)

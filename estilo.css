@@ -1431,6 +1431,12 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-cal-leg i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; }
 .mon-cal-leg i.f0 { background: var(--risco-0); } .mon-cal-leg i.f1 { background: var(--risco-1); } .mon-cal-leg i.f2 { background: var(--risco-2); }
 .mon-cal-leg i.f3 { background: var(--risco-3); } .mon-cal-leg i.f4 { background: var(--risco-4); } .mon-cal-leg i.p2 { background: var(--risco-s2); }
+/* 009z24: ícones do que deu ponto no dia (a cor já diz o nível) */
+.mon-dia .marcas { gap: 4px; }
+.mon-dia .marcas svg.mon-marca { width: 17px; height: 17px; margin: 0; }
+.mon-cal-leg.icones { margin-top: var(--s2); }
+.mon-cal-leg .mon-marca { width: 15px; height: 15px; margin-right: 4px; vertical-align: -3px; color: var(--ink); }
+.mon-metas summary { cursor: pointer; font-weight: 600; }
 .mon-dia-det { margin-top: var(--s4); padding: var(--s4) var(--s5); }
 .mon-dia-det h3 { margin: 0; text-transform: capitalize; }
 .mon-fatores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4); margin: var(--s4) 0; }

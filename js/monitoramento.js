@@ -272,7 +272,7 @@
   // OpenWeatherMap: acha a cidade (nome + estado) e soma a previsão de 3 em 3 horas por dia de Brasília
   async function buscarClima() {
     const d = K.dados, cid = d.cidade;
-    if (!d.tem_chave || K.buscandoClima[cid]) return;
+    if (d.todas || !d.tem_chave || K.buscandoClima[cid]) return;
     if (d.clima_em && App.u.diaChave(d.clima_em) === App.u.diaChave(new Date().toISOString())) return;
     K.buscandoClima[cid] = true;
     try {
@@ -313,7 +313,8 @@
     if (d.vazio) return box.replaceChildren(vazio("Ainda não há pedidos do Tableau", mod() ? "Envie os arquivos na aba Enviar dados." : "Quando um moderador enviar os dados do Tableau, o calendário aparece aqui."));
     // 28/11 (pedido do usuário): as cidades num seletor, no lugar dos botões
     const selK = $("#mk-cidade");
-    selK.replaceChildren(...d.cidades.map((c) => el("option", { value: c, text: c }))); selK.value = d.cidade;
+    // 009z24: "Todas as cidades" = as cidades da Regras de equipe somadas
+    selK.replaceChildren(el("option", { value: "*", text: "Todas as cidades" }), ...d.cidades.map((c) => el("option", { value: c, text: c }))); selK.value = d.cidade;
     selK.closest("label").hidden = d.cidades.length <= 1;
     $("#mk-dados").textContent = `Dados do Tableau até ${d.ultimo_dado ? App.u.dia(d.ultimo_dado) : "—"}${d.clima_em ? ` · previsão do tempo de ${App.u.dt(d.clima_em)}` : d.tem_chave ? "" : " · sem previsão do tempo"}`;
     const hoje = d.hoje, futuros = d.dias.filter((x) => x.dia >= hoje), mesNome = new Date(d.mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -344,23 +345,26 @@
         vazios,
         d.dias.map((x) => {
           const futuro = x.dia >= hoje, n = Number(x.dia.slice(8));
-          const marcas = [x.p_clima > 0 ? "chuva" : null, x.p_tempo > 0 ? "tempo" : null, x.p_canc > 0 ? "cancel." : null, x.planejado ? "planejado" : null].filter(Boolean);
+          // 28/11 (pedido do usuário): a cor já diz o nível; no dia ficam os ícones do que deu ponto
+          const marcas = marcasDia(x);
           const res = futuro ? null : resultado(x);
           return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " hoje" : ""}${K.sel === x.dia ? " on" : ""}`,
             "aria-pressed": String(K.sel === x.dia),
-            "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? "previsão" : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.join(", ") : ""}`,
+            title: marcas.map((m) => m[1]).join(" · ") || null,
+            "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? "previsão" : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,
             onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
-            el("span", { class: "niv", text: NIVEIS[x.nivel] }),
             res ? el("span", { class: "res", text: res }) : null,
-            marcas.length ? el("span", { class: "marcas" }, marcas.map((m) => el("span", { text: m }))) : null);
+            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca " + m[0] }))) : null);
         })),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
-        el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")));
+        el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
+      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca " + ic }), t))));
     const partes = [numeros, cal];
     const x = K.sel && d.dias.find((y) => y.dia === K.sel);
     if (x) partes.push(detalheDia(d, x));
     if (mod() && !d.tem_chave) partes.push(chaveClima());
+    if (mod()) partes.push(metasMes(d));
     box.replaceChildren(...partes);
   }
   // dia que já passou: melhor ou pior que o mesmo dia da semana passada (tempo de entrega e cancelamentos)
@@ -374,6 +378,31 @@
     const r = [t, c].filter(Boolean);
     if (!r.length) return "Sem comparação";
     return r.includes("pior") && r.includes("melhor") ? "Misto" : r.includes("pior") ? "Pior que a semana passada" : r.includes("melhor") ? "Melhor que a semana passada" : "Igual à semana passada";
+  }
+  // ícones do dia: [ícone, texto]
+  const MARCAS = [["alerta", "crítico ou extremo"], ["chuva", "chuva"], ["tempo", "tempo de entrega pior"], ["cancelado", "mais cancelamentos"],
+    ["meta", "fora da meta do mês"], ["tarefa", "planejado"]];
+  function marcasDia(x) {
+    const t = Object.fromEntries(MARCAS);
+    return [x.nivel >= 3 ? "alerta" : null, x.p_clima > 0 ? "chuva" : null, x.p_tempo > 0 ? "tempo" : null, x.p_canc > 0 ? "cancelado" : null,
+      x.p_meta_tempo || x.p_meta_canc ? "meta" : null, x.planejado ? "tarefa" : null].filter(Boolean).map((k) => [k, t[k]]);
+  }
+  // 009z24: metas do mês (planilha da empresa), só o moderador muda
+  function metasMes(d) {
+    const mes = d.mes, m = (d.dias.find((x) => x.meta_tempo != null || x.meta_canc != null)) || {};
+    const tempo = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_tempo ?? "" });
+    const canc = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_canc ?? "" });
+    const nome = new Date(mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return el("details", { class: "panel mon-dia-det mon-metas", id: "mk-metas" }, el("summary", { text: `Metas de ${nome}` }),
+      el("p", { class: "meta", text: "Cada dia ganha 1 ponto se a % de entregas em até 30 min ficar abaixo da meta e 1 se os cancelamentos passarem da meta. Dia que ainda vai acontecer conta pelo mesmo dia da semana passada." }),
+      el("form", { onsubmit: async (e) => {
+        e.preventDefault();
+        try { await rpc("salvar_meta_mes", { p_mes: mes, p_tempo_pct: tempo.value === "" ? null : Number(tempo.value), p_canc_pct: canc.value === "" ? null : Number(canc.value) });
+          toast("Metas salvas."); await recarregarCalendario(); }
+        catch (err) { toast(msgErro(err)); }
+      } },
+        el("div", { class: "linha" }, el("label", {}, "Entregas em até 30 min (%)", tempo), el("label", {}, "Cancelamentos (%)", canc)),
+        el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"))));
   }
   function detalheDia(d, x) {
     const futuro = x.dia >= d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
@@ -400,10 +429,15 @@
       el("div", { class: "mon-fatores" },
         fator("Clima", clima[0], clima[1], x.p_clima),
         fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo),
-        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc)),
+        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? "semana passada · mês passado, contra a média" : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc),
+        x.meta_tempo != null || x.meta_canc != null
+          ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
+              `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? " (pelo mesmo dia da semana passada)" : ""}`,
+              (x.p_meta_tempo || 0) + (x.p_meta_canc || 0))
+          : null),
       el("h4", { text: "Comparativo" }), comp,
       x.pior_hora != null ? el("p", { class: "meta", text: `Horário que mais pesou: ${x.pior_hora}h às ${x.pior_hora + 1}h.` }) : null,
-      planejamento(d, x, futuro));
+      d.todas ? el("p", { class: "meta", text: "Para planejar, escolha uma cidade." }) : planejamento(d, x, futuro));
   }
   const difTxt = (v, un) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${n1(Math.abs(v), Math.abs(v) >= 10 || un === "" ? 0 : 1)}${un}`);
   const celRes = (txt, r) => el("td", {}, r ? el("b", { class: r === "pior" ? "mon-cor-bad" : r === "melhor" ? "mon-cor-ok" : "", text: r[0].toUpperCase() + r.slice(1) }) : null,
