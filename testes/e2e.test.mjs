@@ -1165,7 +1165,7 @@ try {
       ok(await esperar(s, "#mk-corpo .mon-dia-det") && await s.$$eval("#mk-corpo .mon-dia-det .mon-pts", (l) => l.every((x) => x.querySelector("svg[data-ic]") && /^[+][1-9]/.test(x.textContent.trim())))
         && !(await texto(s, "#mk-corpo .mon-dia-det")).includes("+0 ponto"),
         "009z25c: no detalhe do dia, cada bloco que pontua mostra o ícone + '+N pontos'; sem ponto, sem etiqueta");
-      await d0[d0.length - 1].click(); } }
+      await s.click("#mk-corpo .mon-dia-det button:text-is('Fechar')"); } }
     ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia .res", (l) => l.every((x) => x.querySelector("svg[data-ic]") && !x.textContent.trim())),
       "009z24b: o resultado do dia que passou é um ícone (melhor, pior, igual ou misto), sem texto");
