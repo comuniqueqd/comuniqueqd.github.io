@@ -1432,11 +1432,10 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-cal-leg i.f3 { background: var(--risco-3); } .mon-cal-leg i.f4 { background: var(--risco-4); } .mon-cal-leg i.p2 { background: var(--risco-s2); }
 /* 009z24: ícones do que deu ponto no dia (a cor já diz o nível) */
 .mon-dia .marcas { gap: 4px; }
-/* 29/11 (pedido do usuário): cada ícone numa bolinha clara, legível sobre qualquer cor de nível */
-.mon-chip { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--surface); color: var(--ink); flex: none; }
-.mon-chip.alerta { color: var(--bad); }
-.mon-chip svg.mon-marca { width: 16px; height: 16px; margin: 0; }
-.mon-cal-leg .mon-chip { width: 22px; height: 22px; margin-right: 4px; vertical-align: middle; border: 1px solid var(--line); }
+/* 29/11 (pedido do usuário): os ícones de ponto ficam soltos, na cor do texto do dia e com traço mais grosso;
+   a bolinha clara fica só no resultado (melhor/pior), para separar os dois tipos */
+.mon-dia .marcas svg.mon-marca { width: 19px; height: 19px; margin: 0; color: inherit; stroke-width: 2.2; }
+.mon-cal-leg svg.mon-marca { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: var(--ink); stroke-width: 2.2; }
 .mon-cal-leg.icones { margin-top: var(--s2); }
 .mon-metas summary { cursor: pointer; font-weight: 600; }
 .mon-dia-det { margin-top: var(--s4); padding: var(--s4) var(--s5); }
