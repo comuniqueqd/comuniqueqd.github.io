@@ -1417,7 +1417,6 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-dia .num { font-family: var(--font-titulo); font-weight: 700; font-size: 17px; }
 .mon-dia .niv { font-size: 12px; font-weight: 600; }
 .mon-dia .marcas { display: flex; flex-wrap: wrap; gap: 3px; font-size: 10px; font-weight: 600; }
-.mon-dia .marcas span { padding: 1px 6px; border-radius: 999px; background: var(--vidro-50); color: var(--floresta); }
 .mon-dia.hoje { outline: 3px solid var(--ink); outline-offset: -3px; }
 .mon-dia.on { box-shadow: 0 0 0 3px var(--accent); }
 .mon-dia.f0 { background: var(--risco-0); color: var(--risco-ink-0); } .mon-dia.f1 { background: var(--risco-1); color: var(--risco-ink-1); }
@@ -1433,9 +1432,12 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-cal-leg i.f3 { background: var(--risco-3); } .mon-cal-leg i.f4 { background: var(--risco-4); } .mon-cal-leg i.p2 { background: var(--risco-s2); }
 /* 009z24: ícones do que deu ponto no dia (a cor já diz o nível) */
 .mon-dia .marcas { gap: 4px; }
-.mon-dia .marcas svg.mon-marca { width: 17px; height: 17px; margin: 0; }
+/* 29/11 (pedido do usuário): cada ícone numa bolinha clara, legível sobre qualquer cor de nível */
+.mon-chip { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--surface); color: var(--ink); flex: none; }
+.mon-chip.alerta { color: var(--bad); }
+.mon-chip svg.mon-marca { width: 16px; height: 16px; margin: 0; }
+.mon-cal-leg .mon-chip { width: 22px; height: 22px; margin-right: 4px; vertical-align: middle; border: 1px solid var(--line); }
 .mon-cal-leg.icones { margin-top: var(--s2); }
-.mon-cal-leg .mon-marca { width: 15px; height: 15px; margin-right: 4px; vertical-align: -3px; color: var(--ink); }
 .mon-metas summary { cursor: pointer; font-weight: 600; }
 .mon-dia-det { margin-top: var(--s4); padding: var(--s4) var(--s5); }
 .mon-dia-det h3 { margin: 0; text-transform: capitalize; }

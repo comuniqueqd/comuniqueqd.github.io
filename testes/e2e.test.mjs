@@ -1159,6 +1159,9 @@ try {
       "009z24: legenda dos ícones (crítico, chuva, tempo, cancelamentos, meta, planejado)");
     const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia svg[data-ic='meta']", (l) => l.length) > 0, "009z24: dia fora da meta do mês ganha o ícone da meta");
+    ok(await s.$$eval("#mk-corpo button.mon-dia .marcas svg", (l) => l.every((x) => x.parentElement.classList.contains("mon-chip")
+      && getComputedStyle(x.parentElement).backgroundColor !== getComputedStyle(x.closest("button")).backgroundColor)),
+      "009z25c: cada ícone do dia fica numa bolinha clara, diferente da cor do dia");
     ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia .res", (l) => l.every((x) => x.querySelector("svg[data-ic]") && !x.textContent.trim())),
       "009z24b: o resultado do dia que passou é um ícone (melhor, pior, igual ou misto), sem texto");

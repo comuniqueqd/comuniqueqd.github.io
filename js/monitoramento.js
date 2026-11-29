@@ -355,11 +355,11 @@
             onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
             res && RES[res] ? el("span", { class: "res " + RES[res], "aria-hidden": "true" }, App.ic(RES[res], { classe: "mon-marca" })) : null,
-            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca " + m[0] }))) : null);
+            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => el("span", { class: "mon-chip" + (m[0] === "alerta" ? " alerta" : "") }, App.ic(m[0], { classe: "mon-marca" })))) : null);
         })),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
         el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
-      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca " + ic }), t))),
+      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, el("span", { class: "mon-chip" + (ic === "alerta" ? " alerta" : "") }, App.ic(ic, { classe: "mon-marca" })), t))),
       el("div", { class: "mon-cal-leg icones" }, el("b", { text: "Dias que já passaram:" }),
         Object.entries(RES).map(([t, ic]) => el("span", { class: "res " + ic }, App.ic(ic, { classe: "mon-marca" }), t.replace(" que a semana passada", "").replace(" à semana passada", ""))),
         el("span", { class: "meta", text: "(contra o mesmo dia da semana passada)" })));
