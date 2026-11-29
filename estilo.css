@@ -1446,6 +1446,8 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-fator b.v { font-family: var(--font-titulo); font-size: 22px; }
 .mon-pts { align-self: flex-start; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
 .mon-pts.p1 { background: var(--warn-soft); color: var(--warn); } .mon-pts.p2 { background: var(--bad-soft); color: var(--bad); }
+.mon-pts { display: inline-flex; align-items: center; gap: 5px; }
+.mon-pts svg.ic { width: 15px; height: 15px; margin: 0; stroke-width: 2.2; }
 .mon-plano { border-top: 1px solid var(--line); margin-top: var(--s4); padding-top: var(--s4); display: grid; gap: var(--s3); }
 .mon-plano .linha { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: flex-end; }
 .mon-plano .linha label { flex: 0 1 180px; }

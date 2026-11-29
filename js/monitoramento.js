@@ -443,13 +443,14 @@
   }
   function detalheDia(d, x) {
     const futuro = x.futuro, incompleto = futuro && x.dia < d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
-    const pts = (p) => el("span", { class: "mon-pts p" + p, text: `+${p} ${p === 1 ? "ponto" : "pontos"}` });
+    // 29/11 (pedido do usuário): o ícone que vai para o calendário + "+N pontos"; sem ponto, sem etiqueta
+    const pts = (p, ic) => (p ? el("span", { class: "mon-pts p" + Math.min(p, 2) }, App.ic(ic), `+${p} ${p === 1 ? "ponto" : "pontos"}`) : null);
     const refSem = x.s_dia ? `${sem.toLowerCase()} ${App.u.dia(x.s_dia).slice(0, 5)}` : "semana passada";
     const minT = (v) => (v == null ? "—" : `${Math.round(v)} min`), pctT = (v) => (v == null ? "—" : `${n1(v)}%`);
     const clima = x.chance == null ? ["Sem previsão", d.tem_chave ? "a previsão sai até 5 dias antes" : "falta a chave do OpenWeatherMap"]
       : [x.descricao ? x.descricao[0].toUpperCase() + x.descricao.slice(1) : x.p_clima ? "Chuva" : "Sem chuva",
          `${x.chance}% de chance${x.chuva_mm ? `, ${n1(x.chuva_mm)} mm` : ""}${x.das ? `, das ${x.das} às ${x.ate}` : ""}`];
-    const fator = (rot, v, sub, p) => el("div", { class: "mon-fator" }, el("span", { class: "mon-det-rot", text: rot }), el("b", { class: "v", text: v }), el("span", { class: "meta", text: sub }), pts(p));
+    const fator = (rot, v, sub, p, ic) => el("div", { class: "mon-fator" }, el("span", { class: "mon-det-rot", text: rot }), el("b", { class: "v", text: v }), el("span", { class: "meta", text: sub }), pts(p, ic));
     const comp = el("div", { class: "tablewrap" }, el("table", {},
       el("thead", {}, el("tr", {}, ["Indicador", futuro ? "—" : "Este dia", `Mesmo dia da semana passada`, "Mesmo dia do mês passado", "Média de 4 semanas", ...(futuro ? [] : ["Resultado"])].map((h) => el("th", { scope: "col", text: h })))),
       el("tbody", {},
@@ -465,14 +466,14 @@
         el("span", { class: `pill ${x.nivel >= 3 ? "bad" : x.nivel >= 1 ? "warn" : "ok"}`, text: `${NIVEIS[x.nivel]} ${futuro ? "(previsão)" : "(aconteceu)"} · ${plural(x.pontos, "ponto", "pontos")}` }),
         el("button", { class: "btn link", type: "button", onclick: () => { K.sel = null; renderCalendario(); } }, "Fechar")),
       el("div", { class: "mon-fatores" },
-        fator("Clima", clima[0], clima[1], x.p_clima),
-        fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo),
-        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc),
-        x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado) : null,
+        fator("Clima", clima[0], clima[1], x.p_clima, "chuva"),
+        fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo, "tempo"),
+        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc, "cancelado"),
+        x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado, "feriado") : null,
         x.meta_tempo != null || x.meta_canc != null
           ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
               `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? ` (contando pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}, o mesmo dia da semana mais recente com dados)` : ""}`,
-              (x.p_meta_tempo || 0) + (x.p_meta_canc || 0))
+              (x.p_meta_tempo || 0) + (x.p_meta_canc || 0), "meta")
           : null),
       el("h4", { text: "Comparativo" }),
       incompleto ? el("p", { class: "warn-msg", text: `Os pedidos deste dia ainda não chegaram inteiros${x.pedidos ? ` (${x.pedidos} até agora)` : ""}. Até o próximo envio, ele conta como previsão, pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}.` }) : null,
