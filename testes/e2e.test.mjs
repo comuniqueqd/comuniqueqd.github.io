@@ -1144,6 +1144,7 @@ try {
     ok(await esperar(s, "#mc-corpo h3:has-text('Bairros com mais dificuldade para associar')") && await esperar(s, "#mc-corpo td:has-text('BREJO')"),
       "009z18: Cidade mostra os bairros com o tempo até associar");
     ok(await s.isVisible("#mc-corpo h3:text-is('Parceiros com mais pedidos atrasados')") && await s.isVisible("#mc-corpo h3:text-is('Quando acontece')"), "009z18: Cidade com as lojas e o mapa");
+    ok(await s.$eval("#mc-corpo", (x) => x.firstElementChild?.classList.contains("mon-mapa")), "29/11: a aba Cidade abre com Quando acontece no topo");
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");

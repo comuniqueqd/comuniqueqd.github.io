@@ -380,8 +380,16 @@
     <div class="inicio-topo"><h2>Calendário</h2><p class="meta" id="mk-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
     <label class="mon-cidade-sel">Cidade <select id="mk-cidade"></select></label>
     <details class="mon-como"><summary>Como a cor é calculada</summary>
-      <p>Cada dia soma até 2 pontos em três frentes: clima (previsão de chuva), tempo de entrega e cancelamentos. Tempo e cancelamentos valem 1 ponto comparando com o mesmo dia da semana passada e 1 ponto comparando com o mesmo dia do mês passado. Dia que já aconteceu: o próprio dia contra os dois. Dia que vai acontecer: os dois dias de referência contra a média das últimas 4 semanas.</p>
-      <p>0 ou 1 ponto = tranquilo, 2 = atenção, 3 = alto, 4 = crítico, 5 ou 6 = extremo.</p>
+      <p>Cada dia soma pontos:</p>
+      <ul>
+        <li>Clima: 1 ponto com chance de chuva de 40% ou mais (ou 1 mm), 2 pontos com 70% ou mais (ou 5 mm).</li>
+        <li>Tempo de entrega: 1 ponto se ficou mais de 10% acima do mesmo dia da semana passada e 1 se ficou acima do mesmo dia do mês passado.</li>
+        <li>Cancelamentos: o mesmo, 1 ponto contra a semana passada e 1 contra o mês passado (1 ponto percentual acima).</li>
+        <li>Meta do mês: 1 ponto se as entregas em até 30 min ficaram abaixo da meta e 1 se os cancelamentos passaram da meta.</li>
+        <li>Feriado: 1 ponto (nacional, do estado ou da cidade).</li>
+      </ul>
+      <p>Dia que já aconteceu: conta pelos números do próprio dia. Dia que ainda vai acontecer (ou que ainda não chegou inteiro): conta pelo mesmo dia da semana mais recente com dados.</p>
+      <p>0 ou 1 ponto = tranquilo, 2 = atenção, 3 = alto, 4 = crítico, 5 ou mais = extremo.</p>
     </details>
     <div id="mk-corpo" class="protege-foco"></div>
   </section>
@@ -402,7 +410,6 @@
       </div>
       <span class="meta" id="me-contagem"></span>
     </div>
-    <p class="meta mon-explica" id="me-explica"></p>
     <div id="me-lista" class="protege-foco"></div>
   </section>
 

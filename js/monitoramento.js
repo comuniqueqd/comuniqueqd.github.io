@@ -89,9 +89,6 @@
     document.querySelectorAll("[data-me-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.meModo === E.filtros.modo)));
     $("#me-lista-tit").textContent = ajuda ? "Quem mais ajuda no SLA" : "Quem mais pesa no SLA";
     $("#me-contagem").textContent = `${plural(d.entregadores, "entregador", "entregadores")} · ordenado pelo impacto no SLA ${porCidade ? "da cidade" : "de todas as cidades"}`;
-    $("#me-explica").textContent = ajuda
-      ? `Impacto = quantos pontos o SLA cairia se as entregas dessa pessoa atrasassem como a média da cidade. Quem entrega muito e quase nunca atrasa sobe na lista.`
-      : `Impacto = quantos pontos o SLA subiria sem os atrasos com causa nessa pessoa (chegada na loja acima de 15 min ou mais de ${d.limite} min com o pedido em tela, saindo sozinho). Clique na linha para ver de onde vêm os atrasos.`;
     if (!d.lista.length) return box.replaceChildren(vazio("Ninguém com esses filtros", ajuda ? "" : "Nenhum entregador com atraso causado por ele no período."));
     const sinal = ajuda ? "+" : "−", cor = ajuda ? "ok" : "bad";
     const max = Math.max(...d.lista.map((x) => Number(porCidade ? x.impacto_cidade : x.impacto_geral)), 0.01);
@@ -224,7 +221,8 @@
             el("td", {}, el("span", { class: "mon-dif " + (tend === "piorou" ? "bad" : tend === "melhorou" ? "ok" : ""), text: tend })),
             el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, d.cidade) }, "Registrar acordo")));
         })))) : el("p", { class: "meta", style: "padding:0 var(--s5) var(--s4)", text: "Nenhuma loja com 30 pedidos ou mais e atrasos no período." }));
-    box.replaceChildren(tabB, tabL, mapaCidade(d));
+    // 29/11 (pedido do usuário): "Quando acontece" em destaque, no início da página
+    box.replaceChildren(mapaCidade(d), tabB, tabL);
   }
   function tarefaProcurar(cidade, b) {
     App.u.janela("Criar tarefa: Procurar entregador",
