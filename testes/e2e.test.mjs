@@ -1164,6 +1164,8 @@ try {
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-mapa > .mon-cel-dias .mon-dia-chip") && !(await s.$("#mc-corpo .mon-mapa-lado .mon-cel-dias")),
       "009z31: os dias do horário escolhido ficam numa faixa abaixo do mapa, fora do painel");
+    { const [g, l] = await s.$$eval("#mc-corpo .mon-mapa-grade, #mc-corpo .mon-mapa-lado", (x) => x.map((n) => n.getBoundingClientRect().top));
+      ok(Math.abs(g - l) < 40, "009z33c: em 1200 px o painel fica ao lado do mapa, não embaixo"); }
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=SLA neste horário"), "009z33: o horário escolhido mostra o SLA dele, junto do mês anterior");
     ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=mês anterior"),
       "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");

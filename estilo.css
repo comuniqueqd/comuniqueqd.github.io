@@ -1386,7 +1386,7 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-mapa { margin-top: var(--s4); padding: 0; }
 .mon-mapa > p.meta { padding: 0 var(--s5) var(--s4); margin: 0; }
 .mon-mapa-corpo { display: flex; flex-wrap: wrap; gap: var(--s5); padding: var(--s4) var(--s5); }
-.mon-mapa-grade { flex: 1 1 560px; min-width: 0; overflow-x: auto; display: grid; gap: 3px; }
+.mon-mapa-grade { align-content: start; align-self: flex-start; flex: 1 1 500px; min-width: 0; overflow-x: auto; display: grid; gap: 3px; }
 .mon-mapa-linha { display: grid; grid-template-columns: 40px repeat(14, minmax(30px, 1fr)); gap: 3px; align-items: center; }
 .mon-mapa-linha.cab span { font-size: 11px; color: var(--muted); text-align: center; }
 .mon-mapa-linha [role=rowheader] { font-size: 12px; font-weight: 600; color: var(--muted); }
