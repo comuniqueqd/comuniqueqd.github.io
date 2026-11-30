@@ -483,7 +483,7 @@
         salvar(tempo.value === "" ? null : Number(tempo.value), canc.value === "" ? null : Number(canc.value), "Metas salvas."); } },
         el("div", { class: "linha" }, el("label", {}, "Entregas em até 30 min (%)", tempo), el("label", {}, "Cancelamentos (%)", canc)),
         el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"),
-          daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null))));
+          daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null)));
   }
   function detalheDia(d, x) {
     const futuro = x.futuro, incompleto = futuro && x.dia < d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
