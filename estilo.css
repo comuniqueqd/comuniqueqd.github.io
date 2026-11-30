@@ -1507,3 +1507,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-motivos ol { margin: 0 0 var(--s2); padding-left: 22px; display: grid; gap: 6px; }
 .mon-motivos li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
 .mon-motivo-imp { font-weight: 700; }
+
+/* 30/11 (009z31): dias que formam o quadrado escolhido no mapa da Cidade */
+.mon-cel-dias { margin-top: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); font-size: 14px; }
+.mon-cel-dias .mon-det-linha { margin-bottom: 4px; }

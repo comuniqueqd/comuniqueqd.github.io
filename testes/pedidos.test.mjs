@@ -35,6 +35,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z28-cidade-rapida.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z29-sla-geral-na-cidade.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z30-metas-por-cidade.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z31-dias-do-horario.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -644,6 +645,18 @@ await t("009z28: lista de cidades e cidade padrão vêm de pedidos_dia (sem ler 
   verdade(!src.includes("from public.pedidos_resumo where (cidade in (select cm_.nome"), "nenhuma lê o resumo inteiro para a lista");
   const ix = (await db.query("select count(*)::int n from pg_indexes where indexname in ('pedidos_resumo_cidade_dia_idx','pedidos_resumo_bairro_cidade_dia_idx','pedidos_resumo_cancel_cidade_dia_idx')")).rows[0].n;
   igual(ix, 3, "índices por cidade e dia");
+});
+
+await t("009z31: os dias que formam um quadrado do mapa somam o quadrado", async () => {
+  const c = await rpc(sup, "monitor_cidade", { p_cidade: "ITABAIANA - SE", p_min: 0 });
+  const cel = c.mapa.filter((x) => x.pedidos > 0).sort((a, b) => b.atraso - a.atraso)[0];
+  const dias = await rpc(sup, "monitor_cidade_dias", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora });
+  igual(dias.reduce((a, x) => a + Number(x.pedidos), 0), Number(cel.pedidos), "entregas dos dias = entregas do quadrado");
+  igual(dias.reduce((a, x) => a + Number(x.atraso), 0), Number(cel.atraso), "atrasos dos dias = atrasos do quadrado");
+  igual(dias.reduce((a, x) => a + Number(x.cancelados), 0), Number(cel.cancelados), "cancelados dos dias = cancelados do quadrado");
+  verdade(dias.every((x) => new Date(x.dia + "T12:00:00Z").getUTCDay() === cel.dow), "só o dia da semana do quadrado");
+  igual((await rpc(sup, "monitor_cidade_dias", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora })).length, 0, "só cidades da Regras de equipe");
+  await erro(rpc(fora, "monitor_cidade_dias", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora }), "");
 });
 
 await t("009z27: motivos dos atrasos (com o impacto no SLA) e etapas dos cancelamentos da cidade, também por dia e hora", async () => {

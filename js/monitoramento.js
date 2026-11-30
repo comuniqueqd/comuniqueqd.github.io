@@ -166,7 +166,7 @@
           ordemDias.map((dw) => el("div", { class: "mon-mapa-linha", role: "row" }, el("span", { role: "rowheader", text: DIAS[dw].slice(0, 3) }),
             horas.map((h) => { const x = k(dw, h), v = val(x), on = C.cel && C.cel[0] === dw && C.cel[1] === h;
               return el("button", { type: "button", role: "gridcell", class: `mon-cel n${nivel(v)}${on ? " on" : ""}`, "aria-pressed": String(!!on),
-                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : `${at ? x.atraso + " atrasadas" : x.cancelados + " canceladas"} (${n1(v)}%)`}`, onclick: () => { C.cel = [dw, h]; renderCidade(); },
+                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : `${at ? x.atraso + " atrasadas" : x.cancelados + " canceladas"} (${n1(v)}%)`}`, onclick: () => { C.cel = [dw, h]; renderCidade(); buscarDiasCelula(d, dw, h); },
                 // 28/11 (pedido do usuário): o número de entregas (atrasadas ou canceladas); a cor continua pela %
                 text: v == null ? "" : String(at ? x.atraso : x.cancelados) }); })))),
         el("div", { class: "mon-mapa-lado" }, cel ? [
@@ -180,11 +180,34 @@
           at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
             el("b", { text: `−${n1((cel.atraso * 100) / Number(C.motivos.pedidos_geral), 2)} ponto` })) : null,
           at ? null : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
-          motivoCelula(cel, at)].filter(Boolean)
+          motivoCelula(cel, at), diasCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
           el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })))),
       piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
       rankingMotivos(at));
+  }
+  // 30/11 (009z31, pedido do usuário): cada quadrado soma todos os dias daquele dia da semana no período;
+  // ao clicar, os dias que entraram na soma, com o pior marcado
+  async function buscarDiasCelula(d, dw, h) {
+    const chave = [d.cidade, d.de, d.ate, dw, h].join("|");
+    if (C.celDias && C.celDias.chave === chave) return;
+    C.celDias = { chave, lista: null };
+    try { const lista = await rpc("monitor_cidade_dias", { p_cidade: d.cidade, p_de: d.de, p_ate: d.ate, p_dow: dw, p_hora: h });
+      if (C.celDias.chave === chave) { C.celDias.lista = lista || []; renderCidade(); } }
+    catch (e) { console.warn("Dias do horário:", e); if (C.celDias.chave === chave) C.celDias = null; }
+  }
+  function diasCelula(cel, at) {
+    const d = C.dados, chave = d && [d.cidade, d.de, d.ate, cel.dow, cel.hora].join("|");
+    if (!C.celDias || C.celDias.chave !== chave) { if (d) buscarDiasCelula(d, cel.dow, cel.hora); return null; }
+    if (!C.celDias.lista) return null;
+    const pctDe = (x) => (at ? (x.pedidos ? (x.atraso * 100) / x.pedidos : null) : (x.pedidos + x.cancelados ? (x.cancelados * 100) / (x.pedidos + x.cancelados) : null));
+    const lista = C.celDias.lista, pior = lista.reduce((m, x) => ((pctDe(x) ?? -1) > (pctDe(m) ?? -1) ? x : m), lista[0]);
+    if (!lista.length) return null;
+    return el("div", { class: "mon-cel-dias" }, el("span", { class: "mon-det-rot", text: "Dias neste horário" }),
+      lista.map((x) => { const v = pctDe(x), ehPior = lista.length > 1 && x === pior && v;
+        return el("div", { class: "mon-det-linha" + (ehPior ? " pior" : "") },
+          el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
+          el(ehPior ? "b" : "span", { class: ehPior ? "mon-cor-bad" : "", text: `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}` })); }));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
   const ETAPA = { sem_entregador: "Ninguém aceitou (demora para associar)", indo_para_loja: "Com o entregador a caminho da loja",
