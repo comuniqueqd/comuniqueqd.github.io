@@ -196,15 +196,15 @@
           at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
             el("b", { text: `−${n1((cel.atraso * 100) / Number(C.motivos.pedidos_geral), 2)} ponto` })) : null,
           at ? null : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
-          mesCelula(cel, at, tendencia), motivoCelula(cel, at)].filter(Boolean)
-          : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
-          el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
-          C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" },
-            el("span", { class: "par" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), "melhor"),
-            el("span", { class: "par" }, App.ic("pior", { classe: "mon-cel-tend pior" }), "pior"),
-            el("span", { class: "frase", text: "que o mesmo período do mês anterior" })) : null)),
-      // 30/11 (pedido do usuário, opção C): os dias do horário escolhido numa faixa abaixo do mapa (o painel não cresce)
-      cel ? diasCelula(cel, at) : null,
+          mesCelula(cel, at, tendencia), motivoCelula(cel, at), diasCelula(cel, at)].filter(Boolean)
+          : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }))),
+      // 30/11 (pedido do usuário): a legenda das cores e das setas fica abaixo do mapa, para o painel do lado não crescer
+      el("div", { class: "mon-legendas", "aria-hidden": "true" },
+        el("div", { class: "mon-legenda" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
+        C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" },
+          el("span", { class: "par" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), "melhor"),
+          el("span", { class: "par" }, App.ic("pior", { classe: "mon-cel-tend pior" }), "pior"),
+          el("span", { class: "frase", text: "que o mesmo período do mês anterior" })) : null),
       piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
       rankingMotivos(at));
   }
@@ -235,11 +235,11 @@
     const pctDe = (x) => (at ? (x.pedidos ? (x.atraso * 100) / x.pedidos : null) : (x.pedidos + x.cancelados ? (x.cancelados * 100) / (x.pedidos + x.cancelados) : null));
     const lista = C.celDias.lista, pior = lista.reduce((m, x) => ((pctDe(x) ?? -1) > (pctDe(m) ?? -1) ? x : m), lista[0]);
     if (!lista.length) return null;
-    return el("div", { class: "mon-cel-dias" }, el("span", { class: "mon-det-rot", text: `Dias neste horário (${DIAS[cel.dow]} ${cel.hora}h)` }),
-      el("ul", { class: "mon-dias-chips" }, lista.map((x) => { const v = pctDe(x), ehPior = lista.length > 1 && x === pior && v;
-        return el("li", { class: "mon-dia-chip" + (ehPior ? " pior" : "") },
-          el("b", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }), " ",
-          `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}`); })));
+    return el("div", { class: "mon-cel-dias" }, el("span", { class: "mon-det-rot", text: "Dias neste horário" }),
+      lista.map((x) => { const v = pctDe(x), ehPior = lista.length > 1 && x === pior && v;
+        return el("div", { class: "mon-det-linha" + (ehPior ? " pior" : "") },
+          el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
+          el(ehPior ? "b" : "span", { class: ehPior ? "mon-cor-bad" : "", text: `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}` })); }));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
   const ETAPA = { sem_entregador: "Ninguém aceitou (demora para associar)", indo_para_loja: "Com o entregador a caminho da loja",
