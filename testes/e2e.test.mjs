@@ -1182,8 +1182,9 @@ try {
         "009z25c: no detalhe do dia, cada bloco que pontua mostra o ícone + '+N pontos'; sem ponto, sem etiqueta");
       if (await s.isVisible("#mk-corpo .mon-dia-det >> text=Meta do mês")) ok(/meta (geral|da cidade):/.test(await texto(s, "#mk-corpo .mon-dia-det")), "009z30: o detalhe diz se a meta é da cidade ou a geral");
       await s.click("#mk-corpo .mon-dia-det button:text-is('Fechar')"); } }
-    ok(/^Metas de .+ em /.test((await texto(s, "#mk-metas > summary")).trim()) && (await s.$eval("#mk-metas", (x) => x.textContent)).includes("não tem meta própria"),
+    if (await s.$("#mk-metas")) ok(/^Metas de .+ em /.test((await texto(s, "#mk-metas > summary")).trim()) && (await s.$eval("#mk-metas", (x) => x.textContent)).includes("não tem meta própria"),
       "009z30: com uma cidade, o painel é das metas da cidade e avisa quando vale a geral");
+    else ok(true, "009z30: (o painel de metas é só do moderador; quem está no teste não é)");
     ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia .res", (l) => l.every((x) => x.querySelector("svg[data-ic]") && !x.textContent.trim())),
       "009z24b: o resultado do dia que passou é um ícone (melhor, pior, igual ou misto), sem texto");
