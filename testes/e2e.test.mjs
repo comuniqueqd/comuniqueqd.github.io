@@ -1162,12 +1162,13 @@ try {
     if (await s.$("#mc-corpo .mon-motivos ol")) ok(await esperar(s, "#mc-corpo .mon-motivos >> text=no SLA geral"), "009z29: os motivos com o impacto no SLA da cidade e no geral");
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
-    ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário"), "009z31: o horário escolhido lista os dias que formam o quadrado");
+    ok(await esperar(s, "#mc-corpo .mon-mapa > .mon-cel-dias .mon-dia-chip") && !(await s.$("#mc-corpo .mon-mapa-lado .mon-cel-dias")),
+      "009z31: os dias do horário escolhido ficam numa faixa abaixo do mapa, fora do painel");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=SLA neste horário"), "009z33: o horário escolhido mostra o SLA dele, junto do mês anterior");
     ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=mês anterior"),
       "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");
     { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));
-      ok(alt.length && Math.min(...alt) >= 31, "009z32: os quadrados do mapa têm pelo menos a altura de antes (" + Math.min(...alt) + " px)"); }
+      ok(alt.length && Math.min(...alt) >= 31 && Math.max(...alt) <= 33, "009z33c: os quadrados do mapa têm tamanho fixo, o painel não estica o mapa (" + Math.max(...alt) + " px)"); }
     if (await s.$("#mc-corpo .mon-busca-loja")) {
       const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
       await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());
