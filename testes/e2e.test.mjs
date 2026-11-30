@@ -96,6 +96,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z28-cidade-rapida.sq
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z29-sla-geral-na-cidade.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z30-metas-por-cidade.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z31-dias-do-horario.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z32-mapa-mes-anterior.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1161,6 +1162,10 @@ try {
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário"), "009z31: o horário escolhido lista os dias que formam o quadrado");
+    ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Mês anterior"),
+      "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");
+    { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));
+      ok(alt.length && Math.min(...alt) >= 31, "009z32: os quadrados do mapa têm pelo menos a altura de antes (" + Math.min(...alt) + " px)"); }
     if (await s.$("#mc-corpo .mon-busca-loja")) {
       const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
       await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());

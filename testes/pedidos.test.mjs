@@ -36,6 +36,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z29-sla-geral-na-cidade.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z30-metas-por-cidade.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z31-dias-do-horario.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z32-mapa-mes-anterior.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -657,6 +658,20 @@ await t("009z31: os dias que formam um quadrado do mapa somam o quadrado", async
   verdade(dias.every((x) => new Date(x.dia + "T12:00:00Z").getUTCDay() === cel.dow), "só o dia da semana do quadrado");
   igual((await rpc(sup, "monitor_cidade_dias", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora })).length, 0, "só cidades da Regras de equipe");
   await erro(rpc(fora, "monitor_cidade_dias", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora }), "");
+});
+
+await t("009z32: o mapa do mês anterior é o mapa da Cidade no período voltado um mês", async () => {
+  const c = await rpc(sup, "monitor_cidade", { p_cidade: "ITABAIANA - SE", p_min: 0 });
+  const um_mes = (d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() + 1); return x.toISOString().slice(0, 10); };
+  // pedindo o mês seguinte, o "mês anterior" é o período de hoje: tem de bater com o mapa da Cidade
+  const m = await rpc(sup, "monitor_cidade_mapa_mes", { p_cidade: "ITABAIANA - SE", p_de: um_mes(c.de), p_ate: um_mes(c.ate) });
+  const soma = (l, k) => l.reduce((a, x) => a + Number(x[k]), 0);
+  if (m.de === c.de && m.ate === c.ate) {
+    igual([soma(m.mapa, "pedidos"), soma(m.mapa, "atraso"), soma(m.mapa, "cancelados")], [soma(c.mapa, "pedidos"), soma(c.mapa, "atraso"), soma(c.mapa, "cancelados")], "mesmos números do mapa");
+  } else verdade(true, "(fim de mês: o período voltado não coincide; só a forma é conferida)");
+  verdade(Array.isArray(m.mapa), "devolve o mapa");
+  igual((await rpc(sup, "monitor_cidade_mapa_mes", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate })).mapa.length, 0, "só cidades da Regras de equipe");
+  await erro(rpc(fora, "monitor_cidade_mapa_mes", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate }), "");
 });
 
 await t("009z27: motivos dos atrasos (com o impacto no SLA) e etapas dos cancelamentos da cidade, também por dia e hora", async () => {

@@ -140,6 +140,10 @@
     if (C.dados && !C.dados.vazio) {
       try { C.motivos = await rpc("monitor_cidade_causas", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
       catch (e) { console.warn("Motivos da cidade:", e); }
+      // 30/11 (009z32): o mesmo mapa no mesmo período do mês anterior, para a seta de melhor/pior
+      C.mapaMes = null;
+      try { C.mapaMes = await rpc("monitor_cidade_mapa_mes", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
+      catch (e) { console.warn("Mapa do mês anterior:", e); }
     }
   }
   async function recarregarCidade() { try { await carregarCidade(); } catch (e) { toast(msgErro(e)); } renderCidade(); }
@@ -152,6 +156,13 @@
     const max = Math.max(1, ...vals);
     const ordemDias = [1, 2, 3, 4, 5, 6, 0];
     const cel = C.cel && k(C.cel[0], C.cel[1]);
+    // 30/11 (009z32): seta quando o horário ficou melhor ou pior que no mesmo período do mês anterior
+    // (só com 10 pedidos ou mais nos dois períodos e diferença de 3 pontos ou mais)
+    const antes = (dow, h) => C.mapaMes && (C.mapaMes.mapa || []).find((x) => x.dow === dow && x.hora === h);
+    const volume = (x) => (!x ? 0 : at ? x.pedidos : x.pedidos + x.cancelados);
+    const tendencia = (x, dow, h) => { const a = antes(dow, h), v = val(x), va = val(a);
+      if (v == null || va == null || volume(x) < 10 || volume(a) < 10) return null;
+      const dif = v - va; return Math.abs(dif) < 3 ? null : { dif, va, pior: dif > 0 }; };
     const nivel = (v) => (v == null ? -1 : Math.min(4, Math.floor((v / max) * 5)));
     const piores = d.mapa.filter((x) => x.pedidos >= 20).map((x) => [val(x), x]).filter((y) => y[0] != null).sort((a, b) => b[0] - a[0]).slice(0, 3)
       .map(([v, x]) => `${DIAS[x.dow]} ${x.hora}h (${n1(v)}%)`);
@@ -166,9 +177,10 @@
           ordemDias.map((dw) => el("div", { class: "mon-mapa-linha", role: "row" }, el("span", { role: "rowheader", text: DIAS[dw].slice(0, 3) }),
             horas.map((h) => { const x = k(dw, h), v = val(x), on = C.cel && C.cel[0] === dw && C.cel[1] === h;
               return el("button", { type: "button", role: "gridcell", class: `mon-cel n${nivel(v)}${on ? " on" : ""}`, "aria-pressed": String(!!on),
-                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : `${at ? x.atraso + " atrasadas" : x.cancelados + " canceladas"} (${n1(v)}%)`}`, onclick: () => { C.cel = [dw, h]; renderCidade(); buscarDiasCelula(d, dw, h); },
+                "aria-label": `${DIAS[dw]} ${h}h: ${v == null ? "sem pedidos" : `${at ? x.atraso + " atrasadas" : x.cancelados + " canceladas"} (${n1(v)}%)`}${(() => { const td = tendencia(x, dw, h); return td ? `, ${td.pior ? "pior" : "melhor"} que no mês anterior (${n1(td.va)}%)` : ""; })()}`, onclick: () => { C.cel = [dw, h]; renderCidade(); buscarDiasCelula(d, dw, h); },
                 // 28/11 (pedido do usuário): o número de entregas (atrasadas ou canceladas); a cor continua pela %
-                text: v == null ? "" : String(at ? x.atraso : x.cancelados) }); })))),
+                text: v == null ? "" : String(at ? x.atraso : x.cancelados) },
+                (() => { const td = tendencia(x, dw, h); return td ? App.ic(td.pior ? "pior" : "melhor", { classe: "mon-cel-tend " + (td.pior ? "pior" : "melhor") }) : null; })()); })))),
         el("div", { class: "mon-mapa-lado" }, cel ? [
           el("span", { class: "mon-det-rot", text: "Horário escolhido" }), el("b", { text: `${DIAS[cel.dow]} ${cel.hora}h` }),
           el("div", { class: "mon-det-linha" }, el("span", { text: "Pedidos" }), el("b", { text: cel.pedidos })),
@@ -180,11 +192,23 @@
           at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
             el("b", { text: `−${n1((cel.atraso * 100) / Number(C.motivos.pedidos_geral), 2)} ponto` })) : null,
           at ? null : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
-          motivoCelula(cel, at), diasCelula(cel, at)].filter(Boolean)
+          mesCelula(cel, at, tendencia), motivoCelula(cel, at), diasCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
-          el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })))),
+          el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
+          C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), el("span", { text: "melhor" }),
+            App.ic("pior", { classe: "mon-cel-tend pior" }), el("span", { text: "pior que o mesmo período do mês anterior" })) : null)),
       piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
       rankingMotivos(at));
+  }
+  // 30/11 (009z32): o mesmo horário no mesmo período do mês anterior, no painel do lado
+  function mesCelula(cel, at, tendencia) {
+    const a = C.mapaMes && (C.mapaMes.mapa || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
+    if (!C.mapaMes) return null;
+    const vol = !a ? 0 : at ? a.pedidos : a.pedidos + a.cancelados;
+    if (!vol) return el("div", { class: "mon-det-linha" }, el("span", { text: "Mês anterior" }), el("b", { text: "sem pedidos" }));
+    const v = at ? (a.atraso * 100) / a.pedidos : (a.cancelados * 100) / vol, td = tendencia(cel, cel.dow, cel.hora);
+    return el("div", { class: "mon-det-linha" }, el("span", { text: "Mês anterior" }),
+      el("b", { class: td ? (td.pior ? "mon-cor-bad" : "mon-cor-ok") : "", text: `${n1(v)}%${td ? ` (${td.pior ? "pior" : "melhor"})` : ""}` }));
   }
   // 30/11 (009z31, pedido do usuário): cada quadrado soma todos os dias daquele dia da semana no período;
   // ao clicar, os dias que entraram na soma, com o pior marcado
