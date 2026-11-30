@@ -33,6 +33,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z26-monitoramento-rapido.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z27-motivos-dos-atrasos.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z28-cidade-rapida.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z29-sla-geral-na-cidade.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -633,6 +634,11 @@ await t("009z27: motivos dos atrasos (com o impacto no SLA) e etapas dos cancela
   verdade(m.celulas.length > 0 && m.celulas.every((y) => y.causa || y.etapa), "cada dia e hora com o motivo mais comum");
   igual((await rpc(sup, "monitor_cidade_causas", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate })).causas.length, 0, "só cidades da Regras de equipe");
   await erro(rpc(fora, "monitor_cidade_causas", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate }), "");
+  // 009z29: impacto no SLA geral = atrasos do motivo / entregas de todas as cidades da Regras de equipe no período
+  const g = (await um("select coalesce(sum(pedidos), 0)::int p from pedidos_resumo r where dia between $1 and $2 and atraso_min = (select analise_atraso_min from parametros_pedidos where unico) and cidade in (select nome from cidades)", [c.de, c.ate])).p;
+  igual(Number(m.pedidos_geral), g, "009z29: entregas de todas as cidades no período");
+  verdade(Number(m.pedidos_geral) >= Number(m.pedidos), "009z29: o geral inclui a cidade");
+  if (x) igual(Number(x.impacto_geral), Math.round(Number(x.n) * 10000 / g) / 100, "009z29: impacto geral = atrasos do motivo / entregas de todas as cidades × 100");
 });
 
 await t("009z18: pedidos com sinal mais antigos que guardar_sinal_dias saem do banco (o resumo fica)", async () => {

@@ -1501,7 +1501,8 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-feriados li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 
 /* 30/11: motivos dos atrasos e dos cancelamentos, abaixo do mapa da Cidade */
-.mon-motivos { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s3); }
+/* 30/11 (pedido do usuário): com o mesmo respiro das laterais do mapa */
+.mon-motivos { margin: var(--s2) 0 0; border-top: 1px solid var(--line); padding: var(--s4) var(--s5) var(--s5); }
 .mon-motivos h4 { margin: 0 0 var(--s2); }
 .mon-motivos ol { margin: 0 0 var(--s2); padding-left: 22px; display: grid; gap: 6px; }
 .mon-motivos li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }

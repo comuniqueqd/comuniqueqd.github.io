@@ -175,7 +175,11 @@
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: `Acima de ${d.limite} min` }), el("b", { text: `${cel.atraso} (${n1(val(cel))}%)` }))
              : el("div", { class: "mon-det-linha" }, el("span", { text: "Cancelados" }), el("b", { text: `${cel.cancelados} (${n1(val(cel) ?? 0)}%)` })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
-             : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
+             : null,
+          // 30/11 (pedido do usuário): também o impacto no SLA geral (todas as cidades da Regras de equipe)
+          at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
+            el("b", { text: `−${n1((cel.atraso * 100) / Number(C.motivos.pedidos_geral), 2)} ponto` })) : null,
+          at ? null : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
           motivoCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
           el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })))),
@@ -202,9 +206,10 @@
       el("ol", {}, lista.slice(0, 3).map((x) => el("li", {},
         el("b", { text: at ? CAUSA[x.causa] || x.causa : ETAPA[x.etapa] || x.etapa }),
         el("span", { class: "meta", text: at ? `${plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}% dos atrasos` : `${plural(x.n, "pedido", "pedidos")} · ${n1(x.pct)}% dos cancelados` }),
-        at ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto, 2)} ${Number(x.impacto) === 1 ? "ponto" : "pontos"} no SLA` }) : null))),
+        at ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto, 2)} ${Number(x.impacto) === 1 ? "ponto" : "pontos"} no SLA da cidade` }) : null,
+        at && x.impacto_geral != null ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto_geral, 2)} ${Number(x.impacto_geral) === 1 ? "ponto" : "pontos"} no SLA geral` }) : null))),
       el("p", { class: "meta", text: at
-        ? "Cada atraso entra no motivo que mais passou do próprio limite. Os pontos dizem quanto o SLA subiria sem os atrasos daquele motivo."
+        ? "Cada atraso entra no motivo que mais passou do próprio limite. Os pontos dizem quanto o SLA subiria sem os atrasos daquele motivo: na cidade e no geral (todas as cidades da Regras de equipe)."
         : "O Tableau só informa em que etapa o pedido foi cancelado, não o motivo escrito. Pedido cancelado não tem rota." }));
   }
   function renderCidade() {

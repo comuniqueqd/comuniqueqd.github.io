@@ -93,6 +93,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z25-calendario-refer
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z26-monitoramento-rapido.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z27-motivos-dos-atrasos.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z28-cidade-rapida.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z29-sla-geral-na-cidade.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1154,6 +1155,11 @@ try {
     await s.click("#mc-corpo .mon-mapa button:text-is('Atrasos')");
     ok(await esperar(s, "#mc-corpo .mon-motivos >> text=Maiores motivos dos atrasos") || await esperar(s, "#mc-corpo .mon-motivos >> text=Nenhum atraso no período."),
       "009z27: no modo atrasos, os maiores motivos com o impacto no SLA");
+    if (await s.$("#mc-corpo .mon-motivos ol")) ok(await esperar(s, "#mc-corpo .mon-motivos >> text=no SLA geral"), "009z29: os motivos com o impacto no SLA da cidade e no geral");
+    await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
+    ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
+    { const pad = await s.$eval("#mc-corpo .mon-motivos", (e) => parseFloat(getComputedStyle(e).paddingLeft));
+      ok(pad >= 16, "009z29: os motivos não ficam colados na borda do quadro (" + pad + " px)"); }
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
     { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
