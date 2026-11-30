@@ -463,19 +463,27 @@
   // 009z24: metas do mês (planilha da empresa), só o moderador muda
   function metasMes(d) {
     const mes = d.mes, m = (d.dias.find((x) => x.meta_tempo != null || x.meta_canc != null)) || {};
+    // 30/11 (009z30): cada cidade tem a meta dela; sem meta própria, vale a geral; "Todas as cidades" muda a geral
+    const daCidade = !d.todas && !!m.meta_cidade;
+    const salvar = async (tp, cc, msg) => {
+      try { await rpc("salvar_meta_mes", { p_mes: mes, p_tempo_pct: tp, p_canc_pct: cc, p_cidade: d.todas ? null : d.cidade });
+        toast(msg); await recarregarCalendario(); }
+      catch (err) { toast(msgErro(err)); }
+    };
     const tempo = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_tempo ?? "" });
     const canc = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_canc ?? "" });
     const nome = new Date(mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    return el("details", { class: "panel mon-dia-det mon-metas", id: "mk-metas" }, el("summary", { text: `Metas de ${nome}` }),
-      el("p", { class: "meta", text: "Cada dia ganha 1 ponto se a % de entregas em até 30 min ficar abaixo da meta e 1 se os cancelamentos passarem da meta. Dia que ainda vai acontecer conta pelo mesmo dia da semana passada." }),
-      el("form", { onsubmit: async (e) => {
-        e.preventDefault();
-        try { await rpc("salvar_meta_mes", { p_mes: mes, p_tempo_pct: tempo.value === "" ? null : Number(tempo.value), p_canc_pct: canc.value === "" ? null : Number(canc.value) });
-          toast("Metas salvas."); await recarregarCalendario(); }
-        catch (err) { toast(msgErro(err)); }
-      } },
+    return el("details", { class: "panel mon-dia-det mon-metas", id: "mk-metas" },
+      el("summary", { text: d.todas ? `Meta geral de ${nome}` : `Metas de ${d.cidade} em ${nome}` }),
+      el("p", { class: "meta", text: d.todas
+        ? "Meta geral da empresa: vale para Todas as cidades e para a cidade que não tem meta própria no mês."
+        : daCidade ? "Meta própria da cidade neste mês." : "Esta cidade não tem meta própria neste mês: vale a meta geral. Salvar aqui cria a meta da cidade." }),
+      el("p", { class: "meta", text: "Cada dia ganha 1 ponto se a % de entregas em até 30 min ficar abaixo da meta e 1 se os cancelamentos passarem da meta. Dia que ainda vai acontecer conta pelo mesmo dia da semana mais recente com dados." }),
+      el("form", { onsubmit: (e) => { e.preventDefault();
+        salvar(tempo.value === "" ? null : Number(tempo.value), canc.value === "" ? null : Number(canc.value), "Metas salvas."); } },
         el("div", { class: "linha" }, el("label", {}, "Entregas em até 30 min (%)", tempo), el("label", {}, "Cancelamentos (%)", canc)),
-        el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"))));
+        el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"),
+          daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null))));
   }
   function detalheDia(d, x) {
     const futuro = x.futuro, incompleto = futuro && x.dia < d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
@@ -508,7 +516,7 @@
         x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado, "feriado") : null,
         x.meta_tempo != null || x.meta_canc != null
           ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
-              `meta: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? ` (contando pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}, o mesmo dia da semana mais recente com dados)` : ""}`,
+              `${x.meta_cidade ? "meta da cidade" : "meta geral"}: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? ` (contando pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}, o mesmo dia da semana mais recente com dados)` : ""}`,
               (x.p_meta_tempo || 0) + (x.p_meta_canc || 0), "meta")
           : null),
       el("h4", { text: "Comparativo" }),

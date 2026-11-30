@@ -94,6 +94,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z26-monitoramento-ra
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z27-motivos-dos-atrasos.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z28-cidade-rapida.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z29-sla-geral-na-cidade.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z30-metas-por-cidade.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1179,7 +1180,10 @@ try {
       ok(await esperar(s, "#mk-corpo .mon-dia-det") && await s.$$eval("#mk-corpo .mon-dia-det .mon-pts", (l) => l.every((x) => x.querySelector("svg[data-ic]") && /^[+][1-9]/.test(x.textContent.trim())))
         && !(await texto(s, "#mk-corpo .mon-dia-det")).includes("+0 ponto"),
         "009z25c: no detalhe do dia, cada bloco que pontua mostra o ícone + '+N pontos'; sem ponto, sem etiqueta");
+      if (await s.isVisible("#mk-corpo .mon-dia-det >> text=Meta do mês")) ok(/meta (geral|da cidade):/.test(await texto(s, "#mk-corpo .mon-dia-det")), "009z30: o detalhe diz se a meta é da cidade ou a geral");
       await s.click("#mk-corpo .mon-dia-det button:text-is('Fechar')"); } }
+    ok(/^Metas de .+ em /.test((await texto(s, "#mk-metas > summary")).trim()) && (await s.$eval("#mk-metas", (x) => x.textContent)).includes("não tem meta própria"),
+      "009z30: com uma cidade, o painel é das metas da cidade e avisa quando vale a geral");
     ok(await s.$eval("#mk-cidade", (x) => [...x.options].some((o) => o.value === "*" && o.text === "Todas as cidades")), "009z24: o seletor tem Todas as cidades");
     if (comDados) ok(await s.$$eval("#mk-corpo button.mon-dia .res", (l) => l.every((x) => x.querySelector("svg[data-ic]") && !x.textContent.trim())),
       "009z24b: o resultado do dia que passou é um ícone (melhor, pior, igual ou misto), sem texto");
