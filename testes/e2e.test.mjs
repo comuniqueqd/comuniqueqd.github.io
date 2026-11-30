@@ -1161,6 +1161,14 @@ try {
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário"), "009z31: o horário escolhido lista os dias que formam o quadrado");
+    if (await s.$("#mc-corpo .mon-busca-loja")) {
+      const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
+      await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());
+      ok(await esperar(s, "#mc-corpo .mon-busca-aviso:not([hidden])") && (await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child .mon-pos", (x) => x.textContent)) === "1"
+        && await s.evaluate(() => document.activeElement?.classList.contains("mon-busca-loja")),
+        "009z31: a busca de parceiros mostra a posição no ranking e não tira o foco do campo");
+      await s.fill("#mc-corpo .mon-busca-loja", "");
+    }
     { const pad = await s.$eval("#mc-corpo .mon-motivos", (e) => parseFloat(getComputedStyle(e).paddingLeft));
       ok(pad >= 16, "009z29: os motivos não ficam colados na borda do quadro (" + pad + " px)"); }
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");

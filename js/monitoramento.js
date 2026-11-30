@@ -265,23 +265,43 @@
           el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => tarefaProcurar(d.cidade, b) }, "Procurar entregador"))))))) : el("p", { class: "meta", style: "padding:0 var(--s5)", text: "Nenhum bairro com esses filtros." }),
       bairros.length > C.limB ? el("div", { class: "actions mon-mais" }, el("button", { class: "btn", type: "button", onclick: () => { C.limB += 10; renderCidade(); } }, `Mostrar mais 10 (${bairros.length - C.limB} restantes)`)) : null,
       el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA de ${cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até um entregador aceitar.` }));
-    const tabL = el("section", { class: "panel mon-sec" },
-      el("div", { class: "mon-lista-cab" }, el("h3", { text: "Parceiros com mais pedidos atrasados" }), el("span", { class: "meta", text: "lojas com 30 pedidos ou mais no período" })),
+    // 30/11 (pedido do usuário): posição de cada parceiro no ranking (pelos atrasos) e busca que mostra a posição
+    // do parceiro procurado, mesmo fora dos 10 primeiros; a busca redesenha só as linhas (o campo não perde o foco)
+    const ranking = d.lojas.map((l, i) => ({ l, pos: i + 1 }));
+    const linhaLoja = ({ l, pos }) => {
+      const dif = l.pct_antes == null ? null : l.pct - l.pct_antes;
+      const tend = dif == null ? "sem comparação" : Math.abs(dif) < 1 ? "igual" : dif > 0 ? "piorou" : "melhorou";
+      return el("tr", {},
+        el("td", {}, el("span", { class: "mon-pos", title: `${pos}º de ${ranking.length} parceiros`, text: pos }), el("b", { text: l.loja })),
+        el("td", { text: l.pedidos }),
+        el("td", {}, el("b", { text: l.atraso }), " ", el("span", { class: "meta", text: `(${n1(l.pct)}%)` })),
+        el("td", {}, el("b", { class: "mon-cor-bad", text: `−${n1(l.impacto, 2)}` }), " ", el("span", { class: "meta", text: "pontos" })),
+        el("td", { text: l.espera == null ? "—" : `${Math.round(l.espera)} min` }),
+        el("td", { text: CAUSA[l.causa] || "—" }),
+        el("td", {}, el("span", { class: "mon-dif " + (tend === "piorou" ? "bad" : tend === "melhorou" ? "ok" : ""), text: tend })),
+        el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, d.cidade) }, "Registrar acordo")));
+    };
+    const corpoL = el("tbody");
+    const avisoL = el("p", { class: "meta mon-busca-aviso", hidden: true });
+    const desenharLojas = () => {
+      const q = App.u.norm((C.buscaLoja || "").trim());
+      const lista = q ? ranking.filter((x) => App.u.norm(x.l.loja).includes(q)) : ranking.slice(0, 10);
+      corpoL.replaceChildren(...lista.map(linhaLoja));
+      avisoL.hidden = !q;
+      avisoL.textContent = !q ? "" : lista.length
+        ? `${plural(lista.length, "parceiro encontrado", "parceiros encontrados")} entre ${ranking.length}; o número é a posição no ranking de atrasos.`
+        : "Nenhum parceiro com esse nome na lista (só entram lojas com 30 pedidos ou mais e algum atraso no período).";
+    };
+    const buscaL = el("input", { type: "search", class: "mon-busca-loja", placeholder: "Buscar parceiro", "aria-label": "Buscar parceiro", value: C.buscaLoja || "",
+      oninput: (e) => { C.buscaLoja = e.target.value; desenharLojas(); } });
+    const tabL = el("section", { class: "panel mon-sec protege-foco" },
+      el("div", { class: "mon-lista-cab" }, el("h3", { text: "Parceiros com mais pedidos atrasados" }),
+        el("div", { class: "mon-cab-dir" }, el("span", { class: "meta", text: "lojas com 30 pedidos ou mais no período" }), d.lojas.length ? buscaL : null)),
+      d.lojas.length ? avisoL : null,
       d.lojas.length ? el("div", { class: "tablewrap mon-tabela" }, el("table", {},
         el("thead", {}, el("tr", {}, ["Parceiro", "Pedidos", "Atrasados", "Impacto no SLA da cidade", "Espera na loja", "Causa mais comum", "Tendência", ""].map((h) => el("th", { scope: "col", text: h })))),
-        el("tbody", {}, d.lojas.slice(0, 10).map((l) => {
-          const dif = l.pct_antes == null ? null : l.pct - l.pct_antes;
-          const tend = dif == null ? "sem comparação" : Math.abs(dif) < 1 ? "igual" : dif > 0 ? "piorou" : "melhorou";
-          return el("tr", {},
-            el("td", {}, el("b", { text: l.loja })),
-            el("td", { text: l.pedidos }),
-            el("td", {}, el("b", { text: l.atraso }), " ", el("span", { class: "meta", text: `(${n1(l.pct)}%)` })),
-            el("td", {}, el("b", { class: "mon-cor-bad", text: `−${n1(l.impacto, 2)}` }), " ", el("span", { class: "meta", text: "pontos" })),
-            el("td", { text: l.espera == null ? "—" : `${Math.round(l.espera)} min` }),
-            el("td", { text: CAUSA[l.causa] || "—" }),
-            el("td", {}, el("span", { class: "mon-dif " + (tend === "piorou" ? "bad" : tend === "melhorou" ? "ok" : ""), text: tend })),
-            el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, d.cidade) }, "Registrar acordo")));
-        })))) : el("p", { class: "meta", style: "padding:0 var(--s5) var(--s4)", text: "Nenhuma loja com 30 pedidos ou mais e atrasos no período." }));
+        corpoL)) : el("p", { class: "meta", style: "padding:0 var(--s5) var(--s4)", text: "Nenhuma loja com 30 pedidos ou mais e atrasos no período." }));
+    desenharLojas();
     // 29/11 (pedido do usuário): "Quando acontece" em destaque, no início da página
     box.replaceChildren(mapaCidade(d), tabB, tabL);
   }

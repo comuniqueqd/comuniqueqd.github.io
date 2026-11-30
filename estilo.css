@@ -1511,3 +1511,9 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 /* 30/11 (009z31): dias que formam o quadrado escolhido no mapa da Cidade */
 .mon-cel-dias { margin-top: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); font-size: 14px; }
 .mon-cel-dias .mon-det-linha { margin-bottom: 4px; }
+
+/* 30/11: busca e posição no ranking de "Parceiros com mais pedidos atrasados" */
+.mon-cab-dir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.mon-busca-loja { width: 220px; max-width: 100%; }
+.mon-busca-aviso { margin: 0; padding: var(--s2) var(--s5) 0; }
+.mon-pos { display: inline-block; min-width: 2.2em; margin-right: 6px; color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
