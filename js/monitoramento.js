@@ -229,8 +229,11 @@
     if (!lista.length) return null;
     return el("div", { class: "mon-cel-dias" }, el("span", { class: "mon-det-rot", text: "Dias neste horário" }),
       lista.map((x) => { const v = pctDe(x), ehPior = lista.length > 1 && x === pior && v;
+        // 30/11 (009z33, pedido do usuário): o SLA da cidade no dia inteiro, embaixo da data
+        const sla = x.pedidos_dia ? 100 - (x.atraso_dia * 100) / x.pedidos_dia : null;
         return el("div", { class: "mon-det-linha" + (ehPior ? " pior" : "") },
-          el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
+          el("span", {}, el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
+            sla == null ? null : el("span", { class: "meta mon-sla-dia", text: `SLA do dia ${n1(sla)}%` })),
           el(ehPior ? "b" : "span", { class: ehPior ? "mon-cor-bad" : "", text: `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}` })); }));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)

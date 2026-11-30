@@ -97,6 +97,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z29-sla-geral-na-cid
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z30-metas-por-cidade.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z31-dias-do-horario.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z32-mapa-mes-anterior.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z33-sla-do-dia.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1162,6 +1163,7 @@ try {
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário"), "009z31: o horário escolhido lista os dias que formam o quadrado");
+    ok(await esperar(s, "#mc-corpo .mon-cel-dias .mon-sla-dia"), "009z33: cada dia mostra o SLA do dia inteiro");
     ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Mês anterior"),
       "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");
     { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));

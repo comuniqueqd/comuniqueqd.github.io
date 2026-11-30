@@ -37,6 +37,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z30-metas-por-cidade.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z31-dias-do-horario.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z32-mapa-mes-anterior.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z33-sla-do-dia.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -656,6 +657,11 @@ await t("009z31: os dias que formam um quadrado do mapa somam o quadrado", async
   igual(dias.reduce((a, x) => a + Number(x.atraso), 0), Number(cel.atraso), "atrasos dos dias = atrasos do quadrado");
   igual(dias.reduce((a, x) => a + Number(x.cancelados), 0), Number(cel.cancelados), "cancelados dos dias = cancelados do quadrado");
   verdade(dias.every((x) => new Date(x.dia + "T12:00:00Z").getUTCDay() === cel.dow), "só o dia da semana do quadrado");
+  // 009z33: o SLA do dia inteiro
+  const x0 = dias.find((x) => Number(x.pedidos) > 0);
+  const dia0 = await um("select sum(pedidos)::int p, sum(atraso)::int a from pedidos_resumo where cidade = 'ITABAIANA - SE' and dia = $1 and atraso_min = (select analise_atraso_min from parametros_pedidos where unico)", [x0.dia]);
+  igual([Number(x0.pedidos_dia), Number(x0.atraso_dia)], [dia0.p, dia0.a], "009z33: entregas e atrasos do dia inteiro");
+  verdade(Number(x0.pedidos_dia) >= Number(x0.pedidos), "009z33: o dia inteiro inclui o horário");
   igual((await rpc(sup, "monitor_cidade_dias", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora })).length, 0, "só cidades da Regras de equipe");
   await erro(rpc(fora, "monitor_cidade_dias", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate, p_dow: cel.dow, p_hora: cel.hora }), "");
 });

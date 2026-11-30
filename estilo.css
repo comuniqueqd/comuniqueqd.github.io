@@ -1529,3 +1529,6 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-cel-tend.melhor { color: var(--ok); }
 .mon-legenda-tend { flex-wrap: wrap; }
 .mon-legenda-tend svg.mon-cel-tend { width: 13px; height: 13px; }
+
+/* 30/11 (009z33): SLA do dia inteiro embaixo de cada data de "Dias neste horário" */
+.mon-sla-dia { display: block; font-size: 12px; }
