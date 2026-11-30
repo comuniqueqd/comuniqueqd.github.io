@@ -1163,8 +1163,8 @@ try {
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário"), "009z31: o horário escolhido lista os dias que formam o quadrado");
-    ok(await esperar(s, "#mc-corpo .mon-cel-dias .mon-sla-dia"), "009z33: cada dia mostra o SLA do dia inteiro");
-    ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Mês anterior"),
+    ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=SLA neste horário"), "009z33: o horário escolhido mostra o SLA dele, junto do mês anterior");
+    ok(await esperar(s, "#mc-corpo .mon-legenda-tend") && await esperar(s, "#mc-corpo .mon-mapa-lado >> text=mês anterior"),
       "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");
     { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));
       ok(alt.length && Math.min(...alt) >= 31, "009z32: os quadrados do mapa têm pelo menos a altura de antes (" + Math.min(...alt) + " px)"); }

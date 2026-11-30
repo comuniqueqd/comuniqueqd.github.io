@@ -1532,3 +1532,10 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 
 /* 30/11 (009z33): SLA do dia inteiro embaixo de cada data de "Dias neste horário" */
 .mon-sla-dia { display: block; font-size: 12px; }
+
+/* 30/11: painel do horário escolhido alinhado (o valor fica à direita mesmo quando quebra a linha) */
+.mon-mapa-lado .mon-det-linha > :first-child { flex: 1 1 auto; min-width: 0; }
+.mon-mapa-lado .mon-det-linha > :last-child { flex: 0 1 auto; text-align: right; }
+.mon-legenda-tend { gap: 4px 12px; }
+.mon-legenda-tend .par { display: inline-flex; align-items: center; gap: 4px; }
+.mon-legenda-tend .frase { flex-basis: 100%; }

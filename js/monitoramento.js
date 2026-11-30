@@ -185,6 +185,10 @@
           el("span", { class: "mon-det-rot", text: "Horário escolhido" }), el("b", { text: `${DIAS[cel.dow]} ${cel.hora}h` }),
           el("div", { class: "mon-det-linha" }, el("span", { text: "Pedidos" }), el("b", { text: cel.pedidos })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: `Acima de ${d.limite} min` }), el("b", { text: `${cel.atraso} (${n1(val(cel))}%)` }))
+             : null,
+          // 30/11 (pedido do usuário): o SLA do horário escolhido, junto do mês anterior
+          at && cel.pedidos ? el("div", { class: "mon-det-linha" }, el("span", { text: "SLA neste horário" }), el("b", { text: `${n1(100 - val(cel))}%` })) : null,
+          at ? null
              : el("div", { class: "mon-det-linha" }, el("span", { text: "Cancelados" }), el("b", { text: `${cel.cancelados} (${n1(val(cel) ?? 0)}%)` })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
              : null,
@@ -195,8 +199,10 @@
           mesCelula(cel, at, tendencia), motivoCelula(cel, at), diasCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
           el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
-          C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), el("span", { text: "melhor" }),
-            App.ic("pior", { classe: "mon-cel-tend pior" }), el("span", { text: "pior que o mesmo período do mês anterior" })) : null)),
+          C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" },
+            el("span", { class: "par" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), "melhor"),
+            el("span", { class: "par" }, App.ic("pior", { classe: "mon-cel-tend pior" }), "pior"),
+            el("span", { class: "frase", text: "que o mesmo período do mês anterior" })) : null)),
       piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
       rankingMotivos(at));
   }
@@ -205,10 +211,10 @@
     const a = C.mapaMes && (C.mapaMes.mapa || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
     if (!C.mapaMes) return null;
     const vol = !a ? 0 : at ? a.pedidos : a.pedidos + a.cancelados;
-    if (!vol) return el("div", { class: "mon-det-linha" }, el("span", { text: "Mês anterior" }), el("b", { text: "sem pedidos" }));
+    if (!vol) return el("div", { class: "mon-det-linha" }, el("span", { text: at ? "SLA no mês anterior" : "Mês anterior" }), el("b", { text: "sem pedidos" }));
     const v = at ? (a.atraso * 100) / a.pedidos : (a.cancelados * 100) / vol, td = tendencia(cel, cel.dow, cel.hora);
-    return el("div", { class: "mon-det-linha" }, el("span", { text: "Mês anterior" }),
-      el("b", { class: td ? (td.pior ? "mon-cor-bad" : "mon-cor-ok") : "", text: `${n1(v)}%${td ? ` (${td.pior ? "pior" : "melhor"})` : ""}` }));
+    return el("div", { class: "mon-det-linha" }, el("span", { text: at ? "SLA no mês anterior" : "Mês anterior" }),
+      el("b", { class: td ? (td.pior ? "mon-cor-bad" : "mon-cor-ok") : "", text: `${n1(at ? 100 - v : v)}%${td ? ` (${td.pior ? "pior" : "melhor"} agora)` : ""}` }));
   }
   // 30/11 (009z31, pedido do usuário): cada quadrado soma todos os dias daquele dia da semana no período;
   // ao clicar, os dias que entraram na soma, com o pior marcado
@@ -229,11 +235,8 @@
     if (!lista.length) return null;
     return el("div", { class: "mon-cel-dias" }, el("span", { class: "mon-det-rot", text: "Dias neste horário" }),
       lista.map((x) => { const v = pctDe(x), ehPior = lista.length > 1 && x === pior && v;
-        // 30/11 (009z33, pedido do usuário): o SLA da cidade no dia inteiro, embaixo da data
-        const sla = x.pedidos_dia ? 100 - (x.atraso_dia * 100) / x.pedidos_dia : null;
         return el("div", { class: "mon-det-linha" + (ehPior ? " pior" : "") },
-          el("span", {}, el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
-            sla == null ? null : el("span", { class: "meta mon-sla-dia", text: `SLA do dia ${n1(sla)}%` })),
+          el("span", { text: `${App.u.dia(x.dia).slice(0, 5)}${ehPior ? " · pior" : ""}` }),
           el(ehPior ? "b" : "span", { class: ehPior ? "mon-cor-bad" : "", text: `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}` })); }));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
