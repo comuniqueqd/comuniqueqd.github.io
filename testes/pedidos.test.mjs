@@ -31,6 +31,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z24-metas-no-calendario.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z25-calendario-referencia.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z26-monitoramento-rapido.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z27-motivos-dos-atrasos.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -602,6 +603,20 @@ await t("009z25: dia futuro além de uma semana compara com o último mesmo dia 
   verdade(longe2.length && longe2.every((x) => x.s_dia && x.s_dia <= ult && (new Date(x.dia) - new Date(x.s_dia)) % (7 * 86400000) === 0)
     && longe2.some((x) => new Date(x.dia) - new Date(x.s_dia) > 7 * 86400000),
     "no mês seguinte, cada dia pega a referência mais recente com dados, no mesmo dia da semana");
+});
+
+await t("009z27: motivos dos atrasos (com o impacto no SLA) e etapas dos cancelamentos da cidade, também por dia e hora", async () => {
+  const c = await rpc(sup, "monitor_cidade", { p_cidade: "ITABAIANA - SE", p_min: 0 });
+  const m = await rpc(sup, "monitor_cidade_causas", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate });
+  const soma = m.causas.reduce((a, x) => a + Number(x.n), 0);
+  igual(soma, Number(m.atraso), "cada atraso entra em um motivo só");
+  verdade(m.causas.every((x, i, l) => i === 0 || Number(l[i - 1].n) >= Number(x.n)), "do maior para o menor");
+  const x = m.causas[0];
+  if (x) igual(Number(x.impacto), Math.round(Number(x.n) * 10000 / Number(m.pedidos)) / 100, "impacto = atrasos do motivo / entregas × 100");
+  igual(m.etapas.reduce((a, y) => a + Number(y.n), 0), Number(m.cancelados), "cancelados por etapa somam o total");
+  verdade(m.celulas.length > 0 && m.celulas.every((y) => y.causa || y.etapa), "cada dia e hora com o motivo mais comum");
+  igual((await rpc(sup, "monitor_cidade_causas", { p_cidade: "CIDADE DE FORA - XX", p_de: c.de, p_ate: c.ate })).causas.length, 0, "só cidades da Regras de equipe");
+  await erro(rpc(fora, "monitor_cidade_causas", { p_cidade: "ITABAIANA - SE", p_de: c.de, p_ate: c.ate }), "");
 });
 
 await t("009z18: pedidos com sinal mais antigos que guardar_sinal_dias saem do banco (o resumo fica)", async () => {

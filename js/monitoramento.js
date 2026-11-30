@@ -135,6 +135,12 @@
   async function carregarCidade() {
     const f = C.f;
     C.dados = await rpc("monitor_cidade", { p_cidade: f.cidade || null, p_de: f.de || null, p_ate: f.ate || null, p_comparar: f.comparar, p_min: f.min });
+    // 30/11 (pedido do usuário): motivos dos atrasos e etapas dos cancelamentos (009z27); sem a migração, a tela segue sem eles
+    C.motivos = null;
+    if (C.dados && !C.dados.vazio) {
+      try { C.motivos = await rpc("monitor_cidade_causas", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
+      catch (e) { console.warn("Motivos da cidade:", e); }
+    }
   }
   async function recarregarCidade() { try { await carregarCidade(); } catch (e) { toast(msgErro(e)); } renderCidade(); }
   function mapaCidade(d) {
@@ -169,10 +175,37 @@
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: `Acima de ${d.limite} min` }), el("b", { text: `${cel.atraso} (${n1(val(cel))}%)` }))
              : el("div", { class: "mon-det-linha" }, el("span", { text: "Cancelados" }), el("b", { text: `${cel.cancelados} (${n1(val(cel) ?? 0)}%)` })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
-             : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." })]
+             : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
+          motivoCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }),
           el("div", { class: "mon-legenda", "aria-hidden": "true" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })))),
-      piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null);
+      piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
+      rankingMotivos(at));
+  }
+  // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
+  const ETAPA = { sem_entregador: "Ninguém aceitou (demora para associar)", indo_para_loja: "Com o entregador a caminho da loja",
+    na_loja: "Com o entregador na loja", saiu_da_loja: "Depois de sair da loja", depois_de_entregar: "Depois de entregar" };
+  function motivoCelula(cel, at) {
+    const m = C.motivos && (C.motivos.celulas || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
+    if (!m) return null;
+    const txt = at ? (m.causa ? `${CAUSA[m.causa] || m.causa} (${m.n_causa})` : null) : (m.etapa ? `${ETAPA[m.etapa] || m.etapa} (${m.n_etapa})` : null);
+    return txt ? el("div", { class: "mon-det-linha" }, el("span", { text: at ? "Motivo mais comum" : "Cancelados mais vezes" }), el("b", { text: txt })) : null;
+  }
+  // 30/11 (pedido do usuário): os 3 maiores motivos, abaixo do mapa; acompanha o modo (atrasos ou cancelamentos)
+  function rankingMotivos(at) {
+    const m = C.motivos;
+    if (!m) return null;
+    const lista = (at ? m.causas : m.etapas) || [];
+    if (!lista.length) return el("p", { class: "meta mon-motivos", text: at ? "Nenhum atraso no período." : "Nenhum cancelamento no período." });
+    return el("div", { class: "mon-motivos" },
+      el("h4", { text: at ? "Maiores motivos dos atrasos" : "Em que etapa os pedidos foram cancelados" }),
+      el("ol", {}, lista.slice(0, 3).map((x) => el("li", {},
+        el("b", { text: at ? CAUSA[x.causa] || x.causa : ETAPA[x.etapa] || x.etapa }),
+        el("span", { class: "meta", text: at ? `${plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}% dos atrasos` : `${plural(x.n, "pedido", "pedidos")} · ${n1(x.pct)}% dos cancelados` }),
+        at ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto, 2)} ${Number(x.impacto) === 1 ? "ponto" : "pontos"} no SLA` }) : null))),
+      el("p", { class: "meta", text: at
+        ? "Cada atraso entra no motivo que mais passou do próprio limite. Os pontos dizem quanto o SLA subiria sem os atrasos daquele motivo."
+        : "O Tableau só informa em que etapa o pedido foi cancelado, não o motivo escrito. Pedido cancelado não tem rota." }));
   }
   function renderCidade() {
     const d = C.dados, box = $("#mc-corpo");

@@ -1499,3 +1499,10 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 /* 009z24: feriados da cidade no Calendário */
 .mon-feriados { list-style: none; padding: 0; margin: var(--s2) 0; display: grid; gap: 4px; }
 .mon-feriados li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+
+/* 30/11: motivos dos atrasos e dos cancelamentos, abaixo do mapa da Cidade */
+.mon-motivos { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s3); }
+.mon-motivos h4 { margin: 0 0 var(--s2); }
+.mon-motivos ol { margin: 0 0 var(--s2); padding-left: 22px; display: grid; gap: 6px; }
+.mon-motivos li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.mon-motivo-imp { font-weight: 700; }

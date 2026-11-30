@@ -91,6 +91,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z23-impacto-geral.sq
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z24-metas-no-calendario.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z25-calendario-referencia.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z26-monitoramento-rapido.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z27-motivos-dos-atrasos.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1148,6 +1149,10 @@ try {
     ok(await s.$eval("#mc-corpo", (x) => x.firstElementChild?.classList.contains("mon-mapa")), "29/11: a aba Cidade abre com Quando acontece no topo");
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
+    ok(await esperar(s, "#mc-corpo .mon-mapa .mon-motivos"), "009z27: abaixo do mapa, os motivos (no modo cancelamentos, as etapas)");
+    await s.click("#mc-corpo .mon-mapa button:text-is('Atrasos')");
+    ok(await esperar(s, "#mc-corpo .mon-motivos >> text=Maiores motivos dos atrasos") || await esperar(s, "#mc-corpo .mon-motivos >> text=Nenhum atraso no período."),
+      "009z27: no modo atrasos, os maiores motivos com o impacto no SLA");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-mon-cidade")), "009z18: nada de null/undefined/NaN em Cidade");
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
     { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
