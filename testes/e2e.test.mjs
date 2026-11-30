@@ -92,6 +92,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z24-metas-no-calenda
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z25-calendario-referencia.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z26-monitoramento-rapido.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z27-motivos-dos-atrasos.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z28-cidade-rapida.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás

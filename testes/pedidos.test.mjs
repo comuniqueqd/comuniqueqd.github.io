@@ -32,6 +32,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z25-calendario-referencia.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z26-monitoramento-rapido.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z27-motivos-dos-atrasos.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z28-cidade-rapida.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -535,6 +536,7 @@ await t("009z18: Calendário soma clima, tempo e cancelamentos (semana e mês pa
 await t("009z24: Calendário ganha +1 ponto quando o dia fica abaixo da meta de tempo e +1 acima da de cancelamentos, por cidade e em Todas as cidades", async () => {
   const r = await um("select to_char(dia, 'YYYY-MM-DD') d, to_char(dia - 7, 'YYYY-MM-DD') s from pedidos_resumo where cidade = 'ITABAIANA - SE' group by dia having sum(atraso) > 0 order by sum(pedidos) desc limit 1");
   const dia = r.d, mes = dia.slice(0, 8) + "01";
+  await db.query("delete from metas_mes where mes is not null"); // o e2e pode ter deixado metas no mesmo banco
   await erro(rpc(sup, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 90, p_canc_pct: 1 }), "");
   await erro(rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 120, p_canc_pct: 1 }), "");
   const sem = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((x) => x.dia === dia);
@@ -603,6 +605,20 @@ await t("009z25: dia futuro além de uma semana compara com o último mesmo dia 
   verdade(longe2.length && longe2.every((x) => x.s_dia && x.s_dia <= ult && (new Date(x.dia) - new Date(x.s_dia)) % (7 * 86400000) === 0)
     && longe2.some((x) => new Date(x.dia) - new Date(x.s_dia) > 7 * 86400000),
     "no mês seguinte, cada dia pega a referência mais recente com dados, no mesmo dia da semana");
+});
+
+await t("009z28: lista de cidades e cidade padrão vêm de pedidos_dia (sem ler o resumo inteiro), com o mesmo resultado", async () => {
+  const esperadas = (await db.query("select distinct cidade from public.pedidos_dia where pedidos > 0 and cidade in (select nome from public.cidades) order by 1")).rows.map((r) => r.cidade);
+  verdade(esperadas.length > 0, "há cidades com entregas");
+  await db.query("insert into public.pedidos_dia (dia, cidade, pedidos, cancelados) values (current_date - 1, 'ITABAIANA - SE', 0, 0) on conflict do nothing");
+  const c = await rpc(sup, "monitor_cidade", {});
+  igual(JSON.stringify(c.cidades), JSON.stringify(esperadas), "mesma lista de cidades na Cidade");
+  const k = await rpc(sup, "monitor_calendario", {});
+  igual(JSON.stringify(k.cidades), JSON.stringify(esperadas), "mesma lista no Calendário");
+  const src = (await db.query("select string_agg(prosrc, ' ') s from pg_proc where proname in ('monitor_cidade','monitor_calendario','monitor_entregadores')")).rows[0].s;
+  verdade(!src.includes("from public.pedidos_resumo where (cidade in (select cm_.nome"), "nenhuma lê o resumo inteiro para a lista");
+  const ix = (await db.query("select count(*)::int n from pg_indexes where indexname in ('pedidos_resumo_cidade_dia_idx','pedidos_resumo_bairro_cidade_dia_idx','pedidos_resumo_cancel_cidade_dia_idx')")).rows[0].n;
+  igual(ix, 3, "índices por cidade e dia");
 });
 
 await t("009z27: motivos dos atrasos (com o impacto no SLA) e etapas dos cancelamentos da cidade, também por dia e hora", async () => {
