@@ -1162,8 +1162,9 @@ try {
     if (await s.$("#mc-corpo .mon-motivos ol")) ok(await esperar(s, "#mc-corpo .mon-motivos >> text=no SLA geral"), "009z29: os motivos com o impacto no SLA da cidade e no geral");
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
-    ok(await esperar(s, "#mc-corpo .mon-mapa-lado .mon-cel-dias >> text=Dias neste horário") && await s.isVisible("#mc-corpo .mon-mapa > .mon-legendas .mon-legenda"),
-      "009z31: os dias ficam no painel do lado; a legenda do mapa fica abaixo dele");
+    ok(await esperar(s, "#mc-corpo .mon-faixa .mon-cel-dias .mon-dia-chip") && !(await s.$("#mc-corpo .mon-mapa-lado .mon-cel-dias"))
+      && await s.isVisible("#mc-corpo .mon-faixa .mon-legendas .mon-legenda"),
+      "009z33e: abaixo do mapa, os dias do horário escolhido e, ao lado, a legenda");
     { const [g, l] = await s.$$eval("#mc-corpo .mon-mapa-grade, #mc-corpo .mon-mapa-lado", (x) => x.map((n) => n.getBoundingClientRect().top));
       ok(Math.abs(g - l) < 40, "009z33c: em 1200 px o painel fica ao lado do mapa, não embaixo"); }
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=SLA neste horário"), "009z33: o horário escolhido mostra o SLA dele, junto do mês anterior");
