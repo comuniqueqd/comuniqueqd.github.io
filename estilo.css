@@ -1510,13 +1510,14 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-motivo-imp { font-weight: 700; }
 
 /* 30/11 (009z31): dias que formam o quadrado escolhido no mapa da Cidade */
-/* 01/12: faixa abaixo do mapa: dias do horário escolhido à esquerda, legenda à direita */
-.mon-faixa { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s5); border-top: 1px solid var(--line); padding: var(--s3) var(--s5); }
+/* 01/12: abaixo do mapa, os dias do horário escolhido, centralizados; a legenda no fim do quadro, à esquerda */
+.mon-faixa { border-top: 1px solid var(--line); padding: var(--s3) var(--s5); text-align: center; }
 .mon-cel-dias { min-width: 0; }
-.mon-dias-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.mon-faixa .mon-det-rot { display: block; margin-bottom: 6px; }
+.mon-dias-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .mon-dia-chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; background: var(--bg); font-size: 14px; }
 .mon-dia-chip.pior { border-color: var(--bad); color: var(--bad); }
-.mon-legendas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-left: auto; }
+.mon-legendas { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 20px; border-top: 1px solid var(--line); padding: var(--s3) var(--s5); }
 .mon-legendas .mon-legenda { margin-top: 0; }
 .mon-legendas .mon-legenda-tend .frase { flex-basis: auto; }
 

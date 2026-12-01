@@ -164,8 +164,6 @@
       if (v == null || va == null || volume(x) < 10 || volume(a) < 10) return null;
       const dif = v - va; return Math.abs(dif) < 3 ? null : { dif, va, pior: dif > 0 }; };
     const nivel = (v) => (v == null ? -1 : Math.min(4, Math.floor((v / max) * 5)));
-    const piores = d.mapa.filter((x) => x.pedidos >= 20).map((x) => [val(x), x]).filter((y) => y[0] != null).sort((a, b) => b[0] - a[0]).slice(0, 3)
-      .map(([v, x]) => `${DIAS[x.dow]} ${x.hora}h (${n1(v)}%)`);
     return el("section", { class: "panel mon-mapa" },
       el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Quando acontece" }),
         el("p", { class: "meta", style: "margin:0", text: at ? `Entregas acima de ${d.limite} min por dia da semana e hora do chamado; a cor é a % do horário.` : "Pedidos cancelados por dia da semana e hora do chamado; a cor é a % do horário." })),
@@ -199,16 +197,15 @@
           mesCelula(cel, at, tendencia), motivoCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }))),
       // 30/11 (pedido do usuário): a legenda das cores e das setas fica abaixo do mapa, para o painel do lado não crescer
-      // 01/12 (pedido do usuário): abaixo do mapa, os dias do horário escolhido e, ao lado, a legenda das cores e das setas
-      el("div", { class: "mon-faixa" }, cel ? diasCelula(cel, at) : null,
+      // 01/12 (pedido do usuário): abaixo do mapa, os dias do horário escolhido, centralizados; a legenda das cores e das setas no fim do quadro, à esquerda
+      cel ? el("div", { class: "mon-faixa" }, diasCelula(cel, at)) : null,
+      rankingMotivos(at),
       el("div", { class: "mon-legendas", "aria-hidden": "true" },
         el("div", { class: "mon-legenda" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
         C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" },
           el("span", { class: "par" }, App.ic("melhor", { classe: "mon-cel-tend melhor" }), "melhor"),
           el("span", { class: "par" }, App.ic("pior", { classe: "mon-cel-tend pior" }), "pior"),
-          el("span", { class: "frase", text: "que o mesmo período do mês anterior" })) : null)),
-      piores.length ? el("p", { class: "meta", text: "Piores horários: " + piores.join(", ") }) : null,
-      rankingMotivos(at));
+          el("span", { class: "frase", text: "que o mesmo período do mês anterior" })) : null));
   }
   // 30/11 (009z32): o mesmo horário no mesmo período do mês anterior, no painel do lado
   function mesCelula(cel, at, tendencia) {
@@ -264,10 +261,7 @@
         el("b", { text: at ? CAUSA[x.causa] || x.causa : ETAPA[x.etapa] || x.etapa }),
         el("span", { class: "meta", text: at ? `${plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}% dos atrasos` : `${plural(x.n, "pedido", "pedidos")} · ${n1(x.pct)}% dos cancelados` }),
         at ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto, 2)} ${Number(x.impacto) === 1 ? "ponto" : "pontos"} no SLA da cidade` }) : null,
-        at && x.impacto_geral != null ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto_geral, 2)} ${Number(x.impacto_geral) === 1 ? "ponto" : "pontos"} no SLA geral` }) : null))),
-      el("p", { class: "meta", text: at
-        ? "Cada atraso entra no motivo que mais passou do próprio limite. Os pontos dizem quanto o SLA subiria sem os atrasos daquele motivo: na cidade e no geral (todas as cidades da Regras de equipe)."
-        : "O Tableau só informa em que etapa o pedido foi cancelado, não o motivo escrito. Pedido cancelado não tem rota." }));
+        at && x.impacto_geral != null ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto_geral, 2)} ${Number(x.impacto_geral) === 1 ? "ponto" : "pontos"} no SLA geral` }) : null))));
   }
   function renderCidade() {
     const d = C.dados, box = $("#mc-corpo");
