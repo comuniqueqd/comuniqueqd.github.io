@@ -1166,6 +1166,8 @@ try {
       && await s.isVisible("#mc-corpo .mon-mapa > .mon-legendas .mon-legenda")
       && !(await s.$("#mc-corpo .mon-mapa .mon-motivos ~ p.meta")) && !/Piores horários/.test(await s.textContent("#mc-corpo .mon-mapa")),
       "009z33e: abaixo do mapa, os dias do horário escolhido; a legenda no fim do quadro; sem Piores horários nem a explicação dos motivos");
+    ok(!/Horário escolhido/.test(await s.textContent("#mc-corpo .mon-mapa-lado")) && await s.isVisible("#mc-corpo .mon-mapa-lado .mon-lado-tit"),
+      "009z33e: painel do horário compacto, sem o rótulo Horário escolhido");
     { const [g, l] = await s.$$eval("#mc-corpo .mon-mapa-grade, #mc-corpo .mon-mapa-lado", (x) => x.map((n) => n.getBoundingClientRect().top));
       ok(Math.abs(g - l) < 40, "009z33c: em 1200 px o painel fica ao lado do mapa, não embaixo"); }
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=SLA neste horário"), "009z33: o horário escolhido mostra o SLA dele, junto do mês anterior");

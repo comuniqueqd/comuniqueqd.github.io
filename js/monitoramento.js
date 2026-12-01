@@ -180,12 +180,14 @@
                 text: v == null ? "" : String(at ? x.atraso : x.cancelados) },
                 (() => { const td = tendencia(x, dw, h); return td ? App.ic(td.pior ? "pior" : "melhor", { classe: "mon-cel-tend " + (td.pior ? "pior" : "melhor") }) : null; })()); })))),
         el("div", { class: "mon-mapa-lado" }, cel ? [
-          el("span", { class: "mon-det-rot", text: "Horário escolhido" }), el("b", { text: `${DIAS[cel.dow]} ${cel.hora}h` }),
+          // 01/12 (pedido do usuário): painel compacto, sem o rótulo "Horário escolhido"; o mês anterior logo depois do SLA do horário
+          el("b", { class: "mon-lado-tit", text: `${DIAS[cel.dow]} ${cel.hora}h` }),
           el("div", { class: "mon-det-linha" }, el("span", { text: "Pedidos" }), el("b", { text: cel.pedidos })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: `Acima de ${d.limite} min` }), el("b", { text: `${cel.atraso} (${n1(val(cel))}%)` }))
              : null,
           // 30/11 (pedido do usuário): o SLA do horário escolhido, junto do mês anterior
           at && cel.pedidos ? el("div", { class: "mon-det-linha" }, el("span", { text: "SLA neste horário" }), el("b", { text: `${n1(100 - val(cel))}%` })) : null,
+          at ? mesCelula(cel, at, tendencia) : null,
           at ? null
              : el("div", { class: "mon-det-linha" }, el("span", { text: "Cancelados" }), el("b", { text: `${cel.cancelados} (${n1(val(cel) ?? 0)}%)` })),
           at ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
@@ -194,7 +196,7 @@
           at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
             el("b", { text: `−${n1((cel.atraso * 100) / Number(C.motivos.pedidos_geral), 2)} ponto` })) : null,
           at ? null : el("p", { class: "meta", text: "Cancelamento não entra no SLA de entrega: aqui conta como pedido perdido." }),
-          mesCelula(cel, at, tendencia), motivoCelula(cel, at)].filter(Boolean)
+          at ? null : mesCelula(cel, at, tendencia), motivoCelula(cel, at)].filter(Boolean)
           : el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." }))),
       // 30/11 (pedido do usuário): a legenda das cores e das setas fica abaixo do mapa, para o painel do lado não crescer
       // 01/12 (pedido do usuário): abaixo do mapa, os dias do horário escolhido, centralizados; a legenda das cores e das setas no fim do quadro, à esquerda

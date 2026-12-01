@@ -1395,7 +1395,9 @@ button.alerta-revisar.bloco { width: 100%; font-size: 13px; }
 .mon-cel.n1 { background: var(--calor-1); color: var(--calor-ink-1); } .mon-cel.n2 { background: var(--calor-2); color: var(--calor-ink-2); }
 .mon-cel.n3 { background: var(--calor-3); color: var(--calor-ink-3); } .mon-cel.n4 { background: var(--calor-4); color: var(--calor-ink-4); }
 .mon-cel.on { outline: 3px solid var(--ink); outline-offset: -3px; }
-.mon-mapa-lado { flex: 0 1 280px; display: flex; flex-direction: column; gap: 8px; }
+.mon-mapa-lado { flex: 0 1 280px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.35; }
+.mon-mapa-lado .mon-lado-tit { margin-bottom: 4px; }
+.mon-mapa-lado .mon-det-linha { margin-bottom: 0; }
 .mon-legenda { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); margin-top: auto; }
 .mon-legenda .mon-cel { width: 18px; height: 14px; cursor: default; }
 .mon-cidades { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--s3) 0; }
