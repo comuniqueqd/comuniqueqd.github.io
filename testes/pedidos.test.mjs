@@ -801,6 +801,7 @@ await t("009z34: restrições dos últimos 30 dias por entregador (sem as leves)
 });
 
 await t("009z34: Feito some da lista do dia e conta como tarefa concluída", async () => {
+  await db.query("delete from feitos_hoje where cidade = 'LAGARTO - SE'");   // a tabela fica entre uma rodada e outra
   const f = await rpc(mon, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja X", p_titulo: "Contato com parceiro parado: Loja X" });
   const a = await um("select status, modo, concluida_por_nome, cidade from atividades where id = $1", [f.atividade_id]);
   igual([a.status, a.modo, a.concluida_por_nome, a.cidade], ["concluida", "registro", mon.nome, "LAGARTO - SE"], "tarefa concluída");

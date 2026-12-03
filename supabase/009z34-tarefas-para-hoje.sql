@@ -24,6 +24,8 @@ create table if not exists public.feitos_hoje (
   unique (dia, cidade, grupo, chave)
 );
 alter table public.feitos_hoje enable row level security;
+-- a instalação do zero apaga as funções em cascata e leva junto o padrão da coluna: repõe sempre
+alter table public.feitos_hoje alter column dia set default public.hoje_brasilia();
 
 create or replace function public.tarefas_hoje(p_cidade text default null)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -106,8 +108,8 @@ begin
                                  concluida_por, concluida_por_nome, concluida_em, tipo, campos, cidade, modo)
   values (t, auth.uid(), quem, 'concluida', auth.uid(), quem, now(), auth.uid(), quem, now(), 'livre', '{}', p_cidade, 'registro')
   returning id into aid;
-  insert into public.feitos_hoje (cidade, grupo, chave, titulo, por, por_nome, atividade_id)
-  values (p_cidade, p_grupo, p_chave, t, auth.uid(), quem, aid)
+  insert into public.feitos_hoje (dia, cidade, grupo, chave, titulo, por, por_nome, atividade_id)
+  values (public.hoje_brasilia(), p_cidade, p_grupo, p_chave, t, auth.uid(), quem, aid)
   returning * into f;
   return jsonb_build_object('id', f.id, 'atividade_id', aid);
 end $$;
