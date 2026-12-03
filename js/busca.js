@@ -123,7 +123,7 @@
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
     { versao: "009z34", tema: "Tarefas para hoje", itens: [
-      ["Comece o dia pelas tarefas da sua cidade", "Quem é responsável por uma cidade abre o Comunique em Tarefas para hoje: os entregadores e parceiros que mais pesam nos indicadores e o que a equipe pediu, separados por cidade."],
+      ["Comece o dia pelas tarefas da sua cidade", "Quem é responsável por uma cidade abre o Comunique em Tarefas para hoje: os entregadores e parceiros que mais pesam nos indicadores e o que a equipe pediu, separados por cidade.", "#ola"],
       ["Marque o que já resolveu", "Cada caso tem Feito: ele sai da lista do dia e conta como tarefa concluída por você."],
       ["Veja como a cidade está", "O card da cidade mostra entregas no prazo e cancelamentos contra a meta, o que mais tira do SLA e o que está em atenção, como o próximo dia crítico do Calendário."],
       ["Deixe a tratativa se resolver sozinha", "Quando a restrição termina, a tratativa pendente dela é concluída sozinha; encerramento de parceria continua esperando alguém."],
