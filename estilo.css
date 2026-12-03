@@ -1542,3 +1542,76 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-legenda-tend { gap: 4px 12px; }
 .mon-legenda-tend .par { display: inline-flex; align-items: center; gap: 4px; }
 .mon-legenda-tend .frase { flex-basis: 100%; }
+
+/* 009z34 "Tarefas para hoje" (tela inicial do monitoramento) */
+.hoje { margin: var(--s4) 0 var(--s5); }
+.hoje-titulo { margin: 0 0 var(--s2); font-family: var(--font-titulo); }
+.hoje-cidades { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
+.hoje-pil { border: 1px solid var(--line-forte); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.hoje-pil[aria-pressed="true"] { background: var(--ambar); border-color: var(--ambar); color: var(--floresta); }
+.hoje-pil .n { font-size: 11px; background: var(--bad); color: var(--branco); border-radius: 999px; padding: 0 6px; }
+.hoje-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.hoje-frente { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); overflow: hidden; }
+.hoje-cab { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.hoje-cab h3 { margin: 0; }
+.hoje-cab .meta { margin: 2px 0 0; }
+.hoje-tag { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+.hoje-tag.tab { background: var(--warn-soft); color: var(--warn); }
+.hoje-tag.eq { background: var(--accent-soft); color: var(--accent); }
+.hoje-blocos { display: grid; grid-template-columns: 1fr 1fr; }
+.hoje-bloco { padding: var(--s4) var(--s5); border-bottom: 1px solid var(--line); min-width: 0; }
+.hoje-bloco:nth-child(odd) { border-right: 1px solid var(--line); }
+.hoje-bloco h4 { margin: 0; }
+.hoje-sub { margin: 2px 0 var(--s2); font-size: 12px; }
+.hoje-vazio { font-size: 13px; }
+.hoje-lista { list-style: none; margin: 0; padding: 0; }
+.hoje-it { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: var(--s2); padding: var(--s2) 0; border-top: 1px solid var(--gray-soft); }
+.hoje-it:first-child { border-top: 0; }
+.hoje-pos { font-weight: 700; color: var(--muted); font-size: 13px; }
+.hoje-corpo { display: flex; flex-direction: column; min-width: 0; }
+.hoje-det { font-size: 12.5px; }
+.hoje-imp { font-weight: 700; color: var(--bad); font-size: 13px; white-space: nowrap; text-align: right; }
+.hoje-imp.bom { color: var(--accent); }
+.hoje-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.hoje-feito { display: inline-flex !important; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 500; margin: 0; }
+.hoje-ind { background: var(--bg); }
+.hoje-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.hoje-kpi { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--r-controle); padding: 8px 12px; background: var(--surface); display: flex; flex-direction: column; }
+.hoje-kpi.mal { border-left-color: var(--bad); }
+.hoje-kpi.bem { border-left-color: var(--accent); }
+.hoje-kpi .kr { font-size: 12px; color: var(--muted); font-weight: 600; }
+.hoje-kpi b { font-family: var(--font-titulo); font-size: 22px; font-weight: 800; }
+.hoje-kpi .kd { font-size: 12px; color: var(--muted); }
+.hoje-kpi em { font-style: normal; font-weight: 700; }
+.hoje-kpi em.bom { color: var(--accent); }
+.hoje-kpi em.ruim { color: var(--bad); }
+.hoje-ih { font-size: 13px; margin: var(--s4) 0 var(--s2); }
+.hoje-causa { display: grid; grid-template-columns: minmax(0, 160px) 1fr 64px; gap: var(--s2); align-items: center; font-size: 13px; margin-bottom: 6px; }
+.hoje-cb { height: 8px; background: var(--gray-soft); border-radius: 999px; overflow: hidden; }
+.hoje-cb i { display: block; height: 100%; background: var(--bad); border-radius: 999px; }
+.hoje-causa b { color: var(--bad); text-align: right; }
+.hoje-aten { list-style: none; margin: 0; padding: 0; }
+.hoje-aten li { font-size: 13px; color: var(--muted); margin-bottom: 6px; padding-left: 16px; position: relative; }
+.hoje-aten li b { color: var(--ink); }
+.hoje-aten .pt { position: absolute; left: 0; top: 6px; width: 8px; height: 8px; border-radius: 50%; }
+.hoje-aten .pt.r { background: var(--bad); }
+.hoje-aten .pt.a { background: var(--ambar); }
+.hoje-sub-t { padding: 8px var(--s5); font-size: 12px; font-weight: 700; color: var(--muted); background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.hoje-eq-lista { list-style: none; margin: 0; padding: 0; }
+.hoje-eq { padding: var(--s3) var(--s5); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.hoje-eq:first-child { border-top: 0; }
+.hoje-eq-pe { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: 4px; }
+.hoje-eq-pe .hoje-acoes { margin-top: 0; }
+.hoje-prazo { font-size: 12.5px; font-weight: 700; }
+.hoje-prazo.v { color: var(--bad); }
+.hoje-barra { width: 100%; height: 8px; margin-top: 8px; accent-color: var(--accent); }
+.hoje-nova { padding: var(--s4) var(--s5); border-top: 1px solid var(--line); background: var(--bg); }
+.hoje-nova .btn { width: 100%; }
+@media (max-width: 1100px) {
+  .hoje-grade { grid-template-columns: minmax(0, 1fr); }
+  .hoje-equipe { order: -1; }
+}
+@media (max-width: 760px) {
+  .hoje-blocos { grid-template-columns: minmax(0, 1fr); }
+  .hoje-bloco:nth-child(odd) { border-right: 0; }
+}

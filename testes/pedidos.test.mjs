@@ -38,6 +38,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z31-dias-do-horario.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z32-mapa-mes-anterior.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z33-sla-do-dia.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z34-tarefas-para-hoje.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -771,6 +772,61 @@ await t("009z21: o cálculo em 3 partes (sinais, resumo, limpar) dá o mesmo que
   const r = await rpc(mod, "fechar_importacao_pedidos", { ...per, p_etapa: "limpar" });
   verdade(r.pedidos >= 2, "limpar devolve os números de sempre");
   await erro(rpc(mod, "fechar_importacao_pedidos", { ...per, p_etapa: "outra" }), "Etapa inválida");
+});
+
+await t("009z34: Tarefas para hoje: só as cidades de que a pessoa é responsável", async () => {
+  await db.query("update cidades set responsavel_email = null where nome = 'LAGARTO - SE'");
+  const vazio = await rpc(mon, "tarefas_hoje");
+  igual([vazio.cidades, vazio.cidade], [[], null], "sem cidade");
+  await db.query("update cidades set responsavel_email = $1 where nome = 'LAGARTO - SE'", [mon.email]);
+  const r = await rpc(mon, "tarefas_hoje");
+  igual(r.cidade, "LAGARTO - SE", "cidade padrão");
+  verdade(r.cidades.includes("LAGARTO - SE"), "lista de cidades");
+  verdade(r.indicadores && r.indicadores.entregas > 0, "indicadores da cidade");
+  verdade(Array.isArray(r.parados) && Array.isArray(r.restricoes) && Array.isArray(r.feitos), "listas");
+  await db.query("insert into cidades (nome) values ('OUTRA HOJE - SE') on conflict do nothing");
+  await erro(rpc(mon, "tarefas_hoje", { p_cidade: "OUTRA HOJE - SE" }), "não é sua");
+  await erro(rpc(sup, "tarefas_hoje"), "");
+});
+
+await t("009z34: restrições dos últimos 30 dias por entregador (sem as leves)", async () => {
+  const inf = await um("select id, nome from infracoes where not leve and horas_1a is not null order by ordem limit 1");
+  for (const [dias, leve] of [[2, false], [5, false], [3, true]])
+    await db.query(`insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, ocorrencia, ocorrencia_total, horas, inicio, fim, registrado_por_nome, leve)
+      values ('hoje0001', 'Hoje Entregador', 'LAGARTO - SE', $1, $2, 1, 1, 24, now() - $3 * interval '1 day', now() - $3 * interval '1 day' + interval '24 hours', 'Teste', $4)`, [inf.id, inf.nome, dias, leve]);
+  const r = await rpc(mon, "tarefas_hoje");
+  const x = r.restricoes.find((b) => b.id_app === "hoje0001");
+  verdade(x, "entregador na lista");
+  igual(Number(x.n), 2, "duas restrições, a leve fica de fora");
+});
+
+await t("009z34: Feito some da lista do dia e conta como tarefa concluída", async () => {
+  const f = await rpc(mon, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja X", p_titulo: "Contato com parceiro parado: Loja X" });
+  const a = await um("select status, modo, concluida_por_nome, cidade from atividades where id = $1", [f.atividade_id]);
+  igual([a.status, a.modo, a.concluida_por_nome, a.cidade], ["concluida", "registro", mon.nome, "LAGARTO - SE"], "tarefa concluída");
+  const r = await rpc(mon, "tarefas_hoje");
+  verdade(r.feitos.some((x) => x.grupo === "parados" && x.chave === "Loja X"), "aparece em feitos");
+  await erro(rpc(mod, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja X", p_titulo: "x" }), "Já foi marcado hoje");
+});
+
+await t("009z34: tratativa de restrição que já terminou se resolve sozinha; encerramento continua", async () => {
+  const inf = await um("select id, nome from infracoes where not leve and horas_1a is not null order by ordem limit 1");
+  const b1 = await um(`insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, ocorrencia, ocorrencia_total, horas, inicio, fim, registrado_por_nome)
+    values ('fim00001', 'Fim Teste', 'LAGARTO - SE', $1, $2, 1, 1, 24, now() - interval '2 days', now() - interval '1 day', 'Teste') returning id`, [inf.id, inf.nome]);
+  const b2 = await um(`insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, ocorrencia, ocorrencia_total, horas, inicio, fim, registrado_por_nome)
+    values ('fim00002', 'Enc Teste', 'LAGARTO - SE', $1, $2, 1, 1, null, now() - interval '2 days', null, 'Teste') returning id`, [inf.id, inf.nome]);
+  const b3 = await um(`insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, ocorrencia, ocorrencia_total, horas, inicio, fim, registrado_por_nome)
+    values ('fim00003', 'Ativa Teste', 'LAGARTO - SE', $1, $2, 1, 1, 24, now() - interval '1 hour', now() + interval '23 hours', 'Teste') returning id`, [inf.id, inf.nome]);
+  for (const [b, tipo] of [[b1, "tratativa"], [b2, "encerramento_parceria"], [b3, "tratativa"]])
+    await db.query("insert into tarefas (tipo, bloqueio_id, cidade, responsavel_email) values ($1, $2, 'LAGARTO - SE', $3)", [tipo, b.id, mon.email]);
+  const n = await rpc(mon, "fechar_tratativas_vencidas");
+  verdade(n >= 1, "fechou alguma");
+  const st = async (b) => (await um("select status, nota from tarefas where bloqueio_id = $1", [b.id]));
+  const s1 = await st(b1);
+  igual(s1.status, "concluida", "terminou: resolvida");
+  verdade(/Resolvida sozinha/.test(s1.nota), "nota");
+  igual((await st(b2)).status, "pendente", "encerramento continua");
+  igual((await st(b3)).status, "pendente", "ainda com restrição");
 });
 
 await t("Não guarda CPF escrito no motivo", async () => {

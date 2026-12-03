@@ -548,6 +548,7 @@
       if (Date.now() - ultimaRotina > 300000) {
         ultimaRotina = Date.now();
         if (papelBloq()) rpc("verificar_atrasos").catch((e) => console.error("verificar_atrasos", e));
+        if (papelBloq()) rpc("fechar_tratativas_vencidas").catch((e) => console.error("fechar_tratativas_vencidas", e));  // 009z34: restrição que terminou resolve a tratativa
         rpc("verificar_previsoes").catch((e) => console.error("verificar_previsoes", e));
         rpc("verificar_lembretes").catch((e) => console.error("verificar_lembretes", e));  // 009z4 (NF-9)
         enviarUso();
@@ -593,7 +594,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "009z33e";
+  const VERSAO_APP = "009z34";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

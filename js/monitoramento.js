@@ -643,7 +643,9 @@
       el("div", { class: "linha", style: "display:flex;gap:8px;flex-wrap:wrap" }, inp, el("button", { class: "btn primary", type: "submit" }, "Salvar chave")));
   }
 
-  App.monitoramento = { E, carregar, render };
+  // 009z34: a tela inicial abre a aba Cidade já na cidade escolhida
+  const abrirCidade = (cid) => { C.f.cidade = cid || ""; C.dados = null; C.cel = null; location.hash = "#monitoramento/cidade"; };
+  App.monitoramento = { E, carregar, render, abrirCidade };
   App.modulo({
     id: "monitoramento", nome: "Monitoramento",
     acesso: () => !!papel(),

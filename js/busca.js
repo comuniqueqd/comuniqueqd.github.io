@@ -118,10 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z24";
+  const VERSAO = "009z34";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "009z34", tema: "Tarefas para hoje", itens: [
+      ["Comece o dia pelas tarefas da sua cidade", "Quem é responsável por uma cidade abre o Comunique em Tarefas para hoje: os entregadores e parceiros que mais pesam nos indicadores e o que a equipe pediu, separados por cidade."],
+      ["Marque o que já resolveu", "Cada caso tem Feito: ele sai da lista do dia e conta como tarefa concluída por você."],
+      ["Veja como a cidade está", "O card da cidade mostra entregas no prazo e cancelamentos contra a meta, o que mais tira do SLA e o que está em atenção, como o próximo dia crítico do Calendário."],
+      ["Deixe a tratativa se resolver sozinha", "Quando a restrição termina, a tratativa pendente dela é concluída sozinha; encerramento de parceria continua esperando alguém."],
+    ] },
     { versao: "009z24", tema: "Metas no calendário", itens: [
       ["Veja os dias fora da meta do mês", "No Calendário do Monitoramento, cada dia ganha um ponto a mais quando fica abaixo da meta de entregas em até 30 min e outro quando os cancelamentos passam da meta.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Entenda o dia pelos ícones", "Os dias mostram um ícone para cada coisa que deu ponto (chuva, tempo de entrega, cancelamentos, meta) e um alerta nos dias críticos ou extremos; a cor continua dizendo o nível."],

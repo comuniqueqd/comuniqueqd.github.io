@@ -98,6 +98,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z30-metas-por-cidade
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z31-dias-do-horario.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z32-mapa-mes-anterior.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z33-sla-do-dia.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z34-tarefas-para-hoje.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1175,6 +1176,17 @@ try {
       "009z32: legenda das setas e o horário escolhido comparado com o mês anterior");
     { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));
       ok(alt.length && Math.min(...alt) >= 31 && Math.max(...alt) <= 33, "009z33c: os quadrados do mapa têm tamanho fixo, o painel não estica o mapa (" + Math.max(...alt) + " px)"); }
+    // 009z34: tela inicial "Tarefas para hoje" do monitorador responsável por LAGARTO
+    await ir(m, "#inicio"); await m.reload();
+    ok(await esperar(m, "#inicio-hoje:not([hidden]) .hoje-titulo:has-text('Tarefas para hoje')"), "009z34: monitorador responsável por cidade vê Tarefas para hoje");
+    ok(await esperar(m, "#inicio-hoje .hoje-pil[aria-pressed=true]:has-text('Lagarto')"), "009z34: filtro com as cidades dele (Lagarto)");
+    { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
+      ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
+        "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
+    ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
+    ok(!/\bnull\b|undefined|NaN|\[object Object\]/.test(await texto(m, "#inicio-hoje")), "009z34: nada de null/undefined/NaN na tela inicial nova");
+    await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
+    ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     if (await s.$("#mc-corpo .mon-busca-loja")) {
       const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
       await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());

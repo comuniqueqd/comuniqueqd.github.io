@@ -246,6 +246,7 @@
       el("button", { class: "btn link", type: "button", onclick: () => tarefaContato(x.estabelecimento, x.cidade, "Ativado e ainda sem o primeiro pedido") }, "Criar tarefa de contato")))));
   }
   $("#pa-sem-cidade")?.addEventListener("change", () => renderSemChamar());
+  App.parceiroAcoes = { tarefaContato, registrarAcordo };   // 009z34: usadas também na tela inicial
   App.semChamar = { carregar: async () => { P.sem = await rpc("monitor_parceiros", {}); }, render: renderSemChamar };
   App.registrarAcordo = registrarAcordo; App.tarefaContato = tarefaContato;
 

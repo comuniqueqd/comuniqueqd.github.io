@@ -190,6 +190,7 @@
 
   function render() {
     renderAcordos();
+    renderHoje();
     App.noticias?.render();
     renderRapidos();
     const r = S.resumo, a = r?.ativacao, b = r?.bloqueios, at = r?.atividades;
@@ -199,7 +200,7 @@
     // ---------- 009y1 parte 2 (AP-10): o que precisa de você agora, em linhas, do mais urgente ao resto ----------
     const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
     const precisa = [
-      staffBloq() && b?.tratativas_pendentes ? { n: b.tratativas_pendentes, txt: plural(b.tratativas_pendentes, S.me.papel_bloqueios === "moderador" ? "tratativa pendente" : "tratativa com você", S.me.papel_bloqueios === "moderador" ? "tratativas pendentes" : "tratativas com você"), href: "#bloqueios/tratativas", chave: "tratativas", atrasadas: b.tratativas_atrasadas || 0 } : null,  // 009z5 (pedido do usuário): as atrasadas entram aqui, em vermelho
+      staffBloq() && b?.tratativas_pendentes && !modoHoje() ? { n: b.tratativas_pendentes, txt: plural(b.tratativas_pendentes, S.me.papel_bloqueios === "moderador" ? "tratativa pendente" : "tratativa com você", S.me.papel_bloqueios === "moderador" ? "tratativas pendentes" : "tratativas com você"), href: "#bloqueios/tratativas", chave: "tratativas", atrasadas: b.tratativas_atrasadas || 0 } : null,  // 009z5 (pedido do usuário): as atrasadas entram aqui, em vermelho
       staffAtiv() && a?.equipe_aguardando_analise ? { n: a.equipe_aguardando_analise, txt: plural(a.equipe_aguardando_analise, "cadastro aguardando análise", "cadastros aguardando análise"), href: "#ativacao/pendentes", chave: "cadastros" } : null,
       r?.financeiro_pendentes ? { n: r.financeiro_pendentes, txt: plural(r.financeiro_pendentes, "lançamento seu ainda não lançado no sistema", "lançamentos seus ainda não lançados no sistema"), href: "#financeiro/lancamentos/pendentes", chave: "lancamentos" } : null,
     ].filter(Boolean);
@@ -221,11 +222,12 @@
         aberta ? tira(x) : null);
     };
     // 009y1f (pedido do usuário): "Ver" abre uma tira logo abaixo com a prévia do que é preciso fazer (até 5), sem sair da tela
+    $("#inicio-precisa").hidden = modoHoje() && !!r && !precisa.length;   // 009z34: na tela nova, sem nada aqui a faixa some
     $("#precisa-lista").replaceChildren(...(precisa.length ? precisa.map(linha)
        : !r ? [el("li", { class: "nada carregando" }, App.u.esqueleto(3))]  // 009z5 (A3-20): enquanto o resumo não chega, esqueleto (não "Nada esperando")
        : [el("li", { class: "nada" }, el("span", { text: "Nada esperando por você agora." }))]));
     // sem nenhuma atividade, a faixa some (o moderador com a equipe parada também não a vê)
-    $("#inicio-atividades").hidden = !atividadesEspera.length;
+    $("#inicio-atividades").hidden = !atividadesEspera.length || modoHoje();   // 009z34: na tela nova, as tarefas estão em "Da equipe"
     $("#atividades-lista").replaceChildren(...atividadesEspera.map(linha));
     renderPassos();
     $("#inicio-acoes").replaceChildren(...(App.agora?.botoes() || []));
@@ -294,6 +296,195 @@
       el("button", { type: "button", class: "btn link", onclick: () => { const v = lerPassos(); v.dispensado = true; gravarPassos(v); renderPassos(); } }, "Não preciso")));
   }
 
+  // ---------- 009z34 "Tarefas para hoje" (proposta aprovada pelo usuário em 03/12/2026) ----------
+  // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
+  // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
+  const H = { cidade: null, dados: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
+  const modoHoje = () => staffBloq() && !!H.dados?.cidades?.length;
+  const n1h = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
+  const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const CAUSA_H = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
+  const NIVEL_H = ["tranquilo", "atenção", "alto", "crítico", "extremo"];
+  const nomeCidade = (c) => String(c || "").replace(/\s+-\s+[A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase()).replace(/\s(D[aeo]s?)\s/g, (m) => m.toLowerCase());
+  async function carregarHoje(forcar) {
+    if (!staffBloq()) return;
+    if (!forcar && Date.now() - H.em < 300000 && H.dados) return;
+    H.em = Date.now();
+    try {
+      const d = await App.u.rpc("tarefas_hoje", { p_cidade: H.cidade });
+      H.dados = d; H.cidade = d.cidade; H.erro = null;
+      if (!d.cidade) return;
+      const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
+      const [ent, par, cal, ativ, trat] = await Promise.allSettled([
+        App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
+        App.u.rpc("monitor_parceiros", { p_cidade: d.cidade }),
+        App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
+        App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
+        App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true })]);
+      const v = (r) => (r.status === "fulfilled" ? r.value : null);
+      H.ent = v(ent); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
+    } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
+  }
+  const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
+  async function marcarFeito(grupo, chave, titulo, caixa) {
+    caixa.disabled = true;
+    try {
+      await App.u.rpc("marcar_feito_hoje", { p_cidade: H.cidade, p_grupo: grupo, p_chave: String(chave), p_titulo: titulo });
+      (H.dados.feitos ||= []).push({ grupo, chave: String(chave) });
+      App.u.toast("Feito. Contou como tarefa concluída por você.");
+      App.render();
+    } catch (e) { caixa.checked = false; caixa.disabled = false; App.u.toast(App.u.msgErro(e)); }
+  }
+  const caixaFeito = (grupo, chave, titulo) => el("label", { class: "hoje-feito" },
+    el("input", { type: "checkbox", onchange: (e) => e.target.checked && marcarFeito(grupo, chave, titulo, e.target) }), "Feito");
+  const itemHoje = (i, pos) => el("li", { class: "hoje-it" },
+    el("span", { class: "hoje-pos", text: String(pos) }),
+    el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: i.nome }), el("span", { class: "meta hoje-det", text: i.det }),
+      el("div", { class: "hoje-acoes" }, ...(i.acoes || []).filter(Boolean), caixaFeito(i.grupo, i.chave, i.titulo))),
+    el("span", { class: "hoje-imp" + (i.bom ? " bom" : ""), text: i.imp }));
+  function blocoHoje(titulo, sub, itens, vazio, extra) {
+    return el("section", { class: "hoje-bloco" }, el("h4", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
+      itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, 3).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
+      extra || null);
+  }
+  const btnH = (txt, fn, prim) => el("button", { class: "btn small" + (prim ? " primary" : ""), type: "button", onclick: fn }, txt);
+  function pelosNumeros() {
+    const d = H.dados, cid = H.cidade, par = H.par || {};
+    const ent = (H.ent?.lista || []).filter((x) => !feito("sla", x.chave)).map((x) => ({ grupo: "sla", chave: x.chave, nome: x.nome || "ID " + x.id,
+      titulo: `Entregador que mais tira do SLA: ${x.nome || x.id}`,
+      det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
+      imp: `−${n1h(x.impacto_cidade, 1)} pt`,
+      acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null] }));
+    const rest = (d.restricoes || []).filter((x) => !feito("restricoes", x.id_app)).map((x) => ({ grupo: "restricoes", chave: x.id_app, nome: x.nome || "ID " + x.id_app,
+      titulo: `Entregador com mais restrições: ${x.nome || x.id_app}`,
+      det: [(x.infracoes || []).map((i) => `${i.n} de ${String(i.infracao).toLowerCase()}`).join(", "), x.agora && x.fim ? `com restrição até ${App.u.dt(x.fim)}` : null].filter(Boolean).join(" · "),
+      imp: String(x.n), acoes: [App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id_app), true) : null] }));
+    const contato = (loja, motivo) => [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cid, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cid))];
+    const grandes = (par.parou || []).filter((x) => !feito("grandes", x.loja)).map((x) => ({ grupo: "grandes", chave: x.loja, nome: x.loja,
+      titulo: `Parceiro grande que parou de chamar: ${x.loja}`,
+      det: `chamava ${n1h(x.media_dia, 1)} por dia · sem pedido há ${x.dias} dias`, imp: `−${Math.round(x.media_dia * x.dias)}`,
+      acoes: contato(x.loja, "Parou de chamar") }));
+    const topGrandes = new Set(grandes.slice(0, 3).map((x) => x.chave));
+    const menos = (par.menos || []).map((x) => ({ ...x, perda: Number(x.media_semana) - Number(x.semana) })).sort((a, b) => b.perda - a.perda)
+      .filter((x) => !feito("menos", x.loja)).map((x) => ({ grupo: "menos", chave: x.loja, nome: x.loja,
+        titulo: `Parceiro chamando menos: ${x.loja}`,
+        det: `${n1h(x.media_semana, 0)} → ${x.semana} na semana${x.variacao != null ? ` (${x.variacao}%)` : ""}`, imp: `−${Math.round(x.perda)}`,
+        acoes: contato(x.loja, "Verificar baixa de pedidos") }));
+    const parados = (d.parados || []).filter((x) => !topGrandes.has(x.loja) && !feito("parados", x.loja)).map((x) => ({ grupo: "parados", chave: x.loja, nome: x.loja,
+      titulo: `Parceiro que parou de chamar: ${x.loja}`,
+      det: `sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`,
+      acoes: contato(x.loja, "Parou de chamar").slice(0, 1) }));
+    return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
+      el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-num-t", text: "Pelos números" }),
+        el("p", { class: "meta", text: `Os 3 casos que mais pesam nos indicadores de ${nomeCidade(cid)}, calculados com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""} (últimos 7 dias).` })),
+        el("span", { class: "hoje-tag tab", text: "Automáticas" })),
+      el("div", { class: "hoje-blocos" },
+        blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora."),
+        blocoHoje("Entregadores com mais restrições", "restrições nos últimos 30 dias", rest, "Nenhuma restrição nos últimos 30 dias."),
+        blocoHoje("Parceiros grandes que pararam de chamar", "os que mais chamavam, parados há 3 dias ou mais", grandes, "Nenhum parceiro grande parado."),
+        blocoHoje("Parceiros chamando menos", "os que mais perderam pedidos (média das 4 semanas − última semana)", menos, "Nenhum parceiro chamando bem menos."),
+        blocoHoje("Parceiros que pararam de chamar", "todos os tamanhos; primeiro os que pararam há menos tempo", parados, "Nenhum outro parceiro parado.",
+          parados.length > 3 ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${parados.length} parados`) : null),
+        comoEsta()));
+  }
+  function comoEsta() {
+    const i = H.dados.indicadores, cid = H.cidade;
+    const box = el("section", { class: "hoje-bloco hoje-ind" }, el("h4", { text: `Como ${nomeCidade(cid)} está` }),
+      el("p", { class: "meta hoje-sub", text: "últimos 7 dias, contra os 7 anteriores e a meta do mês" }));
+    if (!i) { box.append(el("p", { class: "meta hoje-vazio", text: "Ainda sem dados do Tableau para esta cidade." })); return box; }
+    const kpi = (rot, val, txt, ruim) => el("div", { class: "hoje-kpi " + (ruim == null ? "" : ruim ? "mal" : "bem") },
+      el("span", { class: "kr", text: rot }), el("b", { text: val }), el("span", { class: "kd" }, ...txt));
+    const dif = (a, b) => (a == null || b == null ? null : Math.round((a - b) * 10) / 10);
+    const ds = dif(i.sla, i.sla_antes), dc = dif(i.canc, i.canc_antes), da = dif(i.assoc, i.assoc_antes);
+    const pe = i.entregas_antes ? Math.round((i.entregas - i.entregas_antes) * 100 / i.entregas_antes) : null;
+    const sinal = (v, suf) => (v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${n1h(Math.abs(v), 1)}${suf}`);
+    const em = (v, suf, bomSobe) => v == null ? null : el("em", { class: v === 0 ? "" : (v > 0) === bomSobe ? "bom" : "ruim", text: sinal(v, suf) });
+    box.append(el("div", { class: "hoje-kpis" },
+      kpi("Entregas no prazo", `${n1h(i.sla)}%`, [i.meta_tempo != null ? `meta ${n1h(i.meta_tempo)}% · ` : "", em(ds, " pt", true), ds != null ? " na semana" : ""],
+        i.meta_tempo != null ? i.sla < i.meta_tempo : ds != null ? ds < 0 : null),
+      kpi("Cancelamentos", `${n1h(i.canc)}%`, [i.meta_canc != null ? `meta ${n1h(i.meta_canc)}% · ` : "", em(dc, " pt", false), dc != null ? " na semana" : ""],
+        i.meta_canc != null ? i.canc > i.meta_canc : dc != null ? dc > 0 : null),
+      kpi("Entregas", Number(i.entregas || 0).toLocaleString("pt-BR"), [pe != null ? el("em", { class: pe >= 0 ? "bom" : "ruim", text: `${pe > 0 ? "+" : pe < 0 ? "−" : ""}${Math.abs(pe)}%` }) : "", pe != null ? " na semana" : ""], pe == null ? null : pe < 0),
+      kpi("Tempo até associar", `${n1h(i.assoc)} min`, [em(da, " min", false), da != null ? " na semana" : ""], da == null ? null : da > 0)));
+    const causas = (i.causas || []).slice(0, 3), maxP = Math.max(...causas.map((c) => Number(c.pontos)), 0.01);
+    if (causas.length) box.append(el("h5", { class: "hoje-ih", text: "O que mais está tirando do SLA" }),
+      ...causas.map((c) => el("div", { class: "hoje-causa" }, el("span", { text: CAUSA_H[c.causa] || c.causa }),
+        el("span", { class: "hoje-cb", "aria-hidden": "true" }, el("i", { style: `width:${Math.max(4, Math.round(Number(c.pontos) * 100 / maxP))}%` })),
+        el("b", { text: `−${n1h(c.pontos, 1)} pt` }))));
+    const aten = [];
+    if (i.pior_hora) aten.push(["r", `${DIAS_H[i.pior_hora.dow].replace(/^./, (x) => x.toUpperCase())} ${i.pior_hora.hora}h:`, ` o pior horário da semana, ${n1h(i.pior_hora.pct)}% das entregas acima de 30 min.`]);
+    if (i.pior_bairro && i.assoc && i.pior_bairro.assoc > i.assoc * 1.3) aten.push(["r", `${i.pior_bairro.bairro.toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase())}:`, ` ${n1h(i.pior_bairro.assoc)} min até associar (a cidade: ${n1h(i.assoc)} min).`]);
+    const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
+    const prox = (H.cal?.dias || []).find((x) => x.dia > hoje && x.nivel >= 3);
+    if (prox) {
+      const mot = [prox.p_clima ? "chuva prevista" : null, prox.p_tempo ? "tempo de entrega" : null, prox.p_canc ? "cancelamentos" : null,
+        prox.p_meta_tempo || prox.p_meta_canc ? "meta" : null, prox.p_feriado ? "feriado" : null].filter(Boolean).join(", ");
+      const dt = new Date(prox.dia + "T12:00:00");
+      aten.push([prox.nivel >= 4 ? "r" : "a", `${DIAS_H[dt.getDay()].slice(0, 3).replace(/^./, (x) => x.toUpperCase())} ${App.u.dia(prox.dia).slice(0, 5)}`, ` no Calendário: ${NIVEL_H[prox.nivel]}${mot ? ` (${mot})` : ""}.`]);
+    }
+    if (aten.length) box.append(el("h5", { class: "hoje-ih", text: "Em atenção" }),
+      el("ul", { class: "hoje-aten" }, aten.map(([c, b, t]) => el("li", {}, el("span", { class: "pt " + c, "aria-hidden": "true" }), el("b", { text: b }), t))));
+    box.append(el("div", { class: "hoje-acoes", style: "margin-top:12px" }, btnH("Abrir a cidade no Monitoramento", () => App.monitoramento?.abrirCidade(cid))));
+    return box;
+  }
+  function daEquipe() {
+    const cid = H.cidade, daCidade = (x) => !x.cidade || x.cidade === cid;
+    const at = (H.ativ || []).filter(daCidade), tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (t.cidade || t.bloqueio?.cidade) === cid);
+    const prazo = (a) => a.prazo ? el("span", { class: "hoje-prazo" + (a.atrasada ? " v" : "") }, App.u.prazo ? App.u.prazo(a.prazo, a.criada_em) : App.u.dt(a.prazo)) : el("span", { class: "hoje-prazo", text: "sem prazo" });
+    const cartao = (titulo, meta, baixo, botoes) => el("li", { class: "hoje-eq" }, el("b", { text: titulo }), meta ? el("span", { class: "meta", text: meta }) : null,
+      el("div", { class: "hoje-eq-pe" }, baixo, el("span", { class: "hoje-acoes" }, ...botoes.filter(Boolean))));
+    const eufaco = (a) => btnH("Eu faço", async (e) => { const b = e.currentTarget; b.disabled = true;
+      try { await App.u.rpc("aceitar_atividade", { p_id: a.id }); App.u.toast("Tarefa aceita. Ela está com você."); H.em = 0; App.carregar(); } catch (err) { b.disabled = false; App.u.toast(App.u.msgErro(err)); } }, true);
+    const pedidas = at.filter((a) => a.status === "aberta" && a.para_mim && a.pode_aceitar && !a.opcional_para_mim && !a.automatica);
+    const comigo = at.filter((a) => a.status === "aceita" && a.sou_participante && !a.automatica);
+    const abertas = at.filter((a) => a.status === "aberta" && !a.automatica && a.pode_aceitar && !(a.para_mim && !a.opcional_para_mim));
+    const equipe = at.filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status));
+    const grupos = [
+      ["Pedidas para você", pedidas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)]))],
+      ["Com você", [
+        ...tr.map((t) => { const b = t.bloqueio || {};
+          return cartao(`Tratativa: ${b.nome || b.nome_entregador || "ID " + b.id_app}`, [b.infracao, b.ocorrencia ? `${App.bloqueios?.ord ? App.bloqueios.ord(b.ocorrencia) : b.ocorrencia + "ª"} vez` : null].filter(Boolean).join(" · "),
+            t.prazo_horas && App.u.prazo ? el("span", { class: "hoje-prazo" + (t.atrasada ? " v" : "") }, App.u.prazo(new Date(new Date(t.criada_em).getTime() + t.prazo_horas * 3600000).toISOString(), t.criada_em)) : el("span"),
+            [App.bloqueios?.mensagemTratativa && b.id ? btnH("Gerar mensagem", () => App.bloqueios.mensagemTratativa(b, t)) : null,
+             App.bloqueios?.concluir ? btnH("Resolvida", async (e) => { if (await App.bloqueios.concluir(t.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true) : null]); }),
+        ...comigo.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [el("a", { class: "btn small", href: "#atividades/pendencias" }, "Abrir")]))]],
+      ["Abertas para a equipe", [
+        ...abertas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)])),
+        ...equipe.map((a) => { const m = Number(a.meta || 0), p = Math.min(m || 0, Number(a.progresso || 0));
+          return el("li", { class: "hoje-eq" }, el("b", { text: a.titulo }), el("span", { class: "meta", text: `Atividade da equipe: toda aprovação em ${nomeCidade(a.cidade || cid)} conta` }),
+            m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m}` }) : null,
+            el("div", { class: "hoje-eq-pe" }, el("b", { class: "hoje-prazo", text: m ? `${p} de ${m} ${String(a.tipo).includes("parceiro") ? "parceiros" : "aprovados"}` : "em andamento" }),
+              a.prazo ? el("span", { class: "hoje-prazo" }, App.u.prazo ? App.u.prazo(a.prazo, a.criada_em) : App.u.dt(a.prazo)) : null)); })]],
+    ];
+    return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
+      el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
+        el("span", { class: "hoje-tag eq", text: "Solicitações" })),
+      ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
+      grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe para esta cidade agora." }) : null,
+      el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/sugeridas", onclick: abrirSugerir }, "+ Nova tarefa")));
+  }
+  function contaCidade(c) {
+    const at = (H.ativ || []).filter((a) => (!a.cidade || a.cidade === c) && ["aberta", "aceita"].includes(a.status) && (a.sou_participante || a.pode_aceitar));
+    const tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (t.cidade || t.bloqueio?.cidade) === c);
+    return at.length + tr.length;
+  }
+  function renderHoje() {
+    const box = $("#inicio-hoje");
+    if (!box) return;
+    if (!modoHoje()) { box.hidden = true; box.replaceChildren(); return; }
+    box.hidden = false;
+    const d = H.dados;
+    box.replaceChildren(
+      el("h2", { class: "hoje-titulo", text: "Tarefas para hoje" }),
+      el("div", { class: "hoje-cidades", role: "group", "aria-label": "Suas cidades" }, el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" }),
+        ...d.cidades.map((c) => { const n = contaCidade(c);
+          return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade),
+            onclick: async () => { if (c === H.cidade) return; H.cidade = c; H.ent = H.par = H.cal = null; H.em = 0; App.render(); await carregarHoje(true); App.render(); } },
+            nomeCidade(c), n ? el("span", { class: "n", text: String(n) }) : null); })),
+      H.erro ? el("p", { class: "err", text: H.erro }) : null,
+      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()));
+  }
+
   // 009x5: cidades sem responsável, no máximo a cada 5 min
   const I = { semResp: null, em: 0 };
   async function carregarCidades() {
@@ -305,7 +496,7 @@
   App.modulo({
     id: "inicio", nome: "Início",
     abas: [{ id: "inicio", nome: "Início", secao: "v-inicio" }],
-    carregar: () => Promise.all([App.noticias?.carregar(), carregarCidades()]),   // 009f: notícias rápidas só quando a tela inicial está aberta
+    carregar: () => Promise.all([App.noticias?.carregar(), carregarCidades(), carregarHoje()]),   // 009f: notícias rápidas só quando a tela inicial está aberta
     render,
   });
 })();
