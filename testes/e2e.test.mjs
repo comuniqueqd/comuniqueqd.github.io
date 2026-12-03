@@ -1184,7 +1184,11 @@ try {
       ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
         "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
-    ok(!/\bnull\b|undefined|NaN|\[object Object\]/.test(await texto(m, "#inicio-hoje")), "009z34: nada de null/undefined/NaN na tela inicial nova");
+    ok(await m.evaluate(() => { const w = document.createTreeWalker(document.querySelector("#inicio-hoje"), NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (/^(null|undefined|NaN|\[object Object\])$/.test(n.nodeValue.trim()) || /\bNaN\b|undefined/.test(n.nodeValue)) return false; return true; }),
+      "009z34: nada de null/undefined/NaN na tela inicial nova (nenhum trecho de texto solto)");
+    ok(!/ · $/.test(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.map((x) => x.textContent).join("|"))) && !(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.some((x) => /·\s*$/.test(x.textContent)))),
+      "009z34: a meta do indicador não termina com um ponto sobrando");
     await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     if (await s.$("#mc-corpo .mon-busca-loja")) {

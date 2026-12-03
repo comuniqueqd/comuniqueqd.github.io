@@ -1586,7 +1586,10 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .hoje-kpi em.bom { color: var(--accent); }
 .hoje-kpi em.ruim { color: var(--bad); }
 .hoje-ih { font-size: 13px; margin: var(--s4) 0 var(--s2); }
-.hoje-causa { display: grid; grid-template-columns: minmax(0, 160px) 1fr 64px; gap: var(--s2); align-items: center; font-size: 13px; margin-bottom: 6px; }
+.hoje-causa { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome valor" "barra barra"; column-gap: var(--s2); row-gap: 3px; align-items: center; font-size: 13px; margin-bottom: 8px; }
+.hoje-causa > span:first-child { grid-area: nome; }
+.hoje-causa .hoje-cb { grid-area: barra; display: block; }
+.hoje-causa b { grid-area: valor; }
 .hoje-cb { height: 8px; background: var(--gray-soft); border-radius: 999px; overflow: hidden; }
 .hoje-cb i { display: block; height: 100%; background: var(--bad); border-radius: 999px; }
 .hoje-causa b { color: var(--bad); text-align: right; }

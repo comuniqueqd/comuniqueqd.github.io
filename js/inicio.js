@@ -400,9 +400,9 @@
     const sinal = (v, suf) => (v == null ? "" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${n1h(Math.abs(v), 1)}${suf}`);
     const em = (v, suf, bomSobe) => v == null ? null : el("em", { class: v === 0 ? "" : (v > 0) === bomSobe ? "bom" : "ruim", text: sinal(v, suf) });
     box.append(el("div", { class: "hoje-kpis" },
-      kpi("Entregas no prazo", `${n1h(i.sla)}%`, [i.meta_tempo != null ? `meta ${n1h(i.meta_tempo)}% · ` : "", em(ds, " pt", true), ds != null ? " na semana" : ""],
+      kpi("Entregas no prazo", `${n1h(i.sla)}%`, [i.meta_tempo != null ? `meta ${n1h(i.meta_tempo)}%` : "", ds != null && i.meta_tempo != null ? " · " : "", em(ds, " pt", true), ds != null ? " na semana" : ""],
         i.meta_tempo != null ? i.sla < i.meta_tempo : ds != null ? ds < 0 : null),
-      kpi("Cancelamentos", `${n1h(i.canc)}%`, [i.meta_canc != null ? `meta ${n1h(i.meta_canc)}% · ` : "", em(dc, " pt", false), dc != null ? " na semana" : ""],
+      kpi("Cancelamentos", `${n1h(i.canc)}%`, [i.meta_canc != null ? `meta ${n1h(i.meta_canc)}%` : "", dc != null && i.meta_canc != null ? " · " : "", em(dc, " pt", false), dc != null ? " na semana" : ""],
         i.meta_canc != null ? i.canc > i.meta_canc : dc != null ? dc > 0 : null),
       kpi("Entregas", Number(i.entregas || 0).toLocaleString("pt-BR"), [pe != null ? el("em", { class: pe >= 0 ? "bom" : "ruim", text: `${pe > 0 ? "+" : pe < 0 ? "−" : ""}${Math.abs(pe)}%` }) : "", pe != null ? " na semana" : ""], pe == null ? null : pe < 0),
       kpi("Tempo até associar", `${n1h(i.assoc)} min`, [em(da, " min", false), da != null ? " na semana" : ""], da == null ? null : da > 0)));
@@ -481,7 +481,7 @@
           return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade),
             onclick: async () => { if (c === H.cidade) return; H.cidade = c; H.ent = H.par = H.cal = null; H.em = 0; App.render(); await carregarHoje(true); App.render(); } },
             nomeCidade(c), n ? el("span", { class: "n", text: String(n) }) : null); })),
-      H.erro ? el("p", { class: "err", text: H.erro }) : null,
+      H.erro ? el("p", { class: "err", text: H.erro }) : "",
       el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()));
   }
 
