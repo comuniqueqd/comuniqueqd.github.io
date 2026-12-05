@@ -1856,4 +1856,6 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .hoje-bloco.larga .hoje-par-col .hoje-it:nth-child(2) { border-top: 1px solid var(--gray-soft); }
 .hoje-parceiros h4 .tag { margin-left: 6px; vertical-align: 2px; }
 @media (max-width: 900px) { .hoje-par-cols { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 420px) { .hoje-nums-grade { grid-template-columns: minmax(0, 1fr); } }
+.hoje-bloco.larga .hoje-nums-grade { grid-template-columns: repeat(var(--q, 3), minmax(0, 1fr)); }
+@media (max-width: 900px) { .hoje-bloco.larga .hoje-nums-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 420px) { .hoje-nums-grade, .hoje-bloco.larga .hoje-nums-grade { grid-template-columns: minmax(0, 1fr); } }

@@ -401,7 +401,12 @@
       el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
     const nums = numerosEntregadores(entV);
     if (nums) linha1.push(nums);
-    if (linha1.length === 1) linha1[0].classList.add("larga"); else if (linha1.length) linha1[0].classList.add("esq");
+    if (linha1.length === 1) {
+      linha1[0].classList.add("larga");
+      // sozinho na linha: os números ficam numa fileira só (6 = duas de 3), sem casa vazia
+      const g = linha1[0].querySelector(".hoje-nums-grade"), q = g ? g.children.length : 0;
+      if (g && q) g.style.setProperty("--q", String(q === 6 ? 3 : q));
+    } else if (linha1.length) linha1[0].classList.add("esq");
     const nPar = Math.min(5, Math.max(menos.length, parados.length));
     const verTodos = (l, txt) => (l.length > nPar ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, txt) : null);
     const colPar = (titulo, sub, itens, mais) => el("div", { class: "hoje-par-col" }, el("h5", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
@@ -446,7 +451,7 @@
         n ? card(`Sem os atrasos ${n === 1 ? "deste" : `destes ${n}`}`, `${n1h(Number(d.sla) + ganho)}%`, `o SLA subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
         card("Entregas no período", Number(d.pedidos).toLocaleString("pt-BR"), todas ? "todas as cidades" : `só ${nomeCidade(cid)}`),
         card("Atrasos com causa no entregador", Number(d.at_entregador || 0).toLocaleString("pt-BR"),
-          d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso"),
+          d.atraso ? `${Math.min(100, Math.round((d.at_entregador * 100) / d.atraso))}% de todos os atrasos` : "nenhum atraso"),
         // 009z42 (pedido do usuário): espera na loja e atrasos de entregador com vários pedidos (rota); sem a migração, ficam de fora
         ...(x ? [
           card("Tempo de espera na loja", x.espera == null ? "—" : `${n1h(x.espera)} min`,
