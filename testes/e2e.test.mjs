@@ -1267,7 +1267,12 @@ try {
     ok(!/ · $/.test(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.map((x) => x.textContent).join("|"))) && !(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.some((x) => /·\s*$/.test(x.textContent)))),
       "009z34: a meta do indicador não termina com um ponto sobrando");
     // 009z38: Vi e Resolvido no lugar do Feito; Pedir cidades com a janela de todas as cidades
-    { await esperar(m, "#inicio-hoje .hoje-it .hoje-feito button");
+    { // 009z41: sem o quadro de restrições, os casos do teste vêm de dois parceiros parados em Lagarto
+      { const dp = new pg.Client({ connectionString: DB }); await dp.connect();
+        await dp.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', v.l, 'dia', (select max(dia) from pedidos_resumo) - 8, 'pedidos', 6)) r
+          from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p, (values ('Loja Parada Teste A'), ('Loja Parada Teste B')) v(l)) x`);
+        await dp.end(); await m.reload(); }
+      await esperar(m, "#inicio-hoje .hoje-it .hoje-feito button", 20000);
       ok(await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')"),
         "009z38: cada caso tem Vi e Resolvido");
       const dv = new pg.Client({ connectionString: DB }); await dv.connect();
@@ -1282,7 +1287,7 @@ try {
         await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')");
         ok(await esperar(m, "#toast >> text=Contou como tarefa") && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0 + 1, "009z38: Resolvido conta como tarefa");
       }
-      await dv.query("delete from feitos_hoje where true"); await dv.end(); }
+      await dv.query("delete from feitos_hoje where true"); await dv.query("delete from pedidos_resumo where loja like 'Loja Parada Teste %'"); await dv.end(); }
     await m.click("#inicio-hoje .hoje-pedir");
     ok(await esperar(m, "dialog.janela .pedir-cidades h4:has-text('Com responsável')") && await m.isVisible("dialog.janela .pedir-cidades >> text=Você é a responsável"),
       "009z38: Pedir cidades abre todas as cidades, com a dele marcada");
