@@ -191,7 +191,6 @@
   const botoes = () => [
     el("button", { class: "btn small acao-agora ajuda", type: "button", id: "b-pedir-ajuda", onclick: pedirAjuda, icone: "ajuda" }, "Pedir ajuda"),
     el("button", { class: "btn small acao-agora", type: "button", id: "b-aviso-geral", onclick: avisoGeral, icone: "aviso" }, "Aviso geral"),
-    el("button", { class: "btn small acao-agora", type: "button", id: "b-passar-turno", onclick: passarTurno, icone: "turno" }, "Passar o turno"),
   ];
 
   // ---------- lembrete das 18h ----------
@@ -203,6 +202,8 @@
   }
   App.agora_relogio = horaBrasilia;  // o e2e troca para testar o lembrete
   function lembrete() {
+    // 009z35 (pedido do usuário): a passagem de turno saiu por enquanto, e com ela o lembrete das 18h
+    $("#lembrete-turno")?.remove(); return;
     let depois = 0;
     try { depois = Number(sessionStorage.getItem("comunique-turno-depois") || 0); } catch (_) {}
     const m = App.agora_relogio();

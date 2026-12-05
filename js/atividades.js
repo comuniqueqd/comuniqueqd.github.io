@@ -127,7 +127,7 @@
     const blocoEquipe = daEquipe.length ? el("div", { class: "grupo", id: "at-equipe-fila" },
       el("h3", {}, "Atividades da equipe", el("span", { class: "count", text: daEquipe.length })),
       el("p", { class: "meta", style: "margin:0 0 6px", text: "Criadas pelo sistema. Todos participam: cada aprovação na cidade conta, e ela fecha sozinha quando bate a meta. Se não precisar mais, qualquer pessoa conclui antes, com o motivo." }),
-      el("div", { class: "queue" }, daEquipe.map(cartaoAtividade))) : null;
+      el("div", { class: "equipe-lista" }, daEquipe.map((a) => App.cartaoEquipe ? App.cartaoEquipe(a) : cartaoAtividade(a)))) : null;
     // 009z5 (pedido do usuário): no lugar do "Vence hoje", filtros pelo que aparece nesta tela (Tarefas, Tratativas, Cadastros...)
     const doTipo = (t) => itens.filter((x) => x.dataset.tipo === t);
     const soma = (l) => l.reduce((n, x) => n + Number(x.dataset.n || 1), 0);
@@ -447,7 +447,8 @@
     A.limGrupo = A.limGrupo || {};
     box.replaceChildren(...grupos.map(([tit, x]) => {
       const lim = tit.startsWith("Concluídas") ? x.length : (A.limGrupo[tit] || 30);
-      return el("div", { class: "grupo" }, el("h3", {}, tit, el("span", { class: "count", text: x.length })), el("div", { class: "queue" }, x.slice(0, lim).map(cartaoAtividade)),
+      const equipe = tit.startsWith("Atividades da equipe") && App.cartaoEquipe;   // 009z35: cartão simples, sem prazo
+      return el("div", { class: "grupo" }, el("h3", {}, tit, el("span", { class: "count", text: x.length })), el("div", { class: equipe ? "equipe-lista" : "queue" }, x.slice(0, lim).map(equipe ? App.cartaoEquipe : cartaoAtividade)),
         x.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { A.limGrupo[tit] = lim + 30; renderSugeridas(); } }, `Mostrar mais ${Math.min(30, x.length - lim)} (de ${x.length})`) : null);
     }),
       ...(temMais ? [el("div", { class: "paginas" }, el("button", { class: "btn small", type: "button",
@@ -461,7 +462,7 @@
   App.listarAtividades = listarAtividades;
 
   App.modulo({
-    id: "atividades", nome: "Atividades",
+    id: "atividades", nome: "Tarefas",   // 009z35 (pedido do usuário): o menu passou a se chamar Tarefas
     abas: [
       { id: "pendencias", nome: "Minha fila", secao: "v-at-pendencias", contador: "c-at-pend", alerta: true },  // 009m: antes "Pendências"
       { id: "sugeridas", nome: "Tarefas", secao: "v-at-sugeridas", contador: "c-at-sug", alerta: true },

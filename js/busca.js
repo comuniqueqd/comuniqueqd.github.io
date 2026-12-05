@@ -118,10 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z34";
+  const VERSAO = "009z35";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "009z35", tema: "Tela inicial mais direta", itens: [
+      ["Encontre as tarefas no menu Tarefas", "O antigo menu Atividades agora se chama Tarefas.", 'nav.modulos a[data-mod="atividades"]'],
+      ["Acompanhe as atividades da equipe", "As metas da equipe, como aprovar entregadores numa cidade, aparecem na tela inicial de todos, só com o andamento e quando foram criadas."],
+      ["Veja todas as cidades", "O moderador abre Tarefas para hoje em qualquer cidade, pelo seletor Outra cidade."],
+      ["Copie o ID direto da tratativa", "O cartão da tratativa na tela inicial tem Copiar ID, junto de Gerar mensagem e Resolvida."],
+    ] },
     { versao: "009z34", tema: "Tarefas para hoje", itens: [
       ["Comece o dia pelas tarefas da sua cidade", "Quem é responsável por uma cidade abre o Comunique em Tarefas para hoje: os entregadores e parceiros que mais pesam nos indicadores e o que a equipe pediu, separados por cidade.", "#ola"],
       ["Marque o que já resolveu", "Cada caso tem Feito: ele sai da lista do dia e conta como tarefa concluída por você."],

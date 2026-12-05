@@ -230,7 +230,13 @@
     $("#inicio-atividades").hidden = !atividadesEspera.length || modoHoje();   // 009z34: na tela nova, as tarefas estão em "Da equipe"
     $("#atividades-lista").replaceChildren(...atividadesEspera.map(linha));
     renderPassos();
-    $("#inicio-acoes").replaceChildren(...(App.agora?.botoes() || []));
+    // 009z35 (pedido do usuário): na tela nova, os botões ficam abaixo das tarefas e os Atalhos saem
+    const novo = modoHoje();
+    $("#inicio-acoes").replaceChildren(...(novo ? [] : App.agora?.botoes() || []));
+    $("#v-inicio").classList.toggle("modo-hoje", novo);
+    const eq = novo ? [] : (I.equipe || []);
+    $("#inicio-equipe").hidden = !eq.length;
+    $("#equipe-lista").replaceChildren(...eq.map(cartaoEquipe));
 
     // ---------- funções ----------
     const fn = [
@@ -300,7 +306,7 @@
   // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
   // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
   const H = { cidade: null, dados: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
-  const modoHoje = () => staffBloq() && !!H.dados?.cidades?.length;
+  const modoHoje = () => staffBloq() && !!H.dados?.cidade;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
   const n1h = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
   const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const CAUSA_H = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
@@ -445,16 +451,12 @@
         ...tr.map((t) => { const b = t.bloqueio || {};
           return cartao(`Tratativa: ${b.nome || b.nome_entregador || "ID " + b.id_app}`, [b.infracao, b.ocorrencia ? `${App.bloqueios?.ord ? App.bloqueios.ord(b.ocorrencia) : b.ocorrencia + "ª"} vez` : null].filter(Boolean).join(" · "),
             t.prazo_horas && App.u.prazo ? el("span", { class: "hoje-prazo" + (t.atrasada ? " v" : "") }, App.u.prazo(new Date(new Date(t.criada_em).getTime() + t.prazo_horas * 3600000).toISOString(), t.criada_em)) : el("span"),
-            [App.bloqueios?.mensagemTratativa && b.id ? btnH("Gerar mensagem", () => App.bloqueios.mensagemTratativa(b, t)) : null,
+            [copiarId(b.id_app), App.bloqueios?.mensagemTratativa && b.id ? btnH("Gerar mensagem", () => App.bloqueios.mensagemTratativa(b, t)) : null,
              App.bloqueios?.concluir ? btnH("Resolvida", async (e) => { if (await App.bloqueios.concluir(t.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true) : null]); }),
         ...comigo.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [el("a", { class: "btn small", href: "#atividades/pendencias" }, "Abrir")]))]],
       ["Abertas para a equipe", [
         ...abertas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)])),
-        ...equipe.map((a) => { const m = Number(a.meta || 0), p = Math.min(m || 0, Number(a.progresso || 0));
-          return el("li", { class: "hoje-eq" }, el("b", { text: a.titulo }), el("span", { class: "meta", text: `Atividade da equipe: toda aprovação em ${nomeCidade(a.cidade || cid)} conta` }),
-            m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m}` }) : null,
-            el("div", { class: "hoje-eq-pe" }, el("b", { class: "hoje-prazo", text: m ? `${p} de ${m} ${String(a.tipo).includes("parceiro") ? "parceiros" : "aprovados"}` : "em andamento" }),
-              a.prazo ? el("span", { class: "hoje-prazo" }, App.u.prazo ? App.u.prazo(a.prazo, a.criada_em) : App.u.dt(a.prazo)) : null)); })]],
+        ...equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))]],
     ];
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
       el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
@@ -463,6 +465,18 @@
       grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe para esta cidade agora." }) : null,
       el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/sugeridas", onclick: abrirSugerir }, "+ Nova tarefa")));
   }
+  // 009z35 (pedido do usuário): atividade da equipe em cartão simples: o que é, a cidade, o andamento e quando foi criada (sem prazo)
+  function cartaoEquipe(a) {
+    const m = Number(a.meta || 0), p = Math.min(m || Infinity, Number(a.progresso || 0));
+    const oque = String(a.tipo || "").includes("parceiro") ? (m === 1 ? "parceiro" : "parceiros") : (m === 1 ? "aprovado" : "aprovados");
+    return el("article", { class: "equipe-card" },
+      el("div", { class: "equipe-card-t" }, el("b", { text: String(a.titulo || "").replace(/\s+·\s+.*$/, "") }),
+        a.cidade ? el("span", { class: "meta", text: nomeCidade(a.cidade) }) : null),
+      m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m} ${oque}` }) : null,
+      el("div", { class: "equipe-card-pe" }, el("span", { class: "meta" }, el("b", { text: m ? `${p} de ${m}` : "em andamento" }), m ? ` ${oque}` : ""),
+        el("span", { class: "meta", text: `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}` })));
+  }
+  App.cartaoEquipe = cartaoEquipe;
   function contaCidade(c) {
     const at = (H.ativ || []).filter((a) => (!a.cidade || a.cidade === c) && ["aberta", "aceita"].includes(a.status) && (a.sou_participante || a.pode_aceitar));
     const tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (t.cidade || t.bloqueio?.cidade) === c);
@@ -473,20 +487,36 @@
     if (!box) return;
     if (!modoHoje()) { box.hidden = true; box.replaceChildren(); return; }
     box.hidden = false;
-    const d = H.dados;
+    const d = H.dados, outras = (d.todas || []).filter((c) => !d.cidades.includes(c));
     box.replaceChildren(
       el("h2", { class: "hoje-titulo", text: "Tarefas para hoje" }),
-      el("div", { class: "hoje-cidades", role: "group", "aria-label": "Suas cidades" }, el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" }),
+      el("div", { class: "hoje-cidades", role: "group", "aria-label": "Cidades" }, d.cidades.length ? el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" }) : "",
         ...d.cidades.map((c) => { const n = contaCidade(c);
-          return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade),
-            onclick: async () => { if (c === H.cidade) return; H.cidade = c; H.ent = H.par = H.cal = null; H.em = 0; App.render(); await carregarHoje(true); App.render(); } },
-            nomeCidade(c), n ? el("span", { class: "n", text: String(n) }) : null); })),
+          return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade), onclick: () => trocarCidade(c) },
+            nomeCidade(c), n ? el("span", { class: "n", text: String(n) }) : null); }),
+        // 009z35 (pedido do usuário): o moderador escolhe qualquer cidade da Regras de equipe
+        outras.length ? el("select", { class: "hoje-outra", "aria-label": "Outra cidade", onchange: (e) => e.target.value && trocarCidade(e.target.value) },
+          el("option", { value: "", text: d.cidades.length ? "Outra cidade" : "Escolher cidade" }),
+          ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))) : ""),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
-      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()));
+      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
+      // 009z35 (pedido do usuário): Pedir ajuda e Aviso geral logo abaixo das tarefas
+      el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
+  }
+  async function trocarCidade(c) {
+    if (c === H.cidade) return;
+    H.cidade = c; H.ent = H.par = H.cal = null; H.em = 0; App.render(); await carregarHoje(true); App.render();
   }
 
   // 009x5: cidades sem responsável, no máximo a cada 5 min
   const I = { semResp: null, em: 0 };
+  // 009z35: atividades da equipe na tela inicial de todos (no modo novo elas já vêm em "Da equipe")
+  async function carregarEquipe() {
+    if (modoHoje() || Date.now() - (I.equipeEm || 0) < 300000) return;
+    I.equipeEm = Date.now();
+    try { const l = await (App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"));
+      I.equipe = l.filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status)); } catch (_) { I.equipeEm = 0; }
+  }
   async function carregarCidades() {
     if (Date.now() - I.em < 300000) return;
     I.em = Date.now();
@@ -496,7 +526,7 @@
   App.modulo({
     id: "inicio", nome: "Início",
     abas: [{ id: "inicio", nome: "Início", secao: "v-inicio" }],
-    carregar: () => Promise.all([App.noticias?.carregar(), carregarCidades(), carregarHoje()]),   // 009f: notícias rápidas só quando a tela inicial está aberta
+    carregar: () => Promise.all([App.noticias?.carregar(), carregarCidades(), carregarHoje().then(carregarEquipe)]),   // 009f: notícias rápidas só quando a tela inicial está aberta
     render,
   });
 })();

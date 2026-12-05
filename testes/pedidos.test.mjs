@@ -39,6 +39,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z32-mapa-mes-anterior.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z33-sla-do-dia.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z34-tarefas-para-hoje.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z35-ajustes-inicio.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -828,6 +829,22 @@ await t("009z34: tratativa de restrição que já terminou se resolve sozinha; e
   verdade(/Resolvida sozinha/.test(s1.nota), "nota");
   igual((await st(b2)).status, "pendente", "encerramento continua");
   igual((await st(b3)).status, "pendente", "ainda com restrição");
+});
+
+await t("009z35: o moderador vê todas as cidades; sem cidade própria abre numa delas", async () => {
+  await db.query("update cidades set responsavel_email = null where responsavel_email = $1", [mod.email]);
+  const r = await rpc(mod, "tarefas_hoje");
+  igual(r.cidades, [], "sem cidade própria");
+  verdade(Array.isArray(r.todas) && r.todas.includes("LAGARTO - SE") && r.cidade, "todas as cidades e uma aberta");
+  const o = await rpc(mod, "tarefas_hoje", { p_cidade: "OUTRA HOJE - SE" });
+  igual(o.cidade, "OUTRA HOJE - SE", "escolhe qualquer cidade");
+  igual((await rpc(mon, "tarefas_hoje")).todas, null, "o monitorador não recebe a lista de todas");
+});
+
+await t("009z35: atividade da equipe não tem prazo", async () => {
+  const a = await um(`insert into atividades (titulo, criada_por, criada_por_nome, tipo, campos, cidade, modo, meta, automatica, prazo)
+    values ('Aprovar 5 entregadores · LAGARTO - SE', (select user_id from membros where email = $1), 'Teste', 'ativar_entregadores', '{}', 'LAGARTO - SE', 'solicitacao', 5, true, now() + interval '1 day') returning prazo`, [mod.email]);
+  igual(a.prazo, null, "nasce sem prazo");
 });
 
 await t("Não guarda CPF escrito no motivo", async () => {

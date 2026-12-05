@@ -99,6 +99,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z31-dias-do-horario.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z32-mapa-mes-anterior.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z33-sla-do-dia.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z34-tarefas-para-hoje.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z35-ajustes-inicio.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -157,7 +158,7 @@ async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) 
   await c.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: fs.readFileSync(path.join(UMD, r.request().url().split("/").pop())) }));
   await c.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
   // a janela "O que há de novo" só aparece quando o teste pede (senão cobriria a tela nos outros passos)
-  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z34"); localStorage.setItem("comunique-tour", "009z34"); } catch (_) {} });
+  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z35"); localStorage.setItem("comunique-tour", "009z35"); } catch (_) {} });
   // Trusted Types (009j): o Playwright usa eval nas esperas (waitForFunction); a política "default" libera só isso.
   // innerHTML/outerHTML com texto continuam recusados (a política não tem createHTML).
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
@@ -1191,6 +1192,15 @@ try {
       "009z34: a meta do indicador não termina com um ponto sobrando");
     await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
+    ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && await m.isHidden("#v-inicio > #ola"),
+      "009z35: o Olá e o dia ficam na barra lateral, com o item Início de volta");
+    ok(!(await m.isVisible("#inicio-funcoes")), "009z35: monitorador sem os Atalhos na tela nova");
+    ok(await m.isVisible('nav.modulos a[data-mod="atividades"]:has-text("Tarefas")'), "009z35: o menu Atividades virou Tarefas");
+    if (await m.$("#inicio-hoje .hoje-eq-simples")) ok(!/prazo|venceu|vence em/.test(await texto(m, "#inicio-hoje .hoje-eq-simples")), "009z35: atividade da equipe sem prazo");
+    { await ir(s, "#inicio"); await s.reload(); await esperar(s, "#v-inicio:not([hidden])"); await s.waitForTimeout(600);
+      const temEq = await s.evaluate(() => !document.querySelector("#inicio-equipe").hidden);
+      if (temEq) ok(await s.isVisible("#inicio-equipe .equipe-card progress") && !/prazo|venceu/.test(await texto(s, "#inicio-equipe")), "009z35: o suporte vê as atividades da equipe em cartão simples, sem prazo");
+      else ok(true, "009z35: (sem atividade da equipe aberta para o suporte ver agora)"); }
     if (await s.$("#mc-corpo .mon-busca-loja")) {
       const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
       await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());
@@ -1244,22 +1254,22 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Comece o dia pelas tarefas da sua cidade"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Encontre as tarefas no menu Tarefas"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 44 && hs[0] === "Agora: Tarefas para hoje" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 45 && hs[0] === "Agora: Tela inicial mais direta" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Comece o dia pelas tarefas da sua cidade") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Encontre as tarefas no menu Tarefas") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
   ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um só");
   await n7.click("#tour-passo >> text=Entendi");
-  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z34"), "009n: “Entendi” fecha o tour e ele não volta");
+  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z35"), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
   // suporte envia sem nome: marca revisar e tarefa para o admin (opcional para os outros)
@@ -1582,7 +1592,10 @@ try {
 
   // 22. 009d · Acontecendo agora: pedir ajuda, aviso geral, passagem de turno, lembrete das 18h e sons
   await ir(a8, "#inicio"); await a8.reload();
-  ok(await esperar(a8, "#inicio-acoes #b-pedir-ajuda") && await a8.isVisible("#b-aviso-geral") && await a8.isVisible("#b-passar-turno"), "tela inicial: botões Pedir ajuda, Aviso geral e Passar o turno");
+  ok(await esperar(a8, "#inicio-hoje .hoje-acoes-agora #b-pedir-ajuda") && await a8.isVisible("#inicio-hoje .hoje-acoes-agora #b-aviso-geral") && !(await a8.$("#b-passar-turno")),
+    "009z35: na tela nova do moderador, Pedir ajuda e Aviso geral ficam abaixo das tarefas; Passar o turno saiu");
+  ok(!(await a8.isVisible("#inicio-funcoes")) && !(await a8.isVisible(".atalhos-titulo")), "009z35: sem os Atalhos na tela do moderador");
+  ok(await a8.isVisible("#inicio-hoje select.hoje-outra"), "009z35: o moderador escolhe qualquer cidade (Outra cidade)");
   ok(await a8.evaluate(() => App.som.nivelDe({ categoria: "ajuda" }) === 4 && App.som.nivelDe({ texto: "Tratativa atrasada há 40 h" }) === 3
     && App.som.nivelDe({ texto: "Sua decisão" }) === 2 && App.som.nivelDe({ categoria: "bloqueios" }) === 1 && App.som.nivelDe({ categoria: "bloqueios", motivo: "de_olho" }) === 2),
     "sons: 4 níveis (ajuda 4, atraso/previsão 3, para você 2, o resto 1; de olho sobe um)");
@@ -1618,25 +1631,10 @@ try {
   await a8.click("#inicio-rapidos .rapido.aviso-geral button:has-text('Encerrar aviso')");
   ok(await a8.waitForFunction(() => !document.querySelector("#inicio-rapidos .rapido.aviso-geral"), null, { timeout: 8000 }).then(() => true, () => false), "encerrar tira o aviso geral");
 
-  await a8.click("#b-passar-turno");
-  ok(await esperar(a8, "#janela-turno .turno-panorama >> text=Agora na equipe"), "Passar o turno mostra o panorama do turno");
-  const nItens = (await a8.$$("#janela-turno .turno-item select")).length;
-  await a8.fill("#ag-turno-texto", "Cuidado com a fila do Crisp no fim da tarde");
-  await a8.screenshot({ path: path.join(PRINTS, "l3-passar-turno.png") });
-  await a8.click("#janela-turno button.primary");
-  ok(await esperar(a8, "#toast:has-text('Turno passado')"), `turno passado (${nItens} item(ns) mantidos)`);
-  await s8.evaluate(() => App.carregar());
-  ok(await esperar(s8, "#inicio-rapidos .rapido.passagem >> text=Cuidado com a fila do Crisp"), "quem entra vê a passagem de turno na tela inicial");
-  await s8.click("#inicio-rapidos .rapido.passagem button:has-text('Li')");
-  ok(await s8.waitForFunction(() => !document.querySelector("#inicio-rapidos .rapido.passagem"), null, { timeout: 8000 }).then(() => true, () => false), "“Li” tira a passagem da tela de quem leu");
-
+  // 009z35 (pedido do usuário): a passagem de turno saiu de todos os acessos, e com ela o lembrete das 18h
   await s8.evaluate(() => { App.agora_relogio = () => 17 * 60 + 45; App.render(); });
-  ok(await esperar(s8, "#lembrete-turno >> text=passe o turno"), "17h45 sem passar o turno: aparece o lembrete");
-  await s8.click("#lembrete-turno button:has-text('Depois')");
-  await s8.evaluate(() => App.render());
-  ok(await s8.isHidden("#lembrete-turno"), "“Depois” esconde o lembrete por 30 min");
-  await s8.evaluate(() => { sessionStorage.removeItem("comunique-turno-depois"); App.agora_relogio = () => 10 * 60; App.render(); });
-  ok(await s8.isHidden("#lembrete-turno"), "fora do horário, sem lembrete");
+  ok(!(await s8.$("#b-passar-turno")) && await s8.isHidden("#lembrete-turno"), "009z35: sem Passar o turno e sem o lembrete das 18h");
+  await s8.evaluate(() => { App.agora_relogio = () => 10 * 60; App.render(); });
 
   await ir(s8, "#atividades/avisos");
   await esperar(s8, "#av-prefs [data-som=n4]");
