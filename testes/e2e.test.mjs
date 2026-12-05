@@ -838,13 +838,9 @@ try {
   await ir(s, "#inicio"); await s.evaluate(() => App.carregar()); await esperar(s, "#precisa-lista li");
   ok(!(await s.$("li[data-chave=pedidas_por_mim]")), "009z5: a tela inicial não tem a linha \"tarefas que você pediu\"");
   ok(!(await s.isVisible("#atividades-lista li[data-chave=equipe_agora]")), "009z5: quem não é moderador não vê \"tarefas da equipe agora\"");
-  // 009z5 (pedido do usuário): o moderador vê as tarefas da equipe agora, mesmo as que não estão com ele
+  // 009z35: o moderador abre na tela nova (Tarefas para hoje); as tarefas da equipe ficam na frente "Da equipe"
   await ir(a2, "#inicio"); await a2.evaluate(() => App.carregar());
-  ok(await esperar(a2, "#atividades-lista li[data-chave=equipe_agora]"), "009z5: moderador vê \"tarefas da equipe agora\"");
-  await a2.click("#atividades-lista li[data-chave=equipe_agora] button");
-  ok(await esperar(a2, "#atividades-lista li[data-chave=equipe_agora] .tira-card:has-text('Ligar para o restaurante Sabor') >> text=aguardando aceite")
-    && await a2.isVisible("#atividades-lista li[data-chave=equipe_agora] .tira-card:has-text('Ligar para o restaurante Sabor') .tira-pedido:has-text('Pedida por Suporte Um')"), "009z5: a prévia da equipe mostra a tarefa de outra pessoa, com quem está e quem pediu");
-  await a2.click("#atividades-lista li[data-chave=equipe_agora] button");
+  ok(await esperar(a2, "#inicio-hoje .hoje-equipe") && await a2.isHidden("#inicio-atividades"), "009z35: moderador vê as tarefas em Da equipe, sem a faixa Atividades em espera");
   await ir(s, "#atividades/sugeridas");
   ok(await s.isVisible("#at-sug-lista .card:has-text('Sabor') >> text=esperando há"), "cartão mostra há quanto tempo espera");
   await s.screenshot({ path: path.join(PRINTS, "c2-sugeridas.png"), fullPage: true });
