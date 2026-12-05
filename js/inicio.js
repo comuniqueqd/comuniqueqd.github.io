@@ -301,7 +301,7 @@
   // ---------- 009z34 "Tarefas para hoje" (proposta aprovada pelo usuário em 03/12/2026) ----------
   // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
   // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
-  const H = { cidade: null, dados: null, nums: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
+  const H = { cidade: null, dados: null, rest: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
   const modoHoje = () => staffBloq() && !!H.dados?.cidade;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
   const n1h = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
   const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -317,13 +317,13 @@
       H.dados = d; H.cidade = d.cidade; H.erro = null;
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
-      const [ent, par, cal, ativ, trat, nums] = await Promise.allSettled([
+      const [ent, par, cal, ativ, trat, rest] = await Promise.allSettled([
         App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
         App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
         App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true }),
-        App.u.rpc("numeros_entregadores_hoje", { p_cidade: d.cidade })]);
+        App.u.rpc("listar_bloqueios", { p_escopo: "ativos" })]);
       const v = (r) => (r.status === "fulfilled" ? r.value : null);
       // 009z39: perto do fim do mês, o mês seguinte também (009z41: o quadro mostra esta semana e resume a próxima)
       const dHoje = new Date(hoje + "T12:00:00"), fimMes = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 0).getDate();
@@ -332,7 +332,7 @@
         const prox = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 1, 12);
         H.calProx = await App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: App.u.diaChave(prox).slice(0, 8) + "01" }).catch(() => null);
       }
-      H.ent = v(ent); H.nums = v(nums); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
+      H.ent = v(ent); H.rest = v(rest); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
   const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
@@ -368,7 +368,7 @@
     const ent = (H.ent?.lista || []).filter((x) => !feito("sla", x.chave)).map((x) => ({ grupo: "sla", chave: x.chave, nome: x.nome || "ID " + x.id,
       titulo: `Entregador que mais tira do SLA: ${x.nome || x.id}`,
       det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
-      imp: `−${n1h(x.impacto_cidade, 1)} pt`, impacto: Number(x.impacto_cidade ?? x.impacto_geral ?? 0),
+      imp: `−${n1h(x.impacto_cidade, 1)} pt`,
       acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null] }));
     const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
       return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
@@ -399,14 +399,10 @@
     if (entV.length) linha1.push(el("section", { class: "hoje-bloco hoje-sla" }, el("h4", { text: "Entregadores que mais tiram do SLA" }),
       el("p", { class: "meta hoje-sub", text: "atrasos por culpa do entregador, pesando o volume" }), lista(entV, 5),
       el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
-    const nums = numerosEntregadores(entV);
-    if (nums) linha1.push(nums);
-    if (linha1.length === 1) {
-      linha1[0].classList.add("larga");
-      // sozinho na linha: os números ficam numa fileira só (6 = duas de 3), sem casa vazia
-      const g = linha1[0].querySelector(".hoje-nums-grade"), q = g ? g.children.length : 0;
-      if (g && q) g.style.setProperty("--q", String(q === 6 ? 3 : q));
-    } else if (linha1.length) linha1[0].classList.add("esq");
+    // 009z43 (pedido do usuário): no lugar de "Os números dos entregadores", as restrições em andamento da cidade
+    const rest = restricoesAndamento();
+    if (rest) linha1.push(rest);
+    if (linha1.length === 1) linha1[0].classList.add("larga"); else if (linha1.length) linha1[0].classList.add("esq");
     const nPar = Math.min(5, Math.max(menos.length, parados.length));
     const verTodos = (l, txt) => (l.length > nPar ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, txt) : null);
     const colPar = (titulo, sub, itens, mais) => el("div", { class: "hoje-par-col" }, el("h5", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
@@ -435,31 +431,32 @@
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
         ...linha1, parceiros, como, risco].filter(Boolean)));
   }
-  // 009z41b (pedido do usuário): os quatro números da aba Entregadores do Monitoramento, ao lado da lista
-  function numerosEntregadores(lista) {
-    const d = H.ent;
-    if (!d || !Number(d.pedidos)) return null;
+  // 009z43 (pedido do usuário): restrições em andamento na cidade (Todas = todas), até 5; primeiro as com tratativa pendente,
+  // depois as que terminam antes. Gerar mensagem e Copiar ID em todas; Resolver só com tratativa pendente
+  // (marca a tratativa como resolvida; a restrição continua até o fim do prazo)
+  function restricoesAndamento() {
     const cid = H.cidade, todas = cid === "*";
-    // 009z42b: a lista recebida é a da tela (já montada); o impacto de cada um é o mesmo "−N pt" que aparece ao lado do nome
-    const ganho = lista.reduce((s2, x) => s2 + (Number(x.impacto) || 0), 0);
-    const card = (rot, valor, sub, destaque) => el("div", { class: "mon-num" + (destaque ? " destaque" : "") },
-      el("span", { class: "mon-num-rot", text: rot }), el("span", { class: "mon-num-val", text: valor }), el("span", { class: "meta", text: sub }));
-    const n = lista.length, x = H.nums;
-    return el("section", { class: "hoje-bloco hoje-nums" }, el("h4", { text: "Os números dos entregadores" }),
-      el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)}, últimos 7 dias` }),
-      el("div", { class: "hoje-nums-grade" },
-        // 009z42 (pedido do usuário): SLA e entregas já estão em "Como a cidade está"; aqui só o SLA sem os atrasos dos entregadores da lista
-        n ? card(`SLA sem os atrasos ${n === 1 ? "deste entregador" : `destes ${n} entregadores`}`, `${n1h(Number(d.sla) + ganho)}%`,
-          `hoje ${n1h(d.sla)}%: subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
-        card("Atrasos com causa no entregador", Number(d.at_entregador || 0).toLocaleString("pt-BR"),
-          d.atraso ? `${Math.min(100, Math.round((d.at_entregador * 100) / d.atraso))}% de todos os atrasos` : "nenhum atraso"),
-        // 009z42 (pedido do usuário): espera na loja e atrasos de entregador com vários pedidos (rota); sem a migração, ficam de fora
-        ...(x ? [
-          card("Tempo de espera na loja", x.espera == null ? "—" : `${n1h(x.espera)} min`,
-            x.espera != null && x.espera_antes != null ? `média por pedido · ${Math.abs(x.espera - x.espera_antes) < 0.05 ? "igual à semana anterior"
-              : `${x.espera > x.espera_antes ? "+" : "−"}${n1h(Math.abs(x.espera - x.espera_antes))} min na semana`}` : "média por pedido"),
-          card("Atrasos de entregador com vários pedidos", Number(x.rota || 0).toLocaleString("pt-BR"),
-            x.rota ? `${x.rota_pct}% de todos os atrasos · −${n1h(x.rota_pontos)} pt no SLA` : "nenhum atraso por rota")] : [])));
+    const pend = (b) => b.tarefa && b.tarefa.status === "pendente" && b.tarefa.tipo !== "completar_dados";
+    const l = (H.rest || []).filter((b) => b.situacao === "bloqueado" && !b.leve && (todas || b.cidade === cid))
+      .sort((a, b) => (pend(b) - pend(a)) || String(a.fim || "").localeCompare(String(b.fim || "")));
+    if (!l.length) return null;
+    const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
+    const linha = (b, k) => {
+      const p = pend(b);
+      return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
+        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }),
+          el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, ""),
+            b.ocorrencia ? `${b.ocorrencia}ª vez` : null, p ? null : "tratativa resolvida"].filter(Boolean).join(" · ") }),
+          el("div", { class: "hoje-acoes" },
+            ...[App.bloqueios ? btnH("Gerar mensagem", () => (p ? App.bloqueios.mensagemTratativa(b, b.tarefa) : App.bloqueios.gerarMensagem(b))) : null,
+              copiarId(b.id_app),
+              p && App.bloqueios?.concluir ? el("span", { class: "hoje-feito" }, btnH("Resolver", async (e) => { if (await App.bloqueios.concluir(b.tarefa.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true)) : null].filter(Boolean))),
+        el("span", { class: "hoje-imp cinza", text: b.fim ? "termina " + quando(b.fim) : "" }));
+    };
+    return el("section", { class: "hoje-bloco hoje-rest" }, el("h4", { text: "Restrições em andamento" }),
+      el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)} · ${App.u.plural(l.length, "entregador com restrição agora", "entregadores com restrição agora")}, primeiro os com tratativa pendente` }),
+      el("ol", { class: "hoje-lista" }, l.slice(0, 5).map(linha)),
+      el("a", { class: "btn link", href: "#bloqueios/ativos" }, l.length > 5 ? `Ver todas as ${l.length} restrições` : "Ver em Com restrição agora"));
   }
   // 009z39 (pedido do usuário): os próximos dias do Calendário da cidade; vem por último, depois de Como a cidade está
   // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia
