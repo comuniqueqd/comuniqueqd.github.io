@@ -1228,13 +1228,16 @@ try {
     ok(!/ · $/.test(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.map((x) => x.textContent).join("|"))) && !(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.some((x) => /·\s*$/.test(x.textContent)))),
       "009z34: a meta do indicador não termina com um ponto sobrando");
     // 009z38: Vi e Resolvido no lugar do Feito; Pedir cidades com a janela de todas as cidades
-    { const n0 = await m.$$eval("#inicio-hoje .hoje-it", (l) => l.length);
-      ok(n0 > 0 && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')"),
+    { await esperar(m, "#inicio-hoje .hoje-it .hoje-feito button");
+      ok(await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')"),
         "009z38: cada caso tem Vi e Resolvido");
       const dv = new pg.Client({ connectionString: DB }); await dv.connect();
       const a0 = Number((await dv.query("select count(*) n from atividades")).rows[0].n);
+      const nome = (await texto(m, "#inicio-hoje .hoje-it .hoje-nm")).trim();
+      const conta = () => m.$$eval("#inicio-hoje .hoje-it .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
       await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')");
-      ok(await esperar(m, "#toast >> text=Marcado como visto") && await m.waitForFunction((n) => document.querySelectorAll("#inicio-hoje .hoje-it").length < n, n0, { timeout: 5000 }).then(() => true).catch(() => false)
+      ok(await esperar(m, "#toast >> text=Marcado como visto")
+        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-it .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
         && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0, "009z38: Vi tira o caso do dia sem criar tarefa");
       if (await m.$("#inicio-hoje .hoje-it")) {
         await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')");
@@ -1316,7 +1319,7 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Veja tudo na Minha fila"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Peça cidades"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
@@ -1325,7 +1328,7 @@ try {
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja tudo na Minha fila") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Peça cidades") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)

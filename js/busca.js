@@ -123,7 +123,7 @@
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
     { versao: "009z38", tema: "Cidades para todos", itens: [
-      ["Peça cidades", "Em Tarefas para hoje, Pedir cidades mostra todas as cidades. Numa cidade que já tem responsável, você pede para ser sub-responsável e recebe os avisos dela.", "#inicio-hoje .hoje-pedir"],
+      ["Peça cidades", "Em Avisos (e em Tarefas para hoje), Pedir cidades mostra todas as cidades. Numa cidade que já tem responsável, você pede para ser sub-responsável e recebe os avisos dela.", 'nav.modulos a[data-mod="avisos"]'],
       ["Veja todas as cidades", "Ainda sem cidade? A tela abre numa cidade e você escolhe qualquer outra no seletor."],
       ["Marque Vi ou Resolvido", "Resolvido conta como tarefa e aparece nas notícias; Vi só tira o caso da lista do dia."],
     ] },
