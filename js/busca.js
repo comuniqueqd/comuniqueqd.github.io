@@ -118,10 +118,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z36";
+  const VERSAO = "009z37";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "009z37", tema: "Uma fila só", itens: [
+      ["Veja tudo na Minha fila", "Minha fila e Da equipe viraram uma tela só: missões da equipe, o que precisa de você, as abertas e o que está em andamento.", 'nav.modulos a[data-mod="atividades"]'],
+      ["Filtre pelo que interessa", "Os filtros no topo mostram quantos há de cada tipo; toque em um para ver só ele."],
+      ["Abra o histórico quando quiser", "O filtro Histórico, à direita, mostra só as tarefas concluídas nos últimos 30 dias."],
+      ["Leia cartões menores", "Cada tarefa vira um cartão curto; Detalhes abre o cartão completo, com comentários e checklist."],
+      ["Saiba quando a restrição termina", "As tratativas não atrasam mais: o cartão mostra quando a restrição termina."],
+    ] },
     { versao: "009z36", tema: "Nova tarefa", itens: [
       ["Crie tarefas numa aba só", "Tarefas abre em Nova tarefa: escolha o tipo, veja o que ele faz e preencha só o que ele pede.", 'nav.modulos a[data-mod="atividades"]'],
       ["Mande para o responsável da cidade", "A tarefa vai para o responsável pela cidade, para toda a equipe ou para pessoas escolhidas."],

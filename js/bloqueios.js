@@ -30,6 +30,13 @@
   };
   const TAREFA = { tratativa: "Tratativa", encerramento_parceria: "Encerramento de parceria", leves_acumuladas: "Contato por infrações leves", completar_dados: "Completar dados do entregador" };
   const ord = (n) => `${n}ª`;
+  // 009z37 (pedido do usuário): a tratativa não atrasa mais (fecha sozinha quando a restrição termina);
+  // no lugar do prazo, quando a restrição termina
+  const fimRestricao = (b) => {
+    if (!b?.fim) return b?.horas == null && b?.id ? "encerramento de parceria" : "";
+    const d = new Date(b.fim);
+    return (d > Date.now() ? "restrição termina " : "restrição terminou ") + d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
+  };
   // 009c: término "por volta das 15h" (hora cheia mais próxima)
   const termino = (iso) => {
     if (!iso) return "";
@@ -96,7 +103,7 @@
       // 009z5 (A5-4): um tempo só: a contagem do prazo ("vence em…"/"venceu há…"); sem prazo, "há N"
       el("b", { text: t.atrasada ? `${tipo} atrasada` : `${tipo} pendente` }),
       ` com ${t.tipo === "completar_dados" ? "o monitoramento" : t.responsavel_nome} · `,
-      t.prazo_horas && t.tipo !== "completar_dados" ? App.u.prazo(new Date(new Date(t.criada_em).getTime() + t.prazo_horas * 3600000), t.criada_em) : `há ${duracao(t.criada_em).txt}`,
+      t.tipo !== "completar_dados" && fimRestricao(b) ? fimRestricao(b) : `há ${duracao(t.criada_em).txt}`,
       t.realocada_em ? ` · realocada por ${t.realocada_por_nome} em ${dt(t.realocada_em)}` : ""));
     return el("div", { class: "bullet concluida" }, el("span", {},
       el("b", { text: `${tipo} realizada` }),
@@ -977,7 +984,6 @@
         return el("tr", {}, el("td", {}, nome), el("td", {}, min, " min"), el("td", {}, esc), el("td", {}, at),
           el("td", {}, el("button", { class: nova ? "btn small" : "btn primary small", type: "button", onclick: (e) => salvarLeve(i.id, nome.value, min.value, esc.value, at.checked, e.currentTarget) }, nova ? "Adicionar" : "Salvar")));
       })));
-    if (document.activeElement?.closest("#bq-f-prazo") == null) $("#bq-prazo-horas").value = R.prazo_tratativa_horas ?? 32;
     $("#bq-t-cidades").replaceChildren(
       el("thead", {}, el("tr", {}, ["Cidade", "Gestão", "Recebe as tratativas"].map((h) => el("th", { text: h })))),
       el("tbody", {}, R.cidades.filter((c) => c.ativa).map((c) => el("tr", {}, el("td", { text: c.nome }),
@@ -1028,14 +1034,7 @@
       B.regras = await rpc("regras_bloqueio"); render();
     } catch (e) { toast(msgErro(e)); }
   });
-  $("#bq-f-prazo").addEventListener("submit", async (ev) => {
-    ev.preventDefault();
-    try {
-      await rpc("salvar_prazo_tratativa", { p_horas: Number($("#bq-prazo-horas").value) });
-      toast("Prazo da tratativa atualizado."); document.activeElement?.blur();
-      B.regras = await rpc("regras_bloqueio"); await carregar();
-    } catch (e) { toast(msgErro(e)); }
-  });
+  // 009z37 (pedido do usuário): a tratativa não atrasa mais; o "Prazo da tratativa" saiu da aba Regras
 
   // ---------- entregadores de atenção ----------
   const MOTIVO_FILTRO = { leve: "leve do limite", reincidente: "reincidente", tipos: "tipos de infração", aprovado: "aprovado há pouco" };
@@ -1061,7 +1060,7 @@
   ].forEach((s) => $(s).addEventListener("input", render));
   ["#bq-q-hist", "#bq-hist-sit", "#bq-hist-cidade", "#bq-hist-inf", "#bq-hist-quem", "#bq-hist-tipo", "#bq-hist-meus"].forEach((s) => $(s).addEventListener("input", filtrarHist));
 
-  App.bloqueios = { cardBloqueio, concluir, mensagemTratativa, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
+  App.bloqueios = { fimRestricao, cardBloqueio, concluir, mensagemTratativa, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),
