@@ -1188,7 +1188,7 @@ try {
       "009z34: a meta do indicador não termina com um ponto sobrando");
     await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
-    ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && await m.isHidden("#v-inicio > #ola"),
+    ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
       "009z35: o Olá e o dia ficam na barra lateral, com o item Início de volta");
     ok(!(await m.isVisible("#inicio-funcoes")), "009z35: monitorador sem os Atalhos na tela nova");
     ok(await m.isVisible('nav.modulos a[data-mod="atividades"]:has-text("Tarefas")'), "009z35: o menu Atividades virou Tarefas");

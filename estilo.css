@@ -27,10 +27,10 @@
   --fcor-fer: #2F6E57; --fcor-fin: #B7791F; --fcor-par: #a16207;
   --grifo: #fff1a6; --grifo-ink: #1a1400; --grifo-linha: #b08800;
   /* 009z18: escala dos mapas do Monitoramento (menos → mais) e a tinta de cada uma (contraste 4,5:1) */
-  --calor-0: #F4EFE6; --calor-1: #F6DDB3; --calor-2: #E8A33D; --calor-3: #C2621D; --calor-4: #8E2A16;
+  --calor-0: #F4EFE6; --calor-1: #F6DDB3; --calor-2: #E8A33D; --calor-3: #AD561A; --calor-4: #8E2A16;
   --calor-ink-0: #14352B; --calor-ink-1: #14352B; --calor-ink-2: #14352B; --calor-ink-3: #ffffff; --calor-ink-4: #ffffff;
   /* 009z18: níveis do Calendário (tranquilo, atenção, alto, crítico, extremo): forte = previsão, suave = já aconteceu */
-  --risco-0: #1B7A46; --risco-1: #E8A33D; --risco-2: #C2621D; --risco-3: #B3261E; --risco-4: #5E1610;
+  --risco-0: #1B7A46; --risco-1: #E8A33D; --risco-2: #AD561A; --risco-3: #B3261E; --risco-4: #5E1610;
   --risco-ink-0: #ffffff; --risco-ink-1: #14352B; --risco-ink-2: #ffffff; --risco-ink-3: #ffffff; --risco-ink-4: #ffffff;
   --risco-s0: #E3F1E9; --risco-s1: #FBEFD6; --risco-s2: #F6D2B5; --risco-s3: #F4C7C3; --risco-s4: #E9AFA8; --risco-s-ink: #14352B;
   color-scheme: light;
@@ -1625,7 +1625,8 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
   .lateral-ola { display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
   .lateral-ola b { font-family: var(--font-titulo); font-size: 16px; color: var(--ink); }
   .lateral-ola span { font-size: 12.5px; color: var(--muted); }
-  #v-inicio > #ola, #v-inicio > #inicio-dia { display: none; }
+  /* o título continua na tela para o leitor e para o atalho "Ir para o conteúdo", só não aparece */
+  #v-inicio > #ola, #v-inicio > #inicio-dia { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 }
 #v-inicio.modo-hoje .atalhos-titulo, #v-inicio.modo-hoje #inicio-funcoes, #v-inicio.modo-hoje .inicio-topo { display: none; }
 .hoje-outra { width: auto; min-width: 200px; font-weight: 600; font-size: 14px; }
