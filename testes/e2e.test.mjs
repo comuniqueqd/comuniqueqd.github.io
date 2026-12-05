@@ -101,6 +101,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z33-sla-do-dia.sql")
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z34-tarefas-para-hoje.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z35-ajustes-inicio.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z36-nova-tarefa.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z37-tratativas-sem-atraso.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -159,7 +160,7 @@ async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) 
   await c.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: fs.readFileSync(path.join(UMD, r.request().url().split("/").pop())) }));
   await c.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
   // a janela "O que há de novo" só aparece quando o teste pede (senão cobriria a tela nos outros passos)
-  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z36"); localStorage.setItem("comunique-tour", "009z36"); } catch (_) {} });
+  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z37"); localStorage.setItem("comunique-tour", "009z37"); } catch (_) {} });
   // Trusted Types (009j): o Playwright usa eval nas esperas (waitForFunction); a política "default" libera só isso.
   // innerHTML/outerHTML com texto continuam recusados (a política não tem createHTML).
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
@@ -525,13 +526,13 @@ try {
   ok(await esperar(m, "#v-bq-tratativas:not([hidden]) .card"), "monitorador vê as Tratativas");
   ok((await texto(m, "#c-trat")) === "2", "contador de tratativas: 2 (mal uso e furto em LAGARTO)");
   // 009z5 (pedido do usuário): tratativas da Minha fila num porta-cartões; cartão de cadastros sem a linha de instrução
-  await ir(m, "#atividades/pendencias"); await esperar(m, "#at-lista .card");
+  await ir(m, "#atividades/pendencias"); await esperar(m, "#at-lista .fila-card");
   ok(!(await texto(m, "#at-lista")).includes("Aprovar, reprovar ou encerrar"), "009z5: Minha fila sem a linha 'Aprovar, reprovar ou encerrar'");
   ok(!(await m.$("#at-vence-hoje")) && (!(await m.$("#at-fila-filtros")) || await m.isVisible("#at-fila-filtros [data-filtro=tratativas]")), "009z5: no lugar do 'Vence hoje', filtros por tipo (Tratativas...)");
   if (await m.$("#at-fila-filtros")) { await m.click("#at-fila-filtros [data-filtro=tratativas]");
-    ok(!(await m.isVisible("#at-lista >> text=Tarefas com você")) && await m.isVisible("#at-lista .card:has-text('tratativa')"), "009z5: o filtro Tratativas mostra só as tratativas");
+    ok(!(await m.isVisible("#at-lista >> text=Tarefas com você")) && await m.isVisible("#at-lista .fila-card:has-text('tratativa')"), "009z5: o filtro Tratativas mostra só as tratativas");
     await m.click("#at-fila-filtros [data-filtro=tudo]"); }
-  { const porta = "#at-lista .card:has-text('tratativa') button:has-text('Ver as tratativas')";
+  { const porta = "#at-lista .fila-card:has-text('tratativa') button:has-text('Ver as tratativas')";
     ok(await esperar(m, porta), "009z5: as tratativas da Minha fila viram um cartão só com 'Ver as tratativas'");
     await m.click(porta);
     ok(await esperar(m, "#at-lista .precisa-tira .tira-card button:has-text('Marcar como resolvida')")
@@ -539,7 +540,7 @@ try {
     ok(!(await texto(m, "#at-lista .precisa-tira .tira-card .tira-txt > .meta")).includes("registrada por"), "009z5: o cartão curto da tratativa traz só motivo, vezes e cidade");
     await m.click("#at-lista .precisa-tira .tira-card summary:has-text('Detalhes')");
     ok(await m.isVisible("#at-lista .precisa-tira .tira-card .tira-mais[open] >> text=registrada por"), "009z5: o resto aparece em Detalhes");
-    await m.click("#at-lista .card:has-text('tratativa') button:has-text('Fechar')"); }
+    await m.click("#at-lista .fila-card:has-text('tratativa') button:has-text('Fechar')"); }
   await ir(m, "#bloqueios/tratativas"); await esperar(m, "#v-bq-tratativas:not([hidden]) .card");
   ok(await m.isVisible(".grupo:has-text('Encerramentos de parceria') >> text=Ladrão"), "encerramento de parceria em grupo próprio");
   await m.screenshot({ path: path.join(PRINTS, "b3-tratativas.png"), fullPage: true });
@@ -812,8 +813,9 @@ try {
   await db2.query("update tarefas set criada_em = now() - interval '33 hours' where bloqueio_id = (select id from bloqueios where id_app = 'atr00009')");
   await db2.end();
   const a2 = await abrir(admin, "#bloqueios/tratativas");
-  const cardAt = "#bq-trat-lista .card.atrasada:has-text('Atrasildo')";
-  ok(await esperar(a2, cardAt) && /Tratativa atrasada[\s\S]*venceu há/.test(await texto(a2, cardAt)) && !(await texto(a2, cardAt)).includes("atrasada há"), "tratativa com mais de 32 h fica vermelha, com um tempo só (009z5: \"venceu há\")");
+  const cardAt = "#bq-trat-lista .card:has-text('Atrasildo')";
+  ok(await esperar(a2, cardAt) && !(await a2.$("#bq-trat-lista .card.atrasada:has-text('Atrasildo')")) && !/atrasada|venceu há/.test(await texto(a2, cardAt)) && /restrição termina/.test(await texto(a2, cardAt)),
+    "009z37: tratativa com mais de 32 h não fica atrasada; o cartão diz quando a restrição termina");
   await a2.screenshot({ path: path.join(PRINTS, "c1-atrasada.png"), fullPage: true });
   await a2.click(`${cardAt} >> text=Realocar`);
   await a2.selectOption("dialog.janela select", "mateuslopesmb@gmail.com");
@@ -824,7 +826,7 @@ try {
   ok(await esperar(a2, "#b-avisos[data-novas=true]"), "sino do moderador acende com a tratativa atrasada");
   await ir(a2, "#atividades/avisos"); await esperar(a2, "#at-avisos .aviso");
   await a2.selectOption("#av-filtro", "pessoal");
-  ok(await esperar(a2, "#at-avisos >> text=Tratativa atrasada há"), "aviso de tratativa atrasada para o moderador (filtro: para você)");
+  ok(!(await a2.isVisible("#at-avisos >> text=Tratativa atrasada há")), "009z37: tratativa não atrasa, então não há aviso de atraso");
   await a2.selectOption("#av-filtro", "");
   ok(await esperar(a2, "#papel:has-text('Moderador')") && !(await texto(a2, "#papel")).includes("·"), "papel único no topo quando é igual nos dois módulos");
   // atividade sugerida: suporte cria para o monitorador; monitorador aceita e conclui
@@ -839,7 +841,11 @@ try {
   ok(await esperar(s, "#toast:has-text('Tarefa criada para Monitor Um')"), "009z36: o aviso diz para quem foi");
   ok(await esperar(s, "#at-recentes >> text=para Monitor Um"), "009z36: Você pediu recentemente");
   await ir(s, "#atividades/sugeridas");
-  ok(await esperar(s, "#at-sug-lista >> text=Ligar para o restaurante Sabor") && await s.isVisible("#at-sug-lista >> text=abre para todos em"), "atividade sugerida aparece esperando aceite");
+  ok(await s.evaluate(() => location.hash) === "#atividades/pendencias", "009z37: o endereço antigo de Da equipe abre a Minha fila");
+  const miniSabor = "#at-lista .fila-card:has-text('Ligar para o restaurante Sabor')";
+  ok(await esperar(s, "#at-g-andamento " + miniSabor.replace("#at-lista ", "") + ", #at-g-abertas " + miniSabor.replace("#at-lista ", "")) || await esperar(s, miniSabor), "atividade sugerida aparece na Minha fila de quem pediu");
+  await s.click(`${miniSabor} >> text=Detalhes`);
+  ok(await esperar(s, "#at-lista .tarefa-card:has-text('Sabor') >> text=abre para todos em"), "009z37: Detalhes abre o cartão completo (esperando aceite)");
   // 009z5 (pedido do usuário): sem a linha "tarefas que você pediu"; quem pediu aparece no cartão
   await ir(s, "#inicio"); await s.evaluate(() => App.carregar()); await esperar(s, "#precisa-lista li");
   ok(!(await s.$("li[data-chave=pedidas_por_mim]")), "009z5: a tela inicial não tem a linha \"tarefas que você pediu\"");
@@ -847,32 +853,37 @@ try {
   // 009z35: o moderador abre na tela nova (Tarefas para hoje); as tarefas da equipe ficam na frente "Da equipe"
   await ir(a2, "#inicio"); await a2.evaluate(() => App.carregar());
   ok(await esperar(a2, "#inicio-hoje .hoje-equipe") && await a2.isHidden("#inicio-atividades"), "009z35: moderador vê as tarefas em Da equipe, sem a faixa Atividades em espera");
-  await ir(s, "#atividades/sugeridas");
-  ok(await s.isVisible("#at-sug-lista .card:has-text('Sabor') >> text=esperando há"), "cartão mostra há quanto tempo espera");
+  await ir(s, "#atividades/pendencias");
+  ok(await esperar(s, "#at-lista .tarefa-card:has-text('Sabor') >> text=esperando há"), "cartão completo mostra há quanto tempo espera");
   await s.screenshot({ path: path.join(PRINTS, "c2-sugeridas.png"), fullPage: true });
   await ir(m, "#atividades/pendencias"); await m.reload();
   { await esperar(m, "#c-at-pend");
     const c = await m.evaluate(() => { const n = (id) => { const x = document.querySelector(id); return x.hidden ? 0 : Number(x.textContent); };
-      const at = App.S.resumo.atividades; return { menu: n("#c-at-menu"), fila: n("#c-at-pend"), tarefas: n("#c-at-sug"), para_aceitar: at.para_aceitar, abertas: at.abertas_para_pegar }; });
-    ok(typeof c.abertas === "number" && c.tarefas === c.abertas && c.menu === c.fila - c.para_aceitar + c.abertas, "009v: Atividades mostra as pendências e as tarefas em aberto, sem contar duas vezes: " + JSON.stringify(c)); }
+      const at = App.S.resumo.atividades; return { menu: n("#c-at-menu"), fila: n("#c-at-pend"), para_aceitar: at.para_aceitar, abertas: at.abertas_para_pegar }; });
+    ok(typeof c.abertas === "number" && !(await m.$("#c-at-sug")) && c.menu === c.fila - c.para_aceitar + c.abertas, "009v: Atividades mostra as pendências e as tarefas em aberto, sem contar duas vezes: " + JSON.stringify(c)); }
   ok(await esperar(m, "#at-lista >> text=Ligar para o restaurante Sabor"), "pessoa sugerida vê a atividade nas pendências");
-  ok((await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view))).join() === "nova,pendencias,sugeridas" && (await texto(m, "nav.tabs a[data-view=pendencias]")).startsWith("Minha fila")
-      && await m.isVisible("#at-lista .tarefa-card:has-text('Ligar para o restaurante Sabor') >> text=Eu faço"), "009m: Atividades = Minha fila (com o cartão completo da tarefa) e Tarefas");
+  ok((await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view))).join() === "nova,pendencias" && (await texto(m, "nav.tabs a[data-view=pendencias]")).startsWith("Minha fila")
+      && await m.isVisible("#at-g-precisa .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Eu faço"), "009z37: Tarefas = Nova tarefa e Minha fila; a tarefa pedida para mim fica em Precisa de você");
   // 009y1 (OP-4): a Minha fila mostra as abertas para a equipe mais urgentes, com "Eu faço"
   { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
     await d9.query("insert into atividades (titulo, criada_por, criada_por_nome, status, sugeridas_para, criada_em) select 'Conferir a lista de bairros', user_id, nome, 'aberta', '{}', now() - interval '20 minutes' from membros where email = $1", [sup.email]);
     await d9.end(); }
   await m.reload();
-  ok(await esperar(m, "#at-abertas-fila >> text=Conferir a lista de bairros"), "009y1: a Minha fila mostra as tarefas abertas para a equipe");
-  await m.click("#at-abertas-fila li:has-text('Conferir a lista de bairros') >> text=Eu faço");
+  ok(await esperar(m, "#at-g-abertas >> text=Conferir a lista de bairros"), "009y1: a Minha fila mostra as tarefas abertas para a equipe");
+  await m.click("#at-g-abertas li:has-text('Conferir a lista de bairros') >> text=Eu faço");
   ok(await esperar(m, "#toast:has-text('Tarefa aceita')"), "009y1: Eu faço pela Minha fila");
-  await ir(m, "#atividades/sugeridas");
-  await m.click("#at-sug-lista .card:has-text('Sabor') >> text=Eu faço");
-  ok(await esperar(m, "#at-sug-lista .card:has-text('Sabor') >> text=Em andamento"), "monitorador aceita");
-  await m.click("#at-sug-lista .card:has-text('Sabor') >> text=Concluir");
-  await m.fill("#at-sug-lista .card:has-text('Sabor') textarea", "Entregue, confirmado");
-  await m.click("#at-sug-lista .card:has-text('Sabor') >> text=Confirmar conclusão");
-  ok(await esperar(m, "#at-sug-lista .card:has-text('Sabor') >> text=Entregue, confirmado"), "monitorador conclui com nota");
+  await m.click("#at-lista .fila-card:has-text('Sabor') >> text=Eu faço");
+  ok(await esperar(m, "#at-g-precisa .fila-card:has-text('Sabor') >> text=com você"), "monitorador aceita: " + (await texto(m, "#at-lista")).slice(0, 400));
+  await m.click("#at-lista .fila-card:has-text('Sabor') >> text=Concluir");
+  await m.fill("#at-lista .tarefa-card:has-text('Sabor') textarea", "Entregue, confirmado");
+  await m.click("#at-lista .tarefa-card:has-text('Sabor') >> text=Confirmar conclusão");
+  await esperar(m, "#toast:has-text('Tarefa concluída')");
+  ok(!(await m.isVisible("#at-lista .fila-card:has-text('Sabor')")), "009z37: concluída sai da fila");
+  await m.click("#at-hist");
+  ok(await esperar(m, "#at-historico li:has-text('Sabor')") && !(await m.isVisible("#at-g-precisa")), "009z37: o filtro Histórico mostra só as concluídas");
+  await m.click("#at-historico li:has-text('Sabor') >> text=Detalhes");
+  ok(await esperar(m, "#at-historico .tarefa-card:has-text('Sabor') >> text=Entregue, confirmado"), "monitorador conclui com nota");
+  await m.click("#at-hist"); await esperar(m, "#at-fila-filtros [data-filtro]");
   // registros: feed geral também para o suporte; nome abre a ficha
   await ir(s, "#registros");
   ok(await esperar(s, "#rg-lista .feed >> text=registrou restrição") && await s.isVisible("#rg-lista .feed >> text=Monitor Um"), "suporte vê os registros de todos");
@@ -975,12 +986,9 @@ try {
   await a2.screenshot({ path: path.join(PRINTS, "e1b-operadores.png"), fullPage: true });
   await ir(a2, "#equipe/regras");
   ok(!(await texto(a2, "#v-eq-regras")).includes("null"), "Regras de equipe sem textos vazios (null)");
-  // prazo da tratativa editável
-  await ir(a2, "#bloqueios/regras"); await a2.reload();
-  await a2.waitForFunction(() => document.querySelector("#bq-prazo-horas")?.value !== "", null, { timeout: 10000 }).catch(() => {});
-  ok((await a2.inputValue("#bq-prazo-horas")) === "32", "prazo da tratativa começa em 32 h");
-  await a2.fill("#bq-prazo-horas", "24"); await a2.click("#bq-f-prazo button[type=submit]");
-  ok(await esperar(a2, "#toast:has-text('Prazo da tratativa atualizado')"), "moderador muda o prazo da tratativa");
+  // 009z37: tratativas não atrasam mais; o prazo da tratativa saiu da aba Regras
+  await ir(a2, "#bloqueios/regras"); await a2.reload(); await esperar(a2, "#bq-t-cidades");
+  ok(!(await a2.$("#bq-prazo-horas")), "009z37: a aba Regras não tem mais o prazo da tratativa");
   ok(await a2.isVisible("#bq-t-cidades >> text=SERRINHA - BA") && !(await a2.isVisible("#bq-t-cidades select")), "aba Regras mostra quem recebe as tratativas, sem editar ali");
   // previsão num cadastro (monitorador) e o suporte vê
   await ir(s, "#ativacao/novo"); await s.reload(); await esperar(s, "#form");
@@ -1192,8 +1200,9 @@ try {
       "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
     ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
-      ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
-        "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
+      ok(tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
+          && !(await texto(m, "#inicio-hoje")).includes("Nenhum parceiro grande parado"),
+        "009z37: só os blocos com casos na cidade aparecem (os vazios somem), e o card da cidade: " + tit.join(" | ")); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
@@ -1276,22 +1285,22 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Crie tarefas numa aba só"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Veja tudo na Minha fila"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 46 && hs[0] === "Agora: Nova tarefa" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 47 && hs[0] === "Agora: Uma fila só" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Crie tarefas numa aba só") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja tudo na Minha fila") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
   ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um só");
   await n7.click("#tour-passo >> text=Entendi");
-  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z36"), "009n: “Entendi” fecha o tour e ele não volta");
+  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z37"), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
   // suporte envia sem nome: marca revisar e tarefa para o admin (opcional para os outros)
@@ -1299,18 +1308,18 @@ try {
   await n7.fill("#f-idapp", "semnome77"); await n7.fill("#f-cidade", "LAGARTO - SE"); await n7.click("#b-enviar");
   ok(await esperar(n7, "#queue .card:has-text('semnome77') button.revisar-cad"), "cadastro sem nome ganha o botão revisar no cartão de Pendentes");
   const m7 = await abrir(monitor, "#atividades/pendencias");
-  ok(await esperar(m7, "#at-lista .card.opcional:has-text('Completar cadastro: ID semnome77')"), "monitorador vê a tarefa opcional, em cartão menor");
-  ok(await m7.isVisible("#at-lista .card.opcional:has-text('Revisar registros da planilha: faltam 1')"), "cartão único dos 'revisar' da planilha, opcional");
+  ok(await esperar(m7, "#at-lista .fila-card.opcional:has-text('Completar cadastro: ID semnome77')"), "monitorador vê a tarefa opcional, em cartão menor");
+  ok(await m7.isVisible("#at-lista .fila-card.opcional:has-text('Revisar registros da planilha: faltam 1')"), "cartão único dos 'revisar' da planilha, opcional");
   await m7.screenshot({ path: path.join(PRINTS, "f2-opcionais.png"), fullPage: true });
   const a7 = await abrir(admin, "#atividades/pendencias");
-  ok(await esperar(a7, "#at-lista .card:not(.opcional):has-text('Completar cadastro: ID semnome77')"), "para o administrador final a tarefa é normal");
+  ok(await esperar(a7, "#at-lista .fila-card:not(.opcional):has-text('Completar cadastro: ID semnome77')"), "para o administrador final a tarefa é normal");
   // o cartão da planilha leva ao Histórico filtrado
-  await m7.click("#at-lista .card.opcional:has-text('Revisar registros da planilha') button");
+  await m7.click("#at-lista .fila-card.opcional:has-text('Revisar registros da planilha') button");
   ok(await esperar(m7, "#bq-t-hist tbody tr:has-text('rev00002')") && (await m7.inputValue("#bq-hist-sit")) === "revisar", "abre o Histórico de restrições filtrado por revisar");
   ok((await texto(m7, "#bq-hist-total")).startsWith("1 de"), "só o registro para revisar: " + (await texto(m7, "#bq-hist-total")));
   // qualquer pessoa completa (aqui, o monitorador pela tarefa), a tarefa conclui sozinha
-  await ir(m7, "#atividades/pendencias"); await esperar(m7, "#at-lista .card.opcional:has-text('semnome77')");
-  await m7.click("#at-lista .card.opcional:has-text('semnome77') >> text=Completar agora");
+  await ir(m7, "#atividades/pendencias"); await esperar(m7, "#at-lista .fila-card.opcional:has-text('semnome77')");
+  await m7.click("#at-lista .fila-card.opcional:has-text('semnome77') >> text=Completar agora");
   ok(await esperar(m7, "dialog.janela >> text=falta o nome do entregador"), "janela de revisão mostra o que falta");
   await m7.screenshot({ path: path.join(PRINTS, "f5-completar.png") });
   await m7.fill("dialog.janela input[aria-label='Nome do entregador']", "Maria Sem Nome");
@@ -1399,7 +1408,7 @@ try {
   ok(await esperar(s8, "#toast:has-text('Pedido enviado')") && await esperar(s8, `#av-cidades li:has-text('${livre}') >> text=Você já pediu`), "suporte pede para ser responsável pela cidade");
   await s8.screenshot({ path: path.join(PRINTS, "h3-cidades-sem-responsavel.png"), fullPage: true });
   await ir(a8, "#atividades/pendencias"); await a8.reload();
-  const cartaoPedido = `#at-lista .card:has-text('Suporte Um pediu para ser responsável por ${livre}')`;
+  const cartaoPedido = `#at-lista .fila-card:has-text('Suporte Um pediu para ser responsável por ${livre}')`;
   ok(await esperar(a8, cartaoPedido), "o pedido aparece nas Pendências do moderador");
   await a8.screenshot({ path: path.join(PRINTS, "h4-pedido-cidade.png"), fullPage: true });
   await a8.click(`${cartaoPedido} >> text=Aprovar`);
@@ -1716,13 +1725,18 @@ try {
   await s8.fill("#at-descricao", "Conferir o cardápio novo");
   await s8.click("#at-enviar");
   ok(await esperar(s8, "#toast:has-text('Tarefa criada para Monitor Um')"), "009z36: tarefa para uma pessoa");
-  await ir(s8, "#atividades/sugeridas");
-  const cardAtiv = "#at-sug-lista .tarefa-card:has-text('Contato com estabelecimento: Padaria Lua · LAGARTO - SE')";
+  await ir(s8, "#atividades/pendencias");
+  const cardAtiv = "#at-lista .tarefa-card:has-text('Contato com estabelecimento: Padaria Lua · LAGARTO - SE')";
+  const miniAtiv = "#at-lista .fila-card:has-text('Contato com estabelecimento: Padaria Lua · LAGARTO - SE')";
+  ok(await esperar(s8, "#at-g-abertas " + miniAtiv.replace("#at-lista ", "")), "009z37: quem pediu vê a tarefa em Abertas para a equipe, num cartão pequeno");
+  await s8.click(miniAtiv + " >> text=Detalhes");
   ok(await esperar(s8, cardAtiv) && await s8.isVisible(cardAtiv + " >> text=Contato com estabelecimento"), "card com o tipo e o título montado");
-  ok(await esperar(s8, "#at-sug-lista .grupo:has-text('Atividades da equipe') .equipe-card:has-text('Itabaiana')"), "009z36: a atividade da equipe aparece no topo, em cartão simples");
-  await ir(m7, "#atividades/sugeridas"); await m7.reload();
-  await esperar(m7, cardAtiv);
-  ok(await m7.isVisible("#at-sug-lista .grupo:has-text('Para você') " + cardAtiv.replace("#at-sug-lista ", "")), "quem foi indicado vê em “Para você”");
+  ok(await esperar(s8, "#at-equipe-fila .equipe-card:has-text('Itabaiana')"), "009z36: a atividade da equipe aparece no topo, em cartão simples");
+  await s8.screenshot({ path: path.join(PRINTS, "m1-fila-unica.png"), fullPage: true });
+  ok(await s8.evaluate(() => { const g = document.querySelector("#at-lista .fila-grade"); return !g || innerWidth < 1024 || getComputedStyle(g).gridTemplateColumns.split(" ").length === 3; }), "009z37: cartões em grade, 3 por linha no computador");
+  await ir(m7, "#atividades/pendencias"); await m7.reload();
+  ok(await esperar(m7, "#at-g-precisa " + miniAtiv.replace("#at-lista ", "")), "quem foi indicado vê em “Precisa de você”");
+  await m7.click(miniAtiv + " >> text=Detalhes"); await esperar(m7, cardAtiv);
   await m7.click(cardAtiv + " >> text=Eu faço");
   ok(await esperar(m7, cardAtiv + " >> text=Em andamento") && await m7.isVisible(cardAtiv + " >> text=Esperou"), "Eu faço: em andamento, com o tempo de espera");
   ok(await m7.evaluate(() => { const p = document.querySelector("progress.barra-prog"); return !p || (p.max >= 1 && p.hasAttribute("aria-label")); }), "009l: barras de progresso nativas, com rótulo");
@@ -1749,8 +1763,12 @@ try {
   await m7.screenshot({ path: path.join(PRINTS, "m3-tarefas.png"), fullPage: true });
   await m7.click(cardAtiv + " >> text=Concluir");
   await m7.click(cardAtiv + " >> text=Confirmar conclusão");
-  ok(await esperar(m7, cardAtiv + " >> text=levou"), "concluída mostra quanto tempo levou");
-  await s8.evaluate(() => App.carregar());
+  await esperar(m7, "#toast:has-text('Tarefa concluída')");
+  await m7.click("#at-hist");
+  await m7.click("#at-historico li:has-text('Padaria Lua') >> text=Detalhes");
+  ok(await esperar(m7, cardAtiv + " >> text=levou"), "concluída mostra quanto tempo levou (no Histórico)");
+  await s8.click("#at-hist");
+  await s8.click("#at-historico li:has-text('Padaria Lua') >> text=Detalhes");
   ok(await esperar(s8, cardAtiv + " button:has-text('Agradecer')"), "quem pediu pode agradecer");
   await s8.click(cardAtiv + " button:has-text('Agradecer')");
   ok(await esperar(s8, cardAtiv + " >> text=Agradeceram: Suporte Um") && await s8.isVisible(cardAtiv + " button:has-text('Agradecido')"), "agradecimento aparece no card");
@@ -1764,8 +1782,10 @@ try {
   await s8.selectOption("#at-campos [data-campo=motivo]", "Retorno de itens");
   await s8.click("#at-enviar");
   ok(await esperar(s8, "#toast:has-text('Registrado')"), "o registro entra direto nos números");
-  await ir(s8, "#atividades/sugeridas");
-  ok(await esperar(s8, "#at-sug-lista .grupo:has-text('Concluídas') .tarefa-card:has-text('abc123') >> text=Registro do que já foi feito"), "o registro entra direto como concluído");
+  await ir(s8, "#atividades/pendencias");
+  await esperar(s8, "#at-historico li"); await s8.click("#at-historico li:first-child >> text=Detalhes");
+  ok(await esperar(s8, "#at-historico .tarefa-card:has-text('abc123') >> text=Registro do que já foi feito"), "o registro entra direto como concluído");
+  await s8.click("#at-hist"); await esperar(s8, "#at-hist[aria-pressed=false]");
 
   await a8.evaluate(() => { location.hash = "#atividades/nova"; });
   await esperar(a8, "#at-tipos .nt-tipo[data-tipo=procurar_entregador]");
@@ -1813,8 +1833,10 @@ try {
     const sup = App.S.pessoas.find((p) => p.nome === "Suporte Um");
     await App.u.rpc("criar_tarefa", { p_tipo: "ativar_parceiro", p_campos: { cidade: "LAGARTO - SE", quantidade: 2 }, p_para: [sup.id] });
   });
-  await ir(s8, "#atividades/sugeridas"); await s8.reload();
-  const cardPar = "#at-sug-lista .tarefa-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')";
+  await ir(s8, "#atividades/pendencias"); await s8.reload();
+  const cardPar = "#at-lista .tarefa-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')";
+  await esperar(s8, "#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')");
+  await s8.click("#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
   await esperar(s8, cardPar);
   await s8.click(cardPar + " >> text=Eu faço");
   ok(await esperar(s8, cardPar + " >> text=0 de 2") && await s8.isVisible(cardPar + " >> text=parceiros ativados por quem pegou"), "tarefa Aprovar parceiros com a meta, contando sozinha");
@@ -1831,7 +1853,8 @@ try {
   await s8.screenshot({ path: path.join(PRINTS, "o1-ativar-parceiro.png"), fullPage: true });
   await ir(s8, "#parceiros/lista");
   ok(await esperar(s8, "#pa-lista .parceiro >> text=Padaria Sol") && (await s8.$$eval("#pa-filtro-cidade option", (l) => l.map((o) => o.textContent))).includes("LAGARTO - SE (1)"), "lista de parceiros com o filtro por cidade");
-  await ir(s8, "#atividades/sugeridas");
+  await ir(s8, "#atividades/pendencias");
+  await s8.click("#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
   ok(await esperar(s8, cardPar + " >> text=1 de 2"), "o card da tarefa mostra o progresso");
   // 009f · por cidade e notícias rápidas
   await ir(s8, "#parceiros/cidades"); await s8.reload();
@@ -1849,9 +1872,9 @@ try {
     ok(!/Parceiro novo: Padaria Sol|ativou Padaria Sol/.test(nt), "009x6: as Notícias rápidas não trazem mais as ativações de parceiros");
     ok(nt.includes("Acordo novo com Padaria Sol (ITABAIANA - SE)"), "009y1e: o acordo novo aparece nas Notícias rápidas"); }
   // 009y1c: a tarefa que nasce do parceiro é uma atividade da equipe: aparece para todos, sem "Eu faço"
-  await ir(s8, "#atividades/sugeridas"); await s8.reload();
+  await ir(s8, "#atividades/pendencias"); await s8.reload();
   // 009z35 (pedido do usuário): a atividade da equipe é um cartão simples (o que é, a cidade, o andamento e quando foi criada)
-  const cardAuto = "#at-sug-lista .grupo:has-text('Atividades da equipe') .equipe-card:has-text('Lagarto')";
+  const cardAuto = "#at-equipe-fila .equipe-card:has-text('Lagarto')";
   ok(await esperar(s8, cardAuto) && !(await s8.isVisible(cardAuto + " >> text=Eu faço")) && !(await s8.isVisible(cardAuto + " button"))
     && await s8.isVisible(cardAuto + " progress") && !/prazo|venceu/.test(await texto(s8, cardAuto)),
     "009z35: a tarefa do parceiro fica em Atividades da equipe, em cartão simples, sem botões e sem prazo");
@@ -1864,16 +1887,18 @@ try {
              array(select m.user_id from membros m where m.admin_final or m.nome = 'Suporte Um'), now() - interval '20 minutes', 'ativar_entregadores',
              '{"cidade": "LAGARTO - SE", "quantidade": 2}', 'LAGARTO - SE', 'solicitacao', 2 from membros where admin_final`);  // 009z12: pedida a duas pessoas
     await d9.end(); }
-  await ir(s8, "#atividades/sugeridas"); await s8.reload();
-  const cardEnt = "#at-sug-lista .tarefa-card[data-tipo=ativar_entregadores]:has-text('LAGARTO - SE'):has(button:has-text('Eu faço'))";
+  await ir(s8, "#atividades/pendencias"); await s8.reload();
+  const cardEnt = "#at-lista .fila-card[data-tarefa=ativar_entregadores]:has-text('LAGARTO - SE'):has(button:has-text('Eu faço'))";
   ok(await esperar(s8, cardEnt), "a tarefa (manual) de aprovar entregadores está aberta para a equipe");
   await s8.click(cardEnt + " >> text=Eu faço");
-  await ir(a8, "#atividades/sugeridas"); await a8.reload();
-  const cardJunto = "#at-sug-lista .tarefa-card[data-tipo=ativar_entregadores]:has(button:has-text('Entrar junto'))";
+  await ir(a8, "#atividades/pendencias"); await a8.reload();
+  await esperar(a8, "#at-lista .fila-card[data-tarefa=ativar_entregadores]:has(button:has-text('Entrar junto'))");
+  await a8.click("#at-lista .fila-card[data-tarefa=ativar_entregadores]:has(button:has-text('Entrar junto')) >> text=Detalhes");
+  const cardJunto = "#at-lista .tarefa-card[data-tipo=ativar_entregadores]:has(button:has-text('Entrar junto'))";
   ok(await esperar(a8, cardJunto) && await a8.isVisible(cardJunto + " >> text=Já tem gente trabalhando nela"), "quem não está na tarefa vê que já tem gente e pode entrar junto");
   await a8.click(cardJunto + " button:has-text('Entrar junto')");
   ok(await esperar(a8, "#toast:has-text('Você entrou na tarefa')"), "entrar junto");
-  ok(await esperar(a8, "#at-sug-lista .grupo:has-text('Para você') .tarefa-card[data-tipo=ativar_entregadores] >> text=com Suporte Um, você"), "a tarefa aparece em Para você, com os dois");
+  ok(await esperar(a8, "#at-g-precisa .tarefa-card[data-tipo=ativar_entregadores] >> text=com Suporte Um, você"), "a tarefa aparece em Precisa de você, com os dois");
   await a8.screenshot({ path: path.join(PRINTS, "o5-entrar-junto.png"), fullPage: true });
   await a8.screenshot({ path: path.join(PRINTS, "o4-noticias.png") });
 

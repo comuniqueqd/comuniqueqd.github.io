@@ -1740,3 +1740,23 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
   .who:has(#topo-acoes:not([hidden])) #papel { display: none; }
   .who:has(#topo-acoes:not([hidden])) .busca-topo input { width: 180px; }
 }
+
+/* 009z37: Minha fila com Da equipe. Cartões pequenos em grade (3 por linha no computador), como o da atividade da equipe */
+.fila-grade { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3); }
+@media (min-width: 1024px) { .fila-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fila-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: var(--s3) var(--s4); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.fila-card.aberto { grid-column: 1 / -1; }
+.fila-card.aberto > .tarefa-card { border: 0; padding: 0; background: transparent; box-shadow: none; }
+.fila-card.atrasada { border-color: var(--bad); }
+.fila-card-t { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); }
+.fila-card-t b { min-width: 0; overflow-wrap: anywhere; }
+.fila-tags { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.fila-det { overflow-wrap: anywhere; }
+.fila-det.ruim { color: var(--bad); }
+.fila-card .actions { margin-top: auto; padding-top: 2px; }
+.fila-filtro .chip.hist { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.fila-linhas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.fila-linhas > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: 10px var(--s4); display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
+.fila-linhas > li.aberto { display: block; }
+.fila-card a.btn:not(.primary):not(.approve) { color: var(--accent); text-decoration: none; }
+.inicio-topo:has(> .titulo-no-topo) { justify-content: flex-end; }

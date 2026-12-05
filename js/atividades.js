@@ -9,7 +9,7 @@
   const App = window.App;
   const { $, el, dt, duracao, toast, vazio, carregandoEl, rpc, msgErro } = App.u;
   const S = App.S;
-  const A = { tipos: null, tarefas: null, atividades: null, caixa: {}, marcando: false, conf: {} };
+  const A = { tipos: null, tarefas: null, atividades: null, caixa: {}, marcando: false, conf: {}, det: {}, detH: {} };
   const staffAtiv = () => ["moderador", "monitorador"].includes(S.me?.papel);
   const staffBloq = () => ["moderador", "monitorador"].includes(S.me?.papel_bloqueios);
   const render = () => App.render();
@@ -21,50 +21,80 @@
       + (r.atividades?.para_aceitar || 0) + (r.atividades?.minhas_em_andamento || 0) + (r.pedidos_cidade?.length || 0);
   }
 
-  // opcional: cartão menor, com a etiqueta "Opcional" (formato reutilizável para tarefas que qualquer um pode pegar)
+  // 009z37 (pedido do usuário): os cartões da Minha fila são pequenos, em grade (como o da atividade da equipe):
+  // título, etiqueta, uma linha de detalhe e os botões. opcional = etiqueta "Opcional".
+  const etiqueta = (m) => String(m || "").charAt(0) + String(m || "").slice(1).toLowerCase();
   function item({ modulo, titulo, detalhe, acoes = [], extra = null, estado = "pendente", atrasada = false, opcional = false }) {
-    return el("li", { class: "card" + (atrasada ? " atrasada" : "") + (opcional ? " opcional" : ""), style: "list-style:none" },
-      el("div", { class: "head" }, el("span", { class: "name" }, el("span", { class: "tag", text: modulo }), opcional ? el("span", { class: "tag opcional", text: "Opcional" }) : null, titulo)),
-      detalhe ? el("div", { class: "bullet " + estado, text: detalhe }) : null,
+    return el("li", { class: "fila-card" + (atrasada ? " atrasada" : "") + (opcional ? " opcional" : "") + (extra ? " aberto" : "") },
+      el("div", { class: "fila-card-t" }, el("b", { text: titulo }),
+        el("span", { class: "fila-tags" }, opcional ? el("span", { class: "tag opcional", text: "Opcional" }) : null, el("span", { class: "tag", text: etiqueta(modulo) }))),
+      detalhe ? el("div", { class: "meta fila-det" + (estado === "atrasada" ? " ruim" : ""), text: detalhe }) : null,
       acoes.length ? el("div", { class: "actions" }, acoes) : null,
       extra);
+  }
+
+  // 009z37 (pedido do usuário): Minha fila e Da equipe viraram uma tela só. Seções: Missões da equipe, Precisa de você,
+  // Abertas para a equipe, Em andamento com a equipe e Opcionais; filtros com o número de cada uma e o "Histórico"
+  // à parte (ligado, mostra só as concluídas nos últimos 30 dias). "Detalhes" abre o cartão completo da tarefa.
+  const porPrazo = (x, y) => String(x.previsao || x.prazo || "9").localeCompare(String(y.previsao || y.prazo || "9")) || String(x.criada_em).localeCompare(String(y.criada_em));
+  function miniTarefa(a, tipo) {
+    if (A.det[a.id]) return el("li", { class: "fila-card aberto", "data-tipo": tipo, "data-id": a.id }, cartaoAtividade(a),
+      el("div", { class: "actions" }, el("button", { class: "btn link", type: "button", onclick: () => { delete A.det[a.id]; delete A.caixa["a" + a.id]; render(); } }, "Fechar os detalhes")));
+    const quem = a.status === "aceita" ? `com ${(a.participantes?.length ? a.participantes.map((p) => (typeof p === "string" ? p : p.nome)) : [a.aceita_por_nome]).map((n) => (n === S.me.nome ? "você" : n)).join(", ")}` : null;
+    const pedida = a.criada_por === S.me.id ? "pedida por você" : a.criada_por_nome ? `pedida por ${a.criada_por_nome}` : null;
+    const det = [a.cidade ? App.u.nomeCidade?.(a.cidade) || a.cidade : null, quem || pedida,
+      a.aguardando_desde ? "aguardando terceiro" : a.previsao ? `previsão ${App.u.dia ? App.u.dia(a.previsao) : dt(a.previsao)}` : null].filter(Boolean).join(" · ");
+    const abrir = (comNota) => () => { A.det[a.id] = true; if (comNota) A.caixa["a" + a.id] = { texto: "" }; render(); };
+    const acoes = [
+      a.pode_aceitar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, a.compartilhavel ? "Tarefa aceita. Outras pessoas ainda podem entrar junto." : "Tarefa aceita. Ela está com você.") }, "Eu faço") : null,
+      a.pode_entrar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Você entrou na tarefa. Suas aprovações contam junto.") }, "Entrar junto") : null,
+      a.pode_concluir && !a.pode_entrar && a.status === "aceita" ? el("button", { class: "btn approve small", type: "button", onclick: abrir(true) }, "Concluir") : null,
+      a.cadastro_id && a.status !== "concluida" ? el("button", { class: "btn small", type: "button", onclick: () => App.abrirCadastro(a.cadastro_id) }, "Completar agora") : null,
+      el("button", { class: "btn small quiet", type: "button", onclick: abrir(false) }, "Detalhes"),
+    ].filter(Boolean);
+    const li = item({ modulo: a.tipo === "livre" ? "Tarefa" : a.tipo_nome || "Tarefa", titulo: a.titulo, detalhe: det, acoes, opcional: a.opcional_para_mim && a.status === "aberta" });
+    li.dataset.tipo = tipo; li.dataset.id = a.id; li.dataset.tarefa = a.tipo;
+    return li;
+  }
+  function filaHistorico(box, filtros) {
+    if (!A.atividades) return box.replaceChildren(filtros, carregandoEl());
+    const l = A.atividades.filter((a) => a.status === "concluida").sort((x, y) => String(y.concluida_em).localeCompare(String(x.concluida_em)));
+    const lim = A.concLimite || 50, temMais = l.length > lim;
+    box.replaceChildren(filtros, el("div", { class: "grupo", id: "at-historico" },
+      el("h3", {}, "Concluídas nos últimos 30 dias", el("span", { class: "count", text: l.length > lim ? lim + "+" : l.length })),
+      l.length ? el("ul", { class: "fila-linhas" }, l.slice(0, lim).map((a) => A.detH[a.id]
+        ? el("li", { class: "aberto" }, cartaoAtividade(a), el("button", { class: "btn link", type: "button", onclick: () => { delete A.detH[a.id]; render(); } }, "Fechar os detalhes"))
+        : el("li", {}, el("span", {}, el("b", { text: a.titulo }), a.cidade ? ` · ${App.u.nomeCidade?.(a.cidade) || a.cidade}` : "", ` · ${a.concluida_por_nome || ""}`),
+          el("span", { class: "meta" }, `concluída ${dt(a.concluida_em)} `, el("button", { class: "btn link", type: "button", onclick: () => { A.detH[a.id] = true; render(); } }, "Detalhes")))))
+        : vazio("Nada concluído", "Nenhuma tarefa concluída nos últimos 30 dias."),
+      temMais ? el("div", { class: "paginas" }, el("button", { class: "btn small", type: "button",
+        onclick: async (e) => { e.currentTarget.disabled = true; A.concLimite = lim + 50;
+          try { A.atividades = await listarAtividades(A.concLimite + 1); } catch (err) { return toast(msgErro(err)); } render(); } }, "Ver mais")) : null));
   }
 
   function renderPendencias() {
     const box = $("#at-lista");
     const r = S.resumo;
+    const histBtn = el("button", { class: "chip hist" + (A.hist ? " ativo" : ""), type: "button", id: "at-hist", "aria-pressed": String(!!A.hist),
+      onclick: () => { A.hist = !A.hist; A.atividades = null; render(); App.carregar(); } }, [App.ic("tempo"), "Histórico"]);
+    if (A.hist) return filaHistorico(box, el("div", { class: "fila-filtro", id: "at-fila-filtros", role: "group", "aria-label": "Mostrar" }, histBtn));
     if (!r || (S.me.papel_bloqueios && !A.tarefas) || !A.atividades) return box.replaceChildren(carregandoEl());
-    const itens = [], opcionais = [];
-    // tarefas opcionais (de qualquer um): no fim da lista, discretas
-    for (const a of A.atividades.filter((x) => x.status === "aberta" && x.opcional_para_mim && x.pode_aceitar))
-      opcionais.push(item({ modulo: "ATIVIDADE", titulo: a.titulo, opcional: true,
-        detalhe: `${a.descricao || ""} Quem pegar primeiro tira dos outros.`.trim(),
-        acoes: [el("button", { class: "btn small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Tarefa aceita. Ela está com você.") }, "Eu faço"),
-          a.cadastro_id ? el("button", { class: "btn link", type: "button", onclick: () => App.abrirCadastro(a.cadastro_id) }, "Completar agora") : null].filter(Boolean) }));
-    // os "revisar" dos bloqueios (vindos da planilha): um cartão só, opcional
-    const nRev = S.resumo?.bloqueios_revisar || 0;
-    if (S.me.papel_bloqueios && nRev)
-      opcionais.push(item({ modulo: "RESTRIÇÕES", opcional: true, titulo: `Revisar registros da planilha: faltam ${nRev}`,
-        detalhe: "Restrições com a marca “revisar” (dados conflitantes da importação). Cada uma corrigida ou conferida sai da conta.",
-        acoes: [el("button", { class: "btn small", type: "button", onclick: () => App.bloqueios?.abrirRevisar?.() }, "Abrir os registros para revisar")] }));
-    // 009m (Minha fila): as tarefas para você ou com você aparecem com o cartão completo (dá para aceitar, concluir,
-    // comentar sem trocar de tela); as abertas para a equipe continuam na aba Tarefas
-    const minhas = A.atividades.filter((x) => (x.status === "aberta" && x.pode_aceitar && !x.opcional_para_mim && x.criada_por !== S.me.id && x.para_mim) || (x.status === "aceita" && x.sou_participante && !x.automatica))
-      .sort((x, y) => String(x.prazo || "9").localeCompare(String(y.prazo || "9")));
+    const L = A.atividades.filter((x) => x.status !== "concluida");
+    const itens = [];
+    const tipar = (tipo, li, n = 1) => { li.dataset.tipo = tipo; li.dataset.n = n; return li; };
     // Pedidos para ser responsável de cidade (moderadores, 008b)
-    itens.push(...App.avisos.cartoesPedidos(item).map((li) => { li.dataset.tipo = "pedidos"; return li; }));
+    itens.push(...App.avisos.cartoesPedidos(item).map((li) => tipar("pedidos", li)));
     // 009z4 (NF-9): retornos combinados com o entregador (lembrete no comentário da ficha)
     for (const l of A.lembretes || []) {
       const quem = l.nome || "ID " + l.id_app;
-      const li = item({ modulo: "RETORNO", titulo: `Retornar a ${quem}`, estado: l.vencido ? "atrasada" : "pendente", atrasada: l.vencido,
+      const li = item({ modulo: "Retorno", titulo: `Retornar a ${quem}`, estado: l.vencido ? "atrasada" : "pendente", atrasada: l.vencido,
         detalhe: `${l.vencido ? "Era para " : "Lembrete para "}${dt(l.lembrar_em)} · ${l.texto}`,
         acoes: [el("button", { class: "btn small primary", type: "button", onclick: (e) => acaoAtividade("concluir_lembrete", { p_id: l.id }, e.currentTarget, "Retorno feito.") }, "Feito"),
           el("button", { class: "btn link", type: "button", onclick: () => App.abrirFicha?.(l.id_app) }, "Ver a ficha")] });
-      li.dataset.lembrete = l.id; li.dataset.tipo = "retornos";
-      itens.push(li);
+      li.dataset.lembrete = l.id;
+      itens.push(tipar("retornos", li));
     }
-    // 009y2 (pedido do usuário): "porta-cartões": o botão abre logo abaixo os cartões curtos (os mesmos da tela inicial),
-    // com Aprovar/Reprovar ali mesmo; "Abrir a tela completa" continua no fim
+    // 009y2: "porta-cartões": o botão abre logo abaixo os cartões curtos (os mesmos da tela inicial)
     const porta = (chave, txt, href, rotulo) => {
       const aberta = App.previa?.aberta("fila") === chave;
       if (!App.previa) return { acoes: [el("a", { class: "btn primary small", href }, "Abrir")] };
@@ -72,92 +102,86 @@
         extra: aberta ? App.previa.tira({ chave, txt, href }) : null };
     };
     // Ativação
-    const tipar = (tipo, li, n = 1) => { li.dataset.tipo = tipo; li.dataset.n = n; return li; };
-    if (staffAtiv() && r.ativacao.aguardando_analise)
-      itens.push(tipar("cadastros", item({ modulo: "ATIVAÇÃO", titulo: App.u.plural(r.ativacao.aguardando_analise, "cadastro aguardando análise", "cadastros aguardando análise"),
-        ...porta("cadastros", App.u.plural(r.ativacao.aguardando_analise, "cadastro aguardando análise", "cadastros aguardando análise"), "#ativacao/pendentes", "Ver os cadastros") }), r.ativacao.aguardando_analise));
+    if (staffAtiv() && r.ativacao.aguardando_analise) {
+      const txt = App.u.plural(r.ativacao.aguardando_analise, "cadastro aguardando análise", "cadastros aguardando análise");
+      itens.push(tipar("cadastros", item({ modulo: "Ativação", titulo: txt, ...porta("cadastros", txt, "#ativacao/pendentes", "Ver os cadastros") }), r.ativacao.aguardando_analise));
+    }
     if (!staffAtiv() && (r.ativacao.aguardando_analise || r.ativacao.aguardando_contato))
-      itens.push(tipar("cadastros", item({ modulo: "ATIVAÇÃO", titulo: "Seus cadastros em andamento", estado: "sem",
-        detalhe: `${r.ativacao.aguardando_analise} aguardando análise · ${r.ativacao.aguardando_contato} aguardando novo contato. Você acompanha, quem decide é o responsável.`,
+      itens.push(tipar("cadastros", item({ modulo: "Ativação", titulo: "Seus cadastros em andamento",
+        detalhe: `${r.ativacao.aguardando_analise} aguardando análise · ${r.ativacao.aguardando_contato} aguardando novo contato`,
         acoes: [el("a", { class: "btn small", href: "#ativacao/pendentes" }, "Acompanhar")] })));
-    // Bloqueios
+    // Restrições (009z37: tratativas não atrasam mais; o cartão diz quando a restrição termina)
     const minhasTrat = [];
     for (const t of A.tarefas || []) {
       const b = t.bloqueio;
       const tipo = App.bloqueios.TAREFA[t.tipo] || "Tratativa";
       if (t.tipo === "completar_dados") {
-        if (staffBloq()) itens.push(tipar("tratativas", item({ modulo: "RESTRIÇÕES", titulo: `${tipo}: ID ${b.id_app}`,
-          detalhe: `Registrado só com o ID (${b.infracao}) por ${b.registrado_por_nome} há ${duracao(t.criada_em).txt}. Falta nome e cidade.`,
-          acoes: [el("a", { class: "btn approve small", href: "#bloqueios/tratativas" }, "Completar na tela de tratativas")] })));
+        if (staffBloq()) itens.push(tipar("tratativas", item({ modulo: "Restrições", titulo: `${tipo}: ID ${b.id_app}`,
+          detalhe: `Registrado só com o ID (${b.infracao}) por ${b.registrado_por_nome}. Falta nome e cidade.`,
+          acoes: [el("a", { class: "btn approve small", href: "#bloqueios/tratativas" }, "Completar")] })));
         continue;
       }
-      const punicao = App.bloqueios.horasTxt(b.horas);
-      const fimTrat = t.prazo_horas ? new Date(new Date(t.criada_em).getTime() + t.prazo_horas * 3600000) : null;
-      if (staffBloq() && t.minha) {
-        // 009z5 (pedido do usuário): as tratativas viram um porta-cartões só (cartões curtos logo abaixo, como na tela inicial)
-        minhasTrat.push(t);
-      } else if (!staffBloq() && b.registrado_por === S.me.id) {  // 009x6: o suporte vê todas, mas acompanha só as que registrou
-        itens.push(tipar("tratativas", item({ modulo: "RESTRIÇÕES", titulo: `Acompanhando: ${tipo.toLowerCase()} de ${b.nome}`, estado: "pendente",
-          detalhe: `Pendente com ${t.responsavel_nome} há ${duracao(t.criada_em).txt} · ${b.infracao} · ${punicao}`,
-          extra: App.u.previsao(t, "tarefa", t.id, false),
+      if (staffBloq() && t.minha) minhasTrat.push(t);
+      else if (!staffBloq() && b.registrado_por === S.me.id)  // 009x6: o suporte vê todas, mas acompanha só as que registrou
+        itens.push(tipar("tratativas", item({ modulo: "Restrições", titulo: `Acompanhando: ${tipo.toLowerCase()} de ${b.nome}`,
+          detalhe: [`com ${t.responsavel_nome}`, b.infracao, App.bloqueios.fimRestricao?.(b)].filter(Boolean).join(" · "),
           acoes: [el("a", { class: "btn small", href: "#bloqueios/historico" }, "Ver no Histórico")] })));
-      }
     }
     if (minhasTrat.length) {
-      const atr = minhasTrat.filter((t) => t.atrasada).length;
       const txt = App.u.plural(minhasTrat.length, "tratativa com você", "tratativas com você");
-      const li = item({ modulo: "RESTRIÇÕES", titulo: txt + (atr ? ` · ${App.u.plural(atr, "atrasada", "atrasadas")}` : ""), atrasada: atr > 0,
-        ...porta("tratativas", txt, "#bloqueios/tratativas", "Ver as tratativas") });
-      itens.push(tipar("tratativas", li, minhasTrat.length));
+      itens.push(tipar("tratativas", item({ modulo: "Restrições", titulo: txt, ...porta("tratativas", txt, "#bloqueios/tratativas", "Ver as tratativas") }), minhasTrat.length));
     }
-    // 009y1 (OP-4): as 3 tarefas abertas para a equipe mais urgentes (prazo mais perto, depois a mais antiga), com
-    // "Eu faço", sem ir até a aba Tarefas
-    const ja = new Set(minhas.map((x) => x.id));
-    const abertas = A.atividades.filter((x) => x.status === "aberta" && !x.automatica && x.pode_aceitar && !x.opcional_para_mim && x.criada_por !== S.me.id && !ja.has(x.id))
-      .sort((x, y) => String(x.prazo || "9").localeCompare(String(y.prazo || "9")) || String(x.criada_em).localeCompare(String(y.criada_em)));
-    const blocoAbertas = abertas.length ? el("div", { class: "grupo", id: "at-abertas-fila" },
-      el("h3", {}, "Abertas para a equipe", el("span", { class: "count", text: abertas.length })),
-      el("ul", { class: "queue", style: "padding:0;margin:0" }, abertas.slice(0, 3).map((a) => item({ modulo: "TAREFA", titulo: a.titulo,
-        detalhe: [a.cidade, a.prazo ? `prazo ${App.u.dt(a.prazo)}` : "sem prazo", a.criada_por_nome ? `pedida por ${a.criada_por_nome}` : null].filter(Boolean).join(" · "),
-        acoes: [el("button", { class: "btn primary small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Tarefa aceita. Ela está com você.") }, "Eu faço")] }))),
-      abertas.length > 3 ? el("a", { class: "btn link", href: "#atividades/sugeridas" }, `Ver todas as ${abertas.length} abertas`) : null) : null;
-    if (!itens.length && !opcionais.length && !minhas.length && !blocoAbertas && !A.atividades.some((x) => x.automatica && x.status !== "concluida")) return box.replaceChildren(vazio("Tudo em dia", "Nenhuma pendência para você agora. Novas tarefas aparecem aqui assim que forem criadas."));
-    // 009y1c: atividades da equipe (automáticas): de todos, sem aceitar; no topo da Minha fila
-    const daEquipe = A.atividades.filter((x) => x.automatica && x.status !== "concluida");
-    const blocoEquipe = daEquipe.length ? el("div", { class: "grupo", id: "at-equipe-fila" },
-      el("h3", {}, "Atividades da equipe", el("span", { class: "count", text: daEquipe.length })),
-      el("p", { class: "meta", style: "margin:0 0 6px", text: "Criadas pelo sistema. Todos participam: cada aprovação na cidade conta, e ela fecha sozinha quando bate a meta. Se não precisar mais, qualquer pessoa conclui antes, com o motivo." }),
-      el("div", { class: "equipe-lista" }, daEquipe.map((a) => App.cartaoEquipe ? App.cartaoEquipe(a) : cartaoAtividade(a)))) : null;
-    // 009z5 (pedido do usuário): no lugar do "Vence hoje", filtros pelo que aparece nesta tela (Tarefas, Tratativas, Cadastros...)
-    const doTipo = (t) => itens.filter((x) => x.dataset.tipo === t);
-    const soma = (l) => l.reduce((n, x) => n + Number(x.dataset.n || 1), 0);
+    // tarefas para mim ou comigo
+    const comVoce = L.filter((x) => !x.automatica && ((x.status === "aberta" && x.pode_aceitar && !x.opcional_para_mim && x.criada_por !== S.me.id && x.para_mim) || (x.status === "aceita" && x.sou_participante))).sort(porPrazo);
+    const ja = new Set(comVoce.map((x) => x.id));
+    const daEquipe = L.filter((x) => x.automatica);
+    const abertas = L.filter((x) => !x.automatica && !ja.has(x.id) && ((x.status === "aberta" && !x.opcional_para_mim) || x.pode_entrar)).sort(porPrazo);
+    const andamento = L.filter((x) => !x.automatica && !ja.has(x.id) && x.status === "aceita" && !x.pode_entrar);
+    const opcionais = L.filter((x) => x.status === "aberta" && x.opcional_para_mim && x.pode_aceitar && !ja.has(x.id)).map((a) => miniTarefa(a, "opcionais"));
+    const nRev = r.bloqueios_revisar || 0;   // os "revisar" dos bloqueios (vindos da planilha): um cartão só, opcional
+    if (S.me.papel_bloqueios && nRev)
+      opcionais.push(tipar("opcionais", item({ modulo: "Restrições", opcional: true, titulo: `Revisar registros da planilha: faltam ${nRev}`,
+        acoes: [el("button", { class: "btn small", type: "button", onclick: () => App.bloqueios?.abrirRevisar?.() }, "Abrir os registros para revisar")] })));
+    const precisa = [...itens.filter((x) => x.dataset.tipo === "cadastros"), ...itens.filter((x) => x.dataset.tipo === "tratativas"),
+      ...comVoce.map((a) => tipar("comvoce", miniTarefa(a, "comvoce"))), ...itens.filter((x) => ["retornos", "pedidos"].includes(x.dataset.tipo))];
+    const soma = (t) => precisa.filter((x) => x.dataset.tipo === t).reduce((n, x) => n + Number(x.dataset.n || 1), 0);
     const grupos = [
-      ["tarefas", "Tarefas", minhas.length],
-      ["tratativas", "Tratativas", soma(doTipo("tratativas"))],
-      ["cadastros", "Cadastros", soma(doTipo("cadastros"))],
-      ["retornos", "Retornos", doTipo("retornos").length],
-      ["pedidos", "Pedidos de cidade", doTipo("pedidos").length],
-      ["equipe", "Atividades da equipe", daEquipe.length],
+      ["equipe", "Missões da equipe", daEquipe.length],
+      ["comvoce", "Com você", comVoce.length],
+      ["tratativas", "Tratativas", soma("tratativas")],
+      ["cadastros", "Cadastros", soma("cadastros")],
+      ["retornos", "Retornos", soma("retornos")],
+      ["pedidos", "Pedidos de cidade", soma("pedidos")],
       ["abertas", "Abertas para a equipe", abertas.length],
+      ["andamento", "Em andamento", andamento.length],
       ["opcionais", "Opcionais", opcionais.length],
     ].filter(([, , n]) => n);
     if (A.filtroFila && !grupos.some(([t]) => t === A.filtroFila)) A.filtroFila = null;
     const f = A.filtroFila, ver = (t) => !f || f === t;
     const chip = (t, rotulo, n) => el("button", { class: "chip" + (f === t ? " ativo" : ""), type: "button", "aria-pressed": String(f === t), "data-filtro": t || "tudo",
       onclick: () => { A.filtroFila = f === t ? null : t; render(); } }, n == null ? rotulo : `${rotulo} (${n})`);
-    const filtros = grupos.length > 1 ? el("div", { class: "fila-filtro", id: "at-fila-filtros", role: "group", "aria-label": "Mostrar" },
-      chip(null, "Tudo"), ...grupos.map(([t, rotulo, n]) => chip(t, rotulo, n))) : null;
-    const itensVer = itens.filter((x) => ver(x.dataset.tipo));
-    box.replaceChildren(...[
-      filtros,
-      ver("equipe") ? blocoEquipe : null,
-      ver("tarefas") && minhas.length ? el("div", { class: "grupo" }, el("h3", {}, "Tarefas com você", el("span", { class: "count", text: minhas.length })),
-        el("div", { class: "queue" }, minhas.map(cartaoAtividade))) : null,
-      itensVer.length ? el("ul", { class: "queue", style: "padding:0;margin:0" }, itensVer) : f || minhas.length || blocoAbertas ? null : vazio("Tudo em dia", "Nenhuma pendência só sua agora."),
-      ver("abertas") ? blocoAbertas : null,
-      ver("opcionais") && opcionais.length ? el("div", { class: "grupo" }, el("h3", {}, "Opcionais: quem puder, pega", el("span", { class: "count", text: opcionais.length })),
-        el("ul", { class: "queue", style: "padding:0;margin:0" }, opcionais)) : null].filter(Boolean));
+    const filtros = el("div", { class: "fila-filtro", id: "at-fila-filtros", role: "group", "aria-label": "Mostrar" },
+      ...(grupos.length > 1 ? [chip(null, "Tudo"), ...grupos.map(([t, rotulo, n]) => chip(t, rotulo, n))] : []), histBtn);
+    A.limGrupo = A.limGrupo || {};
+    const secao = (id, tit, lista, extraCls = "") => {
+      if (!lista.length) return null;
+      const lim = A.limGrupo[id] || 30;
+      return el("div", { class: "grupo", id: "at-g-" + id }, el("h3", {}, tit, el("span", { class: "count", text: lista.length })),
+        el("ul", { class: "fila-grade " + extraCls }, lista.slice(0, lim)),
+        lista.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { A.limGrupo[id] = lim + 30; render(); } }, `Mostrar mais ${Math.min(30, lista.length - lim)} (de ${lista.length})`) : null);
+    };
+    const precisaVer = precisa.filter((x) => ver(x.dataset.tipo));
+    const partes = [
+      ver("equipe") && daEquipe.length ? el("div", { class: "grupo", id: "at-equipe-fila" }, el("h3", {}, "Missões da equipe", el("span", { class: "count", text: daEquipe.length })),
+        el("div", { class: "equipe-lista" }, daEquipe.map((a) => App.cartaoEquipe ? App.cartaoEquipe(a) : cartaoAtividade(a)))) : null,
+      secao("precisa", "Precisa de você", precisaVer),
+      ver("abertas") ? secao("abertas", "Abertas para a equipe", abertas.map((a) => miniTarefa(a, "abertas"))) : null,
+      ver("andamento") ? secao("andamento", "Em andamento com a equipe", andamento.map((a) => miniTarefa(a, "andamento"))) : null,
+      ver("opcionais") ? secao("opcionais", "Opcionais: quem puder, pega", opcionais) : null,
+    ].filter(Boolean);
+    box.replaceChildren(filtros, ...(partes.length ? partes : [vazio("Tudo em dia", "Nenhuma pendência para você agora. Novas tarefas aparecem aqui assim que forem criadas.")]));
   }
+
 
   // ---------- atividades sugeridas ----------
   function preencherPessoas() {
@@ -279,7 +303,7 @@
         const para = a.automatica ? "para a equipe" : a.sugeridas_nomes?.length ? "para " + a.sugeridas_nomes.join(", ") : "para a equipe";
         return el("li", {}, el("span", {}, el("b", { text: a.tipo_nome || "Tarefa" }), ` · ${a.cidade ? App.u.nomeCidade?.(a.cidade) || a.cidade : a.titulo} · ${para}`), el("span", { class: "nt-st " + cls, text: txt }));
       })),
-      el("a", { class: "btn link", href: "#atividades/sugeridas" }, "Ver todas as tarefas da equipe")));
+      el("a", { class: "btn link", href: "#atividades/pendencias" }, "Ver a Minha fila")));
   }
   function renderNova() { preencherPessoas(); renderFormTarefa(); renderRecentes(); App.painel?.renderRecorrentes(); }
 
@@ -483,32 +507,7 @@
 
 
 
-  function renderSugeridas() {
-    const box = $("#at-sug-lista"), l = A.atividades;
-    if (!l) return box.replaceChildren(carregandoEl());
-    const paraMim = (a) => !a.automatica && ((a.status === "aberta" && a.para_mim) || (a.status === "aceita" && a.sou_participante));
-    const grupos = [
-      // 009y1c (pedido do usuário): as que o sistema cria sozinho são de todos; ninguém precisa aceitar
-      ["Atividades da equipe: todos participam", l.filter((a) => a.automatica && a.status !== "concluida")],
-      ["Para você", l.filter(paraMim)],
-      ["Abertas: quem puder, pega", l.filter((a) => !a.automatica && ((a.status === "aberta" && !a.para_mim) || a.pode_entrar)).sort((x, y) => String(x.prazo || "9").localeCompare(String(y.prazo || "9")) || String(x.criada_em).localeCompare(String(y.criada_em)))],
-      ["Em andamento com a equipe", l.filter((a) => !a.automatica && a.status === "aceita" && !a.sou_participante && !a.pode_entrar)],
-      ["Concluídas nos últimos 30 dias", l.filter((a) => a.status === "concluida").sort((x, y) => String(y.concluida_em).localeCompare(String(x.concluida_em))).slice(0, A.concLimite || 50)],
-    ].filter(([, x]) => x.length);
-    if (!grupos.length) return box.replaceChildren(vazio("Nenhuma tarefa", "Use “Nova tarefa” para pedir algo à equipe ou registrar o que você fez."));
-    const temMais = l.filter((a) => a.status === "concluida").length > (A.concLimite || 50);
-    // 009y2 (A3-13): grupos grandes (as abertas chegam a centenas) mostram 30 por vez, com "Mostrar mais"
-    A.limGrupo = A.limGrupo || {};
-    box.replaceChildren(...grupos.map(([tit, x]) => {
-      const lim = tit.startsWith("Concluídas") ? x.length : (A.limGrupo[tit] || 30);
-      const equipe = tit.startsWith("Atividades da equipe") && App.cartaoEquipe;   // 009z35: cartão simples, sem prazo
-      return el("div", { class: "grupo" }, el("h3", {}, tit, el("span", { class: "count", text: x.length })), el("div", { class: equipe ? "equipe-lista" : "queue" }, x.slice(0, lim).map(equipe ? App.cartaoEquipe : cartaoAtividade)),
-        x.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { A.limGrupo[tit] = lim + 30; renderSugeridas(); } }, `Mostrar mais ${Math.min(30, x.length - lim)} (de ${x.length})`) : null);
-    }),
-      ...(temMais ? [el("div", { class: "paginas" }, el("button", { class: "btn small", type: "button",
-        onclick: async (e) => { e.currentTarget.disabled = true; A.concLimite = (A.concLimite || 50) + 50;
-          try { A.atividades = await listarAtividades(A.concLimite + 1); } catch (err) { return toast(msgErro(err)); } renderSugeridas(); } }, "Ver mais concluídas"))] : []));
-  }
+
 
 
   // 009x (AT4): só as N concluídas mais recentes (pede uma a mais para saber se há "Ver mais"); 0 = nenhuma.
@@ -520,26 +519,24 @@
     abas: [
       { id: "nova", nome: "Nova tarefa", secao: "v-at-nova" },   // 009z36 (pedido do usuário): a primeira é só para criar
       { id: "pendencias", nome: "Minha fila", secao: "v-at-pendencias", contador: "c-at-pend", alerta: true },  // 009m: antes "Pendências"
-      { id: "sugeridas", nome: "Da equipe", secao: "v-at-sugeridas", contador: "c-at-sug", alerta: true },
       // 009m: o Painel foi para as Análises (aba "Tarefas") e os Avisos viraram item do menu de cima
     ],
     async carregarTipos() { A.tipos = await rpc("tipos_tarefa"); },
     async carregar(aba) {
       await Promise.all([
         aba === "nova" ? App.painel.carregarRecorrentes() : null,
-        aba === "pendencias" && S.me.papel_bloqueios ? rpc("listar_tarefas", { p_status: "pendente", p_minhas: staffBloq() }).then((d) => (A.tarefas = d)) : null,  // 009z5 (A2-20): p_minhas só para quem trata; o suporte acompanha as que registrou
+        aba === "pendencias" && !A.hist && S.me.papel_bloqueios ? rpc("listar_tarefas", { p_status: "pendente", p_minhas: staffBloq() }).then((d) => (A.tarefas = d)) : null,  // 009z5 (A2-20): p_minhas só para quem trata; o suporte acompanha as que registrou
         aba === "pendencias" && S.me.papel_bloqueios ? rpc("meus_lembretes").then((d) => (A.lembretes = d)).catch(() => (A.lembretes = [])) : null,  // 009z4 (NF-9)
-        listarAtividades(aba === "sugeridas" ? (A.concLimite || 50) + 1 : aba === "nova" ? 20 : 0).then((d) => (A.atividades = d)),
+        listarAtividades(aba === "pendencias" && A.hist ? (A.concLimite || 50) + 1 : aba === "nova" ? 20 : 0).then((d) => (A.atividades = d)),
         aba === "nova" && !A.tipos ? rpc("tipos_tarefa").then((d) => (A.tipos = d)) : null,
       ]);
     },
-    render(aba) { ({ nova: renderNova, sugeridas: renderSugeridas, pendencias: renderPendencias })[aba]?.(); },
+    render(aba) { ({ nova: renderNova, pendencias: renderPendencias })[aba]?.(); },
     contadores() {
       App.contador("c-at-pend", totalPendencias() || 0);
       // 009v: as tarefas em aberto (sem dono, não criadas por mim) também contam; sem a 009v no banco, fica o para_aceitar
       const at = S.resumo?.atividades || {}, abertas = at.abertas_para_pegar ?? at.para_aceitar ?? 0;
       App.contador("c-at-menu", (totalPendencias() || 0) - (at.para_aceitar || 0) + abertas);   // 009u: o número também no menu
-      App.contador("c-at-sug", abertas);
     },
     totalPendencias,
   });

@@ -38,11 +38,10 @@
           .map((t) => {
             // 009z5 (pedido do usuário): cartão curto: prazo · infração · ocorrência · cidade; resolver e mensagem ali mesmo
             const b = t.bloqueio || {};
-            const fim = t.prazo_horas ? new Date(t.criada_em).getTime() + t.prazo_horas * 3600000 : null;
             return { titulo: b.nome || b.nome_entregador || (b.id_app ? "ID " + b.id_app : "Sem nome"),
               // 009z5 (pedido do usuário): só o motivo, quantas vezes e a cidade; o resto em "Detalhes"
               detalhe: [b.infracao, b.ocorrencia ? `${App.bloqueios?.ord ? App.bloqueios.ord(b.ocorrencia) : b.ocorrencia + "ª"} vez` : null, t.cidade || b.cidade].filter(Boolean).join(" · "),
-              mais: [fim ? App.u.textoPrazo(fim).replace(/^./, (c) => c.toUpperCase()) : `Pendente há ${tempo(t.criada_em)}`,
+              mais: [`Pendente há ${tempo(t.criada_em)}`, App.bloqueios?.fimRestricao?.(b) || null,
                 b.horas != null && App.bloqueios?.horasTxt ? `restrição de ${App.bloqueios.horasTxt(b.horas)}` : null,
                 t.responsavel_nome ? `com ${t.responsavel_nome}` : null, b.registrado_por_nome ? `registrada por ${b.registrado_por_nome}` : null].filter(Boolean).join(" · "),
               alerta: t.atrasada,
@@ -75,7 +74,7 @@
             return { titulo: (comigo(a) ? "Com você: " : "") + a.titulo, paraMim: comigo(a), alerta: !!a.atrasada,
               detalhe: [a.automatica ? "atividade da equipe" : a.status === "aceita" ? `com ${com || "alguém"}` : "aguardando aceite",
                 a.cidade, a.prazo ? App.u.textoPrazo(a.prazo) : null].filter(Boolean).join(" · "), pedidoPor: pedidaPor(a),
-              acoes: [el("a", { class: "btn small", href: comigo(a) ? "#atividades/pendencias" : "#atividades/sugeridas" }, "Abrir")] };
+              acoes: [el("a", { class: "btn small", href: comigo(a) ? "#atividades/pendencias" : "#atividades/pendencias" }, "Abrir")] };
           });
       } else if (chave === "cadastros") {
         const r = await App.u.rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 200, p_status: "aguardando_analise" });
@@ -194,7 +193,7 @@
     // ---------- 009y1 parte 2 (AP-10): o que precisa de você agora, em linhas, do mais urgente ao resto ----------
     const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
     const precisa = [
-      staffBloq() && b?.tratativas_pendentes && !modoHoje() ? { n: b.tratativas_pendentes, txt: plural(b.tratativas_pendentes, S.me.papel_bloqueios === "moderador" ? "tratativa pendente" : "tratativa com você", S.me.papel_bloqueios === "moderador" ? "tratativas pendentes" : "tratativas com você"), href: "#bloqueios/tratativas", chave: "tratativas", atrasadas: b.tratativas_atrasadas || 0 } : null,  // 009z5 (pedido do usuário): as atrasadas entram aqui, em vermelho
+      staffBloq() && b?.tratativas_pendentes && !modoHoje() ? { n: b.tratativas_pendentes, txt: plural(b.tratativas_pendentes, S.me.papel_bloqueios === "moderador" ? "tratativa pendente" : "tratativa com você", S.me.papel_bloqueios === "moderador" ? "tratativas pendentes" : "tratativas com você"), href: "#bloqueios/tratativas", chave: "tratativas" } : null,  // 009z37: tratativas não atrasam mais
       staffAtiv() && a?.equipe_aguardando_analise ? { n: a.equipe_aguardando_analise, txt: plural(a.equipe_aguardando_analise, "cadastro aguardando análise", "cadastros aguardando análise"), href: "#ativacao/pendentes", chave: "cadastros" } : null,
       r?.financeiro_pendentes ? { n: r.financeiro_pendentes, txt: plural(r.financeiro_pendentes, "lançamento seu ainda não lançado no sistema", "lançamentos seus ainda não lançados no sistema"), href: "#financeiro/lancamentos/pendentes", chave: "lancamentos" } : null,
     ].filter(Boolean);
@@ -202,15 +201,15 @@
     const atividadesEspera = [
       at?.minhas_em_andamento ? { n: at.minhas_em_andamento, txt: plural(at.minhas_em_andamento, "tarefa com você em andamento", "tarefas com você em andamento"), href: "#atividades/pendencias", chave: "comigo" } : null,
       // 009z4b (pedido do usuário): uma linha só para as tarefas abertas; as pedidas para você aparecem primeiro, com outra cor
-      souModerador() && at?.equipe_abertas ? { n: at.equipe_abertas, txt: plural(at.equipe_abertas, "tarefa da equipe agora", "tarefas da equipe agora"), href: "#atividades/sugeridas", leve: true, chave: "equipe_agora" } : null,  // 009z5 (pedido do usuário)
-      (at?.abertas_para_pegar || at?.para_aceitar) ? { n: Math.max(at.abertas_para_pegar || 0, at.para_aceitar || 0), txt: plural(Math.max(at.abertas_para_pegar || 0, at.para_aceitar || 0), "tarefa aberta", "tarefas abertas"), href: "#atividades/sugeridas", chave: "abertas" } : null,
+      souModerador() && at?.equipe_abertas ? { n: at.equipe_abertas, txt: plural(at.equipe_abertas, "tarefa da equipe agora", "tarefas da equipe agora"), href: "#atividades/pendencias", leve: true, chave: "equipe_agora" } : null,  // 009z5 (pedido do usuário)
+      (at?.abertas_para_pegar || at?.para_aceitar) ? { n: Math.max(at.abertas_para_pegar || 0, at.para_aceitar || 0), txt: plural(Math.max(at.abertas_para_pegar || 0, at.para_aceitar || 0), "tarefa aberta", "tarefas abertas"), href: "#atividades/pendencias", chave: "abertas" } : null,
     ].filter(Boolean);
     // 009y1f (pedido do usuário): "Ver" abre uma tira logo abaixo com a prévia do que é preciso fazer (até 5), sem sair da tela
     const linha = (x) => {
       const aberta = tiraAberta === x.chave;
       return el("li", { class: [x.urgente ? "urgente" : x.leve ? "leve" : null, aberta ? "aberta" : null].filter(Boolean).join(" ") || null, "data-chave": x.chave },
         el("b", { class: "precisa-n", text: String(x.n) }),
-        el("span", {}, x.txt.replace(/^\d+ /, ""), x.atrasadas ? el("span", { class: "precisa-atrasadas", text: ` · ${plural(x.atrasadas, "atrasada", "atrasadas")}` }) : null),
+        el("span", {}, x.txt.replace(/^\d+ /, "")),
         el("button", { class: "btn small" + (x.leve || aberta ? "" : " primary"), type: "button", "aria-expanded": aberta ? "true" : "false",
           onclick: () => { tiraAberta = aberta ? null : x.chave; if (!aberta) buscarTira(x.chave); App.render(); } }, aberta ? "Fechar" : "Ver"),
         aberta ? tira(x) : null);
@@ -346,7 +345,9 @@
     el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: i.nome }), el("span", { class: "meta hoje-det", text: i.det }),
       el("div", { class: "hoje-acoes" }, ...(i.acoes || []).filter(Boolean), caixaFeito(i.grupo, i.chave, i.titulo))),
     el("span", { class: "hoje-imp" + (i.bom ? " bom" : ""), text: i.imp }));
+  // 009z37 (pedido do usuário): bloco sem nada na cidade some (no lugar do "Nenhum…")
   function blocoHoje(titulo, sub, itens, vazio, extra, max = 3) {
+    if (!itens.length) return null;
     return el("section", { class: "hoje-bloco" }, el("h4", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
       itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
       extra || null);
@@ -382,6 +383,8 @@
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
       el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
       el("div", { class: "hoje-blocos" },
+        ent.length || rest.length || grandes.length || menos.length || parados.length ? null
+          : el("section", { class: "hoje-bloco" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
         blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora."),
         blocoHoje("Entregadores com mais restrições", "restrições nos últimos 30 dias", rest, "Nenhuma restrição nos últimos 30 dias."),
         blocoHoje("Parceiros grandes que pararam de chamar", "os que mais chamavam, parados há 3 dias ou mais", grandes, "Nenhum parceiro grande parado."),
@@ -515,7 +518,7 @@
       ["Com você", [
         ...tr.map((t) => { const b = t.bloqueio || {};
           return cartao(`Tratativa: ${b.nome || b.nome_entregador || "ID " + b.id_app}`, [b.infracao, b.ocorrencia ? `${App.bloqueios?.ord ? App.bloqueios.ord(b.ocorrencia) : b.ocorrencia + "ª"} vez` : null].filter(Boolean).join(" · "),
-            t.prazo_horas && App.u.prazo ? el("span", { class: "hoje-prazo" + (t.atrasada ? " v" : "") }, App.u.prazo(new Date(new Date(t.criada_em).getTime() + t.prazo_horas * 3600000).toISOString(), t.criada_em)) : el("span"),
+            el("span", { class: "hoje-prazo", text: App.bloqueios?.fimRestricao?.(b) || "" }),   // 009z37: sem prazo; quando a restrição termina
             [copiarId(b.id_app), App.bloqueios?.mensagemTratativa && b.id ? btnH("Gerar mensagem", () => App.bloqueios.mensagemTratativa(b, t)) : null,
              App.bloqueios?.concluir ? btnH("Resolvida", async (e) => { if (await App.bloqueios.concluir(t.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true) : null]); }),
         ...comigo.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [el("a", { class: "btn small", href: "#atividades/pendencias" }, "Abrir")]))]],
