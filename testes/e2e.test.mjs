@@ -1805,14 +1805,13 @@ try {
     ok(nt.includes("Acordo novo com Padaria Sol (ITABAIANA - SE)"), "009y1e: o acordo novo aparece nas Notícias rápidas"); }
   // 009y1c: a tarefa que nasce do parceiro é uma atividade da equipe: aparece para todos, sem "Eu faço"
   await ir(s8, "#atividades/sugeridas"); await s8.reload();
-  const cardAuto = "#at-sug-lista .grupo:has-text('Atividades da equipe') .tarefa-card[data-tipo=ativar_entregadores]:has-text('LAGARTO - SE')";
-  ok(await esperar(s8, cardAuto) && !(await s8.isVisible(cardAuto + " >> text=Eu faço")) && !(await s8.isVisible(cardAuto + " >> text=Pedir para alguém")),
-    "009y1c: a tarefa do parceiro fica em Atividades da equipe, sem Eu faço");
-  await s8.click(cardAuto + " >> button:text-is('Concluir')");
-  ok(await esperar(s8, cardAuto + " textarea[placeholder*='Por que concluir']"), "009y1d: Concluir na atividade da equipe pede o motivo");
-  await s8.click(cardAuto + " >> text=Cancelar");
+  // 009z35 (pedido do usuário): a atividade da equipe é um cartão simples (o que é, a cidade, o andamento e quando foi criada)
+  const cardAuto = "#at-sug-lista .grupo:has-text('Atividades da equipe') .equipe-card:has-text('Lagarto')";
+  ok(await esperar(s8, cardAuto) && !(await s8.isVisible(cardAuto + " >> text=Eu faço")) && !(await s8.isVisible(cardAuto + " button"))
+    && await s8.isVisible(cardAuto + " progress") && !/prazo|venceu/.test(await texto(s8, cardAuto)),
+    "009z35: a tarefa do parceiro fica em Atividades da equipe, em cartão simples, sem botões e sem prazo");
   await ir(s8, "#atividades/pendencias");
-  ok(await esperar(s8, "#at-equipe-fila .tarefa-card[data-tipo=ativar_entregadores]"), "009y1c: e aparece no topo da Minha fila de todos");
+  ok(await esperar(s8, "#at-equipe-fila .equipe-card"), "009y1c: e aparece no topo da Minha fila de todos");
   // 009g · tarefa compartilhada (manual): o suporte pega, o admin entra junto
   { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
     await d9.query(`insert into atividades (titulo, criada_por, criada_por_nome, status, sugeridas_para, criada_em, tipo, campos, cidade, modo, meta)
