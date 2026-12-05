@@ -105,6 +105,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z37-tratativas-sem-a
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z38-sub-responsavel.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z39-meta-entregas.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z40-todas-no-inicio.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z42-numeros-entregadores.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1231,7 +1232,7 @@ try {
       { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-it").length,
           nums: document.querySelectorAll("#inicio-hoje .hoje-nums .mon-num").length,
           par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
-        ok(r3.sla <= 5 && (!r3.sla || r3.nums >= 3) && r3.par.length <= 1 && r3.par.every(Boolean),
+        ok(r3.sla <= 5 && (!r3.sla || r3.nums >= 5) && r3.par.length <= 1 && r3.par.every(Boolean),
           "009z41b: entregadores numa coluna (até 5) com os números ao lado, e os parceiros num quadro só: " + JSON.stringify(r3)); }
       // 009z41 (pedido do usuário): só a semana, com o nível escrito, os ícones dentro de cada dia e o quadro da altura do vizinho
       { const r2 = await m.evaluate(() => {

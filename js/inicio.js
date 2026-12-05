@@ -301,7 +301,7 @@
   // ---------- 009z34 "Tarefas para hoje" (proposta aprovada pelo usuário em 03/12/2026) ----------
   // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
   // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
-  const H = { cidade: null, dados: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
+  const H = { cidade: null, dados: null, nums: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
   const modoHoje = () => staffBloq() && !!H.dados?.cidade;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
   const n1h = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
   const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -317,12 +317,13 @@
       H.dados = d; H.cidade = d.cidade; H.erro = null;
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
-      const [ent, par, cal, ativ, trat] = await Promise.allSettled([
+      const [ent, par, cal, ativ, trat, nums] = await Promise.allSettled([
         App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
         App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
-        App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true })]);
+        App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true }),
+        App.u.rpc("numeros_entregadores_hoje", { p_cidade: d.cidade })]);
       const v = (r) => (r.status === "fulfilled" ? r.value : null);
       // 009z39: perto do fim do mês, o mês seguinte também (009z41: o quadro mostra esta semana e resume a próxima)
       const dHoje = new Date(hoje + "T12:00:00"), fimMes = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 0).getDate();
@@ -331,7 +332,7 @@
         const prox = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 1, 12);
         H.calProx = await App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: App.u.diaChave(prox).slice(0, 8) + "01" }).catch(() => null);
       }
-      H.ent = v(ent); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
+      H.ent = v(ent); H.nums = v(nums); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
   const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
@@ -437,7 +438,7 @@
     const ganho = lista.reduce((s2, x) => s2 + Number((todas ? x.impacto_geral : x.impacto_cidade) ?? x.impacto_cidade ?? 0), 0);
     const card = (rot, valor, sub, destaque) => el("div", { class: "mon-num" + (destaque ? " destaque" : "") },
       el("span", { class: "mon-num-rot", text: rot }), el("span", { class: "mon-num-val", text: valor }), el("span", { class: "meta", text: sub }));
-    const n = lista.length;
+    const n = lista.length, x = H.nums;
     return el("section", { class: "hoje-bloco hoje-nums" }, el("h4", { text: "Os números dos entregadores" }),
       el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)}, últimos 7 dias` }),
       el("div", { class: "hoje-nums-grade" },
@@ -445,7 +446,14 @@
         n ? card(`Sem os atrasos ${n === 1 ? "deste" : `destes ${n}`}`, `${n1h(Number(d.sla) + ganho)}%`, `o SLA subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
         card("Entregas no período", Number(d.pedidos).toLocaleString("pt-BR"), todas ? "todas as cidades" : `só ${nomeCidade(cid)}`),
         card("Atrasos com causa no entregador", Number(d.at_entregador || 0).toLocaleString("pt-BR"),
-          d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso")));
+          d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso"),
+        // 009z42 (pedido do usuário): espera na loja e atrasos de entregador com vários pedidos (rota); sem a migração, ficam de fora
+        ...(x ? [
+          card("Tempo de espera na loja", x.espera == null ? "—" : `${n1h(x.espera)} min`,
+            x.espera != null && x.espera_antes != null ? `média por pedido · ${Math.abs(x.espera - x.espera_antes) < 0.05 ? "igual à semana anterior"
+              : `${x.espera > x.espera_antes ? "+" : "−"}${n1h(Math.abs(x.espera - x.espera_antes))} min na semana`}` : "média por pedido"),
+          card("Atrasos de entregador com vários pedidos", Number(x.rota || 0).toLocaleString("pt-BR"),
+            x.rota ? `${x.rota_pct}% de todos os atrasos · −${n1h(x.rota_pontos)} pt no SLA` : "nenhum atraso por rota")] : [])));
   }
   // 009z39 (pedido do usuário): os próximos dias do Calendário da cidade; vem por último, depois de Como a cidade está
   // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia

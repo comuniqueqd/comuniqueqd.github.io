@@ -45,6 +45,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z38-sub-responsavel.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z39-meta-entregas.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z40-todas-no-inicio.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z42-numeros-entregadores.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -606,6 +607,18 @@ await t("009z40: tarefas_hoje('*') soma todas as cidades; o caso marcado em Toda
   igual((await um("select cidade from atividades where id = $1", [r.atividade_id])).cidade, null, "a tarefa concluída de Todas fica sem cidade");
   verdade((await rpc(mod, "tarefas_hoje", { p_cidade: "ITABAIANA - SE" })).feitos.some((f) => f.chave === "x009z40"), "o caso marcado em Todas some também na cidade");
   await db.query("delete from feitos_hoje where dia is not null");
+});
+
+await t("009z42: numeros_entregadores_hoje traz a espera na loja e os atrasos por rota, só para o monitoramento", async () => {
+  const x = await rpc(mod, "numeros_entregadores_hoje", { p_cidade: "LAGARTO - SE" });
+  const ref = (await um("select max(dia) d from pedidos_dia where cidade = 'LAGARTO - SE' and pedidos > 0")).d;
+  const e = await um(`select round(sum(soma_espera) / nullif(sum(n_espera), 0), 1)::float es, sum(at_rota)::int r, sum(atraso)::int a from pedidos_resumo
+    where cidade = 'LAGARTO - SE' and dia > $1::date - 7 and dia <= $1::date and atraso_min = (select analise_atraso_min from parametros_pedidos where unico)`, [ref]);
+  igual([Number(x.espera ?? NaN), x.rota, x.atraso], [e.es ?? NaN, e.r, e.a], "mesma conta do resumo");
+  const tudo = await rpc(mod, "numeros_entregadores_hoje", { p_cidade: "*" });
+  verdade(Number(tudo.pedidos) >= Number(x.pedidos), "todas as cidades somam pelo menos Lagarto");
+  let recusou = false; try { await rpc(sup, "numeros_entregadores_hoje", { p_cidade: "LAGARTO - SE" }); } catch { recusou = true; }
+  verdade(recusou, "o suporte não usa a tela de Tarefas para hoje");
 });
 
 await t("009z39: meta de entregas: a da cidade só na cidade; Todas as cidades usa a geral; salvar mantém as outras metas", async () => {

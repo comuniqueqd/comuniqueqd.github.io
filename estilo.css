@@ -1848,6 +1848,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 /* 009z41b (proposta aprovada pelo usuário): linhas fixas na Tarefas para hoje */
 .hoje-nums { display: flex; flex-direction: column; }
 .hoje-nums-grade { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--s3); }
+.hoje-nums-grade .mon-num-val { font-size: 26px; }
 .hoje-nums-grade .mon-num { justify-content: center; }
 .hoje-par-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s6); }
 .hoje-par-col h5 { font-family: var(--font-titulo); font-size: 14px; margin: var(--s2) 0 0; }
