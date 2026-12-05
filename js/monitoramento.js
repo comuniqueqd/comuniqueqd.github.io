@@ -645,7 +645,9 @@
 
   // 009z34: a tela inicial abre a aba Cidade já na cidade escolhida
   const abrirCidade = (cid) => { C.f.cidade = cid || ""; C.dados = null; C.cel = null; location.hash = "#monitoramento/cidade"; };
-  App.monitoramento = { E, carregar, render, abrirCidade };
+  // 009z39: a tela inicial abre o Calendário da cidade, já no dia clicado
+  const abrirCalendario = (cid, dia) => { K.cidade = cid || ""; K.mes = dia ? dia.slice(0, 8) + "01" : null; K.sel = dia || null; K.dados = null; location.hash = "#monitoramento/calendario"; };
+  App.monitoramento = { E, carregar, render, abrirCidade, abrirCalendario, marcasDia };
   App.modulo({
     id: "monitoramento", nome: "Monitoramento",
     acesso: () => !!papel(),

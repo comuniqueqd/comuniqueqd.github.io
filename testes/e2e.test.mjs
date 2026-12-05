@@ -1210,6 +1210,18 @@ try {
       ok(tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
           && !(await texto(m, "#inicio-hoje")).includes("Nenhum parceiro grande parado"),
         "009z37: só os blocos com casos na cidade aparecem (os vazios somem), e o card da cidade: " + tit.join(" | ")); }
+    // 009z39 (pedido do usuário): Próximos dias de risco no lugar dos grandes, por último; quadro ímpar = "Aguardando a próxima tarefa automática"
+    { await esperar(m, "#inicio-hoje .hoje-risco");
+      const tit = await m.$$eval("#inicio-hoje .hoje-bloco:not(.hoje-espera) h4", (l) => l.map((x) => x.textContent));
+      const n = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco", (l) => l.length);
+      ok(tit[tit.length - 1] === "Próximos dias de risco" && tit[tit.length - 2] === "Como Lagarto está"
+          && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n % 2 === 0
+          && (await m.$$("#inicio-hoje .hoje-espera")).length === (tit.length % 2),
+        "009z39: dias de risco por último, a cidade em penúltimo, e o quadro de espera só quando sobra um: " + tit.join(" | "));
+      await m.click("#inicio-hoje .hoje-risco .pd");
+      ok(await esperar(m, "#v-mon-calendario:not([hidden]) .mon-dia.on"),
+        "009z39: clicar num dia abre o Calendário da cidade com o dia escolhido");
+      await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-risco"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
