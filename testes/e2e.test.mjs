@@ -1192,6 +1192,17 @@ try {
       ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
         "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
+    // 009z36 (pedido do usuário): missões da equipe de outra cidade aparecem num bloco próprio, sem repetir as da cidade escolhida
+    { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
+      await dm.query(`insert into atividades (titulo, criada_por, criada_por_nome, status, criada_em, tipo, campos, cidade, modo, meta, automatica)
+        select t, user_id, nome, 'aberta', now(), 'ativar_entregadores', jsonb_build_object('cidade', c, 'quantidade', 4), c, 'solicitacao', 4, true
+        from membros, (values ('Aprovar 4 entregadores · ITABAIANA - SE', 'ITABAIANA - SE'), ('Aprovar 4 entregadores · LAGARTO - SE', 'LAGARTO - SE')) v(t, c) where admin_final`);
+      await m.reload();
+      ok(await esperar(m, "#inicio-hoje .hoje-missoes .equipe-card:has-text('Itabaiana')") && !(await m.isVisible("#inicio-hoje .hoje-missoes .equipe-card:has-text('Lagarto')"))
+        && await m.isVisible("#inicio-hoje .hoje-equipe .equipe-card:has-text('Lagarto')") && !(await m.isVisible("#inicio-hoje .hoje-equipe .equipe-card:has-text('Itabaiana')")),
+        "009z36: missão de outra cidade em Missões de toda a equipe; a da cidade escolhida só em Da equipe");
+      await dm.query("delete from atividades where titulo in ('Aprovar 4 entregadores · ITABAIANA - SE', 'Aprovar 4 entregadores · LAGARTO - SE')");
+      await dm.end(); await m.reload(); }
     ok(await m.evaluate(() => { const w = document.createTreeWalker(document.querySelector("#inicio-hoje"), NodeFilter.SHOW_TEXT); let n;
       while ((n = w.nextNode())) if (/^(null|undefined|NaN|\[object Object\])$/.test(n.nodeValue.trim()) || /\bNaN\b|undefined/.test(n.nodeValue)) return false; return true; }),
       "009z34: nada de null/undefined/NaN na tela inicial nova (nenhum trecho de texto solto)");

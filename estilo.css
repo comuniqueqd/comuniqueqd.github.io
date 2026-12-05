@@ -1612,7 +1612,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .hoje-nova .btn { width: 100%; }
 @media (max-width: 1100px) {
   .hoje-grade { grid-template-columns: minmax(0, 1fr); }
-  .hoje-equipe { order: -1; }
+  .hoje-col-dir { order: -1; }
 }
 @media (max-width: 760px) {
   .hoje-blocos { grid-template-columns: minmax(0, 1fr); }
@@ -1692,3 +1692,6 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
   .titulo-no-topo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) { #who { display: none; } }
+
+/* 009z36: coluna da direita com Da equipe e, embaixo, as missões das outras cidades */
+.hoje-col-dir { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }

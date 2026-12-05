@@ -437,7 +437,8 @@
     const pedidas = at.filter((a) => a.status === "aberta" && a.para_mim && a.pode_aceitar && !a.opcional_para_mim && !a.automatica);
     const comigo = at.filter((a) => a.status === "aceita" && a.sou_participante && !a.automatica);
     const abertas = at.filter((a) => a.status === "aberta" && !a.automatica && a.pode_aceitar && !(a.para_mim && !a.opcional_para_mim));
-    const equipe = at.filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status));
+    // 009z36 (pedido do usuário): as missões da equipe desta cidade ficam aqui; as das outras cidades, no bloco de baixo
+    const equipe = at.filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status) && a.cidade === cid);
     const grupos = [
       ["Pedidas para você", pedidas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)]))],
       ["Com você", [
@@ -448,8 +449,8 @@
              App.bloqueios?.concluir ? btnH("Resolvida", async (e) => { if (await App.bloqueios.concluir(t.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true) : null]); }),
         ...comigo.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [el("a", { class: "btn small", href: "#atividades/pendencias" }, "Abrir")]))]],
       ["Abertas para a equipe", [
-        ...abertas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)])),
-        ...equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))]],
+        ...abertas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)]))]],
+      [`Missões da equipe em ${nomeCidade(cid)}`, equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))],
     ];
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
       el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
@@ -457,6 +458,16 @@
       ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
       grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe para esta cidade agora." }) : null,
       el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")));
+  }
+  // 009z36 (pedido do usuário): missões da equipe são de todos: as das outras cidades num bloco próprio, sem repetir as da cidade escolhida
+  function missoesEquipe() {
+    const l = (H.ativ || []).filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status) && a.cidade !== H.cidade)
+      .sort((x, y) => String(x.criada_em).localeCompare(String(y.criada_em)));
+    if (!l.length) return null;
+    return el("section", { class: "hoje-frente hoje-missoes", "aria-labelledby": "hoje-mi-t" },
+      el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-mi-t", text: "Missões de toda a equipe" }),
+        el("p", { class: "meta", text: "Nas outras cidades. Toda aprovação conta sozinha, de qualquer pessoa." }))),
+      el("ul", { class: "hoje-eq-lista" }, l.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))));
   }
   // 009z35 (pedido do usuário): atividade da equipe em cartão simples: o que é, a cidade, o andamento e quando foi criada (sem prazo)
   function cartaoEquipe(a) {
@@ -509,7 +520,7 @@
           el("option", { value: "", text: d.cidades.length ? "Outra cidade" : "Escolher cidade" }),
           ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))) : ""),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
-      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
+      el("div", { class: "hoje-grade" }, pelosNumeros(), el("div", { class: "hoje-col-dir" }, daEquipe(), missoesEquipe())),
       // 009z35 (pedido do usuário): Pedir ajuda e Aviso geral logo abaixo das tarefas
       el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
     App.tituloTopo?.();
