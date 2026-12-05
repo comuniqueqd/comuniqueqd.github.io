@@ -1809,3 +1809,39 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 @media (max-width: 1280px) { .hoje-meta.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hoje-meta.tres .meta-lado { grid-column: 1 / -1; } }
 @media (max-width: 1100px) { .hoje-meta.tres { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 640px) { .hoje-meta.tres { grid-template-columns: minmax(0, 1fr); } }
+
+/* 009z41 (pedidos do usuário): Tarefas para hoje com os quadros em pares da mesma altura, fundo branco, Da equipe no fim */
+.hoje-grade { grid-template-columns: minmax(0, 1fr); }
+.hoje-bloco.larga { grid-column: 1 / -1; }
+.hoje-bloco:nth-child(odd) { border-right: 0; }
+.hoje-bloco.esq { border-right: 1px solid var(--line); }
+.hoje-bloco.larga .hoje-lista { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s6); }
+.hoje-bloco.larga .hoje-it:nth-child(-n+2) { border-top: 0; }
+.hoje-ind { background: var(--surface); }
+.hoje-acoes .hoje-feito { margin-left: auto; }
+.hoje-meta.dois { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hoje-risco { display: flex; flex-direction: column; }
+.hoje-risco .pd-pe { margin-top: auto; padding-top: var(--s3); }
+.pd { min-height: 104px; padding: 8px 2px; gap: 2px; overflow: hidden; }
+.pd .num { font-size: 20px; }
+.pd .niv { font-size: 10.5px; font-weight: 600; line-height: 1.1; }
+.pd .ics { flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; margin-top: 4px; max-width: 100%; }
+.pd .ics small { font-size: 10px; font-weight: 700; }
+.pd-tag.t1 { background: var(--risco-1); color: var(--risco-ink-1); }
+.pd-lista li { align-items: flex-start; }
+.pd-lista li > span:last-child { display: flex; flex-direction: column; }
+.pd-porque { color: var(--muted); }
+.pd-prox { font-size: 13px; margin: var(--s3) 0 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-controle); }
+.hoje-equipe .hoje-cab { align-items: center; }
+.hoje-equipe .hoje-sub-t { background: transparent; border-bottom: 0; padding: var(--s3) var(--s5) 0; }
+.hoje-equipe .hoje-sub-t:first-of-type { border-top: 0; }
+.hoje-equipe .hoje-eq-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s3); padding: var(--s2) var(--s5) var(--s4); }
+.hoje-equipe .hoje-eq { border: 1px solid var(--line); border-radius: var(--r-lista); padding: var(--s3) var(--s4); }
+.hoje-equipe .hoje-eq:first-child { border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .hoje-bloco.esq { border-right: 0; } }
+@media (max-width: 900px) {
+  .hoje-bloco.larga .hoje-lista { grid-template-columns: minmax(0, 1fr); }
+  .hoje-bloco.larga .hoje-it:nth-child(2) { border-top: 1px solid var(--gray-soft); }
+}
+@media (max-width: 640px) { .hoje-meta.dois { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .pd .niv { display: none; } .pd { min-height: 72px; } }

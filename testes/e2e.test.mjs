@@ -1206,25 +1206,37 @@ try {
     // os pedidos do teste são de ontem: no dia 1º, ontem é do mês passado e o mês ainda não tem dados
     if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
     ok(await esperar(m, "#inicio-hoje .hoje-meta .meta-c h4:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-c h4:has-text('Cancelamentos')")
-      && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho") && await m.isVisible("#inicio-hoje .hoje-meta a:has-text('Ver no Calendário')"),
+      && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho"),
       "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
     if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
-    ok(await esperar(m, "#inicio-hoje .hoje-meta.tres .meta-c h4:has-text('Entregas ·')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-ritmo")
-      && /abaixo do ritmo/.test(await texto(m, "#inicio-hoje .hoje-meta")),
-      "009z39: cartão da meta de entregas, com a linha do ritmo: " + (await texto(m, "#inicio-hoje .hoje-meta .meta-c")).slice(0, 160));
+    ok(await esperar(m, "#inicio-hoje .hoje-meta.dois") && (await m.$$("#inicio-hoje .hoje-meta .meta-c")).length === 2
+      && !(await m.$("#inicio-hoje .hoje-meta .meta-lado")) && !(await texto(m, "#inicio-hoje .hoje-meta")).includes("Entregas ·"),
+      "009z41: meta do mês só com o prazo e os cancelamentos (sem o cartão de entregas e sem o quadro de descrições): " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
     ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
-      ok(tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
+      ok(!tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
           && !(await texto(m, "#inicio-hoje")).includes("Nenhum parceiro grande parado"),
-        "009z37: só os blocos com casos na cidade aparecem (os vazios somem), e o card da cidade: " + tit.join(" | ")); }
+        "009z37/009z41: só os blocos com casos na cidade aparecem (os vazios somem), sem o de restrições, e o card da cidade: " + tit.join(" | ")); }
     // 009z39 (pedido do usuário): Próximos dias de risco no lugar dos grandes, por último; quadro ímpar = "Aguardando a próxima tarefa automática"
     { await esperar(m, "#inicio-hoje .hoje-risco");
       const tit = await m.$$eval("#inicio-hoje .hoje-bloco:not(.hoje-espera) h4", (l) => l.map((x) => x.textContent));
-      const n = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco", (l) => l.length);
+      const n = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco:not(.larga)", (l) => l.length);
+      const nT = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco:not(.larga):not(.hoje-espera)", (l) => l.length);
       ok(tit[tit.length - 1] === "Próximos dias de risco" && tit[tit.length - 2] === "Como Lagarto está"
           && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n % 2 === 0
-          && (await m.$$("#inicio-hoje .hoje-espera")).length === (tit.length % 2),
+          && (await m.$$("#inicio-hoje .hoje-espera")).length === (nT % 2),
         "009z39: dias de risco por último, a cidade em penúltimo, e o quadro de espera só quando sobra um: " + tit.join(" | "));
+      // 009z41 (pedido do usuário): só a semana, com o nível escrito, os ícones dentro de cada dia e o quadro da altura do vizinho
+      { const r2 = await m.evaluate(() => {
+          const pds = [...document.querySelectorAll("#inicio-hoje .hoje-risco .pd")];
+          const dentro = pds.every((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll(".ics svg, .ics small")].every((i) => { const b = i.getBoundingClientRect(); return b.left >= a.left - 0.5 && b.right <= a.right + 0.5 && b.bottom <= a.bottom + 0.5; }); });
+          const risco = document.querySelector("#inicio-hoje .hoje-risco"), como = document.querySelector("#inicio-hoje .hoje-ind");
+          const eq = document.querySelector("#inicio-hoje .hoje-equipe");
+          return { n: pds.length, niv: pds.every((p) => p.querySelector(".niv")?.textContent), dentro,
+            alt: como ? Math.abs(como.getBoundingClientRect().height - risco.getBoundingClientRect().height) : 0,
+            fim: eq.getBoundingClientRect().top >= risco.getBoundingClientRect().bottom - 1 };
+        });
+        ok(r2.n >= 1 && r2.n <= 7 && r2.niv && r2.dentro && r2.alt < 1 && r2.fim, "009z41: semana do calendário com o nível, ícones dentro dos dias, mesma altura de Como a cidade está e Da equipe no fim: " + JSON.stringify(r2)); }
       await m.click("#inicio-hoje .hoje-risco .pd");
       ok(await esperar(m, "#v-mon-calendario:not([hidden]) .mon-dia.on"),
         "009z39: clicar num dia abre o Calendário da cidade com o dia escolhido");
@@ -1237,7 +1249,7 @@ try {
       ok(t1 && t2 && t3 === 0, `009z40: Todas as cidades na tela inicial (sem cidade marcada nas pílulas): ${t1} ${t2} ${t3} | `
         + (await m.$$eval("#inicio-hoje .hoje-bloco h4, #inicio-hoje .hoje-sub", (l) => l.map((x) => x.textContent).join(" | "))));
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
-    ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
+    ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
       await dm.query(`insert into atividades (titulo, criada_por, criada_por_nome, status, criada_em, tipo, campos, cidade, modo, meta, automatica)

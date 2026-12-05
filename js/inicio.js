@@ -317,22 +317,21 @@
       H.dados = d; H.cidade = d.cidade; H.erro = null;
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
-      const [ent, par, cal, ativ, trat, calTodas] = await Promise.allSettled([
+      const [ent, par, cal, ativ, trat] = await Promise.allSettled([
         App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
         App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
-        App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true }),
-        App.u.rpc("monitor_calendario", { p_cidade: "*", p_mes: hoje.slice(0, 8) + "01" })]);
+        App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true })]);
       const v = (r) => (r.status === "fulfilled" ? r.value : null);
-      // 009z39: perto do fim do mês, o mês seguinte também (o quadro mostra os 7 próximos dias)
+      // 009z39: perto do fim do mês, o mês seguinte também (009z41: o quadro mostra esta semana e resume a próxima)
       const dHoje = new Date(hoje + "T12:00:00"), fimMes = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 0).getDate();
       H.calProx = null;
-      if (fimMes - dHoje.getDate() < 7) {
+      if (fimMes - dHoje.getDate() < 14) {
         const prox = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 1, 12);
         H.calProx = await App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: App.u.diaChave(prox).slice(0, 8) + "01" }).catch(() => null);
       }
-      H.ent = v(ent); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat); H.calTodas = v(calTodas);
+      H.ent = v(ent); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
   const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
@@ -355,9 +354,10 @@
       el("div", { class: "hoje-acoes" }, ...(i.acoes || []).filter(Boolean), caixaFeito(i.grupo, i.chave, i.titulo))),
     el("span", { class: "hoje-imp" + (i.bom ? " bom" : "") + (i.cinza ? " cinza" : ""), text: i.imp }));
   // 009z37 (pedido do usuário): bloco sem nada na cidade some (no lugar do "Nenhum…")
-  function blocoHoje(titulo, sub, itens, vazio, extra, max = 3) {
+  // 009z41: "larga" = a largura toda, com a lista em duas colunas
+  function blocoHoje(titulo, sub, itens, vazio, extra, max = 3, larga) {
     if (!itens.length) return null;
-    return el("section", { class: "hoje-bloco" }, el("h4", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
+    return el("section", { class: "hoje-bloco" + (larga ? " larga" : "") }, el("h4", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
       itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
       extra || null);
   }
@@ -369,10 +369,6 @@
       det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
       imp: `−${n1h(x.impacto_cidade, 1)} pt`,
       acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null] }));
-    const rest = (d.restricoes || []).filter((x) => !feito("restricoes", x.id_app)).map((x) => ({ grupo: "restricoes", chave: x.id_app, nome: x.nome || "ID " + x.id_app,
-      titulo: `Entregador com mais restrições: ${x.nome || x.id_app}`,
-      det: [(x.infracoes || []).map((i) => `${i.n} de ${String(i.infracao).toLowerCase()}`).join(", "), x.agora && x.fim ? `com restrição até ${App.u.dt(x.fim)}` : null].filter(Boolean).join(" · "),
-      imp: String(x.n), acoes: [App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id_app), true) : null] }));
     const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
       return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
     const ondeC = (c) => (cid === "*" && c ? `${nomeCidade(c)} · ` : "");
@@ -394,52 +390,72 @@
         det: `${ondeC(x.cidade)}sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`, cinza: true,
         acoes: contato(x.loja, "Parou de chamar", x.cidade).slice(0, 1) }));
     const parados = [...grandes, ...outros];
+    // 009z41 (pedido do usuário): os dois quadros de parceiros lado a lado mostram o mesmo número de casos (5 a 8), para ficarem da mesma altura
+    const nPar = Math.max(5, Math.min(8, Math.min(menos.length || 8, parados.length || 8)));
+    const verTodos = (l, txt) => (l.length > nPar ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, txt) : null);
     // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
       el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
       el("div", { class: "hoje-blocos" }, ...comEspera([
-        ent.length || rest.length || menos.length || parados.length ? null
-          : el("section", { class: "hoje-bloco" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
-        blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora."),
-        blocoHoje("Entregadores com mais restrições", "restrições nos últimos 30 dias", rest, "Nenhuma restrição nos últimos 30 dias."),
-        blocoHoje("Parceiros chamando menos", "os que mais perderam pedidos (média das 4 semanas − última semana)", menos, "Nenhum parceiro chamando bem menos."),
+        ent.length || menos.length || parados.length ? null
+          : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
+        // 009z41 (pedido do usuário): sem o quadro de restrições; o do SLA ocupa a largura toda, em duas colunas
+        blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora.", null, 6, true),
+        blocoHoje("Parceiros chamando menos", "os que mais perderam pedidos (média das 4 semanas − última semana)", menos, "Nenhum parceiro chamando bem menos.",
+          verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`), nPar),
         blocoHoje("Parceiros que pararam de chamar", "primeiro os que mais perderam pedidos, depois os que pararam há menos tempo", parados, "Nenhum parceiro parado.",
-          parados.length > 5 ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${parados.length} parados`) : null, 5),
+          verTodos(parados, `Ver todos os ${parados.length} parados`), nPar),
         comoEsta(), diasRisco()])));
   }
   // 009z39 (pedido do usuário): quadro que sobra vazio na grade de duas colunas
   function comEspera(blocos) {
     const b = blocos.filter(Boolean);
-    if (b.length % 2) b.push(el("section", { class: "hoje-bloco hoje-espera" }, App.ic("tempo"),
+    if (b.filter((x) => !x.classList.contains("larga")).length % 2) b.push(el("section", { class: "hoje-bloco hoje-espera" }, App.ic("tempo"),
       el("b", { text: "Aguardando a próxima tarefa automática" }),
       el("p", { text: `Quando os números mostrarem um caso novo em ${nomeCidade(H.cidade)}, ele aparece aqui.` })));
+    b.filter((x) => !x.classList.contains("larga")).forEach((x, k) => k % 2 === 0 && x.classList.add("esq"));   // 009z41: o da esquerda de cada par
     return b;
   }
-  // 009z39 (pedido do usuário): os 7 próximos dias do Calendário da cidade, no lugar dos parceiros grandes; vem por último, depois de Como a cidade está
+  // 009z39 (pedido do usuário): os próximos dias do Calendário da cidade; vem por último, depois de Como a cidade está
+  // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia
+  // de risco e uma linha com a semana que vem, para o quadro ficar da altura de Como a cidade está
+  const NIVEL_SEM = { 1: ["de atenção", "de atenção"], 2: ["alto", "altos"], 3: ["crítico", "críticos"], 4: ["extremo", "extremos"] };
   function diasRisco() {
     const hoje = App.u.diaChave(new Date()), vistos = new Set();
-    const dias = [...(H.cal?.dias || []), ...(H.calProx?.dias || [])].filter((x) => x.dia >= hoje && !vistos.has(x.dia) && vistos.add(x.dia))
-      .sort((a, b) => (a.dia < b.dia ? -1 : 1)).slice(0, 7);
+    const todos = [...(H.cal?.dias || []), ...(H.calProx?.dias || [])].filter((x) => x.dia >= hoje && !vistos.has(x.dia) && vistos.add(x.dia))
+      .sort((a, b) => (a.dia < b.dia ? -1 : 1));
+    const dias = todos.slice(0, 7), prox = todos.slice(7, 14);
     if (!dias.length) return null;
     const marcas = (x) => App.monitoramento?.marcasDia ? App.monitoramento.marcasDia(x).filter(([k]) => k !== "tarefa") : [];
     const abrir = (dia) => App.monitoramento?.abrirCalendario ? App.monitoramento.abrirCalendario(H.cidade, dia) : (location.hash = "#monitoramento/calendario");
     const nomeDia = (x) => { const t = new Date(x.dia + "T12:00:00"); return `${DIAS_H[t.getDay()].slice(0, 3)} ${App.u.dia(x.dia).slice(0, 5)}`; };
-    const piores = dias.filter((x) => x.nivel >= 2).sort((a, b) => b.nivel - a.nivel || (a.dia < b.dia ? -1 : 1)).slice(0, 3);
+    const maiusc = (s) => s.replace(/^./, (c) => c.toUpperCase());
+    const porque = (x) => { const mk = marcas(x).filter(([k]) => k !== "alerta").map(([, t]) => t);
+      return mk.length ? maiusc(mk.join(", ")) + (x.feriado ? ` (${x.feriado})` : "") + "." : "Vários pontos pequenos somados."; };
+    const risco = dias.filter((x) => x.nivel >= 1);
+    let semana = null;
+    if (prox.length) {
+      const grupos = [4, 3, 2, 1].map((nv) => [nv, prox.filter((x) => (x.nivel || 0) === nv)]).filter(([, l]) => l.length);
+      semana = el("p", { class: "pd-prox" }, el("b", { text: "Semana que vem: " }), grupos.length
+        ? grupos.map(([nv, l]) => `${l.length} ${l.length === 1 ? "dia" : "dias"} ${NIVEL_SEM[nv][l.length === 1 ? 0 : 1]} (${l.map(nomeDia).join(", ")})`).join(" e ") + "."
+        : "nenhum dia de risco por enquanto.");
+    }
     return el("section", { class: "hoje-bloco hoje-risco" }, el("h4", { text: "Próximos dias de risco" }),
-      el("p", { class: "meta hoje-sub", text: `os ${dias.length} próximos dias no Calendário de ${nomeCidade(H.cidade)}` }),
+      el("p", { class: "meta hoje-sub", text: H.cidade === "*" ? "esta semana no Calendário de todas as cidades" : `esta semana no Calendário de ${nomeCidade(H.cidade)}` }),
       el("div", { class: "prox-dias" }, dias.map((x) => {
-        const t = new Date(x.dia + "T12:00:00"), mk = marcas(x);
-        return el("button", { type: "button", class: `pd f${x.nivel || 0}${x.dia === hoje ? " hoje" : ""}`, onclick: () => abrir(x.dia),
-          title: `${nomeDia(x)}: ${NIVEL_H[x.nivel || 0]}${mk.length ? " · " + mk.map(([, t2]) => t2).join(", ") : ""}`,
-          "aria-label": `${DIAS_H[t.getDay()]} ${App.u.dia(x.dia).slice(0, 5)}: ${NIVEL_H[x.nivel || 0]}${mk.length ? ", " + mk.map(([, t2]) => t2).join(", ") : ""}` },
+        const t = new Date(x.dia + "T12:00:00"), mk = marcas(x), nv = x.nivel || 0;
+        return el("button", { type: "button", class: `pd f${nv}${x.dia === hoje ? " hoje" : ""}`, onclick: () => abrir(x.dia),
+          title: `${nomeDia(x)}: ${NIVEL_H[nv]}${mk.length ? " · " + mk.map(([, t2]) => t2).join(", ") : ""}`,
+          "aria-label": `${DIAS_H[t.getDay()]} ${App.u.dia(x.dia).slice(0, 5)}: ${NIVEL_H[nv]}${mk.length ? ", " + mk.map(([, t2]) => t2).join(", ") : ""}` },
           el("span", { class: "sem", text: x.dia === hoje ? "hoje" : DIAS_H[t.getDay()].slice(0, 3) }), el("span", { class: "num", text: String(t.getDate()) }),
-          el("span", { class: "ics", "aria-hidden": "true" }, mk.slice(0, 3).map(([k]) => App.ic(k))));
+          el("span", { class: "niv", text: NIVEL_H[nv] }),
+          el("span", { class: "ics", "aria-hidden": "true" }, ...mk.slice(0, 3).map(([k]) => App.ic(k)), mk.length > 3 ? el("small", { text: "+" + (mk.length - 3) }) : null));
       })),
-      piores.length ? el("ul", { class: "pd-lista" }, piores.map((x) => el("li", {},
-        el("span", { class: `pd-tag t${x.nivel}`, text: NIVEL_H[x.nivel].replace(/^./, (c) => c.toUpperCase()) }),
-        el("span", {}, el("b", { text: nomeDia(x).replace(/^./, (c) => c.toUpperCase()) }),
-          (() => { const mk = marcas(x).filter(([k]) => k !== "alerta").map(([, t2]) => t2); return mk.length ? " · " + mk.join(", ") + (x.feriado ? ` (${x.feriado})` : "") : ""; })()))))
-        : el("p", { class: "meta hoje-vazio", text: `Nenhum dia de risco nos próximos ${dias.length} dias.` }),
+      risco.length ? el("ul", { class: "pd-lista" }, risco.map((x) => el("li", {},
+        el("span", { class: `pd-tag t${x.nivel}`, text: maiusc(NIVEL_H[x.nivel]) }),
+        el("span", {}, el("b", { text: maiusc(nomeDia(x)) }), el("span", { class: "pd-porque", text: porque(x) })))))
+        : el("p", { class: "meta hoje-vazio", text: "Nenhum dia de risco nesta semana." }),
+      semana,
       el("div", { class: "pd-pe" },
         el("span", { class: "pd-leg" }, NIVEL_H.map((n, i) => el("span", {}, el("i", { class: "f" + i }), n))),
         el("button", { type: "button", class: "btn link small", onclick: () => abrir(null) }, "Ver no Calendário")));
@@ -461,7 +477,7 @@
   }
   function metaMes() {
     const m = somaMes(H.cal);
-    if (!m || (m.meta_tempo == null && m.meta_canc == null && m.meta_entregas == null)) return null;
+    if (!m || (m.meta_tempo == null && m.meta_canc == null)) return null;
     const ateD = new Date(m.ate + "T12:00:00"), fimMes = new Date(ateD.getFullYear(), ateD.getMonth() + 1, 0).getDate();
     const resta = fimMes - ateD.getDate(), mes = MESES_H[ateD.getMonth()], porDia = (x) => x / m.dias;
     const contaOk = m.dias >= 3 && resta > 0;
@@ -475,25 +491,7 @@
       barra(val, meta, max, ruim), el("div", { class: "meta-esc meta" }, el("span", { text: "0%" }), el("span", { text: max + "%" })),
       el("p", { class: "meta-falta" }, ...falta));
     const blocos = [];
-    // 009z39 (pedido do usuário): meta de entregas do mês, com a linha de onde o mês deveria estar hoje
-    if (m.meta_entregas != null && m.meta_entregas > 0) {
-      const meta = m.meta_entregas, devia = (meta * ateD.getDate()) / fimMes, ritmo = porDia(m.ent), fecha = m.ent + ritmo * resta;
-      const ruim = m.ent < devia, max = Math.max(meta, m.ent);
-      let falta;
-      if (m.ent >= meta) falta = ["Meta do mês batida: ", el("b", { text: n0(m.ent) }), ` entregas de ${n0(meta)}.`];
-      else if (!contaOk) falta = [resta > 0 ? "Poucos dias de dados no mês: a conta do ritmo aparece a partir do 3º dia." : "Mês fechado."];
-      else falta = [`Deveria estar em `, el("b", { text: n0(devia) }), ` até ${App.u.dia(m.ate).slice(0, 5)}. No ritmo de agora (${n0(ritmo)} por dia), o mês fecha com `, el("b", { text: n0(fecha) }),
-        ". Para bater a meta: ", el("b", { text: `${n0((meta - m.ent) / resta)} entregas por dia` }), ` nos ${resta} ${resta === 1 ? "dia que falta" : "dias que faltam"}.`];
-      blocos.push(el("div", { class: "meta-c" },
-        el("div", { class: "meta-t" }, el("h4", { text: `Entregas · ${mes}` }), el("span", { class: "meta-st " + (ruim ? "mal" : "bem"), text: m.ent >= meta ? "meta batida" : ruim ? "abaixo do ritmo" : "no ritmo" })),
-        el("div", { class: "meta-num" }, el("b", { text: n0(m.ent) }), el("span", { class: "meta", text: `meta ${n0(meta)} no mês` })),
-        el("div", { class: "meta-trilho", role: "img", "aria-label": `${n0(m.ent)} de ${n0(meta)} entregas; o ritmo pedia ${n0(devia)} até agora` },
-          el("i", { class: ruim ? "mal" : "bem", style: `width:${Math.min(100, (m.ent / max) * 100)}%` }),
-          el("span", { class: "meta-ritmo", style: `left:${Math.min(100, (devia / max) * 100)}%`, title: "onde o mês deveria estar hoje" }),
-          el("span", { class: "meta-alvo", style: `left:${Math.min(100, (meta / max) * 100)}%` })),
-        el("div", { class: "meta-esc meta" }, el("span", { text: "0" }), el("span", { text: n0(max) })),
-        el("p", { class: "meta-falta" }, ...falta)));
-    }
+    // 009z41 (pedido do usuário): o cartão da meta de entregas saiu da tela (a meta continua no banco e no Calendário)
     if (m.meta_tempo != null) {
       const ruim = m.sla < m.meta_tempo, dif = Math.abs(m.sla - m.meta_tempo);
       let falta;
@@ -522,14 +520,9 @@
       }
       blocos.push(cartao(`Cancelamentos · ${mes}`, m.cpct, m.meta_canc, max, ruim, ruim ? `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"} acima` : "dentro da meta", falta));
     }
-    const t = somaMes(H.calTodas), dm = (d) => App.u.dia(d).slice(0, 5);
-    return el("section", { class: "hoje-meta" + (blocos.length > 2 ? " tres" : ""), "aria-label": `Meta de ${mes}` }, ...blocos,
-      el("div", { class: "meta-lado meta" },
-        el("span", {}, "Meta ", el("b", { text: m.meta_cidade ? "da cidade" : "geral" }), ` para ${mes}, com ${n0(m.ent)} ${m.ent === 1 ? "entrega" : "entregas"} de ${dm(m.de)} a ${dm(m.ate)} (Tableau).`),
-        t && H.cidade !== "*" ? el("span", { class: "meta-ger" }, "Todas as cidades: ", el("b", { text: n1h(t.sla) + "%" }), " no prazo", t.meta_tempo != null ? ` (meta geral ${n1h(t.meta_tempo)}%)` : "",
-          t.meta_entregas ? ", " : " e ", `${n1h(t.cpct)}% de cancelamentos`,
-          ...(t.meta_entregas ? [" e ", el("b", { text: n0(t.ent) }), ` entregas (meta geral ${n0(t.meta_entregas)})`] : []), ".") : null,
-        el("a", { href: "#monitoramento/calendario" }, "Ver no Calendário")));
+    if (!blocos.length) return null;
+    // 009z41 (pedido do usuário): sem o quadro de descrições do lado (meta da cidade/geral, todas as cidades)
+    return el("section", { class: "hoje-meta dois", "aria-label": `Meta de ${mes}` }, ...blocos);
   }
   function comoEsta() {
     const i = H.dados.indicadores, cid = H.cidade;
@@ -601,10 +594,9 @@
     ];
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
       el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
-        el("span", { class: "hoje-tag eq", text: "Solicitações" })),
+        el("a", { class: "btn small", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")),
       ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
-      grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe agora." }) : null,
-      el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")));
+      grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe agora." }) : null);
   }
   // 009z35 (pedido do usuário): atividade da equipe em cartão simples: o que é, a cidade, o andamento e quando foi criada (sem prazo)
   function cartaoEquipe(a) {
@@ -665,7 +657,8 @@
         el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
       metaMes() || "",
-      el("div", { class: "hoje-grade" }, pelosNumeros(), el("div", { class: "hoje-col-dir" }, daEquipe())),
+      // 009z41 (pedido do usuário): os números na largura toda e Da equipe no fim da tela
+      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
       // 009z35: Pedir ajuda e Aviso geral logo abaixo das tarefas; 009z36c: no computador sobem para o topo, antes da busca (App.tituloTopo)
       App.u.telaLarga() ? "" : el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
     App.tituloTopo?.();
