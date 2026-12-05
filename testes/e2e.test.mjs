@@ -1437,9 +1437,8 @@ try {
   ok(await a8.waitForFunction(() => { const l = [...document.querySelectorAll("#bq-t-hist tbody tr.clicavel")]; return l.every((x) => x.textContent.includes("Mateus Lopes")); }, null, { timeout: 8000 }).then(() => true, () => false), "'Só os que eu registrei' mostra só os do moderador");
 
   // 20. 009b · Ferramentas (calculadora de bairro, tarifas) e Financeiro (adicional, pendentes, lançamentos)
-  await ir(a8, "#inicio"); await a8.reload();
-  ok(await esperar(a8, "#inicio-funcoes #fn-calculadora") && await a8.isVisible("#inicio-funcoes #fn-adicional"), "tela inicial com Calculadora de bairro e Registrar adicional");
-  await a8.click("#fn-calculadora");
+  // 009z35: o moderador não tem mais os atalhos na tela inicial; a Calculadora abre pelo menu Ferramentas
+  await ir(a8, "#ferramentas/calculadora"); await a8.reload();
   ok(await a8.waitForFunction(() => document.querySelector("#fe-cidade")?.value === "LAGARTO - SE", null, { timeout: 8000 }).then(() => true, () => false), "calculadora já escolhe a única cidade com bairros");
   await a8.fill("#fe-informado", "centro"); await a8.fill("#fe-real", "Brejo");
   ok(await esperar(a8, "#fe-resultado .fe-total strong:has-text('R$ 11,50')") && (await texto(a8, "#fe-resultado")).includes("R$ 4,50 para o entregador"), "calculadora: ajuste = recebe(real) − recebe(informado) = R$ 11,50");
