@@ -118,10 +118,15 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z37";
+  const VERSAO = "009z38";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "009z38", tema: "Cidades para todos", itens: [
+      ["Peça cidades", "Em Tarefas para hoje, Pedir cidades mostra todas as cidades. Numa cidade que já tem responsável, você pede para ser sub-responsável e recebe os avisos dela.", "#inicio-hoje .hoje-pedir"],
+      ["Veja todas as cidades", "Ainda sem cidade? A tela abre numa cidade e você escolhe qualquer outra no seletor."],
+      ["Marque Vi ou Resolvido", "Resolvido conta como tarefa e aparece nas notícias; Vi só tira o caso da lista do dia."],
+    ] },
     { versao: "009z37", tema: "Uma fila só", itens: [
       ["Veja tudo na Minha fila", "Minha fila e Da equipe viraram uma tela só: missões da equipe, o que precisa de você, as abertas e o que está em andamento.", 'nav.modulos a[data-mod="atividades"]'],
       ["Filtre pelo que interessa", "Os filtros no topo mostram quantos há de cada tipo; toque em um para ver só ele."],

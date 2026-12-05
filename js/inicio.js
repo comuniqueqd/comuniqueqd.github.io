@@ -329,17 +329,19 @@
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
   const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
-  async function marcarFeito(grupo, chave, titulo, caixa) {
-    caixa.disabled = true;
+  // 009z38 (pedido do usuário): "Vi" só tira do dia (não conta e não gera aviso nem notícia); "Resolvido" conta como tarefa
+  async function marcarFeito(grupo, chave, titulo, btn, resultado) {
+    const caixa = btn.parentElement; caixa.querySelectorAll("button").forEach((b) => (b.disabled = true));
     try {
-      await App.u.rpc("marcar_feito_hoje", { p_cidade: H.cidade, p_grupo: grupo, p_chave: String(chave), p_titulo: titulo });
-      (H.dados.feitos ||= []).push({ grupo, chave: String(chave) });
-      App.u.toast("Feito. Contou como tarefa concluída por você.");
+      await App.u.rpc("marcar_feito_hoje", { p_cidade: H.cidade, p_grupo: grupo, p_chave: String(chave), p_titulo: titulo, p_resultado: resultado });
+      (H.dados.feitos ||= []).push({ grupo, chave: String(chave), resultado });
+      App.u.toast(resultado === "vi" ? "Marcado como visto. Não conta como tarefa." : "Resolvido. Contou como tarefa concluída por você e aparece nas notícias.");
       App.render();
-    } catch (e) { caixa.checked = false; caixa.disabled = false; App.u.toast(App.u.msgErro(e)); }
+    } catch (e) { caixa.querySelectorAll("button").forEach((b) => (b.disabled = false)); App.u.toast(App.u.msgErro(e)); }
   }
-  const caixaFeito = (grupo, chave, titulo) => el("label", { class: "hoje-feito" },
-    el("input", { type: "checkbox", onchange: (e) => e.target.checked && marcarFeito(grupo, chave, titulo, e.target) }), "Feito");
+  const caixaFeito = (grupo, chave, titulo) => el("span", { class: "hoje-feito", role: "group", "aria-label": "Marcar" },
+    el("button", { type: "button", class: "btn small", title: "Só tira do dia: não conta como tarefa", onclick: (e) => marcarFeito(grupo, chave, titulo, e.currentTarget, "vi") }, "Vi"),
+    el("button", { type: "button", class: "btn small approve", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => marcarFeito(grupo, chave, titulo, e.currentTarget, "resolvido") }, "Resolvido"));
   const itemHoje = (i, pos) => el("li", { class: "hoje-it" },
     el("span", { class: "hoje-pos", text: String(pos) }),
     el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: i.nome }), el("span", { class: "meta hoje-det", text: i.det }),
@@ -572,17 +574,22 @@
     if (!box) return;
     if (!modoHoje()) { box.hidden = true; box.replaceChildren(); return; }
     box.hidden = false;
-    const d = H.dados, outras = (d.todas || []).filter((c) => !d.cidades.includes(c));
+    const d = H.dados, outras = (d.todas || []).filter((c) => !d.cidades.includes(c)), subs = d.subs || [];
     box.replaceChildren(
       el("h2", { class: "hoje-titulo", text: "Tarefas para hoje" }),
-      el("div", { class: "hoje-cidades", role: "group", "aria-label": "Cidades" }, d.cidades.length ? el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" }) : "",
+      el("div", { class: "hoje-cidades", role: "group", "aria-label": "Cidades" },
+        d.cidades.length ? el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" })
+          : el("span", { class: "meta", text: "Você ainda não tem cidade. Vendo todas:" }),
         ...d.cidades.map((c) => { const n = contaCidade(c);
           return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade), onclick: () => trocarCidade(c) },
-            nomeCidade(c), n ? el("span", { class: "n", text: String(n) }) : null); }),
+            nomeCidade(c), subs.includes(c) ? el("span", { class: "sub", title: "Você é sub-responsável", text: "sub" }) : null,
+            n ? el("span", { class: "n", text: String(n) }) : null); }),
         // 009z35 (pedido do usuário): o moderador escolhe qualquer cidade da Regras de equipe
         outras.length ? el("select", { class: "hoje-outra", "aria-label": "Outra cidade", onchange: (e) => e.target.value && trocarCidade(e.target.value) },
           el("option", { value: "", text: d.cidades.length ? "Outra cidade" : "Escolher cidade" }),
-          ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))) : ""),
+          ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))) : "",
+        // 009z38 (pedido do usuário): pedir cidades (com responsável, o pedido é de sub-responsável)
+        el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
       metaMes() || "",
       el("div", { class: "hoje-grade" }, pelosNumeros(), el("div", { class: "hoje-col-dir" }, daEquipe())),

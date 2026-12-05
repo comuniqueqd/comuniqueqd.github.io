@@ -102,6 +102,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z34-tarefas-para-hoj
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z35-ajustes-inicio.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z36-nova-tarefa.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z37-tratativas-sem-atraso.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z38-sub-responsavel.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -160,7 +161,7 @@ async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) 
   await c.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: fs.readFileSync(path.join(UMD, r.request().url().split("/").pop())) }));
   await c.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
   // a janela "O que há de novo" só aparece quando o teste pede (senão cobriria a tela nos outros passos)
-  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z37"); localStorage.setItem("comunique-tour", "009z37"); } catch (_) {} });
+  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "009z38"); localStorage.setItem("comunique-tour", "009z38"); } catch (_) {} });
   // Trusted Types (009j): o Playwright usa eval nas esperas (waitForFunction); a política "default" libera só isso.
   // innerHTML/outerHTML com texto continuam recusados (a política não tem createHTML).
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
@@ -1226,6 +1227,30 @@ try {
       "009z34: nada de null/undefined/NaN na tela inicial nova (nenhum trecho de texto solto)");
     ok(!/ · $/.test(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.map((x) => x.textContent).join("|"))) && !(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.some((x) => /·\s*$/.test(x.textContent)))),
       "009z34: a meta do indicador não termina com um ponto sobrando");
+    // 009z38: Vi e Resolvido no lugar do Feito; Pedir cidades com a janela de todas as cidades
+    { const n0 = await m.$$eval("#inicio-hoje .hoje-it", (l) => l.length);
+      ok(n0 > 0 && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')"),
+        "009z38: cada caso tem Vi e Resolvido");
+      const dv = new pg.Client({ connectionString: DB }); await dv.connect();
+      const a0 = Number((await dv.query("select count(*) n from atividades")).rows[0].n);
+      await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')");
+      ok(await esperar(m, "#toast >> text=Marcado como visto") && await m.waitForFunction((n) => document.querySelectorAll("#inicio-hoje .hoje-it").length < n, n0, { timeout: 5000 }).then(() => true).catch(() => false)
+        && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0, "009z38: Vi tira o caso do dia sem criar tarefa");
+      if (await m.$("#inicio-hoje .hoje-it")) {
+        await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')");
+        ok(await esperar(m, "#toast >> text=Contou como tarefa") && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0 + 1, "009z38: Resolvido conta como tarefa");
+      }
+      await dv.query("delete from feitos_hoje where true"); await dv.end(); }
+    await m.click("#inicio-hoje .hoje-pedir");
+    ok(await esperar(m, "dialog.janela .pedir-cidades h4:has-text('Com responsável')") && await m.isVisible("dialog.janela .pedir-cidades >> text=Você é a responsável"),
+      "009z38: Pedir cidades abre todas as cidades, com a dele marcada");
+    if (await m.$("dialog.janela .pedir-cidades button:text-is('Pedir para ser sub-responsável')")) {
+      await m.click("dialog.janela .pedir-cidades button:text-is('Pedir para ser sub-responsável') >> nth=0");
+      ok(await esperar(m, "dialog.janela .pedir-cidades .tag:text-is('Você já pediu')"), "009z38: pedido de sub-responsável enviado");
+    }
+    { const dl = new pg.Client({ connectionString: DB }); await dl.connect();   // não deixa o pedido de teste nas Pendências dos moderadores
+      await dl.query("delete from notificacoes where texto like '%pediu para ser sub-responsável%'"); await dl.query("delete from pedidos_cidade where sub and status = 'pendente'"); await dl.end(); }
+    await m.keyboard.press("Escape"); await sumir(m, "dialog.janela[open]");
     await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
@@ -1296,7 +1321,7 @@ try {
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 47 && hs[0] === "Agora: Uma fila só" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 48 && hs[0] === "Agora: Cidades para todos" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
@@ -1306,7 +1331,7 @@ try {
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
   ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um só");
   await n7.click("#tour-passo >> text=Entendi");
-  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z37"), "009n: “Entendi” fecha o tour e ele não volta");
+  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z38"), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
   // suporte envia sem nome: marca revisar e tarefa para o admin (opcional para os outros)

@@ -11,7 +11,7 @@
   const FILTROS = [["", "Todos os avisos"], ["pessoal", "Para você (tarefas e decisões)"], ["ativacao", "Ativação"],
     ["bloqueios", "Restrições"], ["leves", "Infrações leves (agrupadas)"], ["comentarios", "Comentários e fichas"], ["cidades", "Pedidos de cidade"], ["financeiro", "Financeiro"]];
   const ROTULO = { ativacao: "ATIVAÇÃO", bloqueios: "RESTRIÇÕES", leves: "LEVES", comentarios: "FICHA", cidades: "CIDADE", financeiro: "FINANCEIRO", ajuda: "AJUDA", aviso_geral: "AVISO GERAL", turno: "TURNO" };
-  const porque = (x) => ({ cidade: `você é responsável por ${x.cidade}`, moderador: "você é moderador", seguindo: `você segue ${x.cidade}`,
+  const porque = (x) => ({ cidade: `você é responsável por ${x.cidade}`, moderador: "você é moderador", seguindo: `você segue ${x.cidade}`, sub: `você é sub-responsável por ${x.cidade}`,
     de_olho: "você está de olho neste entregador" })[x.motivo] || null;
   // tipos que dá para silenciar (o que é para você e o "de olho nele" sempre chegam)
   const TIPOS = [["ativacao", "Ativação (cadastros enviados e decididos)"], ["bloqueios", "Restrições, tratativas e correções"],
@@ -201,13 +201,14 @@
       el("summary", {}, el("b", { text: d.cidades.length ? `Cidades sem responsável (${d.cidades.length})` : "Todas as cidades têm responsável" }),
         d.cidades.length ? el("span", { class: "meta", text: " · quer acompanhar uma? Peça para ser a responsável" }) : null),
       el("p", { class: "meta", text: "Os avisos destas cidades vão só para os moderadores. Quer acompanhar uma delas? Peça para ser a responsável: um moderador aprova, e você passa a receber tudo o que acontece lá." }),
+      el("p", {}, el("button", { class: "btn small", type: "button", onclick: () => pedirCidades() }, "Ver todas as cidades e pedir")),
       d.cidades.length ? el("ul", { class: "cidades-livres" }, d.cidades.map((c) => el("li", {},
         el("span", {}, c.cidade, c.pedidos ? el("span", { class: "meta", text: ` · ${App.u.plural(c.pedidos, "pedido esperando", "pedidos esperando")}` }) : null),
         c.meu_pedido ? el("span", { class: "tag", text: "Você já pediu" })
           : el("button", { class: "btn link", type: "button", onclick: (e) => pedir(c.cidade, e.currentTarget) }, "Pedir para ser responsável")))) : null,
       meus.length ? el("div", {}, el("h4", { style: "margin:12px 0 6px", text: "Seus pedidos" }),
         el("ul", { class: "meus-pedidos" }, meus.map((p) => el("li", {},
-          `${p.cidade} · ${p.status === "pendente" ? "esperando resposta" : p.status === "aprovado" ? "aprovado" : "recusado"}`,
+          `${p.cidade}${p.sub ? " (sub-responsável)" : ""} · ${p.status === "pendente" ? "esperando resposta" : p.status === "aprovado" ? "aprovado" : "recusado"}`,
           p.decidido_por_nome && p.status !== "pendente" ? ` por ${p.decidido_por_nome}` : "", p.nota ? ` · ${p.nota}` : "",
           p.status === "pendente" ? el("button", { class: "btn link", type: "button", onclick: (e) => cancelar(p.id, e.currentTarget) }, "Cancelar pedido") : null)))) : null));
   }
@@ -222,18 +223,53 @@
     catch (e) { btn.disabled = false; toast(msgErro(e)); }
   }
 
+  // ---------- 009z38: janela com todas as cidades para pedir (sem responsável = responsável; com = sub-responsável) ----------
+  async function pedirCidades() {
+    const corpo = el("div", { class: "pedir-cidades" }, carregandoEl());
+    const d = janela("Pedir cidades", el("p", { class: "meta", style: "margin:0",
+      text: "Cidade sem responsável: você pede para ser a responsável (recebe os avisos e as tratativas). Cidade com responsável: você pede para ser sub-responsável (recebe os avisos dela; as tratativas continuam com o responsável). Um moderador aprova." }), corpo);
+    const desenhar = async () => {
+      let r;
+      try { r = await rpc("cidades_sem_responsavel"); } catch (e) { corpo.replaceChildren(el("p", { class: "err", text: msgErro(e) })); return; }
+      V.semResp = r;
+      const mod = !!App.S.resumo?.pedidos_cidade;   // só o moderador recebe os pedidos (e tira sub-responsáveis)
+      const acao = (rotulo, fn) => el("button", { class: "btn link small", type: "button", onclick: async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try { await fn(); await desenhar(); } catch (err) { b.disabled = false; toast(msgErro(err)); } } }, rotulo);
+      const pedirAqui = (c, sub) => acao(sub ? "Pedir para ser sub-responsável" : "Pedir para ser responsável",
+        async () => { await rpc("pedir_cidade", { p_cidade: c }); toast("Pedido enviado. Um moderador vai aprovar ou recusar."); });
+      const linha = (c, ...resto) => el("li", {}, el("span", { class: "pc-nome", text: c }), ...resto.filter(Boolean));
+      corpo.replaceChildren(
+        el("h4", { text: `Sem responsável (${r.cidades.length})` }),
+        r.cidades.length ? el("ul", { class: "pc-lista" }, r.cidades.map((c) => linha(c.cidade,
+          c.meu_pedido ? el("span", { class: "tag", text: "Você já pediu" }) : pedirAqui(c.cidade, false)))) : el("p", { class: "meta", text: "Todas as cidades têm responsável." }),
+        el("h4", { text: `Com responsável (${(r.com_responsavel || []).length})` }),
+        el("ul", { class: "pc-lista" }, (r.com_responsavel || []).map((c) => linha(c.cidade,
+          el("span", { class: "meta", text: `Responsável: ${c.responsavel}` + (c.subs.length ? ` · Sub: ${c.subs.map((x) => x.nome).join(", ")}` : "") }),
+          c.sou_responsavel ? el("span", { class: "tag", text: "Você é a responsável" })
+            : c.sou_sub ? el("span", {}, el("span", { class: "tag", text: "Você é sub-responsável" }),
+                acao("Sair", async () => { await rpc("sair_sub_cidade", { p_cidade: c.cidade }); toast(`Você saiu de ${c.cidade}.`); }))
+            : c.meu_pedido ? el("span", { class: "tag", text: "Você já pediu" }) : pedirAqui(c.cidade, true),
+          mod && c.subs.length ? el("span", {}, ...c.subs.map((x) =>
+            acao(`Tirar ${x.nome}`, async () => { await rpc("sair_sub_cidade", { p_cidade: c.cidade, p_email: x.email }); toast(`${x.nome} saiu de ${c.cidade}.`); }))) : null))));
+    };
+    await desenhar();
+    d.addEventListener("close", () => { App.carregar?.(); }, { once: true });
+  }
+  App.pedirCidades = pedirCidades;
+
   // ---------- pedidos para o moderador (cartões nas Pendências) ----------
   function decidir(p, aprovar, btn) {
     if (aprovar) {
       btn.disabled = true;
       return rpc("decidir_pedido_cidade", { p_id: p.id, p_aprovar: true })
-        .then(() => { toast(`${p.nome} agora é responsável por ${p.cidade}.`); App.carregar(); })
+        .then(() => { toast(`${p.nome} agora é ${p.sub ? "sub-responsável" : "responsável"} por ${p.cidade}.`); App.carregar(); })
         .catch((e) => { btn.disabled = false; toast(msgErro(e)); });
     }
     const nota = el("textarea", { rows: "2", maxlength: "300", placeholder: "Ex.: a cidade vai ficar com outra pessoa." });
     const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
     const d = janela("Recusar pedido de cidade",
-      el("p", { style: "margin:0", text: `${p.nome} pediu para ser responsável por ${p.cidade}.` }),
+      el("p", { style: "margin:0", text: `${p.nome} pediu para ser ${p.sub ? "sub-responsável" : "responsável"} por ${p.cidade}.` }),
       el("label", {}, "Motivo (a pessoa recebe)", nota), erro,
       el("div", { class: "actions" },
         el("button", { class: "btn reject", type: "button", onclick: async (e) => {
@@ -245,8 +281,9 @@
     nota.focus();
   }
   function cartoesPedidos(item) {
-    return (S.resumo?.pedidos_cidade || []).map((p) => item({ modulo: "CIDADE", titulo: `${p.nome} pediu para ser responsável por ${p.cidade}`,
-      detalhe: `Pedido feito há ${App.u.duracao(p.criado_em).txt}. Aprovado, a pessoa passa a receber todos os avisos da cidade` +
+    return (S.resumo?.pedidos_cidade || []).map((p) => item({ modulo: "CIDADE", titulo: `${p.nome} pediu para ser ${p.sub ? "sub-responsável" : "responsável"} por ${p.cidade}`,
+      detalhe: p.sub ? `Pedido feito há ${App.u.duracao(p.criado_em).txt}. A cidade já tem responsável: aprovado, a pessoa vira sub-responsável e recebe os avisos da cidade. As tratativas continuam com o responsável.`
+        : `Pedido feito há ${App.u.duracao(p.criado_em).txt}. Aprovado, a pessoa passa a receber todos os avisos da cidade` +
         (["moderador", "monitorador"].includes(p.papel_bloqueios) ? " e as tratativas." : ". As tratativas continuam com os moderadores (para recebê-las, a pessoa precisa ser monitorador ou moderador dos bloqueios)."),
       acoes: [el("button", { class: "btn approve small", type: "button", onclick: (e) => decidir(p, true, e.currentTarget) }, "Aprovar"),
         el("button", { class: "btn link", type: "button", onclick: (e) => decidir(p, false, e.currentTarget) }, "Recusar…")] }));
