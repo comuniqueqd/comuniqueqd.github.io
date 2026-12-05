@@ -368,7 +368,7 @@
     const ent = (H.ent?.lista || []).filter((x) => !feito("sla", x.chave)).map((x) => ({ grupo: "sla", chave: x.chave, nome: x.nome || "ID " + x.id,
       titulo: `Entregador que mais tira do SLA: ${x.nome || x.id}`,
       det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
-      imp: `−${n1h(x.impacto_cidade, 1)} pt`,
+      imp: `−${n1h(x.impacto_cidade, 1)} pt`, impacto: Number(x.impacto_cidade ?? x.impacto_geral ?? 0),
       acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null] }));
     const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
       return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
@@ -440,7 +440,8 @@
     const d = H.ent;
     if (!d || !Number(d.pedidos)) return null;
     const cid = H.cidade, todas = cid === "*";
-    const ganho = lista.reduce((s2, x) => s2 + Number((todas ? x.impacto_geral : x.impacto_cidade) ?? x.impacto_cidade ?? 0), 0);
+    // 009z42b: a lista recebida é a da tela (já montada); o impacto de cada um é o mesmo "−N pt" que aparece ao lado do nome
+    const ganho = lista.reduce((s2, x) => s2 + (Number(x.impacto) || 0), 0);
     const card = (rot, valor, sub, destaque) => el("div", { class: "mon-num" + (destaque ? " destaque" : "") },
       el("span", { class: "mon-num-rot", text: rot }), el("span", { class: "mon-num-val", text: valor }), el("span", { class: "meta", text: sub }));
     const n = lista.length, x = H.nums;

@@ -1232,6 +1232,10 @@ try {
       { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-it").length,
           nums: document.querySelectorAll("#inicio-hoje .hoje-nums .mon-num").length,
           par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
+        // 009z42b (defeito real): "subiria" tem de ser a soma dos "−N pt" da lista, não zero
+        const soma = await m.$$eval("#inicio-hoje .hoje-sla .hoje-imp", (l) => l.reduce((a, x) => a + Number(x.textContent.replace(/[^0-9,]/g, "").replace(",", ".")), 0));
+        const sub = r3.sla ? await texto(m, "#inicio-hoje .hoje-nums .mon-num.destaque .meta") : "";
+        ok(!r3.sla || (soma > 0 ? !/subiria 0,0/.test(sub) : true), "009z42b: o SLA sem os atrasos soma o impacto da lista: " + soma + " | " + sub);
         ok(r3.sla <= 5 && (!r3.sla || r3.nums === 4) && r3.par.length <= 1 && r3.par.every(Boolean),
           "009z41b: entregadores numa coluna (até 5) com os números ao lado, e os parceiros num quadro só: " + JSON.stringify(r3)); }
       // 009z41 (pedido do usuário): só a semana, com o nível escrito, os ícones dentro de cada dia e o quadro da altura do vizinho
