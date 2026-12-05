@@ -663,6 +663,19 @@
     }
     sec?.querySelectorAll("table[data-ordenavel]").forEach(ordenavel);  // 009l: tabelas que ordenam pelo cabeçalho
     montarBarraBaixo();
+    App.tituloTopo();
+  };
+  // 009z36 (pedido do usuário): a partir de 1024 px o título da tela sobe para a linha da busca. O título da tela
+  // continua no lugar (para o leitor de tela e o foco ao trocar de tela), só fica invisível (.titulo-no-topo).
+  App.tituloTopo = () => {
+    const alvo = $("#topo-titulo"); if (!alvo) return;
+    document.querySelectorAll(".titulo-no-topo").forEach((x) => x.classList.remove("titulo-no-topo"));
+    const mod = App.modulos[App.atual?.mod];
+    const sec = mod && $("#" + mod.abas.find((x) => x.id === App.atual.aba)?.secao);
+    if (!sec || sec.hidden) { alvo.textContent = ""; return; }
+    const h = sec.id === "v-inicio" ? sec.querySelector("#inicio-hoje:not([hidden]) .hoje-titulo") : sec.querySelector(":scope > h2");
+    if (h) h.classList.add("titulo-no-topo");
+    alvo.textContent = h ? h.textContent : sec.id === "v-inicio" ? "Início" : "";
   };
   // 009y1 parte 2 (AP-01): no celular, Início · Entregadores · Atividades · Avisos numa barra embaixo e o resto em
   // "Mais" (copiados do menu de cima: mesmo endereço, mesmo número, mesma tela atual). No computador a barra some.

@@ -1681,3 +1681,14 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
   .nt-grade { grid-template-columns: minmax(0, 1fr); }
   .nt-form { position: static; }
 }
+
+/* 009z36 (pedido do usuário): o título da tela sobe para a linha da busca (a partir de 1024 px) */
+.topo-titulo { display: none; }
+@media (min-width: 1024px) {
+  .topo-titulo { display: block; flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--font-titulo); font-weight: 700; font-size: 26px;
+    letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .titlebar { justify-content: space-between; }
+  .titlebar .who { flex: 0 1 auto; min-width: 0; }
+  .titulo-no-topo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { #who { display: none; } }

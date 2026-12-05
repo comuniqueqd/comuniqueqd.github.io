@@ -127,6 +127,7 @@
       ["Mande para o responsável da cidade", "A tarefa vai para o responsável pela cidade, para toda a equipe ou para pessoas escolhidas."],
       ["Veja a previsão de resolução", "Cada tipo mostra quanto costuma levar, como referência; as tarefas não têm mais prazo vencido."],
       ["Escolha o motivo da lista", "Contato com entregador e com estabelecimento têm motivos prontos; em Outro, conte nos detalhes."],
+      ["Ganhe espaço na tela", "No computador, o título da tela fica na linha da busca, e Tarefas para hoje mostra até 5 parceiros que pararam de chamar."],
     ] },
     { versao: "009z35", tema: "Tela inicial mais direta", itens: [
       ["Encontre as tarefas no menu Tarefas", "O antigo menu Atividades agora se chama Tarefas.", 'nav.modulos a[data-mod="atividades"]'],

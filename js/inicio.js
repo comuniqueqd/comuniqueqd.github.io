@@ -342,9 +342,9 @@
     el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: i.nome }), el("span", { class: "meta hoje-det", text: i.det }),
       el("div", { class: "hoje-acoes" }, ...(i.acoes || []).filter(Boolean), caixaFeito(i.grupo, i.chave, i.titulo))),
     el("span", { class: "hoje-imp" + (i.bom ? " bom" : ""), text: i.imp }));
-  function blocoHoje(titulo, sub, itens, vazio, extra) {
+  function blocoHoje(titulo, sub, itens, vazio, extra, max = 3) {
     return el("section", { class: "hoje-bloco" }, el("h4", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
-      itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, 3).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
+      itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
       extra || null);
   }
   const btnH = (txt, fn, prim) => el("button", { class: "btn small" + (prim ? " primary" : ""), type: "button", onclick: fn }, txt);
@@ -374,17 +374,16 @@
       titulo: `Parceiro que parou de chamar: ${x.loja}`,
       det: `sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`,
       acoes: contato(x.loja, "Parou de chamar").slice(0, 1) }));
+    // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
-      el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-num-t", text: "Pelos números" }),
-        el("p", { class: "meta", text: `Os 3 casos que mais pesam nos indicadores de ${nomeCidade(cid)}, calculados com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""} (últimos 7 dias).` })),
-        el("span", { class: "hoje-tag tab", text: "Automáticas" })),
+      el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
       el("div", { class: "hoje-blocos" },
         blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora."),
         blocoHoje("Entregadores com mais restrições", "restrições nos últimos 30 dias", rest, "Nenhuma restrição nos últimos 30 dias."),
         blocoHoje("Parceiros grandes que pararam de chamar", "os que mais chamavam, parados há 3 dias ou mais", grandes, "Nenhum parceiro grande parado."),
         blocoHoje("Parceiros chamando menos", "os que mais perderam pedidos (média das 4 semanas − última semana)", menos, "Nenhum parceiro chamando bem menos."),
         blocoHoje("Parceiros que pararam de chamar", "todos os tamanhos; primeiro os que pararam há menos tempo", parados, "Nenhum outro parceiro parado.",
-          parados.length > 3 ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${parados.length} parados`) : null),
+          parados.length > 5 ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${parados.length} parados`) : null, 5),
         comoEsta()));
   }
   function comoEsta() {
@@ -513,6 +512,7 @@
       el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
       // 009z35 (pedido do usuário): Pedir ajuda e Aviso geral logo abaixo das tarefas
       el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
+    App.tituloTopo?.();
   }
   async function trocarCidade(c) {
     if (c === H.cidade) return;

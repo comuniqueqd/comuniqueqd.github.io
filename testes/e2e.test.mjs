@@ -1183,6 +1183,11 @@ try {
     await ir(m, "#inicio"); await m.reload();
     ok(await esperar(m, "#inicio-hoje:not([hidden]) .hoje-titulo:has-text('Tarefas para hoje')"), "009z34: monitorador responsável por cidade vê Tarefas para hoje");
     ok(await esperar(m, "#inicio-hoje .hoje-pil[aria-pressed=true]:has-text('Lagarto')"), "009z34: filtro com as cidades dele (Lagarto)");
+    { const [t, b] = await m.evaluate(() => [document.querySelector("#topo-titulo")?.getBoundingClientRect(), document.querySelector("#q-topo")?.getBoundingClientRect()].map((r) => r && { top: r.top, bottom: r.bottom, w: r.width }));
+      ok(await esperar(m, "#topo-titulo:has-text('Tarefas para hoje')") && t.w > 0 && t.top < b.bottom && b.top < t.bottom
+        && await m.evaluate(() => document.querySelector("#inicio-hoje .hoje-titulo").getBoundingClientRect().width <= 1),
+        "009z36: o título sobe para a linha da busca (e o da tela fica só para o leitor)"); }
+    ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
       ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
         "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
