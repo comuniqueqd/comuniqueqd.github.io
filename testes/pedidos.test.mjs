@@ -44,6 +44,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z37-tratativas-sem-atraso.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z38-sub-responsavel.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z39-meta-entregas.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z40-todas-no-inicio.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -593,6 +594,18 @@ await t("009z30: cada cidade usa a meta dela no mês; sem meta própria, a geral
   igual((await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((x) => x.dia === dia).meta_cidade, false, "sem as duas metas, a cidade volta para a geral");
   await erro(rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 90, p_canc_pct: 1, p_cidade: "CIDADE DE FORA - XX" }), "Cidade não encontrada");
   await db.query("delete from metas_mes where mes is not null"); await db.query("delete from metas_cidade where mes is not null");
+});
+
+await t("009z40: tarefas_hoje('*') soma todas as cidades; o caso marcado em Todas some do dia", async () => {
+  const tudo = await rpc(mod, "tarefas_hoje", { p_cidade: "*" });
+  const ita = await rpc(mod, "tarefas_hoje", { p_cidade: "ITABAIANA - SE" });
+  igual([tudo.cidade, tudo.tudo, ita.tudo], ["*", true, false], "'*' = todas");
+  verdade(tudo.indicadores && Number(tudo.indicadores.entregas) >= Number(ita.indicadores?.entregas || 0), "as entregas de todas somam pelo menos as de uma");
+  await db.query("delete from feitos_hoje where dia is not null");
+  const r = await rpc(mod, "marcar_feito_hoje", { p_cidade: "*", p_grupo: "sla", p_chave: "x009z40", p_titulo: "Teste 009z40", p_resultado: "resolvido" });
+  igual((await um("select cidade from atividades where id = $1", [r.atividade_id])).cidade, null, "a tarefa concluída de Todas fica sem cidade");
+  verdade((await rpc(mod, "tarefas_hoje", { p_cidade: "ITABAIANA - SE" })).feitos.some((f) => f.chave === "x009z40"), "o caso marcado em Todas some também na cidade");
+  await db.query("delete from feitos_hoje where dia is not null");
 });
 
 await t("009z39: meta de entregas: a da cidade só na cidade; Todas as cidades usa a geral; salvar mantém as outras metas", async () => {

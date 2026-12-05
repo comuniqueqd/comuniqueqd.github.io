@@ -104,6 +104,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z36-nova-tarefa.sql"
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z37-tratativas-sem-atraso.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z38-sub-responsavel.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z39-meta-entregas.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z40-todas-no-inicio.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1227,7 +1228,13 @@ try {
       await m.click("#inicio-hoje .hoje-risco .pd");
       ok(await esperar(m, "#v-mon-calendario:not([hidden]) .mon-dia.on"),
         "009z39: clicar num dia abre o Calendário da cidade com o dia escolhido");
-      await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-risco"); }
+      await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-risco");
+      // 009z40 (pedido do usuário): "Todas as cidades" no seletor
+      await m.selectOption("#inicio-hoje select.hoje-outra", "*");
+      ok(await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como todas as cidades estão')") && await m.isVisible("#inicio-hoje .hoje-risco >> text=Calendário de todas as cidades")
+          && !(await m.isVisible("#inicio-hoje .hoje-pil[aria-pressed=true]")),
+        "009z40: Todas as cidades na tela inicial (sem cidade marcada nas pílulas)");
+      await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();

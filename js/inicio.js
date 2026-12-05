@@ -307,7 +307,7 @@
   const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const CAUSA_H = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
   const NIVEL_H = ["tranquilo", "atenção", "alto", "crítico", "extremo"];
-  const nomeCidade = (c) => String(c || "").replace(/\s+-\s+[A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase()).replace(/\s(D[aeo]s?)\s/g, (m) => m.toLowerCase());
+  const nomeCidade = (c) => c === "*" ? "todas as cidades" : String(c || "").replace(/\s+-\s+[A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase()).replace(/\s(D[aeo]s?)\s/g, (m) => m.toLowerCase());
   async function carregarHoje(forcar) {
     if (!staffBloq()) return;
     if (!forcar && Date.now() - H.em < 300000 && H.dados) return;
@@ -318,8 +318,8 @@
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
       const [ent, par, cal, ativ, trat, calTodas] = await Promise.allSettled([
-        App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
-        App.u.rpc("monitor_parceiros", { p_cidade: d.cidade }),
+        App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
+        App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
         App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true }),
@@ -373,24 +373,26 @@
       titulo: `Entregador com mais restrições: ${x.nome || x.id_app}`,
       det: [(x.infracoes || []).map((i) => `${i.n} de ${String(i.infracao).toLowerCase()}`).join(", "), x.agora && x.fim ? `com restrição até ${App.u.dt(x.fim)}` : null].filter(Boolean).join(" · "),
       imp: String(x.n), acoes: [App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id_app), true) : null] }));
-    const contato = (loja, motivo) => [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cid, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cid))];
+    const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
+      return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
+    const ondeC = (c) => (cid === "*" && c ? `${nomeCidade(c)} · ` : "");
     // 009z39 (pedido do usuário): os grandes entram na lista dos que pararam, primeiro, pelos pedidos perdidos; depois os outros, os mais recentes primeiro
     const grandes = (par.parou || []).map((x) => ({ ...x, perda: Math.round(Number(x.media_dia) * Number(x.dias)) })).sort((a, b) => b.perda - a.perda || a.dias - b.dias)
       .filter((x) => !feito("grandes", x.loja)).map((x) => ({ grupo: "grandes", chave: x.loja, nome: x.loja,
         titulo: `Parceiro grande que parou de chamar: ${x.loja}`,
-        det: `chamava ${n1h(x.media_dia, 1)} por dia · sem pedido há ${x.dias} dias`, imp: `−${x.perda}`,
-        acoes: contato(x.loja, "Parou de chamar") }));
-    const nomesGrandes = new Set((par.parou || []).map((x) => x.loja));
+        det: `${ondeC(x.cidade)}chamava ${n1h(x.media_dia, 1)} por dia · sem pedido há ${x.dias} dias`, imp: `−${x.perda}`,
+        acoes: contato(x.loja, "Parou de chamar", x.cidade) }));
+    const nomesGrandes = new Set((par.parou || []).map((x) => x.cidade + "|" + x.loja));
     const menos = (par.menos || []).map((x) => ({ ...x, perda: Number(x.media_semana) - Number(x.semana) })).sort((a, b) => b.perda - a.perda)
       .filter((x) => !feito("menos", x.loja)).map((x) => ({ grupo: "menos", chave: x.loja, nome: x.loja,
         titulo: `Parceiro chamando menos: ${x.loja}`,
-        det: `${n1h(x.media_semana, 0)} → ${x.semana} na semana${x.variacao != null ? ` (${x.variacao}%)` : ""}`, imp: `−${Math.round(x.perda)}`,
-        acoes: contato(x.loja, "Verificar baixa de pedidos") }));
-    const outros = (d.parados || []).filter((x) => !nomesGrandes.has(x.loja) && !feito("parados", x.loja)).slice().sort((a, b) => a.dias - b.dias)
+        det: `${ondeC(x.cidade)}${n1h(x.media_semana, 0)} → ${x.semana} na semana${x.variacao != null ? ` (${x.variacao}%)` : ""}`, imp: `−${Math.round(x.perda)}`,
+        acoes: contato(x.loja, "Verificar baixa de pedidos", x.cidade) }));
+    const outros = (d.parados || []).filter((x) => !nomesGrandes.has(x.cidade + "|" + x.loja) && !feito("parados", x.loja)).slice().sort((a, b) => a.dias - b.dias)
       .map((x) => ({ grupo: "parados", chave: x.loja, nome: x.loja,
         titulo: `Parceiro que parou de chamar: ${x.loja}`,
-        det: `sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`, cinza: true,
-        acoes: contato(x.loja, "Parou de chamar").slice(0, 1) }));
+        det: `${ondeC(x.cidade)}sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`, cinza: true,
+        acoes: contato(x.loja, "Parou de chamar", x.cidade).slice(0, 1) }));
     const parados = [...grandes, ...outros];
     // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
@@ -524,14 +526,14 @@
     return el("section", { class: "hoje-meta" + (blocos.length > 2 ? " tres" : ""), "aria-label": `Meta de ${mes}` }, ...blocos,
       el("div", { class: "meta-lado meta" },
         el("span", {}, "Meta ", el("b", { text: m.meta_cidade ? "da cidade" : "geral" }), ` para ${mes}, com ${n0(m.ent)} ${m.ent === 1 ? "entrega" : "entregas"} de ${dm(m.de)} a ${dm(m.ate)} (Tableau).`),
-        t ? el("span", { class: "meta-ger" }, "Todas as cidades: ", el("b", { text: n1h(t.sla) + "%" }), " no prazo", t.meta_tempo != null ? ` (meta geral ${n1h(t.meta_tempo)}%)` : "",
+        t && H.cidade !== "*" ? el("span", { class: "meta-ger" }, "Todas as cidades: ", el("b", { text: n1h(t.sla) + "%" }), " no prazo", t.meta_tempo != null ? ` (meta geral ${n1h(t.meta_tempo)}%)` : "",
           t.meta_entregas ? ", " : " e ", `${n1h(t.cpct)}% de cancelamentos`,
           ...(t.meta_entregas ? [" e ", el("b", { text: n0(t.ent) }), ` entregas (meta geral ${n0(t.meta_entregas)})`] : []), ".") : null,
         el("a", { href: "#monitoramento/calendario" }, "Ver no Calendário")));
   }
   function comoEsta() {
     const i = H.dados.indicadores, cid = H.cidade;
-    const box = el("section", { class: "hoje-bloco hoje-ind" }, el("h4", { text: `Como ${nomeCidade(cid)} está` }),
+    const box = el("section", { class: "hoje-bloco hoje-ind" }, el("h4", { text: cid === "*" ? "Como todas as cidades estão" : `Como ${nomeCidade(cid)} está` }),
       el("p", { class: "meta hoje-sub", text: "últimos 7 dias, contra os 7 anteriores e a meta do mês" }));
     if (!i) { box.append(el("p", { class: "meta hoje-vazio", text: "Ainda sem dados do Tableau para esta cidade." })); return box; }
     const kpi = (rot, val, txt, ruim) => el("div", { class: "hoje-kpi " + (ruim == null ? "" : ruim ? "mal" : "bem") },
@@ -573,7 +575,7 @@
     // 009z36c (pedido do usuário): tarefas e missões da equipe aparecem para todos, de qualquer cidade; só as tratativas
     // (que vão para o responsável da cidade) seguem a cidade escolhida
     const cid = H.cidade;
-    const at = H.ativ || [], tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (t.cidade || t.bloqueio?.cidade) === cid);
+    const at = H.ativ || [], tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (cid === "*" || (t.cidade || t.bloqueio?.cidade) === cid));
     const prazo = (a) => a.prazo ? el("span", { class: "hoje-prazo" + (a.atrasada ? " v" : "") }, App.u.prazo ? App.u.prazo(a.prazo, a.criada_em) : App.u.dt(a.prazo)) : el("span", { class: "hoje-prazo", text: "sem prazo" });
     const cartao = (titulo, meta, baixo, botoes) => el("li", { class: "hoje-eq" }, el("b", { text: titulo }), meta ? el("span", { class: "meta", text: meta }) : null,
       el("div", { class: "hoje-eq-pe" }, baixo, el("span", { class: "hoje-acoes" }, ...botoes.filter(Boolean))));
@@ -648,15 +650,17 @@
       el("h2", { class: "hoje-titulo", text: "Tarefas para hoje" }),
       el("div", { class: "hoje-cidades", role: "group", "aria-label": "Cidades" },
         d.cidades.length ? el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" })
-          : el("span", { class: "meta", text: "Você ainda não tem cidade. Vendo todas:" }),
+          : el("span", { class: "meta", text: "Você ainda não tem cidade." }),
         ...d.cidades.map((c) => { const n = contaCidade(c);
           return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade), onclick: () => trocarCidade(c) },
             nomeCidade(c), subs.includes(c) ? el("span", { class: "sub", title: "Você é sub-responsável", text: "sub" }) : null,
             n ? el("span", { class: "n", text: String(n) }) : null); }),
         // 009z35 (pedido do usuário): o moderador escolhe qualquer cidade da Regras de equipe
-        outras.length ? el("select", { class: "hoje-outra", "aria-label": "Outra cidade", onchange: (e) => e.target.value && trocarCidade(e.target.value) },
+        // 009z40 (pedido do usuário): "Todas as cidades" = as da Regras de equipe somadas
+        el("select", { class: "hoje-outra", "aria-label": "Outra cidade", onchange: (e) => e.target.value && trocarCidade(e.target.value) },
           el("option", { value: "", text: d.cidades.length ? "Outra cidade" : "Escolher cidade" }),
-          ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))) : "",
+          el("option", { value: "*", selected: H.cidade === "*", text: "Todas as cidades" }),
+          ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))),
         // 009z38 (pedido do usuário): pedir cidades (com responsável, o pedido é de sub-responsável)
         el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
