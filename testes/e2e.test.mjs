@@ -1217,15 +1217,22 @@ try {
       ok(!tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
           && !(await texto(m, "#inicio-hoje")).includes("Nenhum parceiro grande parado"),
         "009z37/009z41: só os blocos com casos na cidade aparecem (os vazios somem), sem o de restrições, e o card da cidade: " + tit.join(" | ")); }
-    // 009z39 (pedido do usuário): Próximos dias de risco no lugar dos grandes, por último; quadro ímpar = "Aguardando a próxima tarefa automática"
+    // 009z39 (pedido do usuário): Próximos dias de risco por último, ao lado de Como a cidade está
+    // 009z41b (proposta aprovada): linhas fixas, sem o quadro de espera; os pares lado a lado têm a mesma altura
     { await esperar(m, "#inicio-hoje .hoje-risco");
-      const tit = await m.$$eval("#inicio-hoje .hoje-bloco:not(.hoje-espera) h4", (l) => l.map((x) => x.textContent));
+      const tit = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco > h4", (l) => l.map((x) => x.textContent));
       const n = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco:not(.larga)", (l) => l.length);
-      const nT = await m.$$eval("#inicio-hoje .hoje-blocos > .hoje-bloco:not(.larga):not(.hoje-espera)", (l) => l.length);
+      const pares = await m.evaluate(() => [...document.querySelectorAll("#inicio-hoje .hoje-blocos > .hoje-bloco.esq")].map((a) => {
+        const b = a.nextElementSibling; return [a.querySelector("h4").textContent, b?.querySelector("h4")?.textContent, Math.abs(a.getBoundingClientRect().height - (b?.getBoundingClientRect().height || 0)), Math.abs(a.getBoundingClientRect().top - (b?.getBoundingClientRect().top || 0))]; }));
       ok(tit[tit.length - 1] === "Próximos dias de risco" && tit[tit.length - 2] === "Como Lagarto está"
           && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n % 2 === 0
-          && (await m.$$("#inicio-hoje .hoje-espera")).length === (nT % 2),
-        "009z39: dias de risco por último, a cidade em penúltimo, e o quadro de espera só quando sobra um: " + tit.join(" | "));
+          && !(await m.$("#inicio-hoje .hoje-espera")) && pares.length >= 1 && pares.every((x) => x[1] && x[2] < 1 && x[3] < 1),
+        "009z39/009z41b: dias de risco por último, a cidade em penúltimo, sem quadro de espera e os pares da mesma altura: " + tit.join(" | ") + " " + JSON.stringify(pares));
+      { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-it").length,
+          nums: document.querySelectorAll("#inicio-hoje .hoje-nums .mon-num").length,
+          par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
+        ok(r3.sla <= 5 && (!r3.sla || r3.nums >= 3) && r3.par.length <= 1 && r3.par.every(Boolean),
+          "009z41b: entregadores numa coluna (até 5) com os números ao lado, e os parceiros num quadro só: " + JSON.stringify(r3)); }
       // 009z41 (pedido do usuário): só a semana, com o nível escrito, os ícones dentro de cada dia e o quadro da altura do vizinho
       { const r2 = await m.evaluate(() => {
           const pds = [...document.querySelectorAll("#inicio-hoje .hoje-risco .pd")];

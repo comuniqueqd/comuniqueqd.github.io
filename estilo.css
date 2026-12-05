@@ -1845,3 +1845,14 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 }
 @media (max-width: 640px) { .hoje-meta.dois { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 420px) { .pd .niv { display: none; } .pd { min-height: 72px; } }
+/* 009z41b (proposta aprovada pelo usuário): linhas fixas na Tarefas para hoje */
+.hoje-nums { display: flex; flex-direction: column; }
+.hoje-nums-grade { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: var(--s3); }
+.hoje-nums-grade .mon-num { justify-content: center; }
+.hoje-par-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--s6); }
+.hoje-par-col h5 { font-family: var(--font-titulo); font-size: 14px; margin: var(--s2) 0 0; }
+.hoje-bloco.larga .hoje-par-col .hoje-lista { display: block; }
+.hoje-bloco.larga .hoje-par-col .hoje-it:nth-child(2) { border-top: 1px solid var(--gray-soft); }
+.hoje-parceiros h4 .tag { margin-left: 6px; vertical-align: 2px; }
+@media (max-width: 900px) { .hoje-par-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 420px) { .hoje-nums-grade { grid-template-columns: minmax(0, 1fr); } }

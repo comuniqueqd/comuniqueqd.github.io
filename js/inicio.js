@@ -390,31 +390,62 @@
         det: `${ondeC(x.cidade)}sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`, cinza: true,
         acoes: contato(x.loja, "Parou de chamar", x.cidade).slice(0, 1) }));
     const parados = [...grandes, ...outros];
-    // 009z41 (pedido do usuário): os dois quadros de parceiros lado a lado mostram o mesmo número de casos (5 a 8), para ficarem da mesma altura
-    const nPar = Math.max(5, Math.min(8, Math.min(menos.length || 8, parados.length || 8)));
+    // 009z41b (proposta aprovada pelo usuário): linhas fixas, que não dependem de quais quadros existem
+    // 1) entregadores (uma coluna, 3 a 5) + os números dos entregadores; 2) parceiros num quadro só; 3) Como a cidade está + dias de risco
+    const lista = (itens, max) => el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1)));
+    const linha1 = [];
+    const entV = ent.slice(0, 5);
+    if (entV.length) linha1.push(el("section", { class: "hoje-bloco hoje-sla" }, el("h4", { text: "Entregadores que mais tiram do SLA" }),
+      el("p", { class: "meta hoje-sub", text: "atrasos por culpa do entregador, pesando o volume" }), lista(entV, 5),
+      el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
+    const nums = numerosEntregadores(entV);
+    if (nums) linha1.push(nums);
+    if (linha1.length === 1) linha1[0].classList.add("larga"); else if (linha1.length) linha1[0].classList.add("esq");
+    const nPar = Math.min(5, Math.max(menos.length, parados.length));
     const verTodos = (l, txt) => (l.length > nPar ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, txt) : null);
+    const colPar = (titulo, sub, itens, mais) => el("div", { class: "hoje-par-col" }, el("h5", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
+      lista(itens, nPar), mais);
+    const subMenos = "os que mais perderam pedidos (média das 4 semanas − última semana)", subPar = "primeiro os que mais perderam pedidos, depois os que pararam há menos tempo";
+    let parceiros = null;
+    if (menos.length && parados.length) parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
+      el("div", { class: "hoje-par-cols" },
+        colPar("Chamando menos", subMenos, menos, verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`)),
+        colPar("Pararam de chamar", subPar, parados, verTodos(parados, `Ver todos os ${parados.length} parados`))));
+    else if (menos.length || parados.length) {
+      // um lado só: ele ocupa as duas colunas, sempre em número par
+      const so = menos.length ? menos : parados, n = Math.min(6, so.length - (so.length > 1 && so.length < 6 ? so.length % 2 : 0));
+      parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" },
+        el("h4", {}, "Parceiros ", el("span", { class: "tag", text: menos.length ? "Chamando menos" : "Pararam de chamar" })),
+        el("p", { class: "meta hoje-sub", text: (menos.length ? subMenos : subPar) + (menos.length ? " · nenhum parado agora" : " · nenhum chamando menos agora") }),
+        lista(so, n), so.length > n ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${so.length} no Monitoramento`) : null);
+    }
+    const como = comoEsta(), risco = diasRisco();
+    if (risco) como.classList.add("esq"); else como.classList.add("larga");
     // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
       el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
-      el("div", { class: "hoje-blocos" }, ...comEspera([
+      el("div", { class: "hoje-blocos" }, ...[
         ent.length || menos.length || parados.length ? null
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
-        // 009z41 (pedido do usuário): sem o quadro de restrições; o do SLA ocupa a largura toda, em duas colunas
-        blocoHoje("Entregadores que mais tiram do SLA", "atrasos por culpa do entregador, pesando o volume", ent, H.ent ? "Nenhum entregador pesando no SLA nesta semana." : "Sem os dados das entregas agora.", null, 6, true),
-        blocoHoje("Parceiros chamando menos", "os que mais perderam pedidos (média das 4 semanas − última semana)", menos, "Nenhum parceiro chamando bem menos.",
-          verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`), nPar),
-        blocoHoje("Parceiros que pararam de chamar", "primeiro os que mais perderam pedidos, depois os que pararam há menos tempo", parados, "Nenhum parceiro parado.",
-          verTodos(parados, `Ver todos os ${parados.length} parados`), nPar),
-        comoEsta(), diasRisco()])));
+        ...linha1, parceiros, como, risco].filter(Boolean)));
   }
-  // 009z39 (pedido do usuário): quadro que sobra vazio na grade de duas colunas
-  function comEspera(blocos) {
-    const b = blocos.filter(Boolean);
-    if (b.filter((x) => !x.classList.contains("larga")).length % 2) b.push(el("section", { class: "hoje-bloco hoje-espera" }, App.ic("tempo"),
-      el("b", { text: "Aguardando a próxima tarefa automática" }),
-      el("p", { text: `Quando os números mostrarem um caso novo em ${nomeCidade(H.cidade)}, ele aparece aqui.` })));
-    b.filter((x) => !x.classList.contains("larga")).forEach((x, k) => k % 2 === 0 && x.classList.add("esq"));   // 009z41: o da esquerda de cada par
-    return b;
+  // 009z41b (pedido do usuário): os quatro números da aba Entregadores do Monitoramento, ao lado da lista
+  function numerosEntregadores(lista) {
+    const d = H.ent;
+    if (!d || !Number(d.pedidos)) return null;
+    const cid = H.cidade, todas = cid === "*";
+    const ganho = lista.reduce((s2, x) => s2 + Number((todas ? x.impacto_geral : x.impacto_cidade) ?? x.impacto_cidade ?? 0), 0);
+    const card = (rot, valor, sub, destaque) => el("div", { class: "mon-num" + (destaque ? " destaque" : "") },
+      el("span", { class: "mon-num-rot", text: rot }), el("span", { class: "mon-num-val", text: valor }), el("span", { class: "meta", text: sub }));
+    const n = lista.length;
+    return el("section", { class: "hoje-bloco hoje-nums" }, el("h4", { text: "Os números dos entregadores" }),
+      el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)}, últimos 7 dias` }),
+      el("div", { class: "hoje-nums-grade" },
+        card(todas ? "SLA de todas as cidades" : `SLA de ${nomeCidade(cid)}`, `${n1h(d.sla)}%`, `entregas em até ${d.limite || 30} min`),
+        n ? card(`Sem os atrasos ${n === 1 ? "deste" : `destes ${n}`}`, `${n1h(Number(d.sla) + ganho)}%`, `o SLA subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
+        card("Entregas no período", Number(d.pedidos).toLocaleString("pt-BR"), todas ? "todas as cidades" : `só ${nomeCidade(cid)}`),
+        card("Atrasos com causa no entregador", Number(d.at_entregador || 0).toLocaleString("pt-BR"),
+          d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso")));
   }
   // 009z39 (pedido do usuário): os próximos dias do Calendário da cidade; vem por último, depois de Como a cidade está
   // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia
@@ -500,9 +531,10 @@
         const entR = porDia(m.ent) * resta, permit = (1 - m.meta_tempo / 100) * (m.ent + entR) - m.atr, porDiaPerm = permit / resta, hoje = porDia(m.atr);
         const precisa = 100 - (permit * 100) / entR;
         if (permit < 0) falta = ["Não dá mais para fechar o mês na meta, mesmo sem nenhum atraso. Cada entrega no prazo ainda sobe o número."];
-        else if (ruim) falta = ["Para fechar o mês na meta, os próximos ", el("b", { text: `${resta} ${resta === 1 ? "dia" : "dias"}` }), " precisam de ", el("b", { text: n1h(precisa) + "%" }),
-          " no prazo: cerca de ", el("b", { text: `${n0(Math.max(1, hoje - porDiaPerm))} ${Math.round(hoje - porDiaPerm) === 1 ? "atraso" : "atrasos"} a menos por dia` }), "."];
-        else falta = ["Dentro da meta: o mês ainda cabe até ", el("b", { text: `${n0(porDiaPerm)} ${Math.round(porDiaPerm) === 1 ? "atraso" : "atrasos"} por dia` }), ` (a média do mês é ${n0(hoje)}).`];
+        // 009z41b (pedido do usuário): a frase de antes + quantos atrasos ainda cabem no resto do mês
+        else falta = ["Para fechar o mês na meta, os próximos ", el("b", { text: `${resta} ${resta === 1 ? "dia" : "dias"}` }), " precisam de ", el("b", { text: n1h(Math.max(0, precisa)) + "%" }),
+          " no prazo: cabem até ", el("b", { text: `${n0(permit)} ${Math.round(permit) === 1 ? "atraso" : "atrasos"}` }), " no resto do mês (cerca de ",
+          el("b", { text: `${n0(porDiaPerm)} por dia` }), `; a média do mês é ${n0(hoje)}).`];
       }
       blocos.push(cartao(`Entregas em até 30 min · ${mes}`, m.sla, m.meta_tempo, 100, ruim, ruim ? `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"} abaixo` : "dentro da meta", falta));
     }
