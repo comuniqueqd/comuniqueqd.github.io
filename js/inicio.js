@@ -282,7 +282,10 @@
   ];
   const lerPassos = () => { try { return JSON.parse(localStorage.getItem("comunique-passos") || "{}"); } catch (_) { return {}; } };
   const gravarPassos = (v) => { try { localStorage.setItem("comunique-passos", JSON.stringify(v)); } catch (_) {} };
+  // 009z36b (pedido do usuário): guardado por enquanto; para religar, tirar a linha PASSOS_LIGADO = false
+  const PASSOS_LIGADO = false;
   function renderPassos() {
+    if (!PASSOS_LIGADO) return $("#inicio-passos")?.replaceChildren();
     const box = $("#inicio-passos"), desde = S.me?.liberado_em ? new Date(S.me.liberado_em) : null;
     const st = lerPassos(), meus = PASSOS.filter((p) => p[3]());
     const feitos = meus.filter(([k]) => st[k]).length;
