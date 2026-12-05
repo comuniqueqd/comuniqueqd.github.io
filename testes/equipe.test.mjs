@@ -121,11 +121,11 @@ await t("responsável recebe aviso de cadastro novo da cidade (mas não do que e
   igual(await avisosDe(lucas, "Cadastro novo em SERRINHA - BA"), 1);
   await rpc(sup, "enviar_cadastro", { p_id_app: "cad00003", p_cpf: null, p_cidade: "CIDADE NOVA - XX", p_observacao: null });
 });
-await t("tratativa atrasada avisa moderadores e o responsável da cidade", async () => {
+await t("009z37: tratativa antiga não avisa mais ninguém (não atrasa)", async () => {
   const b = await registrar(sup, "atr00001", MAL_USO, "SERRINHA - BA");
   await db.query("update tarefas set criada_em = now() - interval '40 hours' where bloqueio_id = $1", [b.id]);
   await rpc(sup, "verificar_atrasos");
-  igual([await avisosDe(lucas, "Tratativa atrasada"), await avisosDe(admin, "Tratativa atrasada"), await avisosDe(mon, "Tratativa atrasada")], [1, 1, 0]);
+  igual([await avisosDe(lucas, "Tratativa atrasada"), await avisosDe(admin, "Tratativa atrasada"), await avisosDe(mon, "Tratativa atrasada")], [0, 0, 0]);
 });
 await t("aba Regras dos bloqueios mostra o responsável efetivo e não desfaz o da equipe", async () => {
   const r = await rpc(mon, "regras_bloqueio");
@@ -143,7 +143,7 @@ await t("moderador muda o prazo da tratativa; vale na hora", async () => {
   const at = async () => (await rpc(mon, "listar_tarefas", { p_status: "pendente" })).find((x) => x.bloqueio.id === b.id);
   igual([(await at()).atrasada, (await at()).prazo_horas], [false, 32]);
   await rpc(admin, "salvar_prazo_tratativa", { p_horas: 24 });
-  igual([(await at()).atrasada, (await at()).prazo_horas], [true, 24]);
+  igual([(await at()).atrasada, (await at()).prazo_horas], [false, 24]);   // 009z37: a tratativa não atrasa mais
   igual((await rpc(sup, "regras_bloqueio")).prazo_tratativa_horas, 24);
   igual((await rpc(sup, "resumo_inicio")).prazo_tratativa_horas, 24);
   await rpc(admin, "salvar_prazo_tratativa", { p_horas: 32 });

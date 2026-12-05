@@ -71,26 +71,20 @@ const atrasar = (bloqueioId, horas) => db.query("update tarefas set criada_em = 
 // ---------- tratativas atrasadas ----------
 const b1 = await registrar(sup, "atr00001", MAL_USO, "Atrasado Um");
 const b2 = await registrar(sup, "atr00002", MAL_USO, "No Prazo");
-await t("tratativa com mais de 32 h fica atrasada; dentro do prazo, não", async () => {
+await t("009z37: tratativa não atrasa mais, nem com mais de 32 h", async () => {
   await atrasar(b1.id, 33);
   const l = await rpc(mon, "listar_tarefas", { p_status: "pendente" });
   const a = l.find((x) => x.bloqueio.id === b1.id), b = l.find((x) => x.bloqueio.id === b2.id);
-  igual([a.atrasada, b.atrasada, a.prazo_horas, a.bloqueio.tarefa.atrasada], [true, false, 32, true]);
+  igual([a.atrasada, b.atrasada, a.bloqueio.tarefa.atrasada], [false, false, false]);
 });
-await t("verificar_atrasos avisa os moderadores uma vez só", async () => {
-  igual(await rpc(sup, "verificar_atrasos"), 1);
-  igual(await rpc(mon, "verificar_atrasos"), 0);
-  const n = (await db.query("select m.email, n.texto from notificacoes n join membros m on m.user_id = n.para where n.texto like 'Tratativa atrasada%' order by 1")).rows;
-  // 006: o responsável da cidade também é avisado
-  igual(n.map((x) => x.email), [mod2.email, admin.email, mon.email].sort());
-  const doAdmin = n.find((x) => x.email === admin.email).texto;
-  if (!doAdmin.includes("Atrasado Um") || !doAdmin.includes("Jocimara")) throw new Error(doAdmin);
+await t("009z37: verificar_atrasos não avisa mais ninguém", async () => {
+  igual(await rpc(sup, "verificar_atrasos"), 0);
+  igual((await db.query("select count(*)::int n from notificacoes where texto like 'Tratativa atrasada%'")).rows[0].n, 0);
   igual(await rpc(estranho, "verificar_atrasos"), 0);
 });
-await t("tela inicial conta as atrasadas (moderador: todas; monitorador: as suas)", async () => {
-  igual((await rpc(admin, "resumo_inicio")).bloqueios.tratativas_atrasadas, 1);
-  igual((await rpc(mon, "resumo_inicio")).bloqueios.tratativas_atrasadas, 1);
-  igual((await rpc(mon2, "resumo_inicio")).bloqueios.tratativas_atrasadas, 0);
+await t("009z37: a tela inicial não conta tratativas atrasadas", async () => {
+  igual((await rpc(admin, "resumo_inicio")).bloqueios.tratativas_atrasadas, 0);
+  igual((await rpc(mon, "resumo_inicio")).bloqueios.tratativas_atrasadas, 0);
 });
 await t("só moderador realoca; destino precisa ser monitorador ou moderador", async () => {
   const tar = (await um("select id from tarefas where bloqueio_id = $1", [b1.id])).id;

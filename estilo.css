@@ -1732,3 +1732,11 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .topo-acoes { flex-wrap: nowrap; }
 .topo-acoes[hidden] { display: none; }
 @media (max-width: 1023px) { .topo-acoes { display: none; } }
+@media (min-width: 1024px) {
+  .titlebar { flex-wrap: nowrap; }
+  .titlebar .who { flex-wrap: nowrap; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .who:has(#topo-acoes:not([hidden])) #papel { display: none; }
+  .who:has(#topo-acoes:not([hidden])) .busca-topo input { width: 180px; }
+}
