@@ -1188,6 +1188,10 @@ try {
     { const alt = await s.$$eval("#mc-corpo .mon-mapa-grade .mon-cel", (l) => l.map((x) => x.getBoundingClientRect().height));
       ok(alt.length && Math.min(...alt) >= 31 && Math.max(...alt) <= 33, "009z33c: os quadrados do mapa têm tamanho fixo, o painel não estica o mapa (" + Math.max(...alt) + " px)"); }
     // 009z34: tela inicial "Tarefas para hoje" do monitorador responsável por LAGARTO
+    // a meta do mês precisa existir antes (num banco novo, como o do CI, ela não sobra de rodadas anteriores)
+    { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
+      await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
+      await dbm.end(); }
     await ir(m, "#inicio"); await m.reload();
     ok(await esperar(m, "#inicio-hoje:not([hidden]) .hoje-titulo:has-text('Tarefas para hoje')"), "009z34: monitorador responsável por cidade vê Tarefas para hoje");
     ok(await esperar(m, "#inicio-hoje .hoje-pil[aria-pressed=true]:has-text('Lagarto')"), "009z34: filtro com as cidades dele (Lagarto)");
@@ -1195,6 +1199,8 @@ try {
       ok(await esperar(m, "#topo-titulo:has-text('Tarefas para hoje')") && t.w > 0 && t.top < b.bottom && b.top < t.bottom
         && await m.evaluate(() => document.querySelector("#inicio-hoje .hoje-titulo").getBoundingClientRect().width <= 1),
         "009z36: o título sobe para a linha da busca (e o da tela fica só para o leitor)"); }
+    // os pedidos do teste são de ontem: no dia 1º, ontem é do mês passado e o mês ainda não tem dados
+    if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
     ok(await esperar(m, "#inicio-hoje .hoje-meta .meta-c h4:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-c h4:has-text('Cancelamentos')")
       && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho") && await m.isVisible("#inicio-hoje .hoje-meta a:has-text('Ver no Calendário')"),
       "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
