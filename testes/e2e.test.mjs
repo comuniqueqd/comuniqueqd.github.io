@@ -1283,19 +1283,19 @@ try {
         await dp.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', v.l, 'dia', (select max(dia) from pedidos_resumo) - 8, 'pedidos', 6)) r
           from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p, (values ('Loja Parada Teste A'), ('Loja Parada Teste B')) v(l)) x`);
         await dp.end(); await m.reload(); }
-      await esperar(m, "#inicio-hoje .hoje-it .hoje-feito button", 20000);
-      ok(await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')"),
+      await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button", 20000);
+      ok(await m.isVisible("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Resolvido')"),
         "009z38: cada caso tem Vi e Resolvido");
       const dv = new pg.Client({ connectionString: DB }); await dv.connect();
       const a0 = Number((await dv.query("select count(*) n from atividades")).rows[0].n);
-      const nome = (await texto(m, "#inicio-hoje .hoje-it .hoje-nm")).trim();
-      const conta = () => m.$$eval("#inicio-hoje .hoje-it .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
-      await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Vi')");
+      const nome = (await texto(m, "#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm")).trim();
+      const conta = () => m.$$eval("#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
+      await m.click("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Vi')");
       ok(await esperar(m, "#toast >> text=Marcado como visto")
-        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-it .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
+        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
         && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0, "009z38: Vi tira o caso do dia sem criar tarefa");
-      if (await m.$("#inicio-hoje .hoje-it")) {
-        await m.click("#inicio-hoje .hoje-it .hoje-feito button:text-is('Resolvido')");
+      if (await m.$("#inicio-hoje .hoje-parceiros .hoje-it")) {
+        await m.click("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Resolvido')");
         ok(await esperar(m, "#toast >> text=Contou como tarefa") && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0 + 1, "009z38: Resolvido conta como tarefa");
       }
       await dv.query("delete from feitos_hoje where true"); await dv.query("delete from pedidos_resumo where loja like 'Loja Parada Teste %'"); await dv.end(); }
