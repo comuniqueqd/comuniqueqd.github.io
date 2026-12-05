@@ -1193,10 +1193,11 @@ try {
     ok(!(await m.isVisible("#inicio-funcoes")), "009z35: monitorador sem os Atalhos na tela nova");
     ok(await m.isVisible('nav.modulos a[data-mod="atividades"]:has-text("Tarefas")'), "009z35: o menu Atividades virou Tarefas");
     if (await m.$("#inicio-hoje .hoje-eq-simples")) ok(!/prazo|venceu|vence em/.test(await texto(m, "#inicio-hoje .hoje-eq-simples")), "009z35: atividade da equipe sem prazo");
-    { await ir(s, "#inicio"); await s.reload(); await esperar(s, "#v-inicio:not([hidden])"); await s.waitForTimeout(600);
-      const temEq = await s.evaluate(() => !document.querySelector("#inicio-equipe").hidden);
-      if (temEq) ok(await s.isVisible("#inicio-equipe .equipe-card progress") && !/prazo|venceu/.test(await texto(s, "#inicio-equipe")), "009z35: o suporte vê as atividades da equipe em cartão simples, sem prazo");
-      else ok(true, "009z35: (sem atividade da equipe aberta para o suporte ver agora)"); }
+    { const sx = await abrir(sup, "#inicio"); await esperar(sx, "#v-inicio:not([hidden])"); await sx.waitForTimeout(800);
+      const temEq = await sx.evaluate(() => !document.querySelector("#inicio-equipe").hidden);
+      if (temEq) ok(await sx.isVisible("#inicio-equipe .equipe-card progress") && !/prazo|venceu/.test(await texto(sx, "#inicio-equipe")), "009z35: o suporte vê as atividades da equipe em cartão simples, sem prazo");
+      else ok(true, "009z35: (sem atividade da equipe aberta para o suporte ver agora)");
+      await sx.close(); }
     if (await s.$("#mc-corpo .mon-busca-loja")) {
       const nomeL = await s.$eval("#mc-corpo .mon-tabela tbody tr:first-child td b", (x) => x.textContent);
       await s.fill("#mc-corpo .mon-busca-loja", nomeL.slice(0, 6).toLowerCase());
