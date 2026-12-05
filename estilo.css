@@ -1688,7 +1688,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
   .topo-titulo { display: block; flex: 1 1 auto; min-width: 0; margin: 0; font-family: var(--font-titulo); font-weight: 700; font-size: 26px;
     letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .titlebar { justify-content: space-between; }
-  .titlebar .who { flex: 0 1 auto; min-width: 0; }
+  .titlebar .who { flex: 0 0 auto; }   /* o título encolhe (com reticências), o resto do topo não */
   .titulo-no-topo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) { #who { display: none; } }
