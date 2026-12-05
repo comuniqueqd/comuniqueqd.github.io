@@ -412,19 +412,14 @@
     const colPar = (titulo, sub, itens, mais) => el("div", { class: "hoje-par-col" }, el("h5", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
       lista(itens, nPar), mais);
     const subMenos = "os que mais perderam pedidos (média das 4 semanas − última semana)", subPar = "primeiro os que mais perderam pedidos, depois os que pararam há menos tempo";
-    let parceiros = null;
-    if (menos.length && parados.length) parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
+    // 009z42c (pedido do usuário): sempre os dois quadros, Chamando menos | Pararam de chamar; o lado sem ninguém diz que está vazio
+    const vazioPar = (txt) => el("p", { class: "meta hoje-vazio", text: txt });
+    const parceiros = menos.length || parados.length ? el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
       el("div", { class: "hoje-par-cols" },
-        colPar("Chamando menos", subMenos, menos, verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`)),
-        colPar("Pararam de chamar", subPar, parados, verTodos(parados, `Ver todos os ${parados.length} parados`))));
-    else if (menos.length || parados.length) {
-      // um lado só: ele ocupa as duas colunas, sempre em número par
-      const so = menos.length ? menos : parados, n = Math.min(6, so.length - (so.length > 1 && so.length < 6 ? so.length % 2 : 0));
-      parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" },
-        el("h4", {}, "Parceiros ", el("span", { class: "tag", text: menos.length ? "Chamando menos" : "Pararam de chamar" })),
-        el("p", { class: "meta hoje-sub", text: (menos.length ? subMenos : subPar) + (menos.length ? " · nenhum parado agora" : " · nenhum chamando menos agora") }),
-        lista(so, n), so.length > n ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${so.length} no Monitoramento`) : null);
-    }
+        menos.length ? colPar("Chamando menos", subMenos, menos, verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`))
+          : el("div", { class: "hoje-par-col" }, el("h5", { text: "Chamando menos" }), vazioPar("Nenhum parceiro chamando menos agora.")),
+        parados.length ? colPar("Pararam de chamar", subPar, parados, verTodos(parados, `Ver todos os ${parados.length} parados`))
+          : el("div", { class: "hoje-par-col" }, el("h5", { text: "Pararam de chamar" }), vazioPar("Nenhum parceiro parado agora.")))) : null;
     const como = comoEsta(), risco = diasRisco();
     if (risco) como.classList.add("esq"); else como.classList.add("larga");
     // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela

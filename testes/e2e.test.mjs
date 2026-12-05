@@ -1231,7 +1231,7 @@ try {
         "009z39/009z41b: dias de risco por último, a cidade em penúltimo, sem quadro de espera e os pares da mesma altura: " + tit.join(" | ") + " " + JSON.stringify(pares));
       { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-it").length,
           nums: document.querySelectorAll("#inicio-hoje .hoje-nums .mon-num").length,
-          par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
+          par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga") && x.querySelectorAll(".hoje-par-col").length === 2) }));
         // 009z42b (defeito real): "subiria" tem de ser a soma dos "−N pt" da lista, não zero
         const soma = await m.$$eval("#inicio-hoje .hoje-sla .hoje-imp", (l) => l.reduce((a, x) => a + Number(x.textContent.replace(/[^0-9,]/g, "").replace(",", ".")), 0));
         const sub = r3.sla ? await texto(m, "#inicio-hoje .hoje-nums .mon-num.destaque .meta") : "";
