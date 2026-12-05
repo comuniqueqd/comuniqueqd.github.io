@@ -1187,20 +1187,23 @@ try {
       ok(await esperar(m, "#topo-titulo:has-text('Tarefas para hoje')") && t.w > 0 && t.top < b.bottom && b.top < t.bottom
         && await m.evaluate(() => document.querySelector("#inicio-hoje .hoje-titulo").getBoundingClientRect().width <= 1),
         "009z36: o título sobe para a linha da busca (e o da tela fica só para o leitor)"); }
+    ok(await esperar(m, "#inicio-hoje .hoje-meta .meta-c h4:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-c h4:has-text('Cancelamentos')")
+      && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho") && await m.isVisible("#inicio-hoje .hoje-meta a:has-text('Ver no Calendário')"),
+      "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
     ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
       ok(["Entregadores que mais tiram do SLA", "Entregadores com mais restrições", "Parceiros grandes que pararam de chamar", "Parceiros chamando menos", "Parceiros que pararam de chamar", "Como Lagarto está"].every((t) => tit.includes(t)),
         "009z34: os 5 grupos automáticos e o card da cidade: " + tit.join(" | ")); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
-    // 009z36 (pedido do usuário): missões da equipe de outra cidade aparecem num bloco próprio, sem repetir as da cidade escolhida
+    // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
       await dm.query(`insert into atividades (titulo, criada_por, criada_por_nome, status, criada_em, tipo, campos, cidade, modo, meta, automatica)
         select t, user_id, nome, 'aberta', now(), 'ativar_entregadores', jsonb_build_object('cidade', c, 'quantidade', 4), c, 'solicitacao', 4, true
         from membros, (values ('Aprovar 4 entregadores · ITABAIANA - SE', 'ITABAIANA - SE'), ('Aprovar 4 entregadores · LAGARTO - SE', 'LAGARTO - SE')) v(t, c) where admin_final`);
       await m.reload();
-      ok(await esperar(m, "#inicio-hoje .hoje-missoes .equipe-card:has-text('Itabaiana')") && !(await m.isVisible("#inicio-hoje .hoje-missoes .equipe-card:has-text('Lagarto')"))
-        && await m.isVisible("#inicio-hoje .hoje-equipe .equipe-card:has-text('Lagarto')") && !(await m.isVisible("#inicio-hoje .hoje-equipe .equipe-card:has-text('Itabaiana')")),
-        "009z36: missão de outra cidade em Missões de toda a equipe; a da cidade escolhida só em Da equipe");
+      ok(await esperar(m, "#inicio-hoje .hoje-equipe .equipe-card:has-text('Itabaiana')") && await m.isVisible("#inicio-hoje .hoje-equipe .equipe-card:has-text('Lagarto')")
+        && (await m.$$("#inicio-hoje .equipe-card:has-text('Aprovar 4 entregadores')")).length === 2,
+        "009z36c: as missões da equipe de todas as cidades aparecem em Da equipe, uma vez cada");
       await dm.query("delete from atividades where titulo in ('Aprovar 4 entregadores · ITABAIANA - SE', 'Aprovar 4 entregadores · LAGARTO - SE')");
       await dm.end(); await m.reload(); }
     ok(await m.evaluate(() => { const w = document.createTreeWalker(document.querySelector("#inicio-hoje"), NodeFilter.SHOW_TEXT); let n;
@@ -1610,8 +1613,13 @@ try {
 
   // 22. 009d · Acontecendo agora: pedir ajuda, aviso geral, passagem de turno, lembrete das 18h e sons
   await ir(a8, "#inicio"); await a8.reload();
-  ok(await esperar(a8, "#inicio-hoje .hoje-acoes-agora #b-pedir-ajuda") && await a8.isVisible("#inicio-hoje .hoje-acoes-agora #b-aviso-geral") && !(await a8.$("#b-passar-turno")),
-    "009z35: na tela nova do moderador, Pedir ajuda e Aviso geral ficam abaixo das tarefas; Passar o turno saiu");
+  ok(await esperar(a8, "#topo-acoes #b-pedir-ajuda") && await a8.isVisible("#topo-acoes #b-aviso-geral") && !(await a8.$("#b-passar-turno")) && !(await a8.$("#inicio-hoje .hoje-acoes-agora")),
+    "009z36c: na tela Tarefas para hoje, Pedir ajuda e Aviso geral ficam no topo; Passar o turno saiu");
+  { const [b, q] = await a8.evaluate(() => [document.querySelector("#topo-acoes").getBoundingClientRect(), document.querySelector("#q-topo").getBoundingClientRect()].map((r) => ({ x: r.x, w: r.width, y: r.y + r.height / 2 })));
+    ok(b.x + b.w <= q.x && Math.abs(b.y - q.y) < 12, "009z36c: os botões ficam na linha da busca, antes dela"); }
+  ok(await a8.isHidden("#inicio-precisa"), "009z36c: sem \"Precisa de você\" na tela Tarefas para hoje");
+  await ir(a8, "#atividades/nova"); ok(await a8.isHidden("#topo-acoes") && !(await a8.$("#topo-acoes #b-pedir-ajuda")), "009z36c: em outras telas os botões saem do topo");
+  await ir(a8, "#inicio"); await esperar(a8, "#topo-acoes #b-pedir-ajuda");
   ok(!(await a8.isVisible("#inicio-funcoes")) && !(await a8.isVisible(".atalhos-titulo")), "009z35: sem os Atalhos na tela do moderador");
   ok(await a8.isVisible("#inicio-hoje select.hoje-outra"), "009z35: o moderador escolhe qualquer cidade (Outra cidade)");
   ok(await a8.evaluate(() => App.som.nivelDe({ categoria: "ajuda" }) === 4 && App.som.nivelDe({ texto: "Tratativa atrasada há 40 h" }) === 3
@@ -2056,6 +2064,9 @@ try {
     await v.close(); }
   // 009y1 parte 2 (AP-01/AP-10): navegação nova e tela inicial "mesa do dia"
   { const v = await abrir(admin, "#inicio"); await esperar(v, "#v-inicio:not([hidden])");
+    // 009z36c: na tela Tarefas para hoje não há "Precisa de você"; aqui se testa a tela clássica (quem não é responsável por cidade)
+    await v.route("**/rpc/tarefas_hoje", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ cidade: null, cidades: [], todas: [] }) }));
+    await v.reload(); await esperar(v, "#v-inicio:not([hidden])");
     await v.setViewportSize({ width: 1280, height: 900 });
     ok(await v.isVisible("nav.modulos a[data-mod='atividades']") && await v.isHidden("#barra-baixo") && await esperar(v, "#precisa-lista li"),
       "009y1: no computador, o menu fica na lateral e a tela inicial começa pelo que precisa de você");

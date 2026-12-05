@@ -1695,3 +1695,40 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 
 /* 009z36: coluna da direita com Da equipe e, embaixo, as missões das outras cidades */
 .hoje-col-dir { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+
+/* 009z36c (pedido do usuário): distância da meta do mês em Tarefas para hoje */
+.hoje-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 240px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--r-lista); overflow: hidden; margin: 0 0 var(--s5); }
+.meta-c { padding: var(--s4) var(--s5); border-left: 1px solid var(--line); min-width: 0; }
+.meta-c:first-child { border-left: 0; }
+.meta-t { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.meta-t h4 { margin: 0; font-size: 14px; }
+.meta-st { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.meta-st.mal { background: var(--bad-soft); color: var(--bad-forte); }
+.meta-st.bem { background: var(--accent-soft); color: var(--accent); }
+.meta-num { display: flex; align-items: baseline; gap: var(--s2); margin: 6px 0 10px; }
+.meta-num b { font-family: var(--font-titulo); font-size: 28px; }
+.meta-trilho { position: relative; height: 10px; border-radius: 999px; background: var(--gray-soft); }
+.meta-trilho i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.meta-trilho i.mal { background: var(--bad); }
+.meta-trilho i.bem { background: var(--accent); }
+.meta-alvo { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ink); }
+.meta-esc { display: flex; justify-content: space-between; font-size: 11px; margin-top: 4px; }
+.meta-falta { margin: var(--s3) 0 0; font-size: 13.5px; line-height: 1.45; }
+.meta-lado { background: var(--bg); padding: var(--s4) var(--s5); display: flex; flex-direction: column; gap: var(--s2); font-size: 13px; }
+.meta-lado b { color: var(--ink); }
+.meta-ger { border-top: 1px solid var(--line); padding-top: var(--s2); }
+@media (max-width: 1100px) {
+  .hoje-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .meta-lado { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .hoje-meta { grid-template-columns: minmax(0, 1fr); }
+  .meta-c { border-left: 0; border-top: 1px solid var(--line); }
+  .meta-c:first-child { border-top: 0; }
+}
+
+/* 009z36c (pedido do usuário): Pedir ajuda e Aviso geral no topo, antes da busca, na tela Tarefas para hoje */
+.topo-acoes { flex-wrap: nowrap; }
+.topo-acoes[hidden] { display: none; }
+@media (max-width: 1023px) { .topo-acoes { display: none; } }
