@@ -1,4 +1,4 @@
--- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a 009x rodadas), tirada do banco com pg_get_functiondef.
+-- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a 009z36 rodadas), tirada do banco com pg_get_functiondef.
 -- Esta função foi mudada por "remendo" (troca de texto via pg_get_functiondef) em alguma migração, então o corpo
 -- inteiro não existia escrito em nenhum arquivo. A partir daqui, mudar esta função = criar uma migração nova com
 -- o corpo inteiro (create or replace) e atualizar este arquivo. O teste test:casa confere que o arquivo e o banco
@@ -21,13 +21,13 @@ begin
   if jsonb_typeof(c) <> 'object' then raise exception 'Campos inválidos.'; end if;
   case p_tipo
     when 'ativar_entregadores', 'ativar_parceiro' then obrig := array['cidade', 'quantidade']; opc := array['motivo'];
-    when 'fazer_contato' then obrig := array['contato', 'cidade', 'motivo']; opc := array['telefone'];
-    when 'contato_entregador' then obrig := array['id_app', 'tratativa']; opc := array['motivo', 'detalhe'];
+    when 'fazer_contato' then obrig := array['contato', 'cidade', 'motivo']; opc := array['telefone', 'detalhe'];
+    when 'contato_entregador' then obrig := array['id_app']; opc := array['cidade', 'tratativa', 'motivo', 'detalhe'];
     when 'pedido_problema' then obrig := array['pedido', 'cidade', 'problema']; opc := array[]::text[];
     when 'pagamento_entregador' then obrig := array['id_app', 'valor', 'motivo']; opc := array[]::text[];
     when 'revisar_registro' then obrig := array['referencia', 'motivo']; opc := array[]::text[];
     when 'criar_comunicado' then obrig := array['cidade', 'motivo']; opc := array[]::text[];
-    when 'procurar_entregador' then obrig := array['cidade']; opc := array['detalhe'];
+    when 'procurar_entregador' then obrig := array['cidade']; opc := array['horarios', 'detalhe'];
     when 'livre' then obrig := array[]::text[]; opc := array[]::text[];
     else raise exception 'Tipo de tarefa desconhecido.';
   end case;
@@ -35,7 +35,7 @@ begin
     v := nullif(btrim(coalesce(c->>k, '')), '');
     if v is null then
       if k = any (obrig) then
-        raise exception 'Preencha: %.', case k when 'cidade' then 'a cidade' when 'quantidade' then 'a quantidade' when 'contato' then 'o nome da pessoa ou do estabelecimento'
+        raise exception 'Preencha: %.', case k when 'cidade' then 'a cidade' when 'quantidade' then 'a quantidade' when 'contato' then 'o nome do estabelecimento'
           when 'motivo' then 'o motivo' when 'id_app' then 'o ID do entregador' when 'tratativa' then 'se é tratativa' when 'pedido' then 'o código do pedido'
           when 'problema' then 'o problema' when 'valor' then 'o valor' when 'referencia' then 'o registro a revisar' else k end;
       end if;
@@ -62,8 +62,8 @@ begin
       saida := saida || jsonb_build_object(k, v);
     end if;
   end loop;
-  if p_tipo = 'contato_entregador' and not (saida->>'tratativa')::boolean
-     and not coalesce(saida->>'motivo' = any (public.motivos_contato_entregador()), false) then
+  if p_tipo = 'contato_entregador' and not coalesce((saida->>'tratativa')::boolean, false)
+     and not coalesce(saida->>'motivo' = any (public.motivos_contato_entregador() || array['Solicitação de troca', 'Ajuda por conta de veículo']), false) then
     raise exception 'Escolha o motivo do contato.';
   end if;
   return saida;

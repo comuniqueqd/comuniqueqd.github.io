@@ -55,11 +55,11 @@ for (const p of [mon, sup, sup2]) await rpc(p, "entrar");
 const avisos = async (p) => (await db.query("select n.texto from notificacoes n join membros m on m.user_id = n.para where m.email = $1 order by n.id", [p.email])).rows.map((x) => x.texto);
 const tarefa = async (p, id) => (await rpc(p, "listar_atividades")).find((x) => x.id === id);
 
-await t("tipos de tarefa com prazo padrão e os motivos do contato com entregador", async () => {
+await t("tipos de tarefa com previsão padrão e os motivos do contato com entregador", async () => {
   const r = await rpc(sup, "tipos_tarefa");
-  igual(r.tipos.length, 10);
-  igual(r.tipos.find((x) => x.tipo === "procurar_entregador").prazo_horas, 1);
-  igual(r.motivos_contato.length, 5);
+  igual(r.tipos.length, 7, "009z36: só os tipos ativos");
+  igual(r.tipos.find((x) => x.tipo === "procurar_entregador").prazo_horas, 168);
+  igual([r.motivos_contato.length, r.motivos_estabelecimento.length], [7, 6]);
   await falha(rpc(sup, "salvar_prazo_tipo_tarefa", { p_tipo: "fazer_contato", p_prazo_horas: 12 }), "");
   await rpc(admin, "salvar_prazo_tipo_tarefa", { p_tipo: "fazer_contato", p_prazo_horas: 12 });
   igual((await rpc(sup, "tipos_tarefa")).tipos.find((x) => x.tipo === "fazer_contato").prazo_horas, 12);
@@ -69,7 +69,7 @@ await t("campos validados por tipo e título montado", async () => {
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { quantidade: 5 } }), "a cidade");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: "LAGARTO - SE", quantidade: "0" } }), "1 a 1000");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "fazer_contato", p_campos: { contato: "Padaria", cidade: "LAGARTO - SE" } }), "o motivo");
-  await falha(rpc(sup, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "abc123", tratativa: false, motivo: "Outro" } }), "motivo do contato");
+  await falha(rpc(sup, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "abc123", tratativa: false, motivo: "Qualquer coisa" } }), "motivo do contato");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "livre", p_titulo: " " }), "Escreva o que precisa");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "nada" }), "desconhecido");
   const a = await rpc(sup, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "ABC123", tratativa: "false", motivo: "Retorno de itens" } });
@@ -77,8 +77,8 @@ await t("campos validados por tipo e título montado", async () => {
   const p = await rpc(sup, "criar_tarefa", { p_tipo: "pagamento_entregador", p_campos: { id_app: "abc123", valor: "12,5", motivo: "Corrida não paga" } });
   igual([p.titulo, p.campos.valor], ["Pagamento ao entregador abc123 · R$ 12,50", 12.5]);
   const f = await rpc(sup, "criar_tarefa", { p_tipo: "fazer_contato", p_campos: { contato: "Padaria Sol", cidade: "lagarto - se", motivo: "Ativação", telefone: "79 99999-0000" } });
-  const h = (await um("select extract(epoch from prazo - criada_em)/3600 h from atividades where id = $1", [f.id])).h;
-  igual([f.titulo, f.cidade, Math.round(Number(h))], ["Fazer contato: Padaria Sol · LAGARTO - SE", "LAGARTO - SE", 12], "prazo padrão do tipo:");
+  const h = (await um("select extract(epoch from previsao - criada_em)/3600 h, prazo from atividades where id = $1", [f.id]));
+  igual([f.titulo, f.cidade, Math.round(Number(h.h)), h.prazo], ["Contato com estabelecimento: Padaria Sol · LAGARTO - SE", "LAGARTO - SE", 12, null], "009z36: previsão do tipo, sem prazo:");
   for (const x of [a, p, f]) await rpc(sup, "excluir_atividade", { p_id: x.id });
 });
 
@@ -109,6 +109,7 @@ await t("aguardando terceiro pausa o relógio e empurra o prazo", async () => {
   await falha(rpc(sup, "aguardar_terceiro", { p_id: ativ.id, p_motivo: "de novo" }), "já está aguardando");
   // finge 2 h de espera
   await db.query("update atividades set aguardando_desde = now() - interval '2 hours', aceita_em = now() - interval '3 hours' where id = $1", [ativ.id]);
+  await db.query("update atividades set prazo = now() + interval '5 hours' where id = $1", [ativ.id]);   // 009z36: nasce sem prazo; o relógio vale para as antigas
   const antes = (await um("select prazo from atividades where id = $1", [ativ.id])).prazo;
   const x = await tarefa(sup, ativ.id);
   igual([x.aguardando_motivo != null, x.atrasada, Math.round(x.seg_execucao / 3600)], [true, false, 1]);

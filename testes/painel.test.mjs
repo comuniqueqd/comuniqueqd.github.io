@@ -87,7 +87,7 @@ await t("metas pessoais: cada um vê e mexe só nas suas; progresso pelas conclu
   await falha(rpc(sup, "salvar_meta", { p_tipo: null, p_quantidade: 3, p_periodo: "mes" }), "por dia ou por semana");
   let m = await rpc(sup, "salvar_meta", { p_tipo: null, p_quantidade: 5, p_periodo: "dia" });
   m = await rpc(sup, "salvar_meta", { p_tipo: "fazer_contato", p_quantidade: 3, p_periodo: "semana" });
-  igual(m.map((x) => [x.tipo_nome, x.quantidade, x.feitas]), [["Qualquer tarefa", 5, 2], ["Fazer contato", 3, 1]]);
+  igual(m.map((x) => [x.tipo_nome, x.quantidade, x.feitas]), [["Qualquer tarefa", 5, 2], ["Contato com estabelecimento", 3, 1]]);
   igual(await rpc(mon, "minhas_metas"), []);
   igual((await rpc(mon, "excluir_meta", { p_id: m[0].id })).length, 0);
   igual((await rpc(sup, "minhas_metas")).length, 2, "o outro não apaga:");

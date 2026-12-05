@@ -40,6 +40,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z33-sla-do-dia.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z34-tarefas-para-hoje.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z35-ajustes-inicio.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z36-nova-tarefa.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -845,6 +846,57 @@ await t("009z35: atividade da equipe não tem prazo", async () => {
   const a = await um(`insert into atividades (titulo, criada_por, criada_por_nome, tipo, campos, cidade, modo, meta, automatica, prazo)
     values ('Aprovar 5 entregadores · LAGARTO - SE', (select user_id from membros where email = $1), 'Teste', 'ativar_entregadores', '{}', 'LAGARTO - SE', 'solicitacao', 5, true, now() + interval '1 day') returning prazo`, [mod.email]);
   igual(a.prazo, null, "nasce sem prazo");
+});
+
+await t("009z36: tarefa nasce sem prazo, com a previsão do tipo; tipos que saíram não aparecem", async () => {
+  const tp = await rpc(mon, "tipos_tarefa");
+  igual(tp.tipos.map((x) => x.tipo), ["procurar_entregador", "contato_entregador", "fazer_contato", "criar_comunicado", "ativar_entregadores", "ativar_parceiro", "livre"]);
+  igual(tp.tipos.find((x) => x.tipo === "procurar_entregador").nome, "Buscar novos entregadores");
+  const a = await rpc(mon, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "rafa0001", cidade: "LAGARTO - SE", motivo: "Dificuldades para entregar" } });
+  const d = await um("select prazo, round(extract(epoch from previsao - criada_em) / 3600) h from atividades where id = $1", [a.id]);
+  igual([d.prazo, Number(d.h), a.titulo.endsWith("Dificuldades para entregar")], [null, 48, true]);
+  const b = await rpc(mon, "criar_tarefa", { p_tipo: "procurar_entregador", p_campos: { cidade: "LAGARTO - SE", horarios: "Almoço, Noite" } });
+  igual([b.titulo, b.campos.horarios, Number((await um("select round(extract(epoch from previsao - criada_em) / 3600) h from atividades where id = $1", [b.id])).h)],
+    ["Buscar novos entregadores · LAGARTO - SE", "Almoço, Noite", 168]);
+  const c = await rpc(mon, "criar_tarefa", { p_tipo: "fazer_contato", p_campos: { contato: "Padaria", cidade: "LAGARTO - SE", motivo: "Fazer treinamento" } });
+  igual(c.titulo, "Contato com estabelecimento: Padaria · LAGARTO - SE");
+  for (const x of [a, b, c]) await rpc(mod, "excluir_atividade", { p_id: x.id });
+});
+
+await t("009z36: para o responsável pela cidade (sem responsável, vai para toda a equipe)", async () => {
+  const idMon = (await um("select user_id from membros where email = $1", [mon.email])).user_id;
+  await db.query("update cidades set responsavel_email = $1 where nome = 'LAGARTO - SE'", [mon.email]);
+  const a = await rpc(mod, "criar_tarefa", { p_tipo: "criar_comunicado", p_campos: { cidade: "LAGARTO - SE", motivo: "Chuva" }, p_responsavel: true });
+  igual(a.sugeridas_para, [idMon], "foi para o responsável");
+  await db.query("update cidades set responsavel_email = null where nome = 'LAGARTO - SE'");
+  const b = await rpc(mod, "criar_tarefa", { p_tipo: "criar_comunicado", p_campos: { cidade: "LAGARTO - SE", motivo: "Chuva" }, p_responsavel: true });
+  igual(b.sugeridas_para, [], "sem responsável: toda a equipe");
+  for (const x of [a, b]) await rpc(mod, "excluir_atividade", { p_id: x.id });
+});
+
+await t("009z36: abertas dos tipos que saíram fecham sozinhas; o prazo das abertas vira previsão", async () => {
+  const quem = (await um("select user_id from membros where email = $1", [mod.email])).user_id;
+  const v = await um(`insert into atividades (titulo, criada_por, criada_por_nome, tipo, campos, cidade, modo) values ('Pedido com problema: X', $1, 'T', 'pedido_problema', '{}', 'LAGARTO - SE', 'solicitacao') returning id`, [quem]);
+  const w = await um(`insert into atividades (titulo, criada_por, criada_por_nome, tipo, campos, cidade, modo) values ('Algo', $1, 'T', 'livre', '{}', 'LAGARTO - SE', 'solicitacao') returning id`, [quem]);
+  await db.query("update atividades set prazo = now() + interval '3 hours' where id = $1", [w.id]);
+  await db.query(readFileSync(new URL("../supabase/009z36-nova-tarefa.sql", import.meta.url), "utf8"));
+  const x = await um("select status, nota from atividades where id = $1", [v.id]);
+  igual([x.status, /saiu do Comunique/.test(x.nota)], ["concluida", true]);
+  const y = await um("select prazo, previsao is not null tem from atividades where id = $1", [w.id]);
+  igual([y.prazo, y.tem], [null, true]);
+  await db.query("delete from atividades where id in ($1, $2)", [v.id, w.id]);
+});
+
+await t("009z36: só moderador conclui a atividade da equipe antes da meta", async () => {
+  const quem = (await um("select user_id from membros where email = $1", [mod.email])).user_id;
+  const a = await um(`insert into atividades (titulo, criada_por, criada_por_nome, tipo, campos, cidade, modo, meta, automatica)
+    values ('Aprovar 5 entregadores · LAGARTO - SE', $1, 'T', 'ativar_entregadores', '{"cidade":"LAGARTO - SE","quantidade":5}', 'LAGARTO - SE', 'solicitacao', 5, true) returning id`, [quem]);
+  const lista = async (p) => (await rpc(p, "listar_atividades")).find((x) => x.id === a.id);
+  igual([(await lista(mon)).pode_concluir, (await lista(mod)).pode_concluir], [false, true]);
+  let erro = ""; try { await rpc(mon, "concluir_atividade", { p_id: a.id, p_nota: "x" }); } catch (e) { erro = e.message; }
+  verdade(/só um moderador/.test(erro), erro);
+  await rpc(mod, "concluir_atividade", { p_id: a.id, p_nota: "A cidade pausou as ativações" });
+  igual((await um("select status from atividades where id = $1", [a.id])).status, "concluida");
 });
 
 await t("Não guarda CPF escrito no motivo", async () => {

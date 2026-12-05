@@ -5,7 +5,7 @@
 import pg from "pg";
 import { readFileSync, readdirSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import { carregarBanco, liberarParaTestes } from "./carregar-banco.mjs";
+import { carregarBanco, completar } from "./carregar-banco.mjs";
 
 const url = process.env.DATABASE_URL || "postgres://postgres@127.0.0.1:54329/teste";
 await carregarBanco(url);
@@ -52,7 +52,7 @@ for (let i = 0; i < 2; i++) await db.query(arquivo("../supabase/009z5-casa-certa
 const semUso = (await db.query(`select p.proname, has_function_privilege('authenticated', p.oid, 'execute') pode from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.proname = any($1)`, [["aprovados_e_bloqueios", "salvar_cidade", "salvar_telefone", "sugerir_atividade", "registrar_bloqueio", "assumir_caso", "comentar_caso",
   "listar_casos", "json_caso", "marcar_checklist_caso", "placar_detetive", "salvar_checklist_casos", "veredito_caso"]])).rows;
-await liberarParaTestes(db);
+await completar(db, "009z5-casa-certa.sql");   // as migrações depois da 009z5 de novo (o banco de hoje) e o acesso dos testes
 
 await rpc(admin, "entrar");
 await db.query("update membros set papel_bloqueios = 'moderador' where email = $1", [admin.email]);
@@ -385,13 +385,16 @@ await t("009y1c: atividade da equipe (automática) não se pega nem conta como a
   igual((await rpc(admin, "resumo_inicio")).atividades.abertas_para_pegar, antes, "não entra nas abertas para pegar (nem para o moderador)");
 });
 
-await t("009y1d: qualquer pessoa conclui a atividade da equipe; antes da meta, só com o motivo", async () => {
+await t("009y1d/009z36: só moderador conclui a atividade da equipe; antes da meta, só com o motivo", async () => {
   await rpc(admin, "registrar_parceiro", { p_estabelecimento: "Bar do Fim", p_cidade: "ESTANCIA - SE" });
   const a = await um("select id from atividades where cidade = 'ESTANCIA - SE' and automatica");
-  igual((await rpc(sup, "listar_atividades")).find((x) => x.id === a.id).pode_concluir, true, "o suporte vê Concluir");
-  let erro = ""; try { await rpc(sup, "concluir_atividade", { p_id: a.id }); } catch (e) { erro = e.message; }
+  igual((await rpc(sup, "listar_atividades")).find((x) => x.id === a.id).pode_concluir, false, "009z36: o suporte não vê Concluir");
+  let erro = ""; try { await rpc(sup, "concluir_atividade", { p_id: a.id, p_nota: "x" }); } catch (e) { erro = e.message; }
+  verdade(/só um moderador/.test(erro), "suporte não conclui: " + erro);
+  igual((await rpc(admin, "listar_atividades")).find((x) => x.id === a.id).pode_concluir, true, "o moderador vê Concluir");
+  erro = ""; try { await rpc(admin, "concluir_atividade", { p_id: a.id }); } catch (e) { erro = e.message; }
   verdade(/antes de bater a meta/.test(erro), "sem motivo, recusa: " + erro);
-  await rpc(sup, "concluir_atividade", { p_id: a.id, p_nota: "A cidade já tem entregadores suficientes." });
+  await rpc(admin, "concluir_atividade", { p_id: a.id, p_nota: "A cidade já tem entregadores suficientes." });
   const d = await um("select status, nota, concluida_por_nome is not null quem from atividades where id = $1", [a.id]);
   igual([d.status, d.nota, d.quem], ["concluida", "A cidade já tem entregadores suficientes.", true]);
   erro = ""; try { await rpc(admin, "concluir_atividade", { p_id: a.id, p_nota: "de novo" }); } catch (e) { erro = e.message; }
@@ -511,7 +514,7 @@ await t("009z4 (AN-6): renovar o pedido de ajuda mantém a hora do pedido e cont
 });
 
 await t("009z4 (A16-07): uso por dia sem quem usou; resumo só para o administrador final", async () => {
-  await db.query("delete from uso_dia where dia >= current_date - 1");
+  await db.query("delete from uso_dia where dia >= current_date - 30");   // o banco de teste guarda os dias de rodadas anteriores
   await rpc(sup, "contar_uso", { p_itens: { "aba:bloqueios/novo": 3, "mensagem:restricao": 1, "NÃO VALE; drop": 5, "busca": "x" } });
   await rpc(admin, "contar_uso", { p_itens: { "aba:bloqueios/novo": 2, "paleta": 9999 } });
   const cols = (await db.query("select column_name from information_schema.columns where table_name = 'uso_dia'")).rows.map((x) => x.column_name).sort();
