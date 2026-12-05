@@ -60,7 +60,7 @@
     return [
       ["Nova ativação", "#ativacao/novo"], bloq ? ["Nova restrição", "#bloqueios/novo"] : null, bloq ? ["Cadastrar entregador", "#entregadores/cadastrar"] : null,
       ["Registrar adicional", "#financeiro/adicional"], ["Calculadora de bairro", "#ferramentas/calculadora"], ["Ativar parceiro", "#parceiros/novo"],
-      ["Nova tarefa", "#atividades/sugeridas"], ["Minha fila", "#atividades/pendencias"], ["Cadastros pendentes", "#ativacao/pendentes"],
+      ["Nova tarefa", "#atividades/nova"], ["Minha fila", "#atividades/pendencias"], ["Cadastros pendentes", "#ativacao/pendentes"],
       bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Consultar entregador", "#bloqueios/consultar"] : null,
       ["Histórico da ativação", "#ativacao/historico"], bloq ? ["Histórico de restrições", "#bloqueios/historico"] : null,
       ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#financeiro/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
@@ -118,10 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z35";
+  const VERSAO = "009z36";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "009z36", tema: "Nova tarefa", itens: [
+      ["Crie tarefas numa aba só", "Tarefas abre em Nova tarefa: escolha o tipo, veja o que ele faz e preencha só o que ele pede.", 'nav.modulos a[data-mod="atividades"]'],
+      ["Mande para o responsável da cidade", "A tarefa vai para o responsável pela cidade, para toda a equipe ou para pessoas escolhidas."],
+      ["Veja a previsão de resolução", "Cada tipo mostra quanto costuma levar, como referência; as tarefas não têm mais prazo vencido."],
+      ["Escolha o motivo da lista", "Contato com entregador e com estabelecimento têm motivos prontos; em Outro, conte nos detalhes."],
+    ] },
     { versao: "009z35", tema: "Tela inicial mais direta", itens: [
       ["Encontre as tarefas no menu Tarefas", "O antigo menu Atividades agora se chama Tarefas.", 'nav.modulos a[data-mod="atividades"]'],
       ["Acompanhe as atividades da equipe", "As metas da equipe, como aprovar entregadores numa cidade, aparecem na tela inicial de todos, só com o andamento e quando foram criadas."],

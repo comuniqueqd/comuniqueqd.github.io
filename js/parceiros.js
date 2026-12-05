@@ -56,7 +56,7 @@
         const pct = a.meta ? Math.min(100, Math.round((a.progresso / a.meta) * 100)) : 0;
         return el("li", {}, el("b", { text: a.titulo }), el("div", { class: "progresso-tarefa" }, App.u.progresso(a.progresso, a.meta, `Progresso: ${a.progresso} de ${a.meta}`),
           el("span", { class: "meta", text: `${a.progresso} de ${a.meta}${a.progresso >= a.meta ? ", meta atingida" : ""}` })));
-      })) : el("p", { class: "meta" }, "Nenhuma em andamento com você. ", el("a", { href: "#atividades/sugeridas" }, "Criar uma tarefa “Aprovar parceiros”"), " para você ou para alguém: cada parceiro ativado na cidade conta sozinho."),
+      })) : el("p", { class: "meta" }, "Nenhuma em andamento com você. ", el("a", { href: "#atividades/nova" }, "Criar a atividade “Aprovar parceiros”"), " para a equipe: cada parceiro ativado na cidade conta sozinho."),
       el("h3", { text: "Os seus últimos" }),
       !P.meus ? carregandoEl() : P.meus.length ? el("ul", { class: "parceiros-lista" }, P.meus.slice(0, 8).map(linha)) : el("p", { class: "meta", text: "Você ainda não ativou nenhum parceiro." }));
   }

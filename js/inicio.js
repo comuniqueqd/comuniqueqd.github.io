@@ -120,15 +120,9 @@
 
 
 
-  // "Nova tarefa" abre a tela já com o formulário aberto e o cursor no título
+  // "Nova tarefa" abre a tela de criar (009z36) com o foco no tipo escolhido
   function abrirSugerir() {
-    setTimeout(() => {
-      const box = $("#at-nova-box");
-      if (!box) return;
-      box.open = true;
-      $("#at-titulo")?.focus();
-      App.u.rolar(box, { block: "start" });
-    }, 60);
+    setTimeout(() => document.querySelector('#at-tipos .nt-tipo[aria-pressed="true"]')?.focus(), 120);
   }
 
   // botão de função: ícone, nome, para que serve e uma linha viva (o que está acontecendo agora)
@@ -255,7 +249,7 @@
       funcao({ id: "fn-adicional", href: "#financeiro/adicional", icone: "adicional", cor: "f-fin", titulo: "Registrar adicional",
         texto: "Valor combinado com o entregador além da entrega.",
         vivo: r?.financeiro_pendentes ? `${r.financeiro_pendentes} seu(s) ainda não lançado(s)` : null }),
-      funcao({ id: "fn-sugerir", href: "#atividades/sugeridas", icone: "tarefa", cor: "f-sug", titulo: "Nova tarefa", onclick: abrirSugerir,
+      funcao({ id: "fn-sugerir", href: "#atividades/nova", icone: "tarefa", cor: "f-sug", titulo: "Nova tarefa", onclick: abrirSugerir,
         texto: "Pedir algo para alguém ou registrar o que você já fez.",
         vivo: at ? `${at.equipe_abertas} abertas na equipe` : null }),
       funcao({ id: "card-registros", href: "#avisos/equipe", icone: "registros", cor: "f-reg", titulo: "Registros",
@@ -463,7 +457,7 @@
         el("span", { class: "hoje-tag eq", text: "Solicitações" })),
       ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
       grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe para esta cidade agora." }) : null,
-      el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/sugeridas", onclick: abrirSugerir }, "+ Nova tarefa")));
+      el("div", { class: "hoje-nova" }, el("a", { class: "btn primary", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")));
   }
   // 009z35 (pedido do usuário): atividade da equipe em cartão simples: o que é, a cidade, o andamento e quando foi criada (sem prazo)
   function cartaoEquipe(a) {
@@ -474,7 +468,24 @@
         a.cidade ? el("span", { class: "meta", text: nomeCidade(a.cidade) }) : null),
       m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m} ${oque}` }) : null,
       el("div", { class: "equipe-card-pe" }, el("span", { class: "meta" }, el("b", { text: m ? `${p} de ${m}` : "em andamento" }), m ? ` ${oque}` : ""),
-        el("span", { class: "meta", text: `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}` })));
+        el("span", { class: "meta", text: `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}` }),
+        // 009z36 (pedido do usuário): só o moderador conclui antes da meta, com o motivo (o banco confere)
+        a.pode_concluir ? el("button", { class: "btn small quiet equipe-concluir", type: "button", onclick: () => concluirEquipe(a) }, "Concluir") : null));
+  }
+  function concluirEquipe(a) {
+    const antes = Number(a.progresso || 0) < Number(a.meta || 0);
+    const nota = el("textarea", { rows: "3", maxlength: "600", "aria-label": "Motivo" });
+    const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
+    const d = App.u.janela("Concluir a atividade da equipe", el("p", { style: "margin-top:0", text: a.titulo }),
+      el("label", {}, antes ? "Por que concluir antes de bater a meta?" : "Como ficou? (opcional)", nota), erro,
+      el("div", { class: "actions" }, el("button", { class: "btn primary", type: "button", onclick: async (e) => {
+        if (antes && !nota.value.trim()) { erro.textContent = "Conte o motivo para concluir antes da meta."; erro.hidden = false; return nota.focus(); }
+        const bt = e.currentTarget; bt.disabled = true;
+        try { await App.u.rpc("concluir_atividade", { p_id: a.id, p_nota: nota.value.trim() || null }); d.close(); App.u.toast("Atividade concluída."); await App.carregar(); }
+        catch (err) { erro.textContent = App.u.msgErro(err); erro.hidden = false; bt.disabled = false; }
+      } }, "Concluir"), el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+    d.id = "janela-concluir-equipe";
+    setTimeout(() => nota.focus(), 30);
   }
   App.cartaoEquipe = cartaoEquipe;
   function contaCidade(c) {

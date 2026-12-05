@@ -1638,3 +1638,46 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .equipe-card-pe b { color: var(--ink); }
 .hoje-eq-simples { padding: var(--s3) var(--s5); }
 .hoje-eq-simples .equipe-card { border: 0; padding: 0; background: transparent; }
+
+/* 009z36: Nova tarefa (só para criar): tipos em cartões à esquerda, formulário à direita */
+.nt-grade { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.nt-passo { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 var(--s2); }
+.nt-tipos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--s3); }
+.nt-tipo { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 4px 12px; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: 14px 16px; color: var(--ink); font: inherit; cursor: pointer; min-height: 0; }
+.nt-tipo:hover { border-color: var(--line-forte); }
+.nt-tipo[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.nt-ic { grid-row: span 3; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.nt-tipo[aria-pressed="true"] .nt-ic { background: var(--surface); }
+.nt-tipo.equipe .nt-ic { background: var(--warn-soft); color: var(--warn); }
+.nt-tipo b { font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nt-eq { font-size: 11px; font-weight: 700; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 1px 6px; }
+.nt-d { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.nt-pr { color: var(--muted); font-size: 12px; font-weight: 600; align-self: end; }
+.nt-form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: var(--s5); position: sticky; top: var(--s4); margin: 0; }
+.nt-form h3 { margin: 0; }
+.nt-desc { margin: 0 0 var(--s2); }
+.nt-rot { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.nt-quem { margin: -6px 0 0; color: var(--accent); font-weight: 600; }
+.nt-previsao { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 0; color: var(--muted); font-size: 14px; }
+.nt-previsao:empty { display: none; }
+.nt-previsao b { color: var(--ink); }
+.nt-horarios { border: 0; padding: 0; margin: 0; min-width: 0; }
+.nt-horarios legend { font-size: 14px; padding: 0; margin-bottom: 6px; }
+.chip-check { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-forte); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; background: var(--surface); }
+.chip-check:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink, var(--ink)); font-weight: 600; }
+.nt-recentes { margin-top: var(--s5); }
+.nt-recentes h3 { font-size: 15px; margin: 0 0 var(--s2); }
+.nt-recentes ul { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: 6px; }
+.nt-recentes li { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 14px; min-width: 0; }
+.nt-recentes li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.nt-st { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+.nt-st.a { background: var(--warn-soft); color: var(--warn); }
+.nt-st.c { background: var(--ok-soft); color: var(--ok); }
+.nt-st.o { background: var(--gray-soft); color: var(--muted); }
+#at-recorrentes { margin-top: var(--s4); }
+.equipe-concluir { margin-left: auto; }
+@media (max-width: 900px) {
+  .nt-grade { grid-template-columns: minmax(0, 1fr); }
+  .nt-form { position: static; }
+}

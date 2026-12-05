@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=009z35">
+<link rel="stylesheet" href="estilo.css?v=009z36">
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -632,40 +632,50 @@
     <p class="sub">Tudo o que está com você ou esperando por você: tarefas, cadastros, tratativas e pedidos.</p>
     <div id="at-lista" class="protege-foco"></div>
   </section>
-  <section class="view" id="v-at-sugeridas" hidden>
-    <div class="inicio-topo"><h2>Tarefas</h2><button class="btn primary small" type="button" id="at-proxima"><span data-icone="tocar"></span>Pegar a próxima</button></div>
-    <p class="sub">Peça algo para alguém ou para a equipe, ou registre o que você já fez. Se ninguém indicado aceitar em 10 minutos, a tarefa fica aberta para todos. “Pegar a próxima” escolhe a mais justa para você.</p>
-    <details class="panel" id="at-nova-box">
-      <summary><b>Nova tarefa</b></summary>
-      <form class="cad" id="at-form" novalidate style="margin-top:12px">
-        <div class="chips-linha" id="at-tipos" role="group" aria-label="Tipo de tarefa"></div>
+  <section class="view" id="v-at-nova" hidden>
+    <h2>Nova tarefa</h2>
+    <p class="sub">Escolha o que precisa ser feito. Cada tipo já sabe quais dados pedir e quanto costuma levar para resolver.</p>
+    <div class="nt-grade">
+      <div class="nt-esq">
+        <p class="nt-passo">O que precisa ser feito</p>
+        <div class="nt-tipos" id="at-tipos" role="group" aria-label="Tipo de tarefa"></div>
+        <div id="at-recentes"></div>
+        <div id="at-recorrentes"></div>
+      </div>
+      <form class="cad nt-form" id="at-form" novalidate>
+        <h3 id="at-f-nome">Outra tarefa</h3>
+        <p class="meta nt-desc" id="at-f-desc"></p>
         <div class="opcoes" id="at-modo" role="radiogroup" aria-label="Pedido ou registro">
-          <label><input type="radio" name="at-modo" value="solicitacao" checked> Pedir (para alguém ou para a equipe)</label>
+          <label><input type="radio" name="at-modo" value="solicitacao" checked> Pedir para alguém</label>
           <label><input type="radio" name="at-modo" value="registro"> Registrar o que já fiz</label>
         </div>
         <label for="at-titulo" id="at-titulo-box"><span>O que precisa ser feito <span class="req">*</span></span>
           <input id="at-titulo" maxlength="150" autocomplete="off">
         </label>
         <div class="campos-grid" id="at-campos"></div>
-        <label for="at-descricao">Detalhes <span class="hint">Opcional</span>
+        <p class="meta nt-quem" id="at-quem" hidden></p>
+        <label for="at-descricao">Detalhes <span class="hint" id="at-desc-dica">Opcional</span>
           <textarea id="at-descricao" maxlength="1500" rows="2"></textarea>
         </label>
-        <div class="grid2">
-          <label for="at-prazo" id="at-prazo-box">Prazo <span class="hint" id="at-prazo-dica">Opcional</span>
-            <input id="at-prazo" type="datetime-local">
-          </label>
-          <div id="at-para-box"><span style="font-size:14px">Para quem <span class="hint">Opcional: sem ninguém marcado, vai para todos</span></span>
-            <div class="pessoas" id="at-para"></div>
-            <p class="hint" id="at-para-equipe" hidden>Aprovar entregadores ou parceiros para todos vira missão da equipe: todos participam e contam as aprovações de qualquer pessoa na cidade.</p>
+        <div id="at-para-box">
+          <span class="nt-rot">Para quem</span>
+          <div class="opcoes" id="at-destino" role="radiogroup" aria-label="Para quem">
+            <label><input type="radio" name="at-destino" value="responsavel" checked> Responsável pela cidade</label>
+            <label><input type="radio" name="at-destino" value="equipe"> Toda a equipe</label>
+            <label><input type="radio" name="at-destino" value="pessoas"> Escolher pessoas</label>
           </div>
+          <div class="pessoas" id="at-para" hidden></div>
         </div>
+        <p class="nt-previsao" id="at-previsao"></p>
         <p class="warn-msg" id="at-erro" role="alert" hidden></p>
-        <div class="actions"><button class="btn primary" type="submit" id="at-enviar">Criar tarefa</button></div>
+        <div class="actions"><button class="btn primary" type="submit" id="at-enviar">Criar tarefa</button><button class="btn" type="button" id="at-limpar">Limpar</button></div>
       </form>
-    </details>
+    </div>
+  </section>
+  <section class="view" id="v-at-sugeridas" hidden>
+    <div class="inicio-topo"><h2>Tarefas da equipe</h2><button class="btn primary small" type="button" id="at-proxima"><span data-icone="tocar"></span>Pegar a próxima</button></div>
+    <p class="sub">Todas as tarefas da equipe: abertas, em andamento e concluídas. Para pedir algo, use “Nova tarefa”.</p>
     <div id="at-sug-lista" class="protege-foco"></div>
-    <div id="at-recorrentes"></div>
-    <div id="at-prazos"></div>
   </section>
   <section class="view" id="v-at-painel" hidden>
     <div class="inicio-topo"><h2>Painel das tarefas</h2>
@@ -841,25 +851,25 @@
 <script src="supabase-config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/base.js?v=009z35"></script>
-<script src="js/icones.js?v=009z35"></script>
-<script src="js/inicio.js?v=009z35"></script>
-<script src="js/ativacao.js?v=009z35"></script>
-<script src="js/bloqueios.js?v=009z35"></script>
-<script src="js/pedidos.js?v=009z35"></script>
-<script src="js/monitoramento.js?v=009z35"></script>
-<script src="js/entregadores.js?v=009z35"></script>
-<script src="js/atividades.js?v=009z35"></script>
-<script src="js/painel.js?v=009z35"></script>
-<script src="js/avisos.js?v=009z35"></script>
-<script src="js/analises.js?v=009z35"></script>
-<script src="js/registros.js?v=009z35"></script>
-<script src="js/equipe.js?v=009z35"></script>
-<script src="js/ferramentas.js?v=009z35"></script>
-<script src="js/financeiro.js?v=009z35"></script>
-<script src="js/parceiros.js?v=009z35"></script>
-<script src="js/busca.js?v=009z35"></script>
-<script src="js/sons.js?v=009z35"></script>
-<script src="js/agora.js?v=009z35"></script>
+<script src="js/base.js?v=009z36"></script>
+<script src="js/icones.js?v=009z36"></script>
+<script src="js/inicio.js?v=009z36"></script>
+<script src="js/ativacao.js?v=009z36"></script>
+<script src="js/bloqueios.js?v=009z36"></script>
+<script src="js/pedidos.js?v=009z36"></script>
+<script src="js/monitoramento.js?v=009z36"></script>
+<script src="js/entregadores.js?v=009z36"></script>
+<script src="js/atividades.js?v=009z36"></script>
+<script src="js/painel.js?v=009z36"></script>
+<script src="js/avisos.js?v=009z36"></script>
+<script src="js/analises.js?v=009z36"></script>
+<script src="js/registros.js?v=009z36"></script>
+<script src="js/equipe.js?v=009z36"></script>
+<script src="js/ferramentas.js?v=009z36"></script>
+<script src="js/financeiro.js?v=009z36"></script>
+<script src="js/parceiros.js?v=009z36"></script>
+<script src="js/busca.js?v=009z36"></script>
+<script src="js/sons.js?v=009z36"></script>
+<script src="js/agora.js?v=009z36"></script>
 </body>
 </html>

@@ -175,81 +175,155 @@
   // Campos de cada tipo (o banco valida de novo em validar_campos_tarefa)
   const CAMPOS = {
     ativar_entregadores: [["cidade", "Cidade", "cidade", true], ["quantidade", "Quantos entregadores aprovar", "numero", true], ["motivo", "Motivo", "texto", false]],
-    ativar_parceiro: [["cidade", "Cidade", "cidade", true], ["quantidade", "Quantos parceiros ativar", "numero", true], ["motivo", "Motivo", "texto", false]],
-    fazer_contato: [["contato", "Pessoa ou estabelecimento", "texto", true], ["cidade", "Cidade", "cidade", true], ["telefone", "Número", "texto", false], ["motivo", "Motivo", "texto", true]],
-    contato_entregador: [["id_app", "ID do entregador", "id", true], ["tratativa", "É tratativa?", "sim_nao", true], ["motivo", "Motivo", "lista", false], ["detalhe", "Detalhes", "texto", false]],
+    ativar_parceiro: [["cidade", "Cidade", "cidade", true], ["quantidade", "Quantos parceiros ativar", "numero", true]],
+    // 009z36 (pedido do usuário): os tipos novos e os motivos de lista
+    fazer_contato: [["contato", "Estabelecimento", "texto", true], ["cidade", "Cidade", "cidade", true], ["motivo", "Motivo", "lista_est", true], ["telefone", "Número", "texto", false]],
+    contato_entregador: [["id_app", "ID do entregador", "id", true], ["cidade", "Cidade", "cidade", false], ["motivo", "Motivo", "lista", true]],
     pedido_problema: [["pedido", "Código do pedido (sem os números)", "texto", true], ["cidade", "Cidade", "cidade", true], ["problema", "O que aconteceu", "texto", true]],
     pagamento_entregador: [["id_app", "ID do entregador", "id", true], ["valor", "Valor (R$)", "valor", true], ["motivo", "Motivo", "texto", true]],
     revisar_registro: [["referencia", "Qual registro (ID, pedido ou link)", "texto", true], ["motivo", "O que revisar", "texto", true]],
     criar_comunicado: [["cidade", "Cidade", "cidade", true], ["motivo", "Sobre o quê", "texto", true]],
-    procurar_entregador: [["cidade", "Cidade sem entregadores online", "cidade", true], ["detalhe", "Detalhes", "texto", false]],
+    procurar_entregador: [["cidade", "Cidade", "cidade", true], ["horarios", "Horários com pouca oferta", "horarios", false]],
     livre: [],
   };
+  const HORARIOS = ["Manhã", "Almoço", "Tarde", "Noite", "Madrugada", "Fim de semana"];
+  const EQUIPE = ["ativar_entregadores", "ativar_parceiro"];
   const ROTULO_CAMPO = Object.fromEntries(Object.values(CAMPOS).flat().map(([k, r]) => [k, r]));
-  const F = { tipo: "livre", modo: "solicitacao" };
-  const horasTxt = (h) => (h == null ? "sem prazo padrão" : h < 1 ? `${Math.round(h * 60)} min` : h % 24 === 0 && h >= 24 ? `${h / 24} dia(s)` : `${String(h).replace(".", ",")} h`);
+  const F = { tipo: "procurar_entregador", modo: "solicitacao", destino: "responsavel" };
+  // 009z36: previsão de resolução (só referência) no lugar do prazo
+  const horasTxt = (h) => (h == null ? "sem previsão" : h < 1 ? `${Math.round(h * 60)} min` : h >= 72 && h % 24 === 0 ? `${h / 24} dias` : `${String(h).replace(".", ",")} horas`);
   const tempo = (seg) => { if (seg == null) return "—"; const m = Math.round(seg / 60); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}`.trim() : `${Math.round(m / 144) / 10} dias`.replace(".", ","); };
   const tipoDe = (t) => A.tipos?.tipos.find((x) => x.tipo === t);
+  const previsaoTipo = (t) => (EQUIPE.includes(t?.tipo) ? "Até bater a meta" : t?.prazo_horas == null ? "Sem previsão" : "Previsão: " + horasTxt(t.prazo_horas));
 
   // campos do tipo dentro de um elemento (usado na Nova tarefa e nas recorrentes, js/painel.js)
   function montarCampos(box, tipo) {
     if (box.dataset.tipo === tipo) return;
     box.dataset.tipo = tipo;
     const lista = "at-cidades-" + (box.id || "x");
-    box.replaceChildren(...CAMPOS[tipo].map(([k, rot, tp, obrig]) => {
+    box.replaceChildren(...(CAMPOS[tipo] || []).map(([k, rot, tp, obrig]) => {
       let campo;
       if (tp === "sim_nao") campo = el("select", { "data-campo": k }, el("option", { value: "", text: "Escolha" }), el("option", { value: "sim", text: "Sim" }), el("option", { value: "nao", text: "Não" }));
-      else if (tp === "lista") campo = el("select", { "data-campo": k }, el("option", { value: "", text: "Escolha o motivo" }), ...A.tipos.motivos_contato.map((m) => el("option", { value: m, text: m })));
+      else if (tp === "lista" || tp === "lista_est") campo = el("select", { "data-campo": k }, el("option", { value: "", text: "Escolha o motivo" }),
+        ...((tp === "lista" ? A.tipos?.motivos_contato : A.tipos?.motivos_estabelecimento) || []).map((m) => el("option", { value: m, text: m })));
+      else if (tp === "horarios") return el("fieldset", { class: "largo nt-horarios", "data-campo": k, "data-multi": "1" }, el("legend", {}, rot, el("span", { class: "hint", text: " Opcional" })),
+        el("div", { class: "chips-linha" }, HORARIOS.map((h) => el("label", { class: "chip-check" }, el("input", { type: "checkbox", value: h }), h))));
       else campo = el("input", { "data-campo": k, maxlength: 600, inputmode: tp === "numero" || tp === "valor" ? "decimal" : null, list: tp === "cidade" ? lista : null,
         placeholder: tp === "cidade" ? "CIDADE - UF" : tp === "id" ? "Só letras e números" : null, autocomplete: "off" });
       return el("label", { class: tp === "texto" && k !== "telefone" ? "largo" : null }, el("span", {}, rot, obrig ? el("span", { class: "req", text: " *" }) : el("span", { class: "hint", text: " Opcional" })), campo);
     }), el("datalist", { id: lista }, App.u.CIDADES.map((c) => el("option", { value: c }))));
-    // motivo do contato só quando não é tratativa
+    // as recorrentes antigas de contato com entregador ainda podem ter "é tratativa?"
     const trat = box.querySelector("[data-campo=tratativa]"), mot = box.querySelector("[data-campo=motivo]");
-    if (tipo === "contato_entregador") { const ver = () => (mot.closest("label").hidden = trat.value !== "nao"); trat.addEventListener("change", ver); ver(); }
+    if (tipo === "contato_entregador" && trat && mot) { const ver = () => (mot.closest("label").hidden = trat.value !== "nao"); trat.addEventListener("change", ver); ver(); }
   }
   const lerCampos = (box) => {
     const campos = {};
-    for (const c of box.querySelectorAll("[data-campo]")) if (!c.closest("label")?.hidden && c.value.trim()) campos[c.dataset.campo] = c.value.trim();
+    for (const c of box.querySelectorAll("[data-campo]")) {
+      if (c.closest("label")?.hidden) continue;
+      if (c.dataset.multi) { const v = [...c.querySelectorAll("input:checked")].map((x) => x.value).join(", "); if (v) campos[c.dataset.campo] = v; continue; }
+      if (c.value.trim()) campos[c.dataset.campo] = c.value.trim();
+    }
     return campos;
   };
   App.tarefasCampos = { CAMPOS, montarCampos, lerCampos, tipos: () => A.tipos };
 
+  // ---------- 009z36: Nova tarefa (só para criar) ----------
+  function cartoesTipos() {
+    const box = $("#at-tipos");
+    if (!A.tipos) return box.replaceChildren(carregandoEl());
+    if (box.dataset.sig !== A.tipos.tipos.map((t) => t.tipo + t.prazo_horas).join("|")) {
+      box.dataset.sig = A.tipos.tipos.map((t) => t.tipo + t.prazo_horas).join("|");
+      box.replaceChildren(...A.tipos.tipos.map((t) => el("button", { class: "nt-tipo" + (EQUIPE.includes(t.tipo) ? " equipe" : ""), type: "button", "data-tipo": t.tipo,
+        onclick: () => { F.tipo = t.tipo; renderFormTarefa(); if (matchMedia("(max-width: 900px)").matches) App.u.rolar($("#at-form"), { block: "start" }); } },
+        el("span", { class: "nt-ic" }, App.icTipo(t.tipo)),
+        el("b", {}, t.nome, EQUIPE.includes(t.tipo) ? el("span", { class: "nt-eq", text: "da equipe" }) : null),
+        t.descricao ? el("span", { class: "nt-d", text: t.descricao }) : null,
+        el("span", { class: "nt-pr", text: previsaoTipo(t) }))));
+    }
+    if (!tipoDe(F.tipo)) F.tipo = A.tipos.tipos[0]?.tipo || "livre";
+    box.querySelectorAll(".nt-tipo").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.tipo === F.tipo)));
+  }
   function renderFormTarefa() {
     if (!A.tipos) return;
-    const chips = $("#at-tipos");
-    if (!chips.childElementCount) chips.replaceChildren(...A.tipos.tipos.map((t) => el("button", { class: "chip tipo-chip", type: "button", "data-tipo": t.tipo,
-      onclick: () => { F.tipo = t.tipo; renderFormTarefa(); $("#at-campos input, #at-campos select")?.focus(); } }, App.icTipo(t.tipo), t.nome)));
-    chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.tipo === F.tipo)));
+    cartoesTipos();
+    const t = tipoDe(F.tipo) || { tipo: "livre", nome: "Outra tarefa" };
+    $("#at-f-nome").textContent = t.nome; $("#at-f-desc").textContent = t.descricao || "";
     montarCampos($("#at-campos"), F.tipo);
     $("#at-titulo-box").hidden = F.tipo !== "livre";
-    const reg = F.modo === "registro";
+    const reg = F.modo === "registro", equipe = EQUIPE.includes(F.tipo);
     $("#at-modo").querySelectorAll("input").forEach((r) => (r.checked = r.value === F.modo));
-    $("#at-para-box").hidden = reg; $("#at-prazo-box").hidden = reg;
-    $("#at-para-equipe").hidden = reg || !["ativar_entregadores", "ativar_parceiro"].includes(F.tipo);  // 009z12
-    $("#at-prazo-dica").textContent = `Vazio = prazo padrão do tipo (${horasTxt(tipoDe(F.tipo)?.prazo_horas)}).`;
+    const temCidade = !!(CAMPOS[F.tipo] || []).find(([k]) => k === "cidade");
+    if (!temCidade && F.destino === "responsavel") F.destino = "equipe";
+    const resp = $("#at-destino input[value=responsavel]");
+    resp.disabled = !temCidade; resp.closest("label").hidden = !temCidade;
+    $("#at-destino").querySelectorAll("input").forEach((r) => (r.checked = r.value === F.destino));
+    $("#at-para-box").hidden = reg || equipe;
+    $("#at-para").hidden = F.destino !== "pessoas";
+    $("#at-previsao").replaceChildren(...(reg ? [] : equipe
+      ? [el("b", { text: "Atividade da equipe" }), ": todos participam, as aprovações na cidade contam sozinhas e ela fecha ao bater a meta."]
+      : t.prazo_horas == null ? ["Sem previsão de resolução."]
+      : ["Previsão de resolução: ", el("b", { text: horasTxt(t.prazo_horas) }), ". Serve de referência, não é prazo."]));
+    const outro = $("#at-campos [data-campo=motivo]")?.value === "Outro";
+    $("#at-desc-dica").textContent = outro ? "Obrigatório quando o motivo é “Outro”" : "Opcional";
     $("#at-enviar").textContent = reg ? "Registrar o que fiz" : "Criar tarefa";
   }
+  // "Você pediu recentemente": as 5 últimas que a pessoa criou
+  function renderRecentes() {
+    const box = $("#at-recentes");
+    const l = (A.atividades || []).filter((a) => a.criada_por === S.me.id && a.modo !== "registro")
+      .sort((x, y) => String(y.criada_em).localeCompare(String(x.criada_em))).slice(0, 5);
+    if (!l.length) return box.replaceChildren();
+    const st = (a) => (a.status === "concluida" ? ["concluída", "c"] : a.status === "aceita" ? ["em andamento", "a"] : ["aberta", "o"]);
+    box.replaceChildren(el("div", { class: "nt-recentes" }, el("h3", { text: "Você pediu recentemente" }),
+      el("ul", {}, l.map((a) => { const [txt, cls] = st(a);
+        const para = a.automatica ? "para a equipe" : a.sugeridas_nomes?.length ? "para " + a.sugeridas_nomes.join(", ") : "para a equipe";
+        return el("li", {}, el("span", {}, el("b", { text: a.tipo_nome || "Tarefa" }), ` · ${a.cidade ? App.u.nomeCidade?.(a.cidade) || a.cidade : a.titulo} · ${para}`), el("span", { class: "nt-st " + cls, text: txt }));
+      })),
+      el("a", { class: "btn link", href: "#atividades/sugeridas" }, "Ver todas as tarefas da equipe")));
+  }
+  function renderNova() { preencherPessoas(); renderFormTarefa(); renderRecentes(); App.painel?.renderRecorrentes(); }
+
   $("#at-modo").addEventListener("change", (e) => { F.modo = e.target.value; renderFormTarefa(); });
+  $("#at-destino").addEventListener("change", (e) => { F.destino = e.target.value; renderFormTarefa(); });
+  $("#at-campos").addEventListener("change", (e) => { if (e.target.dataset.campo === "motivo") renderFormTarefa(); });
+  // contato com entregador: o ID mostra quem é e completa a cidade pela ficha
+  $("#at-campos").addEventListener("focusout", async (e) => {
+    if (e.target.dataset.campo !== "id_app") return;
+    const id = e.target.value.trim(), linha = $("#at-quem");
+    if (!/^[A-Za-z0-9]{4,40}$/.test(id)) { linha.hidden = true; return; }
+    let r; try { r = await rpc("quem_e", { p_id_app: id }); } catch (_) { return; }
+    if (!r?.tem_ficha) { linha.textContent = "ID sem ficha: diga a cidade."; linha.hidden = false; return; }
+    linha.textContent = `${r.nome}${r.cidade ? " · " + r.cidade : ""} (da ficha)`; linha.hidden = false;
+    const cid = $("#at-campos [data-campo=cidade]"); if (cid && !cid.value && r.cidade) cid.value = r.cidade;
+  });
+  function limparForm() {
+    $("#at-form").reset(); document.querySelectorAll("#at-para input").forEach((x) => (x.checked = false));
+    $("#at-campos").dataset.tipo = ""; $("#at-quem").hidden = true; $("#at-erro").hidden = true;
+    F.modo = "solicitacao"; F.destino = "responsavel"; renderFormTarefa();
+  }
+  $("#at-limpar").addEventListener("click", limparForm);
   $("#at-form").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const erro = $("#at-erro"); erro.hidden = true;
+    const falta = (m) => { erro.textContent = m; erro.hidden = false; };
     const titulo = $("#at-titulo").value.trim();
-    if (F.tipo === "livre" && !titulo) { erro.textContent = "Escreva o que precisa ser feito."; erro.hidden = false; return; }
+    if (F.tipo === "livre" && !titulo) return falta("Escreva o que precisa ser feito.");
     const campos = lerCampos($("#at-campos"));
-    const reg = F.modo === "registro";
-    const prazo = !reg && $("#at-prazo").value ? new Date($("#at-prazo").value).toISOString() : null;
-    const para = reg ? [] : [...document.querySelectorAll("#at-para input:checked")].map((x) => x.value);
+    const desc = $("#at-descricao").value.trim();
+    if (campos.motivo === "Outro" && !desc) return falta("Conte nos detalhes qual é o motivo.");
+    const reg = F.modo === "registro", equipe = EQUIPE.includes(F.tipo);
+    const para = reg || equipe || F.destino !== "pessoas" ? [] : [...document.querySelectorAll("#at-para input:checked")].map((x) => x.value);
+    if (!reg && !equipe && F.destino === "pessoas" && !para.length) return falta("Escolha pelo menos uma pessoa.");
     const btn = $("#at-enviar"); btn.disabled = true;
     try {
-      await rpc("criar_tarefa", { p_tipo: F.tipo, p_campos: campos, p_titulo: titulo || null, p_descricao: $("#at-descricao").value.trim() || null,
-        p_para: para, p_prazo: prazo, p_modo: F.modo });
-      ev.target.reset(); document.querySelectorAll("#at-para input").forEach((x) => (x.checked = false));
-      $("#at-campos").dataset.tipo = ""; renderFormTarefa();
-      $("#at-nova-box").open = false;
-      toast(reg ? "Registrado: entrou nos seus números." : para.length ? "Tarefa criada. As pessoas escolhidas receberam um aviso." : "Tarefa criada para toda a equipe.");
+      const a = await rpc("criar_tarefa", { p_tipo: F.tipo, p_campos: campos, p_titulo: titulo || null, p_descricao: desc || null,
+        p_para: para, p_modo: F.modo, p_responsavel: !reg && !equipe && F.destino === "responsavel" });
+      limparForm();
+      const quem = a?.sugeridas_nomes?.length ? a.sugeridas_nomes.join(", ") : null;
+      toast(reg ? "Registrado: entrou nos seus números." : equipe ? "Atividade da equipe criada: todos participam."
+        : quem ? `Tarefa criada para ${quem}.` : "Tarefa criada para toda a equipe.");
       await App.carregar();
-    } catch (e) { erro.textContent = msgErro(e); erro.hidden = false; }
+    } catch (e) { falta(msgErro(e)); }
     finally { btn.disabled = false; }
   });
   $("#at-proxima").addEventListener("click", async (e) => {
@@ -407,29 +481,9 @@
       nota);
   }
 
-  // prazos padrão por tipo (moderador)
-  function renderPrazos() {
-    const box = $("#at-prazos");
-    if (!A.tipos || S.me.papel !== "moderador") return box.replaceChildren();
-    if (box.childElementCount) return;
-    box.replaceChildren(el("details", { class: "panel" }, el("summary", {}, el("b", { text: "Prazos padrão por tipo" }), el("span", { class: "meta", text: " · só moderador" })),
-      el("p", { class: "meta", text: "Tarefa criada sem prazo recebe o prazo do tipo. Sem dono na metade do prazo, os moderadores são avisados; passou do prazo, quem está com ela é avisado." }),
-      el("div", { class: "prazos-tipos" }, A.tipos.tipos.map((t) => {
-        const inp = el("input", { type: "number", min: "0.25", max: "720", step: "0.25", value: t.prazo_horas ?? "", placeholder: "sem prazo", "aria-label": "Prazo em horas: " + t.nome });
-        return el("label", {}, t.nome, el("span", { class: "linha" }, inp, el("span", { class: "meta", text: "h" }),
-          el("button", { class: "btn small", type: "button", onclick: async (e) => {
-            const b = e.currentTarget; b.disabled = true;
-            try { await rpc("salvar_prazo_tipo_tarefa", { p_tipo: t.tipo, p_prazo_horas: inp.value === "" ? null : Number(inp.value) }); t.prazo_horas = inp.value === "" ? null : Number(inp.value); toast("Prazo salvo."); renderFormTarefa(); }
-            catch (err) { toast(msgErro(err)); } finally { b.disabled = false; }
-          } }, "Salvar")));
-      }))));
-  }
+
 
   function renderSugeridas() {
-    preencherPessoas();
-    renderFormTarefa();
-    renderPrazos();
-    App.painel?.renderRecorrentes();
     const box = $("#at-sug-lista"), l = A.atividades;
     if (!l) return box.replaceChildren(carregandoEl());
     const paraMim = (a) => !a.automatica && ((a.status === "aberta" && a.para_mim) || (a.status === "aceita" && a.sou_participante));
@@ -464,21 +518,22 @@
   App.modulo({
     id: "atividades", nome: "Tarefas",   // 009z35 (pedido do usuário): o menu passou a se chamar Tarefas
     abas: [
+      { id: "nova", nome: "Nova tarefa", secao: "v-at-nova" },   // 009z36 (pedido do usuário): a primeira é só para criar
       { id: "pendencias", nome: "Minha fila", secao: "v-at-pendencias", contador: "c-at-pend", alerta: true },  // 009m: antes "Pendências"
-      { id: "sugeridas", nome: "Tarefas", secao: "v-at-sugeridas", contador: "c-at-sug", alerta: true },
+      { id: "sugeridas", nome: "Da equipe", secao: "v-at-sugeridas", contador: "c-at-sug", alerta: true },
       // 009m: o Painel foi para as Análises (aba "Tarefas") e os Avisos viraram item do menu de cima
     ],
     async carregarTipos() { A.tipos = await rpc("tipos_tarefa"); },
     async carregar(aba) {
       await Promise.all([
-        aba === "sugeridas" ? App.painel.carregarRecorrentes() : null,
+        aba === "nova" ? App.painel.carregarRecorrentes() : null,
         aba === "pendencias" && S.me.papel_bloqueios ? rpc("listar_tarefas", { p_status: "pendente", p_minhas: staffBloq() }).then((d) => (A.tarefas = d)) : null,  // 009z5 (A2-20): p_minhas só para quem trata; o suporte acompanha as que registrou
         aba === "pendencias" && S.me.papel_bloqueios ? rpc("meus_lembretes").then((d) => (A.lembretes = d)).catch(() => (A.lembretes = [])) : null,  // 009z4 (NF-9)
-        listarAtividades(aba === "sugeridas" ? (A.concLimite || 50) + 1 : 0).then((d) => (A.atividades = d)),
-        aba === "sugeridas" && !A.tipos ? rpc("tipos_tarefa").then((d) => (A.tipos = d)) : null,
+        listarAtividades(aba === "sugeridas" ? (A.concLimite || 50) + 1 : aba === "nova" ? 20 : 0).then((d) => (A.atividades = d)),
+        aba === "nova" && !A.tipos ? rpc("tipos_tarefa").then((d) => (A.tipos = d)) : null,
       ]);
     },
-    render(aba) { ({ sugeridas: renderSugeridas, pendencias: renderPendencias })[aba]?.(); },
+    render(aba) { ({ nova: renderNova, sugeridas: renderSugeridas, pendencias: renderPendencias })[aba]?.(); },
     contadores() {
       App.contador("c-at-pend", totalPendencias() || 0);
       // 009v: as tarefas em aberto (sem dono, não criadas por mim) também contam; sem a 009v no banco, fica o para_aceitar
