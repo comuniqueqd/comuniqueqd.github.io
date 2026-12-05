@@ -121,9 +121,9 @@ await t("cidades sem responsável: a lista e o pedido", async () => {
   igual((await novos(mon)).length, 0, "monitoradora não:");
 });
 
-await t("pedido repetido, cidade com responsável e cidade fora da lista são recusados", async () => {
+await t("pedido repetido, a própria cidade e cidade fora da lista são recusados", async () => {
   await falha(rpc(sup, "pedir_cidade", { p_cidade: "ITABAIANA - SE" }), "já pediu");
-  await falha(rpc(sup, "pedir_cidade", { p_cidade: "LAGARTO - SE" }), "já tem responsável");
+  await falha(rpc(mon, "pedir_cidade", { p_cidade: "LAGARTO - SE" }), "já é responsável");   // 009z38: com responsável vira pedido de sub
   await falha(rpc(sup, "pedir_cidade", { p_cidade: "ATLANTIDA - XX" }), "cidade da lista");
 });
 
@@ -135,7 +135,7 @@ await t("só moderador vê e decide os pedidos; recusar exige motivo", async () 
   await falha(rpc(admin, "decidir_pedido_cidade", { p_id: pedidos[0].id, p_aprovar: false }), "motivo da recusa");
 });
 
-await t("moderador dos bloqueios aprova: a pessoa vira responsável, é avisada e os outros pedidos da cidade fecham", async () => {
+await t("moderador dos bloqueios aprova: a pessoa vira responsável, é avisada e os outros pedidos viram de sub-responsável", async () => {
   await rpc(mon, "pedir_cidade", { p_cidade: "ITABAIANA - SE" });
   const [p1, p2] = (await rpc(admin, "resumo_e_avisos")).resumo.pedidos_cidade;
   await marca();
@@ -143,7 +143,10 @@ await t("moderador dos bloqueios aprova: a pessoa vira responsável, é avisada 
   igual((await um("select responsavel_email e from cidades where nome = 'ITABAIANA - SE'")).e, sup.email);
   const s = await novos(sup);
   if (s.length !== 1 || !s[0].texto.includes("agora você é responsável por ITABAIANA - SE")) throw new Error(JSON.stringify(s));
-  igual((await um("select status, nota from pedidos_cidade where id = $1", [p2.id])), { status: "recusado", nota: "Outra pessoa foi aprovada para esta cidade." });
+  // 009z38: o outro pedido continua esperando, agora como sub-responsável
+  igual((await um("select status, sub from pedidos_cidade where id = $1", [p2.id])), { status: "pendente", sub: true });
+  igual((await rpc(admin, "resumo_e_avisos")).resumo.pedidos_cidade.map((p) => [p.id, p.sub]), [[p2.id, true]]);
+  await rpc(admin, "decidir_pedido_cidade", { p_id: p2.id, p_aprovar: false, p_nota: "Por enquanto, uma pessoa só." });
   await falha(rpc(admin, "decidir_pedido_cidade", { p_id: p1.id, p_aprovar: true }), "já foi respondido");
   igual((await rpc(admin, "resumo_e_avisos")).resumo.pedidos_cidade, []);
 });
@@ -218,6 +221,31 @@ await t("o suporte também revisa: corrige um registro 'revisar' e confere um ca
 });
 
 // 009s: sem CPF guardado, os testes de casos por CPF repetido saíram (os casos continuam guardados; ver test:espiao, que fica na 008)
+
+await t("009z38: cidade com responsável vira pedido de sub-responsável; aprovado, recebe os avisos dela", async () => {
+  await marca();
+  const id = await rpc(sup, "pedir_cidade", { p_cidade: "LAGARTO - SE" });
+  igual((await um("select sub from pedidos_cidade where id = $1", [id])).sub, true);
+  const a = await novos(admin);
+  if (!a.some((x) => x.texto.includes("pediu para ser sub-responsável por LAGARTO - SE"))) throw new Error(JSON.stringify(a));
+  const lista = await rpc(sup, "cidades_sem_responsavel");
+  igual(lista.com_responsavel.find((c) => c.cidade === "LAGARTO - SE")?.meu_pedido, true);
+  await marca();
+  await rpc(admin, "decidir_pedido_cidade", { p_id: id, p_aprovar: true });
+  igual((await um("select responsavel_email e from cidades where nome = 'LAGARTO - SE'")).e, mon.email, "o responsável continua:");
+  igual((await um("select count(*)::int n from cidades_sub where cidade = 'LAGARTO - SE' and email = $1", [sup.email])).n, 1);
+  const s = await novos(sup);
+  if (!s.some((x) => x.texto.includes("agora você é sub-responsável por LAGARTO - SE"))) throw new Error(JSON.stringify(s));
+  await falha(rpc(sup, "pedir_cidade", { p_cidade: "LAGARTO - SE" }), "já é sub-responsável");
+  await marca();
+  await rpc(modBq, "comentar_entregador", { p_id_app: "aviso001", p_texto: "Conversei com ele hoje." });
+  igual((await novos(sup)).map((x) => x.motivo), ["sub"]);
+  igual((await novos(mon)).map((x) => x.motivo), ["cidade"]);
+  igual((await rpc(sup, "cidades_sem_responsavel")).com_responsavel.find((c) => c.cidade === "LAGARTO - SE").sou_sub, true);
+  await falha(rpc(semBq, "sair_sub_cidade", { p_cidade: "LAGARTO - SE", p_email: sup.email }), "Só moderadores");
+  await rpc(sup, "sair_sub_cidade", { p_cidade: "LAGARTO - SE" });
+  igual((await um("select count(*)::int n from cidades_sub where cidade = 'LAGARTO - SE'")).n, 0);
+});
 
 await t("internas não ficam expostas; anon não chama nada novo", async () => {
   const r = await um(`select has_function_privilege('authenticated', 'public.avisar_registro(text,text,text,text,text,boolean,boolean)', 'execute') a,

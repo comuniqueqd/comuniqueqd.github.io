@@ -41,6 +41,8 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z34-tarefas-para-hoje.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z35-ajustes-inicio.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z36-nova-tarefa.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z37-tratativas-sem-atraso.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z38-sub-responsavel.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -779,7 +781,9 @@ await t("009z21: o cálculo em 3 partes (sinais, resumo, limpar) dá o mesmo que
 await t("009z34: Tarefas para hoje: só as cidades de que a pessoa é responsável", async () => {
   await db.query("update cidades set responsavel_email = null where nome = 'LAGARTO - SE'");
   const vazio = await rpc(mon, "tarefas_hoje");
-  igual([vazio.cidades, vazio.cidade], [[], null], "sem cidade");
+  // 009z38: sem cidade própria, o monitorador vê todas e abre numa delas
+  igual(vazio.cidades, [], "sem cidade");
+  verdade(vazio.cidade && vazio.todas.includes("LAGARTO - SE"), "abre numa cidade e escolhe qualquer uma");
   await db.query("update cidades set responsavel_email = $1 where nome = 'LAGARTO - SE'", [mon.email]);
   const r = await rpc(mon, "tarefas_hoje");
   igual(r.cidade, "LAGARTO - SE", "cidade padrão");
@@ -787,7 +791,7 @@ await t("009z34: Tarefas para hoje: só as cidades de que a pessoa é responsáv
   verdade(r.indicadores && r.indicadores.entregas > 0, "indicadores da cidade");
   verdade(Array.isArray(r.parados) && Array.isArray(r.restricoes) && Array.isArray(r.feitos), "listas");
   await db.query("insert into cidades (nome) values ('OUTRA HOJE - SE') on conflict do nothing");
-  await erro(rpc(mon, "tarefas_hoje", { p_cidade: "OUTRA HOJE - SE" }), "não é sua");
+  igual((await rpc(mon, "tarefas_hoje", { p_cidade: "OUTRA HOJE - SE" })).cidade, "OUTRA HOJE - SE", "009z38: o monitorador escolhe outra cidade");
   await erro(rpc(sup, "tarefas_hoje"), "");
 });
 
@@ -839,7 +843,29 @@ await t("009z35: o moderador vê todas as cidades; sem cidade própria abre numa
   verdade(Array.isArray(r.todas) && r.todas.includes("LAGARTO - SE") && r.cidade, "todas as cidades e uma aberta");
   const o = await rpc(mod, "tarefas_hoje", { p_cidade: "OUTRA HOJE - SE" });
   igual(o.cidade, "OUTRA HOJE - SE", "escolhe qualquer cidade");
-  igual((await rpc(mon, "tarefas_hoje")).todas, null, "o monitorador não recebe a lista de todas");
+  verdade((await rpc(mon, "tarefas_hoje")).todas.includes("OUTRA HOJE - SE"), "009z38: o monitorador também recebe a lista de todas");
+});
+
+await t("009z38: Vi tira do dia sem contar; Resolvido conta como tarefa", async () => {
+  await db.query("delete from feitos_hoje where cidade = 'LAGARTO - SE'");
+  const antes = Number((await um("select count(*) n from atividades")).n);
+  const v = await rpc(mon, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja Vi", p_titulo: "Loja Vi", p_resultado: "vi" });
+  igual([v.resultado, v.atividade_id], ["vi", null], "vi sem tarefa");
+  igual(Number((await um("select count(*) n from atividades")).n), antes, "nenhuma tarefa nova");
+  const r = await rpc(mon, "tarefas_hoje");
+  igual(r.feitos.find((x) => x.chave === "Loja Vi")?.resultado, "vi", "aparece como visto");
+  await erro(rpc(mod, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja Vi", p_titulo: "x" }), "(visto)");
+  await erro(rpc(mon, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja Z", p_titulo: "x", p_resultado: "talvez" }), "Vi ou Resolvido");
+  const f = await rpc(mon, "marcar_feito_hoje", { p_cidade: "LAGARTO - SE", p_grupo: "parados", p_chave: "Loja Res", p_titulo: "Loja Res", p_resultado: "resolvido" });
+  verdade(f.atividade_id, "resolvido vira tarefa concluída");
+});
+
+await t("009z38: sub-responsável vê a cidade entre as dele, as tratativas continuam com o responsável", async () => {
+  await db.query("insert into cidades_sub (cidade, email, nome) values ('OUTRA HOJE - SE', $1, $2) on conflict do nothing", [mon.email, mon.nome]);
+  const r = await rpc(mon, "tarefas_hoje");
+  verdade(r.cidades.includes("OUTRA HOJE - SE") && r.subs.includes("OUTRA HOJE - SE") && !r.subs.includes("LAGARTO - SE"), "cidade do sub nas pílulas, marcada como sub");
+  igual((await um("select public.responsavel_cidade_email('OUTRA HOJE - SE') e")).e, null, "não vira responsável");
+  await db.query("delete from cidades_sub where cidade = 'OUTRA HOJE - SE'");
 });
 
 await t("009z35: atividade da equipe não tem prazo", async () => {
