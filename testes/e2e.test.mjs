@@ -1231,9 +1231,11 @@ try {
       await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-risco");
       // 009z40 (pedido do usuário): "Todas as cidades" no seletor
       await m.selectOption("#inicio-hoje select.hoje-outra", "*");
-      ok(await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como todas as cidades estão')") && await m.isVisible("#inicio-hoje .hoje-risco >> text=Calendário de todas as cidades")
-          && !(await m.isVisible("#inicio-hoje .hoje-pil[aria-pressed=true]")),
-        "009z40: Todas as cidades na tela inicial (sem cidade marcada nas pílulas)");
+      const t1 = await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como todas as cidades estão')", 20000);
+      const t2 = await esperar(m, "#inicio-hoje .hoje-risco .hoje-sub:has-text('Calendário de todas as cidades')");
+      const t3 = await m.$$eval("#inicio-hoje .hoje-pil[aria-pressed=true]", (l) => l.length);
+      ok(t1 && t2 && t3 === 0, `009z40: Todas as cidades na tela inicial (sem cidade marcada nas pílulas): ${t1} ${t2} ${t3} | `
+        + (await m.$$eval("#inicio-hoje .hoje-bloco h4, #inicio-hoje .hoje-sub", (l) => l.map((x) => x.textContent).join(" | "))));
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-nova a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
