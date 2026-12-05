@@ -447,9 +447,9 @@
     return el("section", { class: "hoje-bloco hoje-nums" }, el("h4", { text: "Os números dos entregadores" }),
       el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)}, últimos 7 dias` }),
       el("div", { class: "hoje-nums-grade" },
-        card(todas ? "SLA de todas as cidades" : `SLA de ${nomeCidade(cid)}`, `${n1h(d.sla)}%`, `entregas em até ${d.limite || 30} min`),
-        n ? card(`Sem os atrasos ${n === 1 ? "deste" : `destes ${n}`}`, `${n1h(Number(d.sla) + ganho)}%`, `o SLA subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
-        card("Entregas no período", Number(d.pedidos).toLocaleString("pt-BR"), todas ? "todas as cidades" : `só ${nomeCidade(cid)}`),
+        // 009z42 (pedido do usuário): SLA e entregas já estão em "Como a cidade está"; aqui só o SLA sem os atrasos dos entregadores da lista
+        n ? card(`SLA sem os atrasos ${n === 1 ? "deste entregador" : `destes ${n} entregadores`}`, `${n1h(Number(d.sla) + ganho)}%`,
+          `hoje ${n1h(d.sla)}%: subiria ${n1h(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true) : null,
         card("Atrasos com causa no entregador", Number(d.at_entregador || 0).toLocaleString("pt-BR"),
           d.atraso ? `${Math.min(100, Math.round((d.at_entregador * 100) / d.atraso))}% de todos os atrasos` : "nenhum atraso"),
         // 009z42 (pedido do usuário): espera na loja e atrasos de entregador com vários pedidos (rota); sem a migração, ficam de fora
