@@ -103,6 +103,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z35-ajustes-inicio.s
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z36-nova-tarefa.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z37-tratativas-sem-atraso.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z38-sub-responsavel.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z39-meta-entregas.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1192,6 +1193,7 @@ try {
     // a meta do mês precisa existir antes (num banco novo, como o do CI, ela não sobra de rodadas anteriores)
     { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
       await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
+      await dbm.query("insert into metas_cidade (mes, cidade, entregas) values (date_trunc('month', public.hoje_brasilia())::date, 'LAGARTO - SE', 900000), (date_trunc('month', public.hoje_brasilia() - 30)::date, 'LAGARTO - SE', 900000) on conflict (mes, cidade) do update set entregas = 900000");
       await dbm.end(); }
     await ir(m, "#inicio"); await m.reload();
     ok(await esperar(m, "#inicio-hoje:not([hidden]) .hoje-titulo:has-text('Tarefas para hoje')"), "009z34: monitorador responsável por cidade vê Tarefas para hoje");
@@ -1205,6 +1207,10 @@ try {
     ok(await esperar(m, "#inicio-hoje .hoje-meta .meta-c h4:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-c h4:has-text('Cancelamentos')")
       && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho") && await m.isVisible("#inicio-hoje .hoje-meta a:has-text('Ver no Calendário')"),
       "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
+    if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
+    ok(await esperar(m, "#inicio-hoje .hoje-meta.tres .meta-c h4:has-text('Entregas ·')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-ritmo")
+      && /abaixo do ritmo/.test(await texto(m, "#inicio-hoje .hoje-meta")),
+      "009z39: cartão da meta de entregas, com a linha do ritmo: " + (await texto(m, "#inicio-hoje .hoje-meta .meta-c")).slice(0, 160));
     ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
       ok(tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
@@ -1292,6 +1298,7 @@ try {
     await s.screenshot({ path: path.join(PRINTS, "e9-mon-cidade.png"), fullPage: true });
     { const dbm = new pg.Client({ connectionString: DB }); await dbm.connect();
       await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
+      await dbm.query("insert into metas_cidade (mes, cidade, entregas) values (date_trunc('month', public.hoje_brasilia())::date, 'LAGARTO - SE', 900000), (date_trunc('month', public.hoje_brasilia() - 30)::date, 'LAGARTO - SE', 900000) on conflict (mes, cidade) do update set entregas = 900000");
       await dbm.end(); }
     await s.click('nav.tabs a[href="#monitoramento/calendario"]');
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");

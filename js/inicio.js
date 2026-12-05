@@ -452,12 +452,14 @@
     for (const d of ds) { const p = Number(d.pedidos); ent += p; atr += (100 - Number(d.sla ?? 100)) / 100 * p;
       const c = Number(d.canc_pct || 0); canc += c >= 100 ? 0 : (c * p) / (100 - c); }
     const ult = ds[ds.length - 1], mt = ds.find((d) => d.meta_tempo != null) || {}, mc = ds.find((d) => d.meta_canc != null) || {};
+    const me = (cal.dias || []).find((d) => d.meta_entregas != null) || {};
     return { dias: ds.length, ent, atr, canc, sla: 100 - (atr * 100) / ent, cpct: (canc * 100) / (ent + canc), ate: ult.dia, de: ds[0].dia,
-      meta_tempo: mt.meta_tempo != null ? Number(mt.meta_tempo) : null, meta_canc: mc.meta_canc != null ? Number(mc.meta_canc) : null, meta_cidade: !!(mt.meta_cidade || mc.meta_cidade) };
+      meta_tempo: mt.meta_tempo != null ? Number(mt.meta_tempo) : null, meta_canc: mc.meta_canc != null ? Number(mc.meta_canc) : null, meta_cidade: !!(mt.meta_cidade || mc.meta_cidade),
+      meta_entregas: me.meta_entregas != null ? Number(me.meta_entregas) : null };
   }
   function metaMes() {
     const m = somaMes(H.cal);
-    if (!m || (m.meta_tempo == null && m.meta_canc == null)) return null;
+    if (!m || (m.meta_tempo == null && m.meta_canc == null && m.meta_entregas == null)) return null;
     const ateD = new Date(m.ate + "T12:00:00"), fimMes = new Date(ateD.getFullYear(), ateD.getMonth() + 1, 0).getDate();
     const resta = fimMes - ateD.getDate(), mes = MESES_H[ateD.getMonth()], porDia = (x) => x / m.dias;
     const contaOk = m.dias >= 3 && resta > 0;
@@ -471,6 +473,25 @@
       barra(val, meta, max, ruim), el("div", { class: "meta-esc meta" }, el("span", { text: "0%" }), el("span", { text: max + "%" })),
       el("p", { class: "meta-falta" }, ...falta));
     const blocos = [];
+    // 009z39 (pedido do usuário): meta de entregas do mês, com a linha de onde o mês deveria estar hoje
+    if (m.meta_entregas != null && m.meta_entregas > 0) {
+      const meta = m.meta_entregas, devia = (meta * ateD.getDate()) / fimMes, ritmo = porDia(m.ent), fecha = m.ent + ritmo * resta;
+      const ruim = m.ent < devia, max = Math.max(meta, m.ent);
+      let falta;
+      if (m.ent >= meta) falta = ["Meta do mês batida: ", el("b", { text: n0(m.ent) }), ` entregas de ${n0(meta)}.`];
+      else if (!contaOk) falta = [resta > 0 ? "Poucos dias de dados no mês: a conta do ritmo aparece a partir do 3º dia." : "Mês fechado."];
+      else falta = [`Deveria estar em `, el("b", { text: n0(devia) }), ` até ${App.u.dia(m.ate).slice(0, 5)}. No ritmo de agora (${n0(ritmo)} por dia), o mês fecha com `, el("b", { text: n0(fecha) }),
+        ". Para bater a meta: ", el("b", { text: `${n0((meta - m.ent) / resta)} entregas por dia` }), ` nos ${resta} ${resta === 1 ? "dia que falta" : "dias que faltam"}.`];
+      blocos.push(el("div", { class: "meta-c" },
+        el("div", { class: "meta-t" }, el("h4", { text: `Entregas · ${mes}` }), el("span", { class: "meta-st " + (ruim ? "mal" : "bem"), text: m.ent >= meta ? "meta batida" : ruim ? "abaixo do ritmo" : "no ritmo" })),
+        el("div", { class: "meta-num" }, el("b", { text: n0(m.ent) }), el("span", { class: "meta", text: `meta ${n0(meta)} no mês` })),
+        el("div", { class: "meta-trilho", role: "img", "aria-label": `${n0(m.ent)} de ${n0(meta)} entregas; o ritmo pedia ${n0(devia)} até agora` },
+          el("i", { class: ruim ? "mal" : "bem", style: `width:${Math.min(100, (m.ent / max) * 100)}%` }),
+          el("span", { class: "meta-ritmo", style: `left:${Math.min(100, (devia / max) * 100)}%`, title: "onde o mês deveria estar hoje" }),
+          el("span", { class: "meta-alvo", style: `left:${Math.min(100, (meta / max) * 100)}%` })),
+        el("div", { class: "meta-esc meta" }, el("span", { text: "0" }), el("span", { text: n0(max) })),
+        el("p", { class: "meta-falta" }, ...falta)));
+    }
     if (m.meta_tempo != null) {
       const ruim = m.sla < m.meta_tempo, dif = Math.abs(m.sla - m.meta_tempo);
       let falta;
@@ -500,11 +521,12 @@
       blocos.push(cartao(`Cancelamentos · ${mes}`, m.cpct, m.meta_canc, max, ruim, ruim ? `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"} acima` : "dentro da meta", falta));
     }
     const t = somaMes(H.calTodas), dm = (d) => App.u.dia(d).slice(0, 5);
-    return el("section", { class: "hoje-meta", "aria-label": `Meta de ${mes}` }, ...blocos,
+    return el("section", { class: "hoje-meta" + (blocos.length > 2 ? " tres" : ""), "aria-label": `Meta de ${mes}` }, ...blocos,
       el("div", { class: "meta-lado meta" },
         el("span", {}, "Meta ", el("b", { text: m.meta_cidade ? "da cidade" : "geral" }), ` para ${mes}, com ${n0(m.ent)} ${m.ent === 1 ? "entrega" : "entregas"} de ${dm(m.de)} a ${dm(m.ate)} (Tableau).`),
         t ? el("span", { class: "meta-ger" }, "Todas as cidades: ", el("b", { text: n1h(t.sla) + "%" }), " no prazo", t.meta_tempo != null ? ` (meta geral ${n1h(t.meta_tempo)}%)` : "",
-          ` e ${n1h(t.cpct)}% de cancelamentos.`) : null,
+          t.meta_entregas ? ", " : " e ", `${n1h(t.cpct)}% de cancelamentos`,
+          ...(t.meta_entregas ? [" e ", el("b", { text: n0(t.ent) }), ` entregas (meta geral ${n0(t.meta_entregas)})`] : []), ".") : null,
         el("a", { href: "#monitoramento/calendario" }, "Ver no Calendário")));
   }
   function comoEsta() {

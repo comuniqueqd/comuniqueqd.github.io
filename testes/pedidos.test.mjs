@@ -43,6 +43,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z36-nova-tarefa.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z37-tratativas-sem-atraso.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z38-sub-responsavel.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z39-meta-entregas.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -591,6 +592,21 @@ await t("009z30: cada cidade usa a meta dela no mês; sem meta própria, a geral
   await rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: null, p_canc_pct: null, p_cidade: "ITABAIANA - SE" });
   igual((await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((x) => x.dia === dia).meta_cidade, false, "sem as duas metas, a cidade volta para a geral");
   await erro(rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 90, p_canc_pct: 1, p_cidade: "CIDADE DE FORA - XX" }), "Cidade não encontrada");
+  await db.query("delete from metas_mes where mes is not null"); await db.query("delete from metas_cidade where mes is not null");
+});
+
+await t("009z39: meta de entregas: a da cidade só na cidade; Todas as cidades usa a geral; salvar mantém as outras metas", async () => {
+  await db.query("delete from metas_mes where mes is not null"); await db.query("delete from metas_cidade where mes is not null");
+  const r = await um("select to_char(dia, 'YYYY-MM-DD') d from pedidos_resumo where cidade = 'ITABAIANA - SE' group by dia order by sum(pedidos) desc limit 1");
+  const dia = r.d, mes = dia.slice(0, 8) + "01";
+  await rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: 80, p_canc_pct: 1, p_entregas: 200000 });
+  const cal = async (c) => (await rpc(sup, "monitor_calendario", { p_cidade: c, p_mes: mes })).dias.find((x) => x.dia === dia);
+  igual([(await cal("ITABAIANA - SE")).meta_entregas ?? null, (await cal("*")).meta_entregas], [null, 200000], "a cidade sem meta própria de entregas não usa a geral; Todas as cidades usa");
+  await rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: null, p_canc_pct: null, p_cidade: "ITABAIANA - SE", p_entregas: 38000 });
+  const c = await cal("ITABAIANA - SE");
+  igual([c.meta_entregas, Number(c.meta_tempo), c.meta_cidade], [38000, 80, true], "meta de entregas da cidade; tempo sem meta própria cai na geral");
+  igual((await rpc(sup, "metas_monitor", { p_ano: Number(dia.slice(0, 4)), p_cidade: "ITABAIANA - SE" })).find((x) => x.mes === mes).entregas, 38000, "metas do ano trazem as entregas");
+  await erro(rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: null, p_canc_pct: null, p_entregas: -1 }), "não pode ser negativa");
   await db.query("delete from metas_mes where mes is not null"); await db.query("delete from metas_cidade where mes is not null");
 });
 

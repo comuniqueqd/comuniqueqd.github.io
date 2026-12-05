@@ -1803,3 +1803,9 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .hoje-espera p { margin: 0; font-size: 12.5px; max-width: 30ch; }
 @media (max-width: 760px) { .hoje-espera { display: none; } }
 @media (max-width: 420px) { .pd .ics svg:nth-child(n+3) { display: none; } }
+/* 009z39: meta de entregas (3 cartões) e a linha de onde o mês deveria estar */
+.hoje-meta.tres { grid-template-columns: repeat(3, minmax(0, 1fr)) 230px; }
+.meta-ritmo { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--muted); }
+@media (max-width: 1280px) { .hoje-meta.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hoje-meta.tres .meta-lado { grid-column: 1 / -1; } }
+@media (max-width: 1100px) { .hoje-meta.tres { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 640px) { .hoje-meta.tres { grid-template-columns: minmax(0, 1fr); } }

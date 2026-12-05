@@ -538,13 +538,16 @@
     const mes = d.mes, m = (d.dias.find((x) => x.meta_tempo != null || x.meta_canc != null)) || {};
     // 30/11 (009z30): cada cidade tem a meta dela; sem meta própria, vale a geral; "Todas as cidades" muda a geral
     const daCidade = !d.todas && !!m.meta_cidade;
-    const salvar = async (tp, cc, msg) => {
-      try { await rpc("salvar_meta_mes", { p_mes: mes, p_tempo_pct: tp, p_canc_pct: cc, p_cidade: d.todas ? null : d.cidade });
+    const salvar = async (tp, cc, en, msg) => {
+      try { await rpc("salvar_meta_mes", { p_mes: mes, p_tempo_pct: tp, p_canc_pct: cc, p_cidade: d.todas ? null : d.cidade, p_entregas: en });
         toast(msg); await recarregarCalendario(); }
       catch (err) { toast(msgErro(err)); }
     };
     const tempo = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_tempo ?? "" });
     const canc = el("input", { type: "number", min: 0, max: 100, step: "0.01", value: m.meta_canc ?? "" });
+    // 009z39: meta de entregas do mês (a da cidade não cai na geral)
+    const ment = d.dias.find((x) => x.meta_entregas != null) || {};
+    const entregas = el("input", { type: "number", min: 0, step: "1", value: ment.meta_entregas ?? "" });
     const nome = new Date(mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     return el("details", { class: "panel mon-dia-det mon-metas", id: "mk-metas" },
       el("summary", { text: d.todas ? `Meta geral de ${nome}` : `Metas de ${d.cidade} em ${nome}` }),
@@ -553,10 +556,10 @@
         : daCidade ? "Meta própria da cidade neste mês." : "Esta cidade não tem meta própria neste mês: vale a meta geral. Salvar aqui cria a meta da cidade." }),
       el("p", { class: "meta", text: "Cada dia ganha 1 ponto se a % de entregas em até 30 min ficar abaixo da meta e 1 se os cancelamentos passarem da meta. Dia que ainda vai acontecer conta pelo mesmo dia da semana mais recente com dados." }),
       el("form", { onsubmit: (e) => { e.preventDefault();
-        salvar(tempo.value === "" ? null : Number(tempo.value), canc.value === "" ? null : Number(canc.value), "Metas salvas."); } },
-        el("div", { class: "linha" }, el("label", {}, "Entregas em até 30 min (%)", tempo), el("label", {}, "Cancelamentos (%)", canc)),
+        salvar(tempo.value === "" ? null : Number(tempo.value), canc.value === "" ? null : Number(canc.value), entregas.value === "" ? null : Math.round(Number(entregas.value)), "Metas salvas."); } },
+        el("div", { class: "linha" }, el("label", {}, "Entregas em até 30 min (%)", tempo), el("label", {}, "Cancelamentos (%)", canc), el("label", {}, "Entregas no mês", entregas)),
         el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"),
-          daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null)));
+          daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null)));
   }
   function detalheDia(d, x) {
     const futuro = x.futuro, incompleto = futuro && x.dia < d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
