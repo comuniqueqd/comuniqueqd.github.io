@@ -358,7 +358,20 @@ begin
     order by 1 desc limit 500) x), '[]');
 end $$;
 
+-- ---------------------------------------------------------------- Cadastro sem nome (decisão do usuário, 06/12/2026)
+-- O suporte não pede mais o nome: o monitoramento vê o nome no sistema ao abrir o cadastro.
+-- "Falta o nome" deixa de marcar o cadastro para revisar; o conflito com a ficha continua (quando há nome).
+create or replace function public.motivo_revisar_cadastro(c public.cadastros)
+returns text language sql stable security definer set search_path = public as $$
+  select case when auth.uid() is not null and public.meu_papel() is null then null else nullif(concat_ws(' · ',
+    case when c.id_app is null then 'falta o ID do entregador' end,
+    case when not c.revisado and c.id_app is not null and c.nome is not null
+              and exists (select 1 from public.entregadores e where e.id_app = lower(c.id_app)
+                           and lower(btrim(e.nome)) <> lower(btrim(c.nome)))
+         then 'o ID já tem ficha com outro nome: ' || (select e.nome from public.entregadores e where e.id_app = lower(c.id_app)) end), '') end
+$$;
+
 grant execute on function public.registrar_resolucao_parceiro(text, text, text, text, text, text), public.lojas_da_cidade(text, text),
   public.motivos_resolucao_parceiro(), public.reenviar_cadastro(uuid, text), public.voltou_ao_suporte(uuid, text), public.quem_e(text),
-  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer) to authenticated;
+  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer), public.motivo_revisar_cadastro(public.cadastros) to authenticated;
 revoke execute on function public.aviso_evento_ativacao() from public, anon, authenticated;

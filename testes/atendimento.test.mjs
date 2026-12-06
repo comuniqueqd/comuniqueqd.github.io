@@ -267,6 +267,12 @@ await t("COM-12: Registros por pessoa: moderador vê todos, o suporte só a pró
   await falha(rpc(sup, "registros_da_pessoa", { p_pessoa: uMon }), "Só moderadores");
 });
 
+await t("Cadastro sem nome não fica marcado para revisar (o monitoramento vê o nome no sistema)", async () => {
+  const r = await rpc(sup, "enviar_cadastro", { p_id_app: "semnome01", p_cpf: null, p_cidade: (await um("select nome from public.cidades order by nome limit 1")).nome });
+  const c = await um("select public.motivo_revisar_cadastro(c) m from public.cadastros c where id = $1", [r.id]);
+  igual(c.m, null, "revisar");
+});
+
 await t("Internas sem acesso pela API", async () => {
   for (const fn of ["dados_tableau(text)", "completar_pelo_tableau()"])
     igual((await um(`select has_function_privilege('authenticated', 'public.${fn}', 'execute') p`)).p, false, fn);
