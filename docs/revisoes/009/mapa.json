@@ -15,9 +15,12 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "js/base.js:441-444 só põe o foco no h2, e só quando o link foi recriado. Custa 1 clique por registro: é atrito, não defeito. O conserto (data-foco no trocar()) não pode tirar o foco do h2 em telas sem formulário, senão perde o anúncio para o leitor de tela. Junto com AP-16. | Varredura 20/11 (a1): Remedido 20/11 (009x): continua igual. Foco no body ao abrir Novo cadastro, Novo bloqueio, Adicional, Calculadora, Parceiro e a caixa da tratativa; no Passar o turno vai para o botão de fechar. 0 de 5 formulários mudaram desde a 009t (a1/placar.json). | 21/11 (a1): 21/11 (009z4): continua. Foco vai para o body ao abrir Novo cadastro, Nova restrição, Registrar adicional, Calculadora e Ativar parceiro; em Acordos vai para o h2. Focam certo: Nova tarefa, Pedir ajuda, Aviso geral, Cada",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): o cursor vai para o primeiro campo das telas com formulário (form[data-foco-inicial]), só com mouse (pointer: fine).",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a1",
@@ -39,7 +42,8 @@
   "feito": "009z3",
   "situacao": "Feito na 009z parte 2 (publicada em 21/11/2026): paleta Ctrl+K com ações e busca.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -57,9 +61,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Piorou um pouco: a 009u pôs mais um teste em fila no Adicional (ID sem ficha → 'preencha o nome', financeiro.js:59). São agora até 6 envios para descobrir tudo o que falta. Medido: adicional para sem00001 sem nome parou só nessa mensagem.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -81,7 +86,8 @@
   "situacao": "Feito na 009u: ao digitar o ID, o adicional mostra nome e cidade da ficha (quem_e); sem ficha, pede o nome.",
   "versao": "009u",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -99,9 +105,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Melhorou com a 009w (faixa de Novidades virou botão): no celular, com a tela inicial sem nada acontecendo, 'Nova ativação' está em y=506 (desktop 256). Mas num turno normal (1 pedido de ajuda aceito + 1 passagem de turno + 1 notícia) ela cai para y=1.179 (era 1.393 na 009t): o 'Acontecendo agora' e as Notícias continuam antes das funções, e cada botão de função tem ~170 px de altura no celular (8",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -127,7 +134,8 @@
   "telas_extra": [
    "avisos",
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -145,12 +153,15 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Remedido 20/11: igual, 9 cliques com 3 itens, um select por item, foco no 'x'. | 21/11 (a1): 21/11: Passar o turno com 1 item = 5 cliques (2 por item, lista suspensa por item, sem 'fazer o mesmo com todos'). Real: 2 passagens em 3 semanas.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
   "esf": 1,
   "telas_extra": [
    "inicio"
-  ]
+  ],
+  "situacao": "Obsoleto desde a 009z35 (05/12/2026): 'Passar o turno' saiu de todos os acessos (o código da passagem continua no banco e em js/agora.js).",
+  "feito": "009z35",
+  "depende": []
  },
  {
   "ag": "a1",
@@ -168,9 +179,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Remedido 20/11: igual, 1 clique por pendente e sem 'marcar todos' (2 itens = 2,5 s de robô). | 21/11 (a1): 21/11: melhorou. Pela tira 'lançamentos' da tela inicial, 3 pendentes = 4 cliques (1 para abrir + 1 'Já lancei' por item), sem trocar de tela. Ainda sem lote.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -188,9 +200,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Remedido 20/11: igual, o envio do cadastro leva para Pendentes (2º cadastro = 5 cliques e 3 telas). | 21/11 (a1): 21/11: continua. Cada envio vai para Pendentes (2 telas por envio); do 2º em diante 4 cliques (era 5: a cidade agora é lembrada).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -208,12 +221,13 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Remedido 20/11: igual, depois de uma leve o atalho 'Novo bloqueio' da tela inicial já abre em Infração leve. | 21/11 (a1): 21/11: continua. Depois de uma infração leve, 'Nova restrição' da tela inicial abre de novo em modo leve (modo_leve_lembrado = true).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -231,9 +245,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a1): Remedido 20/11: igual, base.js:82 setTimeout 4000 fixo; o aviso do parceiro tem ~130 letras.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -253,7 +268,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -275,7 +291,8 @@
   "situacao": "Feito na 009u: CTE agregado (bapos); mesmo resultado, resumo da tela inicial em 91 ms com 4.000 bloqueios.",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -297,7 +314,8 @@
   "situacao": "Feito na 009x (publicada em 20/11/2026): Índice parcial bloqueios_gerou_bloqueio_idx.",
   "versao": "009x",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -317,7 +335,8 @@
   "junto": "A3-01",
   "versao": "009z",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -344,7 +363,8 @@
    "ativacao",
    "bloqueios",
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a2",
@@ -366,7 +386,8 @@
   "feito": "009z3",
   "situacao": "Feito na 009z parte 2 (publicada em 21/11/2026): listar_registros corta cada parte antes de juntar.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -391,7 +412,8 @@
   "esf": 1,
   "telas_extra": [
    "analises"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a2",
@@ -411,7 +433,8 @@
   "junto": "",
   "versao": "ext",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -433,7 +456,8 @@
   "feito": "009z3",
   "situacao": "Feito na 009z parte 2 (publicada em 21/11/2026): limpeza de avisos lidos com mais de 120 dias, pelo moderador.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -453,7 +477,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -471,9 +496,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -493,7 +519,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -534,9 +561,10 @@
   "veredito": "",
   "nota": "Texto da sugestão recuperado do relatório original em 20/11/2026 (o mapa não o tinha lido por causa do formato em lista).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -556,7 +584,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -576,7 +605,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -596,7 +626,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -616,7 +647,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -638,7 +670,8 @@
   "feito": "009z1",
   "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): tique sem mudança não redesenha.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -660,7 +693,8 @@
   "feito": "009z1",
   "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): o foco volta ao mesmo botão.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -682,7 +716,8 @@
   "situacao": "Feito na 009x (publicada em 20/11/2026): Junto com o AT4.",
   "versao": "009x",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -704,7 +739,8 @@
   "situacao": "Feito na 009x (publicada em 20/11/2026): Filtro do Histórico espera 300 ms e busca no banco.",
   "versao": "009x",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -729,7 +765,8 @@
   "telas_extra": [
    "financeiro",
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a3",
@@ -749,7 +786,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -769,7 +807,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -789,7 +828,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -809,7 +849,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -833,7 +874,8 @@
   "telas_extra": [
    "parceiros",
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a3",
@@ -851,9 +893,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a3): 20/11: index.html:17 ainda pede IBM Plex Mono 400/500; estilo.css:16,105 só no .mono.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -873,7 +916,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -895,7 +939,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 2 (publicada em 20/11/2026): barra de baixo no celular, barra lateral no computador, cabeçalho numa linha.",
   "impacto": 3,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -917,7 +962,8 @@
   "feito": "009y2b",
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): sem a faixa colorida; borda vermelha só no que exige atenção.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -939,7 +985,8 @@
   "feito": "009y2a",
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): cada cadastro é uma linha com Aprovar/Reprovar; Detalhes abre o resto (128 px em 320 px).",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -961,7 +1008,8 @@
   "situacao": "Feito na 009u: o quadrinho some quando o único registro do ID é o próprio cadastro.",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -983,7 +1031,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): --line-forte nas bordas de campo e botão; o e2e confere borda ≥ 3:1.",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1005,7 +1054,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): placeholder com --muted; o e2e confere ≥ 4,5:1.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1025,7 +1075,10 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "situacao": "Em parte (009z5, 21/11/2026): tokens de espaçamento --s1 a --s6 e de canto --r-*, botões com canto de controle.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1047,7 +1100,8 @@
   "feito": "009y2b",
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): alvos de 44 px no toque.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1067,7 +1121,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1089,7 +1144,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 2 (publicada em 20/11/2026): tela inicial 'mesa do dia': Precisa de você no topo, atalhos compactos.",
   "impacto": 3,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1111,7 +1167,8 @@
   "feito": "009y2a",
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): Histórico da ativação e de restrições com filtros em pílula e a contagem.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1133,7 +1190,8 @@
   "feito": "009y2b",
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): etiquetas em caixa normal e sem setas decorativas.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1155,7 +1213,8 @@
   "feito": "009y2b",
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): Registros traduzem os códigos; nunca mostram o código.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1176,7 +1235,8 @@
   "versao": "009y2",
   "situacao": "Em parte: as telas e os avisos já estão sem emoji (009u, 009x2). Falta refazer as imagens da loja da extensão.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1197,7 +1257,8 @@
   "versao": "009y2",
   "situacao": "Em parte (009y2b): divisórias do escuro mais visíveis; falta o terceiro nível de superfície.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1219,7 +1280,8 @@
   "feito": "009y2b",
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): título focado sem contorno.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1239,7 +1301,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1259,7 +1322,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1279,7 +1343,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1299,7 +1364,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1319,7 +1385,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1339,7 +1406,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1361,7 +1429,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): DESIGN.md na raiz com tokens, componentes e escrita.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -1381,7 +1450,8 @@
   "junto": "",
   "versao": "009y2",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1399,9 +1469,10 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "Reproduzido: \"1 cadastro aprovado, progresso = 2\". Em aprovacoes_de basta *algum* evento aprovado de quem pegou + o cadastro aprovado agora. Só acontece com aprovar → desfazer → outra pessoa aprova, o que é raro, e mexe só em tarefa e meta. O conserto proposto (último evento por cadastro, ou de | Varredura 20/11 (a5): Continua na 009x2: tarefa compartilhada (Mona + Nico), Mona aprova, admin desfaz, Nico aprova o mesmo cadastro → progresso_tarefa = 2 com 1 cadastro aprovado. a5/p3-resto.mjs. | 21/11 (a5): a5 (21/11): continua. Tarefa compartilhada Carpina meta 3: 1 cadastro aprovado pela Mona, desfeito pelo moderador e aprovado de novo pelo Otto → progresso 2. Nas automáticas (p_quem nulo, count distinct) o mesmo caso con",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1419,9 +1490,10 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "Reproduzido: no_prazo = falso, pausa_seg = 10800. Mexe só na estatística (% no prazo do Painel e do Placar, que só o admin vê). O aviso de atraso não muda, porque a tarefa já foi concluída. O conserto de 1 linha no concluir_atividade está certo. | Varredura 20/11 (a5): Continua na 009x2: prazo original passou há 1 h, pausa de 3 h, concluída durante a pausa → no_prazo = false (concluir_atividade soma pausa_seg mas não empurra o prazo). | 21/11 (a5): a5 (21/11): continua e agora aparece na tela: ver A5-20 (contagem regressiva 'venceu há' durante a pausa).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1443,7 +1515,8 @@
   "feito": "009z2",
   "situacao": "Feito na 009z2 (rodada no Supabase em 20/11/2026): registrar_bloqueio sem acesso (009z2).",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1461,12 +1534,15 @@
   "veredito": "",
   "nota": "21/11 (a5): a5 (21/11): piorou com a 009z (M2): o mesmo cartão mostra 'Tratativa atrasada há 1 d 16 h · há 1 d 16 h · venceu há 8 h' (js/bloqueios.js:96-98; criada há 40 h, prazo 32 h). Três tempos na mesma linha, dois iguais e um d",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
   "esf": 1,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "situacao": "Obsoleto desde a 009z37 (05/12/2026): as tratativas não atrasam mais (tarefa_atrasada() devolve sempre falso), então não há 'atrasada há X'. O cartão mostra quando a restrição termina.",
+  "feito": "009z37",
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1484,9 +1560,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1506,7 +1583,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -1524,9 +1602,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a5): Na 009x2 o anon ainda executa: bairros_parecidos, bairros_sao_diferentes, juntar_bairros, salvar_bairro e também texto_sem_cpf (009u). Os de escrita recusam por exigir_papel, mas fogem da regra 'revogar de anon'. | 21/11 (a5): a5 (21/11): continua e cresceu: anon executa bairros_parecidos, bairros_sao_diferentes, juntar_bairros, salvar_bairro, texto_restricao e texto_sem_cpf (6). | 21/11 (a7): anon executa 6 funções hoje (eram 5 em 20/11): entrou texto_restricao (009x4) além de texto_sem_cpf e das 4 de bairros.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1548,7 +1627,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1566,9 +1646,10 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "É defesa extra: o próprio a6 achou 0 innerHTML, 0 eval e 1 href filtrado. require-trusted-types-for com o GIS de verdade não foi testado (o CLAUDE.md já pede isso). Fazer em branch com o login real antes da main.",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1590,7 +1671,8 @@
   "situacao": "Feito na 009u: gatilho aab_sem_cpf troca CPF por \"[CPF removido]\" em todo texto livre (telefone fica, decisão do usuário).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1608,9 +1690,10 @@
   "veredito": "",
   "nota": "Base legal: LGPD arts. 15 e 16 (fim do tratamento e eliminação; guardar só por obrigação legal ou anonimizado). | 21/11 (a6): a6 (21/11): a única retenção do app é limpar_avisos_antigos (120 dias, só se um moderador clicar). 31 tabelas têm colunas com dado pessoal ou texto livre (id_app, nome, telefone, observação, texto, conteúdo de anexo); ne",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1628,9 +1711,10 @@
   "veredito": "",
   "nota": "21/11 (a6): a6 (21/11): privacidade.html de 14/11 ainda se chama 'Cadastro de Entregadores' e diz que só registra quem fez 'envio, aprovação, reprovação ou encerramento'. Não fala de: contagem de uso (009z4), lembretes de retorno (0",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1648,9 +1732,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a6): Ainda aberto na 009x: js/base.js:164 esc() só trata ; aspas e \\n; agora o CSV do Histórico da ativação sai com até 5000 linhas (listar_cadastros_pagina) e inclui observação livre. | 21/11 (a6): a6 (21/11): continua (js/base.js:180, esc só trata aspas, ; e quebra de linha; nada para =,+,-,@).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1668,9 +1753,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a6): Confirmado na 009x2: suporte sem módulo de bloqueios abre ver_cadastro de cadastro alheio (observação com telefone incluída) e historico_id devolve nome/situação de cadastro alheio, enquanto o RLS de cadastros mostra 1 só (o dele). listar_cadastros_pagina (009x) é invoker e respeita o RLS. Ver também A6-02 (quem_e).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1688,9 +1774,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a6): Hoje (009x2) anon ainda executa 5 funções: bairros_parecidos, bairros_sao_diferentes, juntar_bairros, salvar_bairro (barradas por exigir_papel, testado) e texto_sem_cpf (nova da 009u, sem revoke; inofensiva). A tabela bairros_diferentes tem todos os privilégios para anon e authenticated (INSERT/UPDATE/DELETE/TRUNCATE); RLS sem política barra a API, mas o grant é o padrão do Supabase para tabela no",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1708,9 +1795,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a6): Ainda aberto na extensão 1.3.0: sw.js:100 onMessage ignora sender; ramo rpc e PERMITIDAS continuam (o painel chama Api.rpc direto). | 21/11 (a11): 21/11: sw.js:225-251 igual na 1.3.2; o painel chama Api.rpc direto (painel.js:204,212,221), PERMITIDAS não limita nada. | 21/11 (a6): a6 (21/11): continua na 1.3.2 (sw.js:100 '_sender' não conferido; ramo rpc com PERMITIDAS).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1728,9 +1816,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a7): Remendos silenciosos novos depois da regra: 009x:144 'if novo <> def then execute novo' (PB-1/PB-2 em resumo_inicio: se o trecho não bater, nada acontece e nada avisa) e 009u:105 (laço do 👏). A 009v:15 faz certo (raise exception).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -1748,9 +1837,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1772,7 +1862,8 @@
   "situacao": "Feito na 009x (publicada em 20/11/2026): supabase/funcoes/ com 12 funções e teste.",
   "versao": "009x",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1792,7 +1883,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 2,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1814,7 +1906,8 @@
   "situacao": "Feito na 009x (publicada em 20/11/2026): schema.sql apaga todas as funções.",
   "versao": "009x",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1836,7 +1929,8 @@
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): cada teste antigo carrega as migrações dele e depois todas as seguintes (completar).",
   "feito": "009y1",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1858,7 +1952,8 @@
   "feito": "decidido",
   "situacao": "Revisão do mapa (20/11/2026): é o mesmo item que A5-3, que continua aberto.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1880,7 +1975,8 @@
   "situacao": "Feito na 009z2 (rodada no Supabase em 20/11/2026): as 13 sem acesso (009z2); apagar de vez na versão seguinte.",
   "feito": "009z2",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1898,11 +1994,12 @@
   "veredito": "DUPLICADO DE A5-7",
   "nota": "Varredura 20/11 (a7): anon agora executa 5 funções: as 4 da 009p + texto_sem_cpf (009u). O padrão 'anon não chama nada' continua sem teste geral.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "feito": "decidido",
   "situacao": "Revisão do mapa (20/11/2026): é o mesmo item que A5-7, que continua aberto.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1924,7 +2021,8 @@
   "feito": "009z1",
   "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): funções mortas apagadas (o comum.js da extensão fica para depois).",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1967,7 +2065,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -1989,7 +2088,8 @@
   "feito": "009z1",
   "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): GitHub Actions com banco, e2e e extensão.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -2012,7 +2112,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2030,9 +2131,10 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a8): 20/11: continua sem nada de presença no front (grep 'presence|track(' em js/ sem resultado). O A8-03 (em turno / fora do turno) pode usar o mesmo canal de presença.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2052,9 +2154,10 @@
   "junto": "",
   "versao": "009z",
   "feito": "009z1",
-  "situacao": "Feito: contagem regressiva (009z1) e 'Vence hoje' na Minha fila (009z3).",
+  "situacao": "Feito na 009z1/009z3 e mudado depois: as tarefas passaram a ter previsão em vez de prazo (009z36, 05/12/2026) e o 'Vence hoje' saiu da Minha fila (009z5). A contagem regressiva continua nas previsões.",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2073,9 +2176,11 @@
   "nota": "21/11 (a8): A paleta (A2) foi feita na 009z3, mas atalhos em listas continuam zero: só há keydown na busca, na paleta e na tira (js/busca.js:51,104,115; js/avisos.js:149). Linear: C cria, espaço espia (Peek), H adia, Z desfaz, cliqu",
   "junto": "A2",
   "versao": "depois",
-  "situacao": "Para depois (20/11/2026): equipe pequena, rende pouco agora.",
+  "situacao": "Feito como A2 na 009z3 (21/11/2026): Ctrl+K abre a paleta com ações e busca de entregadores e cadastros.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "feito": "009z3",
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2093,9 +2198,12 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Obsoleto por enquanto (009z35, 05/12/2026): a passagem de turno saiu de todos os acessos. Volta a valer se ela for religada.",
+  "feito": "009z35",
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2113,9 +2221,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2133,9 +2242,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2153,9 +2263,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2173,10 +2284,12 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
-  "situacao": "Em parte: a faixa de novidades virou o botão \"Histórico de atualizações\" (009w). Falta a tela inicial mais enxuta (junto do AP-10, na 009y).",
+  "versao": "0.2.0",
+  "situacao": "Em parte: a faixa de novidades virou o botão 'Histórico de atualizações' (009w) e, para quem é responsável por cidade, a tela inicial virou 'Tarefas para hoje' (009z34 a 009z43, dezembro/2026), sem os Atalhos e sem 'Seus números' (009z5).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2196,7 +2309,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2216,7 +2330,8 @@
   "junto": "",
   "versao": "ext",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2236,7 +2351,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2254,9 +2370,10 @@
   "veredito": "",
   "nota": "Texto da sugestão recuperado do relatório original em 20/11/2026 (o mapa não o tinha lido por causa do formato em lista). | Varredura 20/11 (a8): 20/11, verificado hoje: os 'Friends Quests' do Duolingo juntam duas pessoas sorteadas numa meta comum de 5 dias, o progresso de cada uma soma, e o prêmio vale para as duas (blog.duolingo.com/friends-quests). Para a 010: desafio em dupla sorteada (ex.: 'juntas, 20 tratativas no prazo nesta semana'), usando as tarefas compartilhadas da 009g (participantes, progresso somado) em vez de ranking individ",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2274,9 +2391,10 @@
   "veredito": "",
   "nota": "Texto da sugestão recuperado do relatório original em 20/11/2026 (o mapa não o tinha lido por causa do formato em lista).",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2296,7 +2414,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 3,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -2316,7 +2435,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2334,9 +2454,10 @@
   "veredito": "",
   "nota": "21/11 (a1): 21/11: a ficha só tem 'Ficar de olho' (e 'Alterar dados' para staff); a paleta Ctrl+K acha o entregador mas só abre a ficha. Registrar algo para quem se acabou de buscar continua exigindo outro atalho e digitar o ID de n",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2354,9 +2475,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2374,9 +2496,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2398,7 +2521,8 @@
   "feito": "009y1",
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): Minha fila mostra as 3 abertas para a equipe mais urgentes, com 'Eu faço'.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2416,9 +2540,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2436,9 +2561,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2456,9 +2582,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -2476,9 +2603,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2498,7 +2626,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2518,7 +2647,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2538,7 +2668,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2558,7 +2689,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2578,7 +2710,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2598,7 +2731,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2618,7 +2752,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2638,7 +2773,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -2658,7 +2794,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2678,7 +2815,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2696,9 +2834,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2718,7 +2857,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2738,7 +2878,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2756,9 +2897,12 @@
   "veredito": "",
   "nota": "Varredura 20/11 (a5): tarefa_atrasada ignora realocada_em: tratativa criada há 32h01 e realocada há 1 min já sai atrasada para quem recebeu. | 21/11 (a5): a5 (21/11): continua. Tratativa criada há 40 h e realocada agora para a Otto: atrasada=true na hora e resumo dela tratativas_atrasadas=1.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "situacao": "Obsoleto desde a 009z37 (05/12/2026): a tratativa realocada não herda atraso porque tratativa nenhuma atrasa mais.",
+  "feito": "009z37",
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2778,7 +2922,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -2796,9 +2941,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2816,9 +2962,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2836,9 +2983,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2856,9 +3004,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2876,9 +3025,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2896,9 +3046,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2916,9 +3067,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2936,9 +3088,10 @@
   "veredito": "",
   "nota": "21/11 (a6): a6 (21/11): continua: anexar() aceita o tipo declarado (gravou 'image/png' com 8 bytes de cabeçalho). Suporte baixa anexo de restrição alheia (009x6, como decidido) e não exclui (correto).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2956,9 +3109,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -2976,9 +3130,10 @@
   "veredito": "",
   "nota": "",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -2998,7 +3153,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3018,7 +3174,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3038,7 +3195,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3058,7 +3216,8 @@
   "junto": "",
   "versao": "ext",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3078,7 +3237,8 @@
   "junto": "",
   "versao": "009z",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3098,7 +3258,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -3118,7 +3279,8 @@
   "junto": "",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "leis",
@@ -3140,7 +3302,8 @@
   "situacao": "Decisão do usuário (19/11/2026): conferir a restrição não é responsabilidade do Comunique. O app só registra como a equipe age, agiu ou agirá; nada ali é oficial.",
   "versao": "decidido",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "leis",
@@ -3158,9 +3321,10 @@
   "onde": "O controlador e o operador devem manter registro das operações de tratamento, em especial quando a base é o legítimo interesse (provável no Comunique: gestão da operação com entregadores).",
   "sugestao": "Um documento curto (docs/privacidade/registro.md): que dados (ID, nome, cidade, comentários, valores), para quê, base legal, quem acessa por papel, onde ficam (Supabase, região), quanto tempo ficam (liga com S4) e quem é o controlador (a empresa). Serve também para responder pedidos de titulares (art. 18) e para a página de privacidade (S5).",
   "nota": "Fonte: Lei 13.709/2018, arts. 37 e 18. | 21/11 (a6): a6 (21/11): rascunho do inventário dá para sair do banco: consulta em information_schema achou 31 tabelas com colunas de dado pessoal/texto livre (lista em a6/relatorio.md). Serve de base do registro das operações.",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "leis",
@@ -3178,9 +3342,10 @@
   "onde": "Em incidente que possa causar risco ou dano relevante, o controlador comunica a autoridade e os titulares, com natureza dos dados, titulares afetados, medidas de segurança, riscos e o que será feito (art. 48, § 1º). Não há roteiro escrito nem backup combinado.",
   "sugestao": "Roteiro de uma página: como perceber (acesso estranho, dado vazado), quem avisar na empresa e em quanto tempo, como trocar chaves no Supabase, como restaurar backup (liga com o backup pendente) e o modelo de comunicado. Ensaiar uma vez.",
   "nota": "Fonte: Lei 13.709/2018, arts. 46 e 48.",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "leis",
@@ -3198,9 +3363,10 @@
   "onde": "O art. 41 pede a identidade e o contato do encarregado divulgados publicamente. A Lei 15.352/2026 transformou a ANPD em Agência Nacional de Proteção de Dados.",
   "sugestao": "Na revisão da privacidade (S5): indicar o encarregado da empresa (o controlador é a empresa, não o Comunique), o canal para pedidos de titulares e escrever 'Agência Nacional de Proteção de Dados (ANPD)'.",
   "nota": "Fontes: Lei 13.709/2018, art. 41; Lei 15.352/2026. | 21/11 (a6): a6 (21/11): continua: privacidade sem encarregado, sem 'Agência Nacional de Proteção de Dados', contato é o e-mail pessoal do dono.",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3222,7 +3388,8 @@
   "situacao": "Feito na 009u (pedido do usuário em 19/11/2026).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3244,7 +3411,8 @@
   "situacao": "Feito na 009u (pedido do usuário em 19/11/2026).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3266,7 +3434,8 @@
   "situacao": "Feito na 009u (pedido do usuário em 19/11/2026).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3288,7 +3457,8 @@
   "situacao": "Feito na 009u (pedido do usuário em 19/11/2026).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3310,7 +3480,8 @@
   "situacao": "Feito na 009u (pedido do usuário em 19/11/2026).",
   "versao": "009u",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3329,9 +3500,10 @@
   "nota": "",
   "junto": "",
   "situacao": "Ideia para o futuro (19/11/2026), ainda não aprovada.",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3350,9 +3522,10 @@
   "nota": "",
   "junto": "",
   "situacao": "Ideia para o futuro (19/11/2026), ainda não aprovada.",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3371,9 +3544,10 @@
   "nota": "21/11 (a14): a14 (21/11, docs via busca): grátis sem backup diário acessível (docs mandam db dump próprio); Pro = 7 dias de backups diários e logs de 7 dias (grátis 1 dia). Artefatos de Actions em repo público precisam sair criptogra",
   "junto": "",
   "situacao": "Adiado pelo usuário em 19/11/2026 (fica para depois da 009x).",
-  "versao": "012",
+  "versao": "0.4.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3395,7 +3569,8 @@
   "versao": "009z",
   "feito": "decidido",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3416,7 +3591,8 @@
   "situacao": "Ideia para o futuro (19/11/2026), ainda não aprovada.",
   "versao": "depois",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3438,7 +3614,8 @@
   "situacao": "Feito na 009v (pedido do usuário em 19/11/2026).",
   "versao": "009v",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3460,7 +3637,8 @@
   "situacao": "Feito na 009v (pedido do usuário em 19/11/2026).",
   "versao": "009v",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -3482,7 +3660,8 @@
   "situacao": "Feito na 009w (pedido do usuário em 19/11/2026).",
   "versao": "009w",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3503,7 +3682,8 @@
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
   "versao": "009z",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3525,7 +3705,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3544,9 +3725,10 @@
   "nota": "Com as listas em páginas (009x), quem abre um cadastro na página 4, vai à ficha e volta cai de novo na página 1. | Revisor: Útil para quem volta ao Histórico, mas o caminho por sessionStorage é simples. Baixa. | Revisor: Útil para quem volta ao Histórico, mas o caminho por sessionStorage é simples. Baixa.",
   "junto": "AT4",
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3565,9 +3747,10 @@
   "nota": "Hoje a busca procura cadastros, fichas, comentários e avisos. Pedido de ajuda e acordos chegam pelo nome do estabelecimento, que a busca não conhece. | Revisor: Conferido: busca_rapida (008) procura em fichas, cadastros, comentários e avisos, não em parceiros, acordos ou tarefas. Começar por parceiros e acordos, como sugerido; junto de LG-5. | Revisor: Conferido: busca_rapida (008) procura em fichas, cadastros, comentários e avisos, não em parceiros, acordos ou tarefas. Começar por parceiros e acordos, como sugerido; junto de LG-5.",
   "junto": "A2, M3",
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3586,9 +3769,10 @@
   "nota": "Com o id_app agora preenchido em todos os avisos (009u/009v), agrupar ficou possível. | Revisor: Medir primeiro, como o próprio item diz. Ataca o mesmo ruído que AN-11, e de forma mais direta. | Revisor: Medir primeiro, como o próprio item diz. Ataca o mesmo ruído que AN-11, e de forma mais direta.",
   "junto": "U4, U7",
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3607,9 +3791,10 @@
   "nota": "Pilar 1: a comunicação vira registro e o registro volta para quem precisa. Hoje a passagem de turno depende de alguém escrever. | Revisor: Já existe resumo_do_dia no topo da tira do sino (008d) e a passagem de turno; antes de um terceiro resumo, ver se basta mostrar o resumo_do_dia na tela inicial ao voltar. | Revisor: Já existe resumo_do_dia no topo da tira do sino (008d) e a passagem de turno; antes de um terceiro resumo, ver se basta mostrar o resumo_do_dia na tela inicial ao voltar. | a16: Conteúdo concreto do 'bom dia' no sinal 9 do A16-02: saem hoje, acordo vence, cadastros esperando, tratativa sua vence às HH.",
   "junto": "MK-6",
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "claude",
@@ -3628,9 +3813,10 @@
   "nota": "Nasceu da paginação da 009x: com só as 50 mais recentes na tela, achar uma tarefa antiga sem filtro ficou mais difícil. | Revisor: Filtros nas concluídas, no banco. Vai junto de PB-9 (total certo no título). | Revisor: Filtros nas concluídas, no banco. Vai junto de PB-9 (total certo no título).",
   "junto": "AT4",
   "situacao": "Ideia de 20/11/2026, ainda não aprovada.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3652,7 +3838,8 @@
   "versao": "009y1",
   "feito": "009y1",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3673,7 +3860,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "009z",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3692,12 +3880,13 @@
   "nota": "O app já calcula 'saem_hoje' e 'saem_hoje_por_hora', mas só como gráfico nas Análises. A liberação no fim do prazo é o momento natural de reengajar o entregador e hoje não tem mensagem. Dúvida aberta: o Quero Log libera sozinho no fim do prazo? | Revisor: O texto do resultado (bloqueios.js:544 e 559) já diz que o sistema retira sozinho no fim do prazo, o que responde a dúvida do próprio item: o 'Liberei no Quero Log' não é necessário. Sobra o que vale: um modelo 'fim da restrição' e o bloco 'saem hoje' em Bloqueados agora.",
   "junto": "NF-2",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 2,
   "telas_extra": [
    "analises"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3716,9 +3905,10 @@
   "nota": "Hoje uma tratativa em que o entregador não atende fica 'atrasada' e acusa a pessoa, sem mostrar o esforço feito (pilar 1). Inspiração: 'Send & Snooze' do Front, que reabre a conversa só se o outro não respondeu (getmacha.com/blog/front-snooze-explained; community.front.com/workflows-discussion-47/rule-to-automatically-follow-up-when-there-has-been-no-response-to-an-update-2251). | Revisor: Conferido: a caixa da tratativa só tem a nota e 'Confirmar' (bloqueios.js:231-244); tentativa sem resposta não deixa rastro e a tarefa só aparece como atrasada. Mostra o esforço (pilar 1) e casa com AN-10 (resultado da tratativa em lista): fazer os dois juntos.",
   "junto": "MK-2, MK-6, A5-4",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3737,7 +3927,7 @@
   "nota": "Não existe prazo nem aviso para aguardando_contato (nenhuma referência de intervalo nas migrações). Esses cadastros somam no contador de Pendentes do suporte (ativacao.js:407) e viram ruído permanente. | Revisor: Parte do fato está errada: o cartão já mostra 'aguardando contato há X' com destaque de velho (ativacao.js:64). O que falta é a ação de um clique ('Encerrar: sem retorno', em lote), que depende de NF-1 para a mensagem de cobrança. AN-12 mostra o mesmo por cidade. | 21/11 (a10): Real 21/11: 16 cadastros aguardando contato, 3 há mais de 7 dias (20/11: 15).",
   "junto": "NF-1, M7",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 1,
   "depende": [
@@ -3761,12 +3951,13 @@
   "nota": "O texto já foi escrito e aprovado (com aviso de PDF e áudio, 009c2), mas fica escondido em Ferramentas → Mensagens; a pessoa precisa trocar de tela e redigitar o nome do estabelecimento que acabou de digitar. | Revisor: Conferido: registrar_parceiro termina num toast (parceiros.js:27-32) e o modelo parceiro_ativacao existe no banco. É uma linha de código. Fica este id; LG-2 é a mesma proposta.",
   "junto": "MK-2",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 3,
   "esf": 1,
   "telas_extra": [
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3785,12 +3976,13 @@
   "nota": "Hoje o acordo só aparece quando já venceu e é de todos, então de ninguém. Combinado que ninguém lembra é exatamente o caso do pilar 1. Ligar o acordo ao cadastro de parceiros (escolher da lista) evita estabelecimento escrito de dois jeitos. | Revisor: Conferido: acordos só aparecem depois de vencidos, para todos, e não há verificar_acordos nem aviso na véspera em nenhuma migração. Fica este id (mais completo: véspera, dono e 'Renovar'); LG-4 é a mesma coisa.",
   "junto": "",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 3,
   "esf": 1,
   "telas_extra": [
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3809,9 +4001,10 @@
   "nota": "A tela Atenção identifica quem está a uma leve do limite, mas não leva a nenhuma ação; quem quer agir abre a ficha, depois Atividades, depois Ferramentas. Ligar 'atenção + de olho + tarefa + mensagem' transforma o alerta em trabalho registrado e medido. | Revisor: Conferido: renderAtencao (bloqueios.js:981-995) só lista, sem ação. O 'De olho' na linha é barato; o 'Orientar' com mensagem nova depende de texto aprovado pelo usuário. Junto de OP-1 e LG-8.",
   "junto": "OP-1",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3833,7 +4026,8 @@
   "versao": "009z",
   "feito": "009z4",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3855,7 +4049,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3874,9 +4069,10 @@
   "nota": "Hoje a tarefa diz o problema mas não ajuda a resolver: a pessoa procura os contatos em outro lugar e escreve a mensagem do zero. O Comunique não sabe quem está online (e não deve tentar, ver MK-5), mas sabe quem pode trabalhar. | Revisor: A ficha (tabela entregadores) não guarda telefone nem se a pessoa está rodando: a lista de 'quem chamar' não dá para chamar ninguém sem ir a outro sistema. O esforço está subestimado. O que vale e é pequeno: o cartão de Procurar entregador abrir o modelo engajamento_cidade, que já existe.",
   "junto": "MK-5",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e1",
@@ -3898,7 +4094,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -3917,7 +4114,7 @@
   "nota": "Os dados já existem (tarefas.criada_em/concluida_em/status + bloqueios por lower(id_app)). A eficácia de hoje só olha o tamanho da punição, nunca o contato. Consulta provada no banco teste_e3 com 300 bloqueios fictícios: 4 ms, usa o índice bloqueios_id_app. Com poucos casos a diferença pode ser ruído: mostrar só com 30+ bloqueios em cada grupo. | Revisor: Os dados existem, mas só bloqueios de 10 h ou mais têm tratativa, e as infrações mais graves é que recebem tratativa: comparar 'no prazo × fora' mistura gravidade com contato. Com o volume de hoje os grupos não chegam a 30 tão cedo. Fazer depois de AN-10, que dá o resultado do contato.",
   "junto": "AN-10",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
   "esf": 1,
   "depende": [
@@ -3941,9 +4138,10 @@
   "nota": "Pergunta do pilar 3 ('quais cidades perdem entregador logo depois de ativar'). LIMITE: o Comunique não guarda se o entregador continua rodando (corridas, último acesso); 'perder' só pode ser medido por encerramento ou restrição. Quem sai sem infração é invisível. Custo: um lateral por aprovado com índice bloqueios_id_app, barato no tamanho atual (banco 33 MB). | Revisor: ativacao_ao_bloqueio só tem meses e total; o CTE do primeiro bloqueio já existe. O limite que o autor aponta (quem para de rodar sem infração não aparece) precisa ir escrito na tela.",
   "junto": "",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -3962,12 +4160,13 @@
   "nota": "resumo_financeiro agrupa por cidade, motivo, origem e por QUEM REGISTROU, nunca por entregador. Consulta provada no teste_e3 (400 adicionais fictícios): 1,8 ms. O MK-4 pede 'entregadores muito acima da mediana' no painel 011; aqui o novo é o número de concentração (fácil de acompanhar semana a semana) e a linha na ficha, onde a decisão acontece. | Revisor: Conferido: resumo_financeiro agrupa por cidade, motivo, origem e quem registrou, nunca por entregador. A parte 'quem mais recebe' é o MK-4 (011); o novo aqui é a linha na ficha, que é onde vale. Entrar junto com o MK-4, não antes.",
   "junto": "MK-4",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e3",
@@ -3986,9 +4185,10 @@
   "nota": "As 009b, 009d e 009e criaram dados novos que nunca entraram no resumo. Menos telas: a comparação semana × semana vem de graça. Barato: as quatro tabelas são pequenas e há índice por data em lançamentos. | Revisor: Conferido: resumo_semanal só está na 005 e nunca foi refeito; financeiro, parceiros, acordos e ajuda ficaram de fora. Barato e serve a reunião semanal.",
   "junto": "M9",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4010,7 +4210,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4032,7 +4233,8 @@
   "versao": "009z",
   "feito": "009z4",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4051,7 +4253,7 @@
   "nota": "Consulta provada no teste_e3 (120 pedidos fictícios): menos de 1 ms. Depende da AN-6 para o tempo até aceitar ser verdadeiro. | Revisor: Faz sentido, mas com uma equipe de cerca de 11 pessoas os pedidos de ajuda são poucos e o mapa dia × hora fica quase vazio por meses. Depende de AN-6.",
   "junto": "AN-6",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
   "esf": 1,
   "depende": [
@@ -4075,9 +4277,10 @@
   "nota": "Hoje o acordo vencido só aparece em vermelho na tela inicial; não há histórico de quanto atrasou. Cidade do acordo é texto livre (009d: check só de tamanho), então 'Lagarto' e 'LAGARTO - SE' contam separado: padronizar para o formato CIDADE - UF antes desta análise. | Revisor: Volume de acordos é muito pequeno para análise por cidade. O achado útil é outro: acordos.cidade é texto livre; padronizar a cidade entra no LG-5.",
   "junto": "NF-7",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4096,9 +4299,10 @@
   "nota": "Hoje 'Conversão das infrações leves' só mede quem acumulou leves até o limite, não se a leve antecipa outra infração. Dado existe em bloqueios (leve, infracao, inicio, lower(id_app)). Barato com o índice bloqueios_id_app. | Revisor: Conferido: a conversão das leves só conta quem chegou ao limite. A pergunta 'a leve avisa antes?' é boa e barata com o índice por ID.",
   "junto": "",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4117,9 +4321,10 @@
   "nota": "DADO NÃO GUARDADO hoje. Sem ele, eficácia da tratativa e 'punições desfeitas' (008c, liberacoes) só contam, nunca explicam. Liga com NF-4 ('Tentei, sem resposta') e A5-S2 ('foi engano' não deveria contar como ocorrência). | Revisor: Conferido: concluir_tratativa e liberar_bloqueio só têm texto livre. A parte da liberação ('foi engano, não conta') é o A5-S2; a parte da tratativa fecha com NF-4 (o 'não respondeu' é a mesma coisa). Fazer NF-4 + AN-10 como uma entrega.",
   "junto": "NF-4, A5-S2, AN-1",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4138,7 +4343,7 @@
   "nota": "Hoje não há como saber se um aviso foi lido ou só limpo em lote: DADO NÃO GUARDADO (clique no aviso). A 008b fez moderadores receberem tudo; esta é a forma de medir se isso virou ruído. Barato: índice notificacoes_para já existe. | Revisor: Fato certo (lida em lote não diferencia). Mas mede ruído com uma coluna nova e conta por categoria; antes, o C-5 (agrupar avisos do mesmo entregador) ataca o ruído direto. Baixa.",
   "junto": "",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 1,
   "depende": [
@@ -4162,9 +4367,10 @@
   "nota": "status_desde já existe e tem índice (cadastros_status). Complementa o NF-5 (cobrar o cadastro velho): o NF-5 avisa caso a caso; este mostra o padrão por cidade. | Revisor: status_desde existe e tem índice. Complementa NF-5 por cidade; fazer só se NF-5 entrar.",
   "junto": "NF-5",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4183,9 +4389,10 @@
   "nota": "As duas tabelas usam o mesmo formato de cidade 'CIDADE - UF'. A 009g já cria a tarefa de +5 entregadores a cada parceiro; esta análise mostra se a meta acompanha. DADO NÃO GUARDADO: volume de pedidos por cidade (a demanda real), que seria o número certo para comparar. | Revisor: A 009g já cria +5 entregadores a cada parceiro; esta análise só confere se a meta acompanha. Baixo valor até haver volume de parceiros.",
   "junto": "",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e3",
@@ -4203,13 +4410,14 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "itens guarda o id de cada tarefa, então dá para cruzar sem coluna nova. Junta com M4 (botão 'Recebi'), que traria a hora em que quem entra leu. | Revisor: Cruzar os itens da passagem com tarefas concluídas é possível, mas o M4 ('Recebi') é o primeiro passo e mais útil. Depois do M4. | 21/11 (a10): Real 21/11: só 2 passagens de turno em 3 semanas (3 leituras); a pergunta 'o que foi passado foi feito?' ainda não tem volume para responder.",
   "junto": "M4",
-  "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "situacao": "Obsoleto por enquanto (009z35, 05/12/2026): a passagem de turno saiu de todos os acessos. Volta a valer se ela for religada.",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 2,
   "depende": [
    "M4"
-  ]
+  ],
+  "feito": "009z35"
  },
  {
   "ag": "e3",
@@ -4231,7 +4439,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4255,7 +4464,8 @@
   "esf": 2,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4280,7 +4490,8 @@
   "esf": 1,
   "telas_extra": [
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4302,7 +4513,8 @@
   "versao": "009z",
   "feito": "009z4",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4324,7 +4536,8 @@
   "feito": "decidido",
   "versao": "decidido",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4343,12 +4556,13 @@
   "nota": "Os dois módulos guardam estabelecimento + cidade, mas nada liga um ao outro; acordo com 'Mercado X' e parceiro 'MERCADO X LTDA' viram duas coisas. | Revisor: Conferido: acordos e parceiros guardam estabelecimento e cidade em texto livre sem ligação. Um datalist é pequeno; o parceiro_id é médio. Leva junto a padronização da cidade dos acordos (AN-8). Junto de C-4.",
   "junto": "C-4",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
   "esf": 2,
   "telas_extra": [
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4367,12 +4581,13 @@
   "nota": "Ajuste repetido pode ser bairro com nome confuso para o cliente (vira apelido, 009p) ou valor errado na tabela; os dois se resolvem nas Tarifas, mas hoje ninguém é chamado. | Revisor: pares_bairros já é calculado e mostrado sem ação. Com a 009p (bairros parecidos) parte dos pares já se resolve sozinha; o botão na lista é barato.",
   "junto": "MK-4",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 1,
   "esf": 1,
   "telas_extra": [
    "extensao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4390,13 +4605,15 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "Pagamento feito só pela tarefa não aparece no Financeiro, e as análises de gasto (011) ficam com buraco. | Revisor: Pagamento ao entregador nem sempre é um adicional (pode ser repasse atrasado); jogar tudo no Financeiro como adicional pode sujar o resumo. Perguntar ao usuário antes.",
   "junto": "MK-4",
-  "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "situacao": "Obsoleto na 009z36 (05/12/2026): o tipo 'Pagamento ao entregador' saiu das tarefas (ativo = falso); o dinheiro só entra pelo adicional do Financeiro.",
+  "versao": "0.3.0",
   "impacto": 1,
   "esf": 1,
   "telas_extra": [
    "financeiro"
-  ]
+  ],
+  "feito": "009z36",
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4415,9 +4632,10 @@
   "nota": "Os modelos do grupo entregador (engajamento etc.) existem, mas só na aba Ferramentas → Mensagens. | Revisor: Conferido: o cartão de contato_entregador só leva à ficha. Útil, mas junto de OP-1 (ações na ficha) e NF-8, que mexem no mesmo lugar.",
   "junto": "OP-1, MK-2",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4441,7 +4659,8 @@
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4462,7 +4681,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "ext",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4483,7 +4703,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "ext",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4504,7 +4725,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "ext",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4528,7 +4750,8 @@
   "esf": 2,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4553,7 +4776,8 @@
   "esf": 1,
   "telas_extra": [
    "financeiro"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e4",
@@ -4574,7 +4798,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "ext",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4596,7 +4821,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4618,7 +4844,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4640,7 +4867,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4662,7 +4890,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4684,7 +4913,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4706,7 +4936,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4724,13 +4955,15 @@
   "veredito": "CONFIRMADO",
   "nota": "Pela leitura do código: o cartão da tela inicial mostra totalPendencias (que inclui para_aceitar) e para_aceitar; o menu mostra fila − para_aceitar + abertas_para_pegar; a aba Minha fila mostra totalPendencias; a aba Tarefas mostra abertas_para_pegar. No cenário do PB-1, a monitora vê 2, 2 e 2 em lugares diferentes com significados diferentes. | Revisor: Conferido pela leitura (inicio.js e atividades.js:421-425): três contas diferentes. Resolver junto com PB-1, que muda a mesma conta.",
   "junto": "U2, U6, PB-1",
-  "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "situacao": "Em parte: o contador da aba (c-at-sug) saiu na 009z37 (05/12/2026) e a linha 'N tarefas abertas' ficou uma só (009z4c); ainda há o número do menu e o da Minha fila com regras diferentes.",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 1,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4749,12 +4982,13 @@
   "nota": "Pela leitura: 'este' conta de terça até agora e 'anterior' conta a semana passada inteira (terça a segunda). Numa quarta-feira, a frase quase sempre diz 'X a menos que na semana passada (−80%)' mesmo com ritmo igual ou melhor. É a primeira coisa que aparece na aba Ativações e serve de termômetro para a equipe. | Revisor: Conferido: resumoSemana (parceiros.js:74-78) conta 'este' de terça até hoje e 'anterior' a semana passada inteira; a frase do topo diz '-80%' numa quarta com ritmo igual. Duas linhas. Junto de PX4 (mover o cálculo para o banco).",
   "junto": "PX4",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "011",
+  "versao": "0.3.0",
   "impacto": 2,
   "esf": 1,
   "telas_extra": [
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4778,7 +5012,8 @@
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4799,7 +5034,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "009z",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4821,7 +5057,8 @@
   "feito": "009x",
   "versao": "009x",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4842,7 +5079,8 @@
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
   "versao": "depois",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "e2",
@@ -4861,12 +5099,13 @@
   "nota": "O botão 'Histórico de atualizações' (009w) abre a lista cumulativa; o bloco da 009u ainda diz 'Esta faixa agora ocupa uma linha só… Clique nela', e a faixa não existe mais. O item 'Atividades com número' diz 'pendências com você', mas a 009v somou as tarefas em aberto. | Revisor: Conferido: o bloco 009u do js/busca.js ainda diz 'Esta faixa agora ocupa uma linha só… Clique nela', e a faixa saiu na 009w. Texto, cinco minutos. | Varredura 20/11 (a12): Mais textos velhos no histórico (js/busca.js): :85 'a extensão mostra os botões Cadastrar, Nova ativação, Bloquear e Adicional' (o cartão saiu na 1.2); :176 'Em Atividades → Avisos você ouve cada som' (Avisos virou menu próprio na 009m); :159 'Atividades → Painel' (hoje Análises → Tarefas); :204 'Sugerir atividade' (hoje Nova tarefa). | a15: Contei 5 itens velhos no histórico: 009u 'Novidades numa linha… Clique nela' (faixa não existe); 009t 'a extensão mostra os botões… na tela' (o cartão saiu na 1.2, tudo no painel lateral); 009l 'roxo no topo' (hoje Dino); 009d3 'Atividades → Painel' (hoje Análises → Tarefas); 008c 'Sugerir atividade' (hoje Nova tarefa). Solução de fundo no A15-06 (janela só com a versão nova).",
   "junto": "U8, U1",
   "situacao": "Estudo de nov/2026, ainda não aprovado.",
-  "versao": "010",
+  "versao": "0.2.0",
   "impacto": 1,
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4891,7 +5130,8 @@
   "telas_extra": [
    "extensao",
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4912,7 +5152,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4933,7 +5174,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4951,13 +5193,14 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "Tema sem dono: nenhum dos 12 especialistas confere se o tutorial, os decks, os cards, a janela 'O que há de novo' e o tour batem com o app atual (ex.: TOUR ainda é o da 009m, com 9 versões depois). A metodologia da 010 pede documentação interna e externa a cada versão. | Revisor: Processo/organização. | a15: Rodada a15 feita: os materiais citados (3 decks, tutorial, cartões) e o gerador não foram achados no repositório nem nos scratchpads (A15-07). 4 perguntas de questionário no relatório a15 (S5).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
   "esf": 2,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4978,7 +5221,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -4999,7 +5243,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5021,7 +5266,8 @@
   "situacao": "Revisor do contra: duplicado de f5.",
   "feito": "decidido",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5042,7 +5288,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5063,7 +5310,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5084,7 +5332,8 @@
   "versao": "depois",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5102,10 +5351,11 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "As migrações são revisadas sem uma referência de boas práticas de Postgres/Supabase. O MCP daria acesso direto ao projeto real, que tem dados de entregadores: o modelo leria dados pessoais e textos livres (risco de vazamento e de instrução escondida nos dados). | Revisor: Ferramenta de trabalho do Claude, não do app.",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5127,7 +5377,8 @@
   "situacao": "Feito na 009z parte 2 (publicada em 21/11/2026): axe-core no e2e em 10 telas.",
   "feito": "009z3",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5148,7 +5399,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5166,10 +5418,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Há dois mundos: o Comunique registra bloqueios, tarefas e ativações; as rotinas agendadas cuidam de indicadores e clima nas planilhas. Cruzar 'dia de chuva/feriado × bloqueios por atraso' ou 'prazo da cidade × tratativas' hoje não é possível. | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -5190,7 +5443,8 @@
   "versao": "depois",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -5211,7 +5465,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -5233,7 +5488,8 @@
   "situacao": "Revisor do contra: duplicado de s10.",
   "feito": "decidido",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -5254,7 +5510,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -5281,7 +5538,8 @@
    "ativacao",
    "bloqueios",
    "financeiro"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a7",
@@ -5302,7 +5560,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5323,7 +5582,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5345,7 +5605,8 @@
   "situacao": "Feito na 009x5: reverter o encerramento fecha a tarefa de encerramento com o motivo.",
   "feito": "009x5",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5367,7 +5628,8 @@
   "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): a tarefa fica com quem participa, com aviso.",
   "feito": "009z1",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5388,7 +5650,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5407,10 +5670,11 @@
   "nota": "registrar_adicional(id 'fin0001' sem ficha, p_nome '') gravou nome_entregador NULL; aviso: 'adicional de R$ 5,00 para sem nome'; a ficha não nasce (exige nome). A extensão e chamadas diretas pulam a trava do front (009u). | Revisor: Antecipar da 011 para a 009z: a extensão (formularios.js:154 manda p_nome null) pula a trava da tela. Junto A8-04 (as duas travas do adicional no banco).",
   "junto": "",
   "versao": "009z",
-  "situacao": "Feito na 009z parte 1 (publicada em 20/11/2026): o banco recusa lançamento sem nome.",
+  "situacao": "Feito na 009z1 e refeito na 0.1.0 (banco pronto, ainda não publicada): sai a trava 'ID sem ficha: preencha o nome'; nome e cidade do lançamento podem ficar em branco e o Tableau completa depois; o código do pedido passa a ser obrigatório quando o adicional ainda não foi lançado.",
   "feito": "009z1",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5428,10 +5692,11 @@
   "veredito": "CONFIRMADO",
   "nota": "entrega 10,004 e combinado 15,006 → gravou 10,00 e 15,01 mas valor 5,00 (15,01−10,00 = 5,01). Adicional de 8.993 → aviso 'R$ 8,993,00' (lc_numeric C). Nenhum limite: R$ 8.993 entrou sem pergunta. | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas. | 21/11 (a5): a5 (21/11): continua. 10,004/15,006 → entrega 10,00, combinado 15,01, adicional 5,00; aviso 'R$ 8,993,00'.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5449,10 +5714,11 @@
   "veredito": "CONFIRMADO",
   "nota": "CENTRO → BAIRRO BARATO: lançamento valor 0, lancado = false, entra em financeiro_pendentes e gera aviso 'ajuste de bairro de R$ 0,00'. | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas. | 21/11 (a5): a5 (21/11): continua. CENTRO → BAIRRO BARATO gravou R$ 0,00 pendente (conta em financeiro_pendentes).",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -5473,7 +5739,8 @@
   "versao": "depois",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -5494,7 +5761,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -5515,7 +5783,8 @@
   "versao": "009y2",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -5536,7 +5805,8 @@
   "versao": "009y2",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -5557,7 +5827,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -5582,7 +5853,8 @@
   "esf": 1,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -5603,7 +5875,8 @@
   "versao": "009y2",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -5627,7 +5900,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -5648,7 +5922,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5669,7 +5944,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5690,7 +5966,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5711,7 +5988,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5733,7 +6011,8 @@
   "situacao": "Revisor do contra: duplicado de a11-01.",
   "feito": "decidido",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5754,7 +6033,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5775,7 +6055,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5796,7 +6077,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -5817,7 +6099,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5839,7 +6122,8 @@
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): nenhuma cor escrita fora do :root; o e2e confere.",
   "feito": "009y1",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5864,7 +6148,8 @@
   "esf": 1,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5886,7 +6171,8 @@
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): acordo vencido quebra a linha no celular.",
   "feito": "009y2a",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5907,7 +6193,8 @@
   "versao": "009y2",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5929,7 +6216,8 @@
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): filtros um por linha abaixo de 420 px.",
   "feito": "009y2a",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -5950,7 +6238,8 @@
   "versao": "009y2",
   "situacao": "Vale para a 009y2 (listas em linhas): a parte 1 e 2 da 009y1 já têm as travas de cor, contraste e chaves do CSS.",
   "impacto": 2,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -5972,7 +6261,8 @@
   "situacao": "Feito na 009x5: só membros leem avisos; ex-membro não recebe aviso novo; remover apaga avisos, seguindo e preferências.",
   "feito": "009x5",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -5994,7 +6284,8 @@
   "situacao": "Decisão do dono (20/11/2026): o suporte continua com o módulo de bloqueios; nada muda.",
   "feito": "decidido",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -6012,10 +6303,11 @@
   "veredito": "CONFIRMADO",
   "nota": "De 8 jeitos de escrever, pegou 2 ('CPF: 000.000.000-00', 'cpf12345678909'). Passaram: 'cpf 123 456 789 09', '123456789-09', 'C.P.F 12345678909', 'cpf do cara é 12345678909', 'cpf: 123.456.789.09', 'documento 123.456.789/09'. A política de privacidade e o CLAUDE.md dizem que o Comunique não guarda CPF. | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas. | 21/11 (a6): a6 (21/11): continua igual, 2 de 8 formas. Prova nova: o cadastro de teste gravou a observação 'tel 79 99999-1234, cpf 123 456 789 09' sem trocar nada; CPF válido solto (52998224725) também passa.",
   "junto": "S3",
-  "versao": "012",
+  "versao": "0.4.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -6033,10 +6325,11 @@
   "veredito": "CONFIRMADO COM AJUSTE",
   "nota": "chrome.storage.local é acessível a content scripts por padrão; o refresh token (que vale até sair) fica no mesmo contexto do script injetado em sites de terceiros. Hoje o leitor não lê a sessão (conferido), mas qualquer mudança futura ou falha de isolamento do renderizador expõe a conta. | Revisor: chrome.storage.local só é alcançável pelo content script, não pela página; risco só se o leitor for comprometido. setAccessLevel(TRUSTED_CONTEXTS) é 1 linha: pode ir na ext 1.4. | 21/11 (a6): a6 (21/11): continua na 1.3.2: sessão em chrome.storage.local (api.js:35,41); só 'links' e 'regras' foram para storage.session.",
   "junto": "S9",
-  "versao": "012",
+  "versao": "0.4.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6054,10 +6347,11 @@
   "veredito": "CONFIRMADO",
   "nota": "A barra mostra só 'X de Y' e 'meta atingida' (atividades.js:269); não compara com o tempo que já passou. Mercado: o Linear marca cada projeto como On track / At risk / Off track e avisa quando a atualização está atrasada (linear.app/docs/project-updates, verificado hoje). | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6075,10 +6369,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Hoje o pedido vence em 10 min e só quem pediu vê; ele precisa clicar em renovar e escolher 'só moderadores' (renovar_ajuda p_moderadores). No momento de aperto, é mais um passo. Mercado: no PagerDuty, se ninguém reconhece no tempo da regra, o alerta passa sozinho para o nível seguinte; reconhecer para a escalada; há também prazo depois de reconhecer sem resolver (support.pagerduty.com/docs/escalation-policies, verificado hoje). | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas.",
   "junto": "AN-6",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6096,13 +6391,14 @@
   "veredito": "CONFIRMADO",
   "nota": "Não há noção de quem está trabalhando agora: 'Pedir para alguém' oferece toda a equipe, e o escalonamento de tarefa vai para todos os moderadores, mesmo fora do horário. Mercado: no Intercom a pessoa marca 'Away'; aí a distribuição automática para de mandar conversas para ela e, com 'Reassign replies', o que voltar a se mexer vai para a fila da equipe; a Intercom recomenda ligar isso no fim do turno (intercom.com/help/en/articles/6522874, verificado hoje). | Revisor: Junto M1 (mesmo canal de presença do Realtime).",
   "junto": "M1",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 3,
   "esf": 2,
   "telas_extra": [
    "avisos"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6124,7 +6420,8 @@
   "situacao": "Feito na 009x5: o adicional igual (ID + pedido, ou ID + valor no dia) pergunta antes de gravar, no site e na extensão.",
   "feito": "009x5",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6142,10 +6439,11 @@
   "veredito": "CONFIRMADO",
   "nota": "criar_tarefa não procura outra tarefa aberta com o mesmo ID nos campos. A tela Tarefas já mostrou vários cartões 'Completar cadastro' seguidos (a8 da 009, M7). Mercado: o Zendesk mostra os pedidos relacionados do mesmo cliente das últimas 2 semanas e deixa juntar um no outro (support.zendesk.com/hc/en-us/articles/4408882445594; eesel.ai, verificados hoje). | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6163,10 +6461,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Nada impede uma pessoa de acumular muitas tarefas em andamento enquanto outras ficam abertas. Mercado: o Jira não tem limite por pessoa e a comunidade usa complementos (Personal WIP Limits, Jira Helper) que mostram a contagem de cada um contra o limite com cor e explicam o motivo ao recusar (marketplace.atlassian.com; jira-helper.github.io, verificados hoje). | Revisor: Conferido pela evidência e pelo código citado; prioridade e versão mantidas.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6184,10 +6483,11 @@
   "veredito": "CONFIRMADO",
   "nota": "A 010 pede brincadeiras e dinâmicas internas; os números já existem, mas só aparecem em telas de análise. Mercado: o Linear publicou o 'Linear 2021 Wrapped' com os números da equipe e o 'Rewind 2022', um resumo visual do ano de cada pessoa; o Spotify Wrapped 2025 virou experiência em grupo (linear.app/now/linear-2021-wrapped; linear.app/changelog/rewind-2022; techcrunch 2025-12-03, verificados hoje). | Revisor: Junto MK-3 (desafios da 010).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -6208,7 +6508,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6230,7 +6531,8 @@
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): grupos com mais de 30 mostram 30 e Mostrar mais.",
   "feito": "009y2a",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6254,7 +6556,8 @@
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6276,7 +6579,8 @@
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026): 50 por grupo com Mostrar mais.",
   "feito": "009y2a",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6297,7 +6601,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6318,7 +6623,8 @@
   "versao": "009y2",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -6339,7 +6645,8 @@
   "versao": "009y2",
   "situacao": "Vale para a 009y2 (listas em linhas): a parte 1 e 2 da 009y1 já têm as travas de cor, contraste e chaves do CSS.",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6358,9 +6665,11 @@
   "nota": "A mesma RPC aceitar_atividade aparece na tela como 'Pegar' (Minha fila) e 'Eu faço' (Tarefas), no aviso como 'aceitou a atividade' e no toast como 'Tarefa aceita'. Desde a 009d2 a tela só fala 'tarefa', mas 6 textos de aviso gravados no banco ainda dizem 'atividade'. Medido com grep e com a lista de format() das funções vivas no banco teste_a12 (82 textos). | Revisor: Acabamento (régua: baixa). Resolver pelo glossário do A12-10.",
   "junto": "A12-11",
   "versao": "009y2",
-  "situacao": "Em parte (009y2b): 'Eu faço' no lugar de 'Pegar'; falta tarefa × atividade e Excluir × Remover.",
+  "situacao": "Em parte: 'Eu faço' no lugar de 'Pegar' (009y2b) e o menu virou 'Tarefas' (009z35, 05/12/2026). Falta Excluir × Remover e os avisos gravados no banco com 'atividade'.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6386,7 +6695,8 @@
    "extensao",
    "ficha",
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6410,7 +6720,8 @@
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6435,7 +6746,8 @@
   "esf": 1,
   "telas_extra": [
    "extensao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6457,7 +6769,8 @@
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): aba 'Painel das tarefas'.",
   "feito": "009y2b",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6479,7 +6792,8 @@
   "situacao": "Feito na 009y2 parte 2 (publicada em 20/11/2026): 'Ir para o conteúdo' como primeiro Tab.",
   "feito": "009y2b",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6500,7 +6814,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6521,7 +6836,8 @@
   "versao": "009y2",
   "situacao": "Em parte (009y2b): plural certo no sino, Minha fila, Histórico e quadrinho do ID; faltam Análises e passagem de turno.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6542,7 +6858,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6564,7 +6881,8 @@
   "situacao": "Feito na 009y1 parte 1 (publicada em 20/11/2026): glossário e regras de escrita no DESIGN.md.",
   "feito": "009y1",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6585,7 +6903,8 @@
   "versao": "ext",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6606,7 +6925,8 @@
   "versao": "009y2",
   "situacao": "Em parte (009y2b): 'Limpar filtros' em Pendentes; faltam as outras telas.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -6627,7 +6947,8 @@
   "versao": "009z",
   "situacao": "Varredura de 20/11/2026.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6648,7 +6969,8 @@
   "versao": "depois",
   "situacao": "Adiado pelo dono em 20/11/2026 (pensar depois).",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6669,7 +6991,8 @@
   "versao": "depois",
   "situacao": "Adiado pelo dono em 20/11/2026 (pensar depois).",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6690,7 +7013,8 @@
   "versao": "depois",
   "situacao": "Adiado pelo dono em 20/11/2026 (pensar depois).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6715,7 +7039,8 @@
   "esf": 2,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6746,7 +7071,8 @@
     "quando": "28/11",
     "fonte": "Uso do Comunique (mensagem:*)"
    }
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6768,7 +7094,8 @@
   "situacao": "Decidido em 21/11/2026: sem \"Abrir no WhatsApp\" (a equipe não fala com o entregador por ali). (publicada em 21/11/2026)",
   "feito": "009z4",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6799,7 +7126,8 @@
     "quando": "28/11",
     "fonte": "Uso do Comunique nas Análises"
    }
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6820,7 +7148,8 @@
   "versao": "009z",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6838,10 +7167,11 @@
   "veredito": "",
   "nota": "A conversa do WhatsApp não vira registro; tarifas novas dependem do Claude escrever SQL. | Teste: Colar texto com ID e cidade oferece ficha e Nova tarefa preenchidas; CPF colado não aparece em lugar nenhum.",
   "junto": "NF-10",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6859,10 +7189,11 @@
   "veredito": "",
   "nota": "A lista de candidatas cresce a cada versão sem critério (A13-05). | Teste: Depois da decisão, o e2e não acha mais a tela e o README em guardado/ explica como religar. | 21/11 (a10): Real 21/11 (3 semanas): uso zero em metas, recorrentes, checklist, aguardando terceiro, @menção, comentários e agradecimentos de tarefa, registro 'já feito', 7 de 10 tipos de tarefa, seguir cidade, silenciar, anexos, agr | 21/11 (a16): a16 (21/11): lista fechada com uso real em 68 linhas (manter 25, juntar 9, esconder 17, retirar 3). Previsão (2 usos, rotina própria): esconder e congelar; metas: esconder; seguir cidade: esconder; resumo semanal e compl",
   "junto": "A13-05",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6893,7 +7224,8 @@
     "quando": "28/11",
     "fonte": "consulta a10"
    }
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6911,10 +7243,11 @@
   "veredito": "",
   "nota": "O trabalho de limpeza e o pós-ativação do parceiro dependem de alguém lembrar. | Teste: Um teste por missão: nasce no limiar, conta qualquer pessoa, fecha sozinha.",
   "junto": "A16-11",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6932,10 +7265,11 @@
   "veredito": "",
   "nota": "A faixa comemorativa só celebra uma coisa. | Teste: Missão concluída aparece na faixa por 7 dias.",
   "junto": "A8-07",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -6953,10 +7287,11 @@
   "veredito": "",
   "nota": "Concluir termina num toast; a próxima exige voltar ao quadro. | Teste: Concluir mostra 'Próxima: …' com o botão.",
   "junto": "OP-5",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -6974,13 +7309,14 @@
   "veredito": "",
   "nota": "Hoje: 1 de 31 telas com passo a passo, 1 dica por comportamento (lembrete 18h), 2 chaves no navegador, nenhum interruptor; iniciarTour() só confere janela aberta e popover (busca.js:253), então o balão pode cobrir o Acontecendo agora. | Teste: Navegador limpo abre a Calculadora → balão 1 de 3; Entendi e recarregar → não volta; interruptor desligado → nada; janela aberta → espera fechar.",
   "junto": "OP9-03, PR-04",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
   "esf": 2,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -6998,10 +7334,11 @@
   "veredito": "",
   "nota": "Só a Calculadora explica os passos, num painel fixo que toda visita vê; nas outras 30 telas o aprendizado depende de alguém explicar ou de materiais externos que não estão no repositório. | Teste: Para cada tutorial, o e2e com o perfil certo percorre os passos até Entendi; perfil que já fez a ação não recebe.",
   "junto": "A15-01",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7020,10 +7357,11 @@
   "nota": "Pessoa nova recebe a janela com 27 versões (118 itens) e o tour da 009m sobre 'antes ficava em Registros'; não há nada que diga por onde começar. | Teste: localStorage vazio + membro liberado hoje → a linha aparece e nada sobre 009m; liberado há 30 dias → não aparece.",
   "junto": "OP9-03",
   "versao": "009y1",
-  "situacao": "Feito na 009y1 parte 2 (publicada em 20/11/2026): primeiros passos para quem entrou há menos de 14 dias.",
+  "situacao": "Feito na 009y1 e desligado por enquanto (009z36b, 05/12/2026): 'Seus primeiros passos' não aparece (PASSOS_LIGADO = false); o usuário quer religar com a lista revista.",
   "feito": "009y1",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7041,10 +7379,11 @@
   "veredito": "",
   "nota": "Funções pouco conhecidas (seguir cidade, de olho, aguardar terceiro, previsão, registrar o que já fez, Gerar mensagem) não são lembradas em lugar nenhum; o a10 propõe a conversa 'tirar ou explicar melhor' para recursos sem uso. | Teste: Perfil com 0 adicionais recebe a dica do adicional antes das outras; quem já registrou nunca recebe.",
   "junto": "A10-01, A13-05",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7062,13 +7401,14 @@
   "veredito": "",
   "nota": "Nenhum gatilho por comportamento além do lembrete das 18h. Só moderador muda modelo (salvar_modelo_mensagem exige sou_moderador), então quem ajusta sempre a mesma parte de um modelo não tem como avisar. | Teste: Salvar 3 comentários iguais → a dica aparece no 3º; um 4º na mesma semana → não.",
   "junto": "A15-01",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
   "esf": 2,
   "telas_extra": [
    "financeiro"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7093,7 +7433,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7114,7 +7455,8 @@
   "versao": "009z",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7139,7 +7481,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7157,10 +7500,11 @@
   "veredito": "",
   "nota": "A busca procura cadastros, fichas, comentários e avisos, mas não ajuda; não existe lugar para reabrir um tutorial. | Teste: Buscar 'adicional' → 1ª linha é o tutorial; buscar um ID → nenhum tutorial.",
   "junto": "A15-01",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -7178,10 +7522,11 @@
   "veredito": "",
   "nota": "Hoje só pessoas publicam aviso geral; a novidade de versão chega como janela que interrompe; o lembrete de turno é só pessoal. | Teste: Semear 5 adicionais com 3 dias → um aviso do Comunique aparece 1x no dia; lançar um → some.",
   "junto": "A15-06",
-  "versao": "010",
+  "versao": "0.2.0",
   "situacao": "Proposta da rodada de 20/11 (a15/a16), ainda não aprovada.",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7219,7 +7564,8 @@
     "quando": "28/11",
     "fonte": "consulta a10"
    }
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7250,7 +7596,8 @@
     "quando": null,
     "fonte": "consulta a10"
    }
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7271,7 +7618,8 @@
   "versao": "decidido",
   "situacao": "Decisão do usuário (20/11/2026): fica como está (cada pessoa pede a cidade; o lembrete da tela inicial continua).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7292,7 +7640,8 @@
   "versao": "decidido",
   "situacao": "Conferido em 20/11/2026: o campo já começa sem nada marcado e é obrigatório, no site e na extensão (desde a 009b). Os 8 'mercado' vêm do que a equipe escolheu; rever com mais dados.",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7313,7 +7662,8 @@
   "versao": "depois",
   "situacao": "Decidido em 20/11/2026: congelar e revisar com 8 semanas de dados.",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -7334,7 +7684,8 @@
   "versao": "depois",
   "situacao": "Adiada: volta quando o uso de tarefas crescer.",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7356,7 +7707,8 @@
   "feito": "009y1c",
   "situacao": "Feito na 009y1c (pedido do usuário em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7378,7 +7730,8 @@
   "feito": "009y1d",
   "situacao": "Feito na 009y1d (pedido do usuário em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7400,7 +7753,8 @@
   "feito": "009y1d",
   "situacao": "Feito na 009y1d (pedido do usuário em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7422,7 +7776,8 @@
   "feito": "009y1d",
   "situacao": "Feito na 009y1d (pedido do usuário em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7444,7 +7799,8 @@
   "feito": "009y1e",
   "situacao": "Feito na 009y1e (pedido do usuário em 20/11/2026; publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7466,7 +7822,8 @@
   "feito": "009y1e",
   "situacao": "Feito na 009y1e (pedido do usuário em 20/11/2026; publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7488,7 +7845,8 @@
   "feito": "009y1e",
   "situacao": "Feito na 009y1e (pedido do usuário em 20/11/2026; publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7510,7 +7868,8 @@
   "feito": "009y2a",
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7532,7 +7891,8 @@
   "feito": "009y2a",
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "usuario",
@@ -7554,7 +7914,8 @@
   "feito": "009y2a",
   "situacao": "Feito na 009y2 parte 1 (publicada em 20/11/2026).",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7575,7 +7936,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z5, 21/11/2026): tarefa aguardando terceiro sem contagem regressiva e fora do 'Vence hoje'; falta empurrar o prazo pela pausa ao concluir. Desde a 009z36 tarefas não têm prazo.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7596,7 +7960,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z4c (21/11/2026): 'pedidas para você' e 'abertas para a equipe' viraram uma linha só, 'N tarefas abertas', e na tira as pedidas a você vêm primeiro.",
+  "feito": "009z4c",
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7620,7 +7987,8 @@
   "esf": 1,
   "telas_extra": [
    "parceiros"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7638,10 +8006,13 @@
   "veredito": "CONFIRMADO",
   "nota": "Dinheiro: mesmo ID + mesmo pedido gera dois pagamentos sem pergunta. O padrão do adicional (p_confirmar + #fi-repetido) já existe. Antecipar de 011 para 009z5.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): registrar_ajuste_bairro(..., p_confirmar) recusa o repetido (mesmo ID + mesmo código do pedido, ou mesmos bairros no dia) e pede confirmação no site e na extensão.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7665,7 +8036,8 @@
   "esf": 1,
   "telas_extra": [
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7686,7 +8058,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7707,7 +8080,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7728,7 +8102,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7749,7 +8124,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7767,10 +8143,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Decisão de produto não tomada (desmarcar). Perguntar ao dono; avisar quem registrou é barato.",
   "junto": "",
-  "versao": "011",
+  "versao": "0.3.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a5",
@@ -7791,7 +8168,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z4b (21/11/2026): as tratativas atrasadas não têm mais linha própria; aparecem dentro de 'tratativas pendentes' como '· N atrasadas'. Desde a 009z37 (05/12/2026) tratativa não atrasa mais.",
+  "feito": "009z4b",
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7812,7 +8192,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7830,10 +8211,11 @@
   "veredito": "AJUSTADO",
   "nota": "A 009x5 (moderador só recebe de cidade sem responsável) só vale desde 20/11: quase todo o número é de antes da correção. Medir em 28/11 antes de mexer. Ação sem código já: dar responsável às 17 cidades.",
   "junto": "AV-1",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7851,10 +8233,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Dado real; vira insumo do A16-21 e da decisão de 16/01/2027.",
   "junto": "A16-10",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7872,10 +8255,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Insumo do A10-21/A8-24.",
   "junto": "AN-11",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7893,10 +8277,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Insumo do A16-21.",
   "junto": "A16-10",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7914,10 +8299,13 @@
   "veredito": "AJUSTADO",
   "nota": "Insumo do A16-21; ajuda é emergência e não se mede por volume. | 21/11 (a16): a16 (21/11): lembrete das 18h aparece em ~15 dias úteis para 2 passagens; proposta: só para quem já passou o turno alguma vez (009z5).",
   "junto": "A16-10",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Resolvido pela 009z35 (05/12/2026): 'Passar o turno' e o lembrete das 18h saíram (a passagem de turno tinha 2 usos em 3 semanas); Aviso geral e Pedir ajuda ficam, agora no topo da tela inicial dos monitoradores.",
+  "feito": "009z35",
+  "depende": []
  },
  {
   "ag": "a10",
@@ -7935,10 +8323,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Achado de operação, não de código: vale levar ao dono (motivos de reprovação) antes de mexer em tela.",
   "junto": "NF-5",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -7959,7 +8348,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): a trava do 'update/delete sem where' passou a olhar todas as migrações.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a7",
@@ -7983,7 +8375,8 @@
   "esf": 1,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8007,7 +8400,8 @@
   "esf": 1,
   "telas_extra": [
    "extensao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8031,7 +8425,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8052,7 +8447,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8070,13 +8466,14 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "A7-06",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
   "esf": 2,
   "telas_extra": [
    "extensao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8097,7 +8494,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8118,7 +8516,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z5, 21/11/2026): CI só na main/PR e job 'publicar' depois dos testes; vale quando o Pages estiver por Actions.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8139,7 +8540,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8160,7 +8562,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a7",
@@ -8178,12 +8581,13 @@
   "veredito": "DERRUBADO",
   "nota": "O repositório já é público: o Pages não expõe nada que o GitHub não mostre. Só higiene.",
   "junto": "A7-27",
-  "versao": "012",
+  "versao": "0.4.0",
   "feito": "derrubado",
   "situacao": "Derrubado pelo revisor na varredura de 21/11: O repositório já é público: o Pages não expõe nada que o GitHub não mostre. Só higiene.",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -8207,7 +8611,10 @@
   "esf": 1,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "situacao": "Feito na 009z5 (21/11/2026): listar_tarefas(p_status, p_minhas); a Minha fila e a prévia da tela inicial pedem só as suas tratativas, e fora de 'pendente' só 90 dias.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a2",
@@ -8228,7 +8635,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -8246,10 +8654,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte). | 21/11 (a14): a14: maior corte de bytes para a extensão: resumo 6,4 → ~0,9 KB; extensão sem gzip, 20 pessoas 24 h: 5,8 → ~1,3 GB/mês.",
   "junto": "AT7",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a2",
@@ -8270,7 +8679,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): listar_cadastros fora de 'pendentes' devolve só os 500 mais recentes e listar_tarefas fora de 'pendente' só 90 dias.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a2",
@@ -8288,10 +8700,11 @@
   "veredito": "CONFIRMADO",
   "nota": "2.000 linhas para 2 parceiros reais: só pesa na massa.",
   "junto": "A2-03",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8312,7 +8725,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): textos de ajuda que contradiziam o app foram corrigidos.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8336,7 +8752,10 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "situacao": "Feito na 009z5 (21/11/2026): concordância depois da troca para 'restrição' corrigida e corrigir_bloqueio anota 'Restrição de … corrigida'.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8354,10 +8773,11 @@
   "veredito": "AJUSTADO",
   "nota": "Cortar subtítulos sim, mas o A15-24 mostrou 9 regras que só existem neles: mover antes de cortar. | 21/11 (a4): a4 (21/11): 40 parágrafos .sub no index.html (29 com texto fixo: mediana 136 caracteres, máximo 300); vários repetem o título ('Minha fila: Tudo o que está com você ou esperando por você...'). O grupo 'Atividades da equi | 21/11 (a8): Linear UI refresh (12/03/2026): menos ícones e menores, menos bordas e separadores ('a estrutura se sente, não se vê'), cabeçalhos iguais em todas as telas. Reforça A12-22 (1.995 palavras de ajuda), A4-21 (três andares d",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8378,7 +8798,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8399,7 +8820,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a12",
@@ -8417,10 +8839,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte). | 21/11 (a8): Mercado: Gmail troca a data da linha por 4 ações só ao passar o mouse e tem menu de clique direito; o Linear usa menu de contexto (clique direito) em lista e quadro, com o atalho ao lado de cada ação. Para o Comunique: u",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -8441,7 +8864,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): saiu o bloco 'Seus números' da tela inicial; as tratativas atrasadas ficaram dentro de 'tratativas pendentes' (009z4b) e as linhas de tarefas viraram uma só (009z4c).",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a1",
@@ -8459,14 +8885,15 @@
   "veredito": "CONFIRMADO",
   "nota": "Vai junto da reforma de Restrições (010d).",
   "junto": "A12",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
   "esf": 2,
   "telas_extra": [
    "inicio",
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -8490,7 +8917,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a1",
@@ -8508,10 +8936,13 @@
   "veredito": "CONFIRMADO",
   "nota": "Atalhos repetem o menu; junto do A8-23. | 21/11 (a4): a4 (21/11): 8 atalhos em 2 linhas (1280) e 6 linhas (390) + 3 botões de Acontecendo agora; detector acusa side-tab em a.funcao::before. Proposta: um botão 'Registrar...' (menu com as 8 criações, as mesmas do Ctrl+K) + Pe",
   "junto": "A5",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z35, 05/12/2026): na tela 'Tarefas para hoje' os Atalhos saem e Pedir ajuda e Aviso geral sobem para o topo; a tela clássica (quem não é responsável por cidade) continua com os atalhos em linhas.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a1",
@@ -8529,10 +8960,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "FN-1",
-  "versao": "011",
+  "versao": "0.3.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8553,7 +8985,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): passo 1 da Mesa limpa com h3 de 17 px e escala de tamanhos.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8571,10 +9006,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Ressalva: o topo floresta é parte da identidade Dino aprovada (009q) e a revisão de identidade disse \"ajustar, não recomeçar\". Topo claro só com o ok do dono.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8592,13 +9028,16 @@
   "veredito": "CONFIRMADO",
   "nota": "Cartão de 300-350 px é o maior peso visual; a linha única é o passo de maior ganho.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
   "esf": 2,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "situacao": "Em parte (009z5, 21/11/2026, e 009z37, 05/12/2026): a Minha fila usa cartões pequenos em grade (3 por linha), com título, etiqueta, uma linha de detalhe e os botões; o resto fica em 'Detalhes'. Ainda não é a linha única com menu '...'.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8619,7 +9058,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8640,7 +9080,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z5, 21/11/2026): botão principal e Aprovar usam o mesmo --accent cheio.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8658,10 +9101,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Junto da reforma de Restrições.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8682,7 +9126,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z35 e 009z37, 05/12/2026): o menu Atividades virou Tarefas e a tela 'Atividades da equipe' virou 'Da equipe' / 'Missões da equipe' na Minha fila. Faltam os avisos do banco que ainda dizem 'aceitou a atividade'.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8703,7 +9150,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a4",
@@ -8721,7 +9169,7 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
   "esf": 1,
@@ -8729,7 +9177,8 @@
    "financeiro",
    "inicio",
    "tarefas"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a11",
@@ -8750,7 +9199,8 @@
   "versao": "ext",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -8771,7 +9221,8 @@
   "versao": "ext",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -8792,7 +9243,8 @@
   "versao": "ext",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a11",
@@ -8813,7 +9265,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): test:extensao roda no banco de hoje (completar).",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a11",
@@ -8834,7 +9289,8 @@
   "versao": "ext",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a6",
@@ -8855,7 +9311,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): regras_equipe() deixou de entregar o telefone dos responsáveis.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a6",
@@ -8876,7 +9335,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): as tabelas de casos ficaram sem política de leitura e casos_abertos_de sem acesso.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a13",
@@ -8897,7 +9359,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -8918,7 +9381,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z5, 21/11/2026): o CI roda só na main e em PR e tem o job 'publicar' (Pages por Actions depois dos testes); vale quando o Settings → Pages estiver em 'GitHub Actions'. Em 23 e 28/11 houve 'Publicar de novo' por falha da publicação no GitHub.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -8942,7 +9408,10 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "situacao": "Em parte (009z5, 21/11/2026): teste das marcas de versão (?v=, versao.txt, VERSAO_APP, VERSAO) confere os lugares. Falta o script/skill que troca todos de uma vez.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -8960,10 +9429,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Processo útil para a Mesa limpa.",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -8984,7 +9454,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a13",
@@ -9026,13 +9497,16 @@
   "veredito": "CONFIRMADO",
   "nota": "Duplicação real (Precisa de você × Minha fila). É a maior mudança de lugar da 010: entra depois da base visual e com tour.",
   "junto": "A1-20, PB-7, A4-22, A1-23",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
   "esf": 2,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "situacao": "Em parte (009z34 a 009z37, 05/12/2026): quem é responsável por cidade abre em 'Tarefas para hoje'; nessa tela 'Precisa de você' saiu e a Minha fila virou uma tela só com Da equipe (009z37). A tela clássica do resto da equipe continua com os dois.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -9050,7 +9524,7 @@
   "veredito": "DERRUBADO",
   "nota": "Esforço grande para 10 pessoas e conflita com a tendência \"menos telas/menos jeitos\": a linha que abre (\"Detalhes\") já existe. Fica para depois.",
   "junto": "A3-06, A4-22, A4-25, OP-1",
-  "versao": "010",
+  "versao": "0.2.0",
   "feito": "derrubado",
   "situacao": "Derrubado pelo revisor na varredura de 21/11: Esforço grande para 10 pessoas e conflita com a tendência \"menos telas/menos jeitos\": a linha que abre (\"Detalhes\") já existe. Fica para depois.",
   "rodada": "2026-11-21",
@@ -9058,7 +9532,8 @@
   "esf": 3,
   "telas_extra": [
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a8",
@@ -9076,7 +9551,7 @@
   "veredito": "CONFIRMADO",
   "nota": "4 listas da mesma tabela. Ressalva: a 009k manteve \"Com restrição agora\" porque é onde fica Liberar antes/Reverter; a vista precisa manter essas ações. E só depois do diagnóstico da queda das restrições.",
   "junto": "M6, A4-25, A1-22, AP-11",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
   "esf": 2,
@@ -9100,13 +9575,14 @@
   "veredito": "CONFIRMADO",
   "nota": "Botão \"Novo\" é bom, mas não tirar o Nova restrição do lugar enquanto a queda não estiver explicada.",
   "junto": "A1-23, A10-20, A2",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
   "esf": 2,
   "telas_extra": [
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a8",
@@ -9124,10 +9600,11 @@
   "veredito": "AJUSTADO",
   "nota": "Boa solução, mas depende da medição de 28/11 (A10-21). Só entra na 010 se os avisos seguirem acima de 4/pessoa/dia.",
   "junto": "A10-21, AV-1, AN-11, C-5",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a8",
@@ -9148,7 +9625,8 @@
   "versao": "depois",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9172,7 +9650,8 @@
   "esf": 1,
   "telas_extra": [
    "extensao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9193,7 +9672,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9211,10 +9691,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Tique por Realtime corta metade das chamadas; mas a 008c tirou tabelas do Realtime de propósito: usar só a linha de versao_dados. 010.",
   "junto": "AT3",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9235,7 +9716,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9256,7 +9738,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9277,7 +9760,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9295,10 +9779,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "",
-  "versao": "012",
+  "versao": "0.4.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a14",
@@ -9316,10 +9801,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "F1",
-  "versao": "012",
+  "versao": "0.4.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9343,7 +9829,10 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "situacao": "Feito na 009z5 (21/11/2026): a janela mostra 'Desde a sua última visita' com todas as versões não vistas abertas.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9367,7 +9856,10 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "situacao": "Feito na 009z5 (21/11/2026): 'Mostrar onde' e o tour apontam para a barra de baixo no celular (App.alvoVisivel).",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9388,7 +9880,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Em parte (009z5, 21/11/2026): correção urgente sai silenciosa (2ª linha 'silenciosa' no versao.txt, sem o aviso 'Saiu uma versão nova'); muitas versões seguintes saíram assim. Falta o ritmo semanal.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9406,13 +9901,14 @@
   "veredito": "AJUSTADO",
   "nota": "Plano de comunicação correto, mas só vale se a Mesa limpa for aprovada; prioridade herdada da decisão do dono, não de defeito.",
   "junto": "A4-21, A4-22, A4-23, A13-23",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
   "esf": 2,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9430,10 +9926,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Trava para a Mesa limpa: nenhum subtítulo sai antes de a regra ter outro lugar.",
   "junto": "A12-20, A12-21",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9454,7 +9951,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9475,7 +9973,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Obsoleto enquanto 'Seus primeiros passos' estiver desligado (009z36b, 05/12/2026); vale de novo se a lista voltar.",
+  "feito": "009z36b",
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9499,7 +10000,8 @@
   "esf": 1,
   "telas_extra": [
    "navegacao"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9520,7 +10022,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a15",
@@ -9538,10 +10041,11 @@
   "veredito": "CONFIRMADO",
   "nota": "Evidência lida e coerente com o código/dados; prioridade mantida (não reproduzido à parte).",
   "junto": "",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9571,7 +10075,10 @@
     "quando": "28/11",
     "fonte": "consulta a10 + uso envio:restricao/erro:restricao"
    }
-  ]
+  ],
+  "situacao": "Em parte (009z5, 21/11/2026): o App.uso passou a contar envio:restricao, erro:restricao, envio:leve, erro:leve e erro:restricao_campo para diagnosticar a queda; a causa ainda não foi apontada.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9597,7 +10104,8 @@
    "avisos",
    "bloqueios",
    "inicio"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9618,7 +10126,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9636,10 +10145,11 @@
   "veredito": "AJUSTADO",
   "nota": "Fatias semanais: sim. Ordem: correções e diagnóstico antes do visual; Restrições (010d) só depois de entender a queda; navegação e topo claro (010e) só com o ok explícito do dono.",
   "junto": "A4-20..A4-28, A8-20..A8-24, A1-21, A12-22, A13-23, A16-08",
-  "versao": "010",
+  "versao": "0.2.0",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 3
+  "esf": 3,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9662,7 +10172,8 @@
   "situacao": "Derrubado pelo revisor na varredura de 21/11: Conflita com decisões do dono: Parceiros foi pedido como módulo (\"telas que interagem\", 009e) e a aba Ativações está \"em teste por um tempo\" por pedido dele (009f/009g4). Não retirar sem perguntar.",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a16",
@@ -9683,7 +10194,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9704,7 +10216,10 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "situacao": "Feito na 009z5 (21/11/2026): esqueleto em 'Precisa de você' enquanto o resumo não chega.",
+  "feito": "009z5",
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9727,7 +10242,8 @@
   "situacao": "Derrubado pelo revisor na varredura de 21/11: Medido em massa de 250 pendentes; no banco real há 2 tratativas pendentes e 14 criadas em 3 semanas (0 atrasadas). Pendentes não se acumulam. Resolve-se de carona com o A2-20 (pedir só as minhas).",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9748,7 +10264,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 2
+  "esf": 2,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9769,7 +10286,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9795,7 +10313,8 @@
    "analises",
    "avisos",
    "bloqueios"
-  ]
+  ],
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9816,7 +10335,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "a3",
@@ -9837,7 +10357,8 @@
   "versao": "009z",
   "rodada": "2026-11-21",
   "impacto": 1,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "pedido",
@@ -9859,7 +10380,8 @@
   "rodada": "2026-11-22",
   "impacto": 3,
   "esf": 1,
-  "situacao": "Contornado em 22/11: o ID vem do 'Tempo de entrega dos entregadores' pelo nome (98,6% dos pedidos). O pedido ao time de dados continua valendo para acabar com nomes iguais."
+  "situacao": "Contornado em 22/11: o ID vem do 'Tempo de entrega dos entregadores' pelo nome (98,6% dos pedidos). O pedido ao time de dados continua valendo para acabar com nomes iguais.",
+  "depende": []
  },
  {
   "ag": "csv",
@@ -9887,7 +10409,7 @@
   "telas_extra": [
    "bloqueios"
   ],
-  "situacao": "Feito e publicado na 009z6 (22/11/2026): Monitoramento → Pedidos fora do limite; base de Lagarto 01/10–16/11 enviada (4.889 pedidos com atraso).",
+  "situacao": "Feito na 009z6 (22/11/2026) e refeito na 009z18 (28/11/2026): os pedidos recomeçaram do zero com todas as cidades e agora com os cancelados (marcados como 'Cancelados' no Enviar dados); o envio fecha um dia por vez, em 3 partes (009z16b, 009z21).",
   "feito": "009z6"
  },
  {
@@ -9918,7 +10440,7 @@
   "telas_extra": [
    "bloqueios"
   ],
-  "situacao": "Feito e publicado na 009z6 (22/11/2026): Monitoramento → Pedidos fora do limite; base de Lagarto 01/10–16/11 enviada (4.889 pedidos com atraso).",
+  "situacao": "Feito na 009z6 (22/11/2026) e refeito na 009z18 (28/11/2026): a lista de pedidos abre pelo entregador (aba 'Pedidos atrasados', 'Ver os pedidos atrasados') e a pessoa decide: 'Registrar restrição' ou 'Descartar' com motivo. Saiu a fila de decidir.",
   "feito": "009z6"
  },
  {
@@ -9953,8 +10475,9 @@
     "fonte": "CSV de finalizados"
    }
   ],
-  "situacao": "Feito e publicado na 009z6 (22/11/2026): Monitoramento → Pedidos fora do limite; base de Lagarto 01/10–16/11 enviada (4.889 pedidos com atraso). Regras: chegada > 15 min do aceite; 45 min do chamado até entregue, com a causa; finalização tardia à parte.",
-  "feito": "009z6"
+  "situacao": "Feito na 009z6 (22/11/2026) e com os limites trocados depois: o sinal do Monitoramento é de 30 min do chamado até a entrega (009z15, 23/11/2026; antes 45 e 35), a chegada na loja segue em 15 min e o entregador tem 30 min em tela saindo sozinho; a finalização tardia continua à parte.",
+  "feito": "009z6",
+  "depende": []
  },
  {
   "ag": "csv",
@@ -10018,7 +10541,9 @@
   ],
   "telas_extra": [
    "financeiro"
-  ]
+  ],
+  "situacao": "Em parte: a aba Cidade do Monitoramento mostra as lojas com atraso, a causa e a tendência, e a aba Parceiros tem 'Criar tarefa de contato' e 'Registrar acordo' em cada parceiro que parou. Falta o botão 'Registrar atraso do estabelecimento' no cartão do pedido.",
+  "feito": null
  },
  {
   "ag": "csv",
@@ -10045,7 +10570,9 @@
   ],
   "telas_extra": [
    "analises"
-  ]
+  ],
+  "situacao": "Feito na 009z10 (22/11/2026) e na 009z13/009z18: Análises → Pedidos tem as tabelas de lojas (preparo longo, espera na loja, acima do limite, com tendência), e o Monitoramento → Parceiros lista quem parou de chamar, chamando menos e os ativados que ainda não chamaram, com 'Criar tarefa de contato'.",
+  "feito": "009z10"
  },
  {
   "ag": "csv",
@@ -10069,7 +10596,9 @@
   "esf": 2,
   "depende": [
    "DP-2"
-  ]
+  ],
+  "situacao": "Feito na 009z10/009z11 (publicadas em 22/11/2026): Análises → Pedidos mostra de onde veio o atraso por semana (pilha por causa, a etapa que mais passou do limite), quando acontece (dia × hora) e a rota; na 009z27 (30/11/2026) a aba Cidade do Monitoramento ganhou os 3 maiores motivos com o impacto no SLA.",
+  "feito": "009z10"
  },
  {
   "ag": "csv",
@@ -10085,7 +10614,7 @@
   "tela": "analises",
   "onda": 1,
   "veredito": "",
-  "nota": "Estudo dos CSVs do Tableau (Lagarto, 10 a 16/11/2026: 4.408 finalizados, 35 cancelados), 22/11/2026. Prioridade dada pelo usuário.",
+  "nota": "Estudo dos CSVs do Tableau (Lagarto, 10 a 16/11/2026: 4.408 finalizados, 35 cancelados), 22/11/2026. Prioridade dada pelo usuário. Cancelamentos por etapa entregues na 009z18.",
   "junto": "",
   "versao": "dados",
   "rodada": "2026-11-22",
@@ -10093,7 +10622,9 @@
   "esf": 1,
   "depende": [
    "DP-2"
-  ]
+  ],
+  "situacao": "Em parte (009z18, 28/11/2026, e 009z27, 30/11/2026): os cancelados entram no envio e a aba Cidade mostra os cancelamentos por etapa (sem entregador, indo para a loja, na loja, saiu da loja, depois de entregar), por hora e por dia. Falta o painel 'Nuvem × Própria'.",
+  "feito": null
  },
  {
   "ag": "claude",
@@ -10114,7 +10645,8 @@
   "versao": "dados",
   "rodada": "2026-11-22",
   "impacto": 3,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "csv",
@@ -10141,7 +10673,9 @@
   ],
   "telas_extra": [
    "analises"
-  ]
+  ],
+  "situacao": "Em parte (009z18, 28/11/2026): a aba Entregadores do Monitoramento mostra SLA, quem mais pesa e quem mais ajuda por entregador e abre o detalhe (de onde vêm os atrasos, quando, bairros, restrições em 60 dias). Falta o tempo entre entregue e finalizado e o cruzamento com mensagens de reconhecimento.",
+  "feito": null
  },
  {
   "ag": "csv",
@@ -10157,7 +10691,7 @@
   "tela": "analises",
   "onda": 1,
   "veredito": "",
-  "nota": "Estudo dos CSVs do Tableau (Lagarto, 10 a 16/11/2026: 4.408 finalizados, 35 cancelados), 22/11/2026. Prioridade dada pelo usuário.",
+  "nota": "Estudo dos CSVs do Tableau (Lagarto, 10 a 16/11/2026: 4.408 finalizados, 35 cancelados), 22/11/2026. Prioridade dada pelo usuário. Ideia aprovada em 05/12/2026 (guardado/oferta-por-horario): oferta × procura por hora, calculada no envio.",
   "junto": "",
   "versao": "dados",
   "rodada": "2026-11-22",
@@ -10165,7 +10699,10 @@
   "esf": 2,
   "telas_extra": [
    "tarefas"
-  ]
+  ],
+  "situacao": "Em parte, só a ponta dos cancelamentos: a aba Cidade mostra os cancelados sem entregador por dia e hora (009z18) e os motivos (009z27). A comparação entre pedidos e entregadores ativos por hora está guardada em guardado/oferta-por-horario (05/12/2026), sem data.",
+  "feito": null,
+  "depende": []
  },
  {
   "ag": "csv",
@@ -10239,7 +10776,8 @@
   "versao": "dados",
   "rodada": "2026-11-22",
   "impacto": 2,
-  "esf": 1
+  "esf": 1,
+  "depende": []
  },
  {
   "ag": "csv",
@@ -10287,7 +10825,9 @@
   "esf": 1,
   "depende": [
    "DP-2"
-  ]
+  ],
+  "situacao": "Em parte: o Calendário do Monitoramento usa o clima (OpenWeatherMap, 0 a 2 pontos) na cor de cada dia (009z18). Falta cruzar o clima com o atraso por hora, pedido a pedido.",
+  "feito": null
  },
  {
   "ag": "pedido",
@@ -10312,7 +10852,7 @@
   "depende": [
    "DP-10"
   ],
-  "situacao": "Feito: o envio aceita qualquer período sem repetir pedidos, a tela tem filtro de período, e a guarda dos pedidos sem atraso é de 7 dias (009z7). Rotina combinada: envio diário do dia anterior.",
+  "situacao": "Feito na 009z6/009z7 e mudado na 009z18 (28/11/2026): o envio aceita qualquer período; os pedidos com sinal ficam 35 dias e os resumos 70 dias (antes: 7 dias para os sem atraso), só o que a comparação com o mês anterior usa.",
   "feito": "009z6"
  },
  {
@@ -10529,6 +11069,477 @@
   "esf": 1,
   "depende": [
    "DP-24"
-  ]
+  ],
+  "situacao": "Feito na 009z18 (28/11/2026): o Monitoramento mostra todas as cidades que estão na Regras de equipe (o banco guarda todas as do Tableau); cadastrar uma cidade nova na Regras de equipe passa a mostrar o histórico dela.",
+  "feito": "009z18"
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-01",
+  "titulo": "COM-6 Tela Atendimento: a tela inicial do suporte",
+  "prio": "alta",
+  "prio_orig": "alta",
+  "esforco": "grande",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Campo do ID no topo com o botão \"Com restrição agora · N\"; atalhos embaixo; coluna da direita com Seus registros, O que aconteceu com o que você registrou e Cadastros que você enviou e ainda esperam. Os formulários abrem na própria tela. Monitorador e moderador continuam com Tarefas para hoje e chegam ao Atendimento pelo menu. Nome e cidade vêm da ficha, senão do Tableau; sem nenhum, aparece \"ID novo: dá para registrar só com ele\".",
+  "objetivo": "rapidez",
+  "tela": "inicio",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Jira COM-6, versão 0.1.0 \"Cole o ID e pronto\".",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 3,
+  "esf": 3,
+  "depende": [
+   "V010-02"
+  ],
+  "situacao": "Em andamento. Banco em parte pronto em 06/12/2026; falta a tela.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-02",
+  "titulo": "COM-7 Restrição só com o ID",
+  "prio": "alta",
+  "prio_orig": "alta",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Registrar a restrição só com o ID. O Tableau completa nome e cidade e cria a ficha. Se passarem 3 dias de dados sem o ID aparecer, quem registrou é avisado.",
+  "objetivo": "rapidez",
+  "tela": "bloqueios",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Jira COM-7, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 3,
+  "esf": 2,
+  "depende": [],
+  "situacao": "Banco pronto em 06/12/2026; falta a tela.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-03",
+  "titulo": "COM-8 Registrar adicional com duas escolhas",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "A tela de adicional começa com duas escolhas: Bairro cobrado errado ou Adicional combinado. O código do pedido é obrigatório quando o valor ainda não foi lançado.",
+  "objetivo": "rapidez",
+  "tela": "financeiro",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Jira COM-8, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 1,
+  "depende": [],
+  "situacao": "Banco pronto e já rodado no Supabase; falta a tela.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-04",
+  "titulo": "COM-9 Com restrição agora na tela inicial",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Lista na tela inicial com quem termina antes primeiro, 5 por vez, pílulas de cidade, busca, Gerar mensagem e Ver a ficha.",
+  "objetivo": "rapidez",
+  "tela": "inicio",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Jira COM-9, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [
+   "V010-01"
+  ],
+  "situacao": "A fazer.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-05",
+  "titulo": "COM-10 Resolução com parceiro",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Tarefa para o responsável da cidade, com previsão de 24 h, motivos de lista e o retorno aparecendo em \"O que aconteceu\".",
+  "objetivo": "menos",
+  "tela": "tarefas",
+  "onda": 2,
+  "veredito": "",
+  "nota": "Jira COM-10, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [
+   "V010-01"
+  ],
+  "situacao": "A fazer.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-06",
+  "titulo": "COM-11 Cadastro que volta",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Cadastro reprovado que volta: perguntar \"reenviou os dados?\". Cadastro sem decisão que volta: perguntar \"entrou no suporte novamente?\" e mostrar o ícone \"voltou ao suporte N×\".",
+  "objetivo": "regras",
+  "tela": "ativacao",
+  "onda": 2,
+  "veredito": "",
+  "nota": "Jira COM-11, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [],
+  "situacao": "A fazer.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-07",
+  "titulo": "COM-12 O que aconteceu e Registros por pessoa",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Em Análises, para o moderador: o que aconteceu com o que cada pessoa registrou e os registros por pessoa, sem virar vigilância.",
+  "objetivo": "analises",
+  "tela": "analises",
+  "onda": 2,
+  "veredito": "",
+  "nota": "Jira COM-12, versão 0.1.0.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [
+   "V010-01"
+  ],
+  "situacao": "A fazer.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "V010-08",
+  "titulo": "COM-13 Versão 0.1.0: semver, CHANGELOG, tag e novidades",
+  "prio": "alta",
+  "prio_orig": "alta",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Numeração nova: 0.1.x correções silenciosas, 0.x.0 funções novas, 1.0.0 quando o dono declarar o app pronto. Criar o CHANGELOG, a tag no git e o texto das novidades; trocar a numeração 009z no ?v=, versao.txt, VERSAO_APP e no CLAUDE.md.",
+  "objetivo": "base",
+  "tela": "geral",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Jira COM-13, versão 0.1.0 \"Cole o ID e pronto\" (lançamento do Comunique).",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 1,
+  "depende": [
+   "V010-01",
+   "V010-02",
+   "V010-03"
+  ],
+  "situacao": "A fazer.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "pedido",
+  "id": "PX-01",
+  "titulo": "Plano de lançamento e cronograma das próximas versões",
+  "prio": "alta",
+  "prio_orig": "alta",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Um quadro com cada versão (0.1.0 em diante), data prevista, o que entra, o que precisa estar rodado no Supabase, quem avisa a equipe e como voltar atrás. Termina com a retrospectiva de cada versão. Liga o mapa (por versão) com o Jira (COM-n) para haver uma fonte só da ordem das entregas.",
+  "objetivo": "base",
+  "tela": "geral",
+  "onda": 1,
+  "veredito": "",
+  "nota": "Pedido do dono em 06/12/2026: \"as próximas versões terão cronograma e plano de lançamento\".",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 3,
+  "esf": 1,
+  "depende": [
+   "V010-08"
+  ],
+  "situacao": "Pedido do dono, ainda sem rascunho.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-02",
+  "titulo": "Acesso de gestor: ver todas as cidades e o resumo da operação",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "A 009z34 deixou combinado que o acesso de gestor, que vê todas as cidades, vem depois. Hoje monitorador e moderador já escolhem qualquer cidade (009z38). Falta decidir se o gestor é um papel novo, somente leitura, com a tela Tarefas para hoje em Todas as cidades como padrão.",
+  "objetivo": "menos",
+  "tela": "inicio",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z34: \"o acesso de gestor, que verá todas, vem depois\".",
+  "junto": "",
+  "versao": "0.2.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [],
+  "situacao": "Ideia aprovada, sem desenho.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-03",
+  "titulo": "Primeiros passos revistos para as telas novas",
+  "prio": "baixa",
+  "prio_orig": "baixa",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "O bloco de primeiros passos está desligado (PASSOS_LIGADO = false). Religar com a lista nova: \"Pegar uma tarefa na Minha fila\", os passos da tela Tarefas para hoje e, na 0.1.0, os da tela Atendimento.",
+  "objetivo": "menos",
+  "tela": "inicio",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z36c: desligado por enquanto; o dono quer usar no futuro com a lista revista.",
+  "junto": "",
+  "versao": "0.2.0",
+  "rodada": "2026-12-06",
+  "impacto": 1,
+  "esf": 1,
+  "depende": [
+   "A15-03",
+   "V010-01"
+  ],
+  "situacao": "Guardado, desligado.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-04",
+  "titulo": "Pedido com problema volta pela tela Atendimento do suporte",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "O tipo Pedido com problema saiu das tarefas gerais (009z36) com a ideia de ir para a tela inicial do suporte. Na tela Atendimento, um atalho \"Pedido com problema\" abre o formulário já com o ID, e o retorno aparece em \"O que aconteceu\".",
+  "objetivo": "menos",
+  "tela": "tarefas",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z35: \"Pedido com problema (vai para a futura tela inicial do suporte)\".",
+  "junto": "",
+  "versao": "0.2.0",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 2,
+  "depende": [
+   "V010-01"
+  ],
+  "situacao": "Guardado; depende da tela Atendimento.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-05",
+  "titulo": "Calendário: comparar o pior dia com a semana e o mês anteriores",
+  "prio": "baixa",
+  "prio_orig": "baixa",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Em \"Dias neste horário\" (aba Cidade), mostrar o pior dia ao lado do mesmo dia da semana e do mesmo dia do mês anterior, para dizer se foi um dia fora do normal.",
+  "objetivo": "analises",
+  "tela": "dados",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z31: \"A comparação do pior dia com a semana e o mês anteriores ficou de fora (o usuário escolheu só a lista)\".",
+  "junto": "",
+  "versao": "dados",
+  "rodada": "2026-12-06",
+  "impacto": 1,
+  "esf": 1,
+  "depende": [],
+  "situacao": "Ficou de fora da 009z31.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-06",
+  "titulo": "Metas de 2027 e metas que faltam por cidade",
+  "prio": "media",
+  "prio_orig": "media",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Cadastrar as metas de janeiro a dezembro de 2027 (empresa e por cidade, entregas, prazo e cancelamento). Confirmar com o dono as três cidades sem meta de cancelamento (Escada, Gravatá e Canindé de São Francisco, que usam a geral) e se novembro e dezembro de 2026 seguem repetindo outubro. Painel de metas do Calendário já aceita a edição.",
+  "objetivo": "regras",
+  "tela": "dados",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z30 e 009z39: números por SQL privado; novembro e dezembro repetem outubro.",
+  "junto": "",
+  "versao": "dados",
+  "rodada": "2026-12-06",
+  "impacto": 2,
+  "esf": 1,
+  "depende": [],
+  "situacao": "Pendente do dono (números fora do repositório).",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-07",
+  "titulo": "Limpar o que ficou sem uso nas versões 009z",
+  "prio": "baixa",
+  "prio_orig": "baixa",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Lista para decidir em 16/01/2027, junto do CG-1: código da passagem de turno (a tela saiu em 009z35), numeros_entregadores_hoje (009z43), pedidas_por_mim (009z5), campos pedidos_dia/atraso_dia de monitor_cidade_dias (009z33b), funções antigas de casos suspeitos e a escala de prazos por tipo de tarefa.",
+  "objetivo": "base",
+  "tela": "geral",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z5, 009z33b, 009z35 e 009z43: \"fica no banco sem uso\".",
+  "junto": "",
+  "versao": "depois",
+  "rodada": "2026-12-06",
+  "impacto": 1,
+  "esf": 2,
+  "depende": [
+   "CG-1",
+   "A7-06"
+  ],
+  "situacao": "Ideia. Só retirar com as 8 semanas de dados.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-08",
+  "titulo": "Medir banco e velocidade com todas as cidades e escolher o plano",
+  "prio": "alta",
+  "prio_orig": "alta",
+  "esforco": "medio",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Depois da base de todas as cidades e dos cancelados: medir o tamanho do banco (500 MB no plano grátis), o tempo das consultas do Monitoramento e os erros de \"statement timeout\" (009z19 a 009z28). Decidir entre mais índices, cortes na guarda de dados (35 e 70 dias) ou o plano pago do Supabase, que também traz backup.",
+  "objetivo": "base",
+  "tela": "dados",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z19 a 009z28: o Supabase grátis ficou cerca de 25 vezes mais lento que o Postgres local.",
+  "junto": "",
+  "versao": "0.4.0",
+  "rodada": "2026-12-06",
+  "impacto": 3,
+  "esf": 2,
+  "depende": [
+   "A13-02",
+   "F3"
+  ],
+  "situacao": "Aberto.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
+ },
+ {
+  "ag": "claude",
+  "id": "PX-09",
+  "titulo": "Ficha do Atendimento para ID novo e homônimos do Tableau",
+  "prio": "baixa",
+  "prio_orig": "baixa",
+  "esforco": "pequeno",
+  "tipo": "sugestao",
+  "onde": "",
+  "sugestao": "Na restrição só com ID, quando o Tableau trouxer dois entregadores com o mesmo nome, o aviso diz isso e pede o ID certo antes de criar a ficha (já existe a escolha no cartão do pedido, 009z9).",
+  "objetivo": "regras",
+  "tela": "ficha",
+  "onda": 2,
+  "veredito": "",
+  "nota": "CLAUDE.md, 009z9: opcoes_entregador_pedido; COM-7.",
+  "junto": "",
+  "versao": "0.1.0",
+  "rodada": "2026-12-06",
+  "impacto": 1,
+  "esf": 1,
+  "depende": [
+   "V010-02"
+  ],
+  "situacao": "Ideia, ligada ao COM-7.",
+  "feito": null,
+  "telas_extra": [],
+  "medida": ""
  }
 ]
