@@ -1908,7 +1908,8 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .atd-n.espera { background: var(--warn-soft); }
 .atd-ns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .atd-n { background: var(--accent-soft); align-content: start; }
-.atd-regs .atd-reg-l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); }
+.atd-regs .atd-reg-l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s2); min-width: 0; }
+.atd-regs .atd-reg-l > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .atd-regs .tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0; }
 .atd-lista { list-style: none; margin: 0; padding: 0; display: grid; }
 .atd-lista > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }

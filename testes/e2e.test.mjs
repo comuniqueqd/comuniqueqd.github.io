@@ -2298,7 +2298,8 @@ try {
       await v.evaluate(() => { location.hash = "#ativacao/pendentes"; }); 
       await v.reload(); await v.setViewportSize({ width: 320, height: 800 });
       if (await esperar(v, "#v-pendentes:not([hidden]) #queue .card.linha-cad")) {
-        const alt = (await v.locator("#v-pendentes #queue .card.linha-cad").first().boundingBox())?.height || 0;
+        // 0.1.0: quem voltou ao suporte sobe para o topo com a caixa do recado e o motivo de antes: mede a linha mais simples
+        const alt = await v.evaluate(() => Math.min(...[...document.querySelectorAll("#v-pendentes #queue .card.linha-cad")].map((c) => c.getBoundingClientRect().height)));
         ok(alt <= 260, "009y2: em 320 px, a linha do cadastro tem até 260 px (009z5: data do envio, Editar dados e Encerrar na linha; as fontes do GitHub são maiores): " + Math.round(alt));
       }
       await v.setViewportSize({ width: 1280, height: 900 }); await v.evaluate(() => { location.hash = "#inicio"; }); await esperar(v, "#precisa-lista li"); }
