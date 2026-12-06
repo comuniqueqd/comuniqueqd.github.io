@@ -1887,8 +1887,10 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .atd-form-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin-bottom: var(--s3); }
 .atd-form-cab h3 { margin: 0; }
 .atd-form .two { grid-template-columns: minmax(0, 1fr); }
-.atd-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); }
-.atd-atalho { display: grid; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s4); font: inherit; color: var(--ink); cursor: pointer; }
+.atd-atalhos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+@media (max-width: 1279px) { .atd-atalhos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .atd-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.atd-atalho { display: grid; gap: 4px; align-content: start; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s3); font: inherit; color: var(--ink); cursor: pointer; }
 .atd-atalho:hover { border-color: var(--accent); }
 .atd-atalho b { font-family: var(--font-titulo); }
 .atd-atalho span { color: var(--muted); font-size: 13px; }

@@ -85,6 +85,7 @@
     if (!bi || !br) return falha("Escolha os dois bairros da lista.");
     if ($("#fe-id").value.trim().length < 4) return falha("Digite o ID do entregador.");
     if (!$("#fe-origem").value) return falha("Escolha de onde veio o pedido (QD ou outros).");
+    if (!$("#fe-lancado").checked && !$("#fe-pedido").value.trim()) return falha("Preencha o código do pedido: o valor ainda não foi lançado no sistema.");
     const btn = $("#fe-enviar");
     btn.disabled = true;
     try {
@@ -415,6 +416,20 @@
         } }, "Salvar"),
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
   }
+
+  // 0.1.0: o Registrar adicional (Financeiro) tem a opção "Bairro cobrado errado", que é este mesmo registro de ajuste
+  App.ferramentas = {
+    async tarifas() { if (!F.dados) F.dados = await rpc("tarifas_bairros"); return F.dados; },
+    cidadesComBairros: () => (F.dados?.cidades || []).filter((c) => c.bairros > 0).map((c) => c.nome),
+    bairrosDa, achar,
+    calcular(cidade, txtInformado, txtReal) {
+      const bi = achar(cidade, txtInformado), br = achar(cidade, txtReal);
+      return { bi, br, dif: bi && br ? Math.round((br.recebe - bi.recebe) * 100) / 100 : null };
+    },
+    registrarAjuste: ({ cidade, bi, br, id, origem, lancado, pedido, motivo, confirmar }) => rpc("registrar_ajuste_bairro", {
+      p_cidade: cidade, p_informado: bi.nome, p_real: br.nome, p_id_app: id, p_nome: null, p_origem: origem, p_lancado: !!lancado,
+      p_pedido: pedido || null, p_motivo: motivo || null, ...(confirmar ? { p_confirmar: true } : {}) }),
+  };
 
   // atalho para os pendentes em tudo o que é de adicional (a tela de pendentes é do Financeiro)
   App.atalhoPendentes = () => {

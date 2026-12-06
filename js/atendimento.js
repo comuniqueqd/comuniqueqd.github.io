@@ -167,11 +167,11 @@
     ].filter(Boolean);
     box.replaceChildren(el("div", { class: "atd-res" },
       el("div", { class: "atd-rh" },
-        el("span", {}, el("b", { text: nome || "ID novo: dá para registrar só com ele" }),
+        el("span", {}, el("b", { text: nome || (c || q?.cidade ? `ID ${A.id}` : "ID novo: dá para registrar só com ele") }),
           q?.tem_ficha && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id), "btn link small") : null),
-        el("span", { class: "meta mono", text: [A.id, q?.cidade].filter(Boolean).join(" · ") })),
-      !nome ? el("p", { class: "meta", text: "Nome e cidade chegam sozinhos com os dados do Tableau, depois da primeira entrega." })
-        : q?.fonte === "tableau" ? el("p", { class: "meta", text: "Nome e cidade vindos dos pedidos (Tableau)." }) : null,
+        el("span", { class: "meta mono", text: [nome ? A.id : null, q?.cidade].filter(Boolean).join(" · ") })),
+      !nome && !c ? el("p", { class: "meta", text: "Nome e cidade chegam sozinhos com os dados do Tableau, depois da primeira entrega." })
+        : nome && !c && q?.fonte === "tableau" ? el("p", { class: "meta", text: "Nome e cidade vindos dos pedidos (Tableau)." }) : null,
       sit ? el("p", { class: "atd-sit" }, el("span", { class: "chip " + sit.chip, text: sit.txt }), " ", sit.det) : null,
       pergunta(c),
       el("div", { class: "actions" }, ...acoes)));
@@ -197,13 +197,13 @@
     box.replaceChildren(
       el("div", { class: "atd-rest-filtros" }, busca, cidades.length > 1 ? el("div", { class: "pilulas" }, pilula("", "Todas"), ...cidades.map((c) => pilula(c, c))) : null),
       lista.length ? el("ul", { class: "atd-lista" }, ...lista.slice(0, R.lim).map((x) => el("li", {},
-        el("div", {}, btn(x.nome || "ID " + x.id_app, () => usarId(x.id_app), "link-ficha"),
+        el("div", {}, btn(x.dados_pendentes || !x.nome ? "ID " + x.id_app : x.nome, () => usarId(x.id_app), "link-ficha"),
           el("div", { class: "meta", text: [x.cidade, x.infracao, x.fim ? `termina em ${termina(x.fim)}` : "sem prazo"].filter(Boolean).join(" · ") })),
         el("div", { class: "actions" },
           App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(x)) : null,
           App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(x.id_app)) : null))))
         : el("p", { class: "meta", text: l.length ? "Ninguém com esse filtro." : "Ninguém com restrição agora." }),
-      lista.length > R.lim ? btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link") : null);
+      ...(lista.length > R.lim ? [btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link")] : []));
   }
 
   // ---------- coluna da direita ----------
@@ -216,7 +216,7 @@
     const esp = A.semana?.esperando_tableau || 0;
     box.replaceChildren(
       el("div", { class: "atd-ns" }, quadro(n(A.hoje), "hoje"), quadro(n(A.semana), "nos últimos 7 dias"),
-        esp ? quadro(esp, plural(esp, "esperando os dados do Tableau", "esperando os dados do Tableau"), "espera") : null),
+        ...(esp ? [quadro(esp, "esperando os dados do Tableau", "espera")] : [])),
       A.meus.length ? el("ul", { class: "atd-lista" }, ...A.meus.slice(0, 5).map((r) => el("li", {},
         el("div", {}, el("span", { text: `${TIPO[r.tipo] || "Registro"} · ` }), el("b", { text: r.nome || (r.id_app ? "ID " + r.id_app : "") }),
           el("div", { class: "meta", text: [r.cidade, r.detalhe, quando(r.em)].filter(Boolean).join(" · ") })),

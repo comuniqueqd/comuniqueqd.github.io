@@ -31,9 +31,10 @@
       try { r = await rpc("quem_e", { p_id_app: id }); } catch (_) { linha.replaceChildren(); return; }   // banco sem a 009u
       if ($("#fi-id").value.trim() !== id) return;
       dono = r;
+      // 0.1.0: o nome não é pedido: o banco completa pela ficha ou pelo Tableau
       linha.replaceChildren(r?.nome
         ? el("span", { text: `${r.nome}${r.cidade ? " · " + r.cidade : ""}` })
-        : el("span", { class: "alerta-revisar", text: "ID sem ficha: preencha o nome." }));
+        : el("span", { text: "ID novo: dá para registrar só com ele." }));
     }, 350);
   }
   form.addEventListener("input", () => { erro.hidden = true; renderPrevia(); });
@@ -55,26 +56,104 @@
       ad > 0 && p > 0 ? el("span", { class: "meta", text: `${((ad / p) * 100).toFixed(1).replace(".", ",")}% do valor do pedido` }) : null,
       ad <= 0 ? el("p", { class: "warn-msg", text: "O valor combinado precisa ser maior que o valor da entrega." }) : null));
   }
+  // ---------- 0.1.0: o que registrar (Adicional combinado | Bairro cobrado errado) ----------
+  G.modo = "adicional";
+  const AJ = () => App.ferramentas;
+  function setModo(m) {
+    G.modo = m === "ajuste" ? "ajuste" : "adicional";
+    document.querySelectorAll("[data-fi-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.fiModo === G.modo)));
+    document.querySelectorAll("[data-fi-so]").forEach((x) => (x.hidden = x.dataset.fiSo !== G.modo));
+    $("#fi-enviar").textContent = G.modo === "ajuste" ? "Registrar ajuste" : "Registrar adicional";
+    $("#fi-sub").textContent = G.modo === "ajuste"
+      ? "O cliente informou um bairro e a entrega terminou em outro: o entregador recebe a diferença. É o mesmo registro da Calculadora de bairro."
+      : "O que foi combinado com o entregador além do valor da entrega. O adicional é o valor combinado menos o valor da entrega. Só o ID é obrigatório: o nome vem da ficha ou do Tableau.";
+    erro.hidden = true; $("#fi-repetido").hidden = true;
+    if (G.modo === "ajuste") AJ()?.tarifas().then(() => renderAjuste()).catch(() => {});
+    renderAjuste();
+  }
+  document.querySelectorAll("[data-fi-modo]").forEach((b) => b.addEventListener("click", () => setModo(b.dataset.fiModo)));
+  const ajCalc = () => { const c = $("#fi-aj-cidade").value; return { c, ...(AJ()?.calcular(c, $("#fi-aj-informado").value, $("#fi-aj-real").value) || {}) }; };
+  function renderAjuste() {
+    if (G.modo !== "ajuste") return;
+    const F = AJ(), sel = $("#fi-aj-cidade"), cids = F?.cidadesComBairros() || [];
+    if (sel.options.length !== cids.length + 1) {
+      const a = sel.value;
+      sel.replaceChildren(el("option", { value: "", text: cids.length ? "Escolha a cidade" : "Carregando as cidades…" }), ...cids.map((c) => el("option", { value: c, text: c })));
+      sel.value = a || (cids.length === 1 ? cids[0] : "");
+    }
+    const dl = $("#fi-bairros"), lista = F?.bairrosDa(sel.value) || [];
+    if (dl.dataset.cidade !== sel.value || dl.options.length !== lista.length) {
+      dl.dataset.cidade = sel.value;
+      dl.replaceChildren(...lista.map((b) => el("option", { value: b.nome, label: `${brl(b.recebe)} para o entregador` })));
+    }
+    const { c, bi, br, dif } = ajCalc(), box = $("#fi-aj-resultado");
+    if (!c || !bi || !br) return box.replaceChildren();
+    const iguais = bi.id === br.id;
+    box.replaceChildren(el("div", { class: "fe-total" + (dif < 0 ? " negativo" : "") },
+      el("span", { text: iguais ? "Os dois bairros são iguais: não há ajuste." : `${bi.nome} (${brl(bi.recebe)}) → ${br.nome} (${brl(br.recebe)})` }),
+      iguais ? null : el("span", { text: "Ajuste para o entregador" }), iguais ? null : el("strong", { text: brl(Math.max(dif, 0)) }),
+      dif < 0 ? el("p", { class: "warn-msg", text: `O bairro real paga menos (${brl(dif)}). O ajuste fica zero; confira os bairros.` }) : null));
+  }
+  ["#fi-aj-informado", "#fi-aj-real"].forEach((x) => $(x).addEventListener("input", renderAjuste));
+  $("#fi-aj-cidade").addEventListener("change", () => { $("#fi-aj-informado").value = ""; $("#fi-aj-real").value = ""; renderAjuste(); });
+  $("#fi-lancado").addEventListener("change", () => { $("#fi-pedido-req").hidden = $("#fi-lancado").checked; });
+  async function enviarAjuste(falha, confirmar) {
+    const { c, bi, br } = ajCalc(), repetido = $("#fi-repetido");
+    if (!c) return falha("Escolha a cidade.");
+    if (!bi || !br) return falha("Escolha os dois bairros da lista.");
+    const btn = $("#fi-enviar");
+    btn.disabled = true;
+    try {
+      const r = await AJ().registrarAjuste({ cidade: c, bi, br, id: $("#fi-id").value.trim(), origem: radio("fi-origem"), lancado: $("#fi-lancado").checked,
+        pedido: $("#fi-pedido").value.trim(), motivo: $("#fi-aj-motivo").value, confirmar });
+      if (r?.precisa_confirmar) {
+        repetido.hidden = false;
+        return repetido.replaceChildren(el("p", { style: "margin:0", text: r.texto }),
+          el("div", { class: "actions" },
+            el("button", { class: "btn primary small", type: "button", onclick: () => { confirmarRepetido = true; form.requestSubmit(); } }, "Registrar mesmo assim"),
+            el("button", { class: "btn small", type: "button", onclick: () => { repetido.hidden = true; } }, "Não registrar")));
+      }
+      toast(r.lancado ? `Ajuste de ${brl(r.valor)} registrado.` : `Ajuste de ${brl(r.valor)} registrado. Ficou nos pendentes (em Lançamentos) até ser lançado.`);
+      form.reset(); App.carregar();
+    } catch (err) { falha(msgErro(err)); } finally { btn.disabled = false; }
+  }
+  // o "Registrar adicional" da tela inicial (e quem mais quiser) abre já numa das duas opções, com o que se sabe
+  App.financeiro = {
+    abrirAdicional(tipo, dados = {}) {
+      G.abrir = { tipo: tipo === "ajuste" ? "ajuste" : "adicional", ...dados, tentativas: 0 };
+      if (location.hash === "#financeiro/adicional") aplicarAbrir(); else location.hash = "#financeiro/adicional";
+    },
+  };
+  function aplicarAbrir() {
+    const a = G.abrir; if (!a) return;
+    setModo(a.tipo);
+    if (a.id) { $("#fi-id").value = String(a.id).replace(/[^A-Za-z0-9]/g, ""); procurarDono(); }
+    const sel = a.tipo === "ajuste" ? $("#fi-aj-cidade") : $("#fi-cidade");
+    if (a.cidade) { const op = [...sel.options].find((o) => o.value === a.cidade); if (op) sel.value = a.cidade; else if (a.tentativas++ < 10) { setTimeout(aplicarAbrir, 300); return; } }
+    if (a.tipo === "ajuste") renderAjuste();
+    G.abrir = null;
+  }
   // 009x3 (A8-04): adicional igual a um já registrado (mesmo ID e pedido, ou mesmo ID e valor no dia) pergunta antes
   let confirmarRepetido = false;
-  form.addEventListener("reset", () => { confirmarRepetido = false; $("#fi-repetido").hidden = true; });
+  form.addEventListener("reset", () => { confirmarRepetido = false; $("#fi-repetido").hidden = true; $("#fi-pedido-req").hidden = false; setTimeout(renderAjuste); });
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     erro.hidden = true;
     const repetido = $("#fi-repetido"), confirmar = confirmarRepetido;
     confirmarRepetido = false; repetido.hidden = true;
     const falha = (t) => { erro.textContent = t; erro.hidden = false; };
-    const e = valor($("#fi-entrega").value), p = valor($("#fi-valor-pedido").value), c = valor($("#fi-combinado").value);
     if ($("#fi-id").value.trim().length < 4) return falha("Digite o ID do entregador.");
-    if (dono && !dono.nome && !$("#fi-nome").value.trim()) { $("#fi-nome").focus(); return falha("Este ID não tem ficha: preencha o nome do entregador."); }
     if (!radio("fi-origem")) return falha("Escolha de onde veio o pedido (QD ou outros).");
+    if (!$("#fi-lancado").checked && !$("#fi-pedido").value.trim()) { $("#fi-pedido").focus(); return falha("Preencha o código do pedido: o valor ainda não foi lançado no sistema."); }
+    if (G.modo === "ajuste") return enviarAjuste(falha, confirmar);
+    const e = valor($("#fi-entrega").value), p = valor($("#fi-valor-pedido").value), c = valor($("#fi-combinado").value);
     if (!radio("fi-mercado")) return falha("Diga se o pedido é de mercado.");
     if (!$("#fi-motivo").value) return falha("Escolha o motivo do adicional.");
     if ([e, p, c].some((x) => x == null || Number.isNaN(x))) return falha("Preencha o valor da entrega, o valor do pedido e o valor combinado.");
     const btn = $("#fi-enviar");
     btn.disabled = true;
     try {
-      const r = await rpc("registrar_adicional", { p_cidade: $("#fi-cidade").value || null, p_id_app: $("#fi-id").value.trim(), p_nome: $("#fi-nome").value.trim() || null,
+      const r = await rpc("registrar_adicional", { p_cidade: $("#fi-cidade").value || null, p_id_app: $("#fi-id").value.trim(), p_nome: null,
         p_origem: radio("fi-origem"), p_mercado: radio("fi-mercado") === "sim", p_motivo: $("#fi-motivo").value,
         p_valor_entrega: e, p_valor_pedido: p, p_valor_combinado: c, p_lancado: $("#fi-lancado").checked,
         p_pedido: $("#fi-pedido").value.trim() || null, p_observacao: $("#fi-obs").value.trim() || null, ...(confirmar ? { p_confirmar: true } : {}) });
@@ -128,13 +207,14 @@
 
   function renderAdicional() {
     App.atalhoPendentes?.();
+    if (G.abrir) aplicarAbrir();
     const sel = $("#fi-cidade"), cids = G.cidades || [];
     if (sel.options.length !== cids.length + 1) {
       const atual = sel.value;
       sel.replaceChildren(el("option", { value: "", text: "Usar a cidade da ficha" }), ...cids.map((c) => el("option", { value: c, text: c })));
       sel.value = atual;
     }
-    renderPrevia();
+    renderPrevia(); renderAjuste();
     const box = $("#fi-meus");
     if (!G.meus) return box.replaceChildren(carregandoEl());
     box.replaceChildren(...(G.meus.length ? G.meus.map((l) => cartao(l, !l.lancado)) : [vazio("Nada registrado nos últimos 7 dias", "Seus adicionais e ajustes aparecem aqui.")]));

@@ -587,6 +587,54 @@
     largo(cE);
     box.replaceChildren(cA, cB, cC, cD1, cD2, cD3, cD4, cE);
   }
+  // ---------- 0.1.0: Registros por pessoa (registros_por_pessoa e registros_da_pessoa) ----------
+  const R = { dias: 0, dados: null, quem: null, lista: null, erro: null };
+  const TIPO_REG = { restricao: "Restrição", leve: "Infração leve", cadastro: "Cadastro", adicional: "Adicional", ajuste_bairro: "Ajuste de bairro", resolucao: "Resolução de parceiro" };
+  async function carregarRegistros() {
+    try {
+      R.dados = await rpc("registros_por_pessoa", { p_dias: R.dias });
+      R.lista = R.quem ? await rpc("registros_da_pessoa", { p_pessoa: R.quem, p_dias: R.dias }) : null;
+      R.erro = null;
+    } catch (e) { R.erro = msgErro(e); }
+  }
+  document.querySelectorAll("[data-ar-dias]").forEach((b) => b.addEventListener("click", async () => {
+    R.dias = Number(b.dataset.arDias); R.dados = null; R.lista = null; renderRegistrosAn();
+    await carregarRegistros(); renderRegistrosAn();
+  }));
+  async function abrirPessoa(id) {
+    R.quem = R.quem === id ? null : id; R.lista = null; renderRegistrosAn();
+    if (!R.quem) return;
+    try { R.lista = await rpc("registros_da_pessoa", { p_pessoa: R.quem, p_dias: R.dias }); } catch (e) { R.erro = msgErro(e); }
+    renderRegistrosAn();
+  }
+  function renderRegistrosAn() {
+    document.querySelectorAll("[data-ar-dias]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.arDias) === R.dias)));
+    $("#ar-sub").textContent = R.dados && R.dados.length <= 1 ? "O que você registrou. Clique na sua linha para ver os registros." : "O que cada pessoa registrou. Clique numa pessoa para ver os registros dela.";
+    const t = $("#ar-tabela"), cols = [["Pessoa"], ["Restrições", 1], ["Leves", 1], ["Cadastros", 1], ["Adicionais", 1], ["Ajustes de bairro", 1], ["Resoluções", 1], ["Esperando o Tableau", 1]];
+    if (R.erro && !R.dados) { t.replaceChildren(...tabela(cols, [], R.erro)); return; }
+    if (!R.dados) { t.replaceChildren(...tabela(cols, [], "Carregando…")); return; }
+    t.replaceChildren(...tabela(cols, R.dados.map((x) => el("tr", { class: "clicavel" + (R.quem === x.id ? " ativo" : ""), "data-pessoa": x.id },
+      el("td", {}, el("button", { class: "link-ficha", type: "button", "aria-expanded": String(R.quem === x.id), onclick: () => abrirPessoa(x.id) }, x.nome || "Sem nome")),
+      el("td", { class: "num", text: x.restricoes }), el("td", { class: "num", text: x.leves }), el("td", { class: "num", text: x.cadastros }),
+      el("td", { class: "num", text: x.adicionais }), el("td", { class: "num", text: x.ajustes }), el("td", { class: "num", text: x.resolucoes }),
+      el("td", { class: "num", text: x.esperando_tableau }))), "Ninguém registrou nada neste período."));
+    const box = $("#ar-pessoa");
+    if (!R.quem) return box.replaceChildren();
+    const quem = R.dados.find((x) => x.id === R.quem);
+    if (!R.lista) return box.replaceChildren(carregandoEl());
+    const porDia = new Map();
+    for (const r of R.lista) { const k = App.u.diaChave(r.em); (porDia.get(k) || porDia.set(k, []).get(k)).push(r); }
+    box.replaceChildren(el("div", { class: "panel" }, el("h3", { text: `Registros de ${quem?.nome || "—"}` }),
+      ...(R.lista.length ? [...porDia].map(([k, rs]) => el("section", { class: "ar-dia" },
+        el("h4", { text: new Date(k + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) }),
+        el("ul", { class: "ar-lista" }, rs.map((r) => el("li", {},
+          el("span", { class: "meta", text: new Date(r.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO }) }),
+          el("span", { class: "tag", text: TIPO_REG[r.tipo] || r.tipo }),
+          el("span", { class: "mono", text: r.id_app || "" }), r.nome ? el("span", { text: r.nome }) : null,
+          el("span", { class: "meta", text: [r.cidade, r.detalhe, r.situacao, r.esperando_tableau ? "esperando o Tableau" : null].filter(Boolean).join(" · ") }),
+          r.link ? el("a", { class: "btn link small", href: r.link }, "Abrir") : null))))) : [el("p", { class: "meta", text: "Nada registrado por esta pessoa no período." })])));
+  }
+
   App.modulo({
     id: "analises", nome: "Análises",
     abas: [
@@ -594,10 +642,11 @@
       { id: "simples", nome: "Análises simples", secao: "v-an-simples" },
       { id: "complexas", nome: "Análises complexas", secao: "v-an-analises" },
       { id: "resumo", nome: "Resumo semanal", secao: "v-an-resumo" },
+      { id: "registros", nome: "Registros", secao: "v-an-registros" },  // 0.1.0: o que cada pessoa registrou
       { id: "tarefas", nome: "Painel das tarefas", secao: "v-at-painel" },  // 009m: o Painel das tarefas (antes em Atividades)
     ],
     padrao: () => (S.me?.papel_bloqueios ? "pedidos" : "simples"),   // 009z17: abre em Pedidos (quem não tem as restrições, nas simples)
-    carregar: (aba) => (aba === "pedidos" ? carregarPedidos() : aba === "tarefas" ? App.painel.carregar() : aba === "resumo" ? carregarResumo() : carregarAnalises(aba === "complexas" ? "complexas" : "simples")),
-    render: (aba) => (aba === "pedidos" ? renderPedidosAn() : aba === "tarefas" ? App.painel.render() : aba === "resumo" ? renderResumo() : aba === "complexas" ? renderComplexas() : (renderSimples(), renderUso())),
+    carregar: (aba) => (aba === "pedidos" ? carregarPedidos() : aba === "tarefas" ? App.painel.carregar() : aba === "resumo" ? carregarResumo() : aba === "registros" ? carregarRegistros() : carregarAnalises(aba === "complexas" ? "complexas" : "simples")),
+    render: (aba) => (aba === "pedidos" ? renderPedidosAn() : aba === "tarefas" ? App.painel.render() : aba === "resumo" ? renderResumo() : aba === "registros" ? renderRegistrosAn() : aba === "complexas" ? renderComplexas() : (renderSimples(), renderUso())),
   });
 })();

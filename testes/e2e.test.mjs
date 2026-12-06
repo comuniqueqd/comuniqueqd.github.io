@@ -106,6 +106,8 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z38-sub-responsavel.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z39-meta-entregas.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z40-todas-no-inicio.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z42-numeros-entregadores.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0-cole-o-id.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0b-atendimento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -237,7 +239,8 @@ try {
   await s.click("#b-enviar");
   ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "após enviar, vai para Pendentes com o cadastro destacado");
   ok((await texto(s, ".card.destaque")).includes("Aguardando análise"), "card mostra a situação Aguardando análise");
-  { const tx = await texto(s, ".card.destaque .espera"); ok(/^há /.test(tx), "card mostra há quanto tempo espera: " + tx); }
+  { const tx = await texto(s, ".card.destaque .linha-cad-info"); ok(/esperando há /.test(tx), "card mostra há quanto tempo espera: " + tx); }
+  { const dest = await texto(s, ".card.destaque"); ok(/ID|1a2b3c4d5e6f/i.test(dest) && !dest.includes("Sem nome") && !dest.includes("revisar"), "0.1.0: o cadastro mostra o ID, sem nome e sem a marca revisar: " + dest.slice(0, 80)); }
   await s.screenshot({ path: path.join(PRINTS, "3-suporte-pendentes.png"), fullPage: true });
   await ir(s, "#novo");
   ok(!(await s.$("#f-cpf")) && (await texto(s, "#form")).includes("não guarda CPF"), "009s: o Novo cadastro não pede CPF");
@@ -276,13 +279,14 @@ try {
   ok(await esperar(m, "dialog.janela[open] textarea.msg-texto") && /Fotos sem camisa.*nova foto de perfil, com camisa/s.test(await m.inputValue("dialog.janela[open] textarea.msg-texto")),
     "009y1: a mensagem de reprovação traz o motivo e o que reenviar");
   await m.click("dialog.janela[open] >> text=Fechar"); await sumir(m, "dialog.janela[open]");
-  ok((await texto(m, cardLagarto)).includes("Fotos sem camisa — Foto do rosto também"), "card mostra motivo e detalhe");
-  ok(!(await m.isVisible(`${cardLagarto} >> text=Reprovar`)) && await m.isVisible(`${cardLagarto} >> text=Aprovar`) && await m.isVisible(`${cardLagarto} button:text-is('Encerrar')`), "aguardando contato: só Aprovar ou Encerrar");
+  { const tx = await texto(m, cardLagarto); ok(tx.includes("reprovado: Fotos sem camisa") && tx.includes("Foto do rosto também"), "card mostra motivo e detalhe"); }
+  ok(!(await m.isVisible(`${cardLagarto} button:text-is('Reprovar')`)) && !(await m.isVisible(`${cardLagarto} button:text-is('Aprovar')`)) && await m.isVisible(`${cardLagarto} button:text-is('Encerrar')`)
+    && await m.isVisible(`${cardLagarto} button:text-is('Reenviou os dados')`) && await m.isVisible(`${cardLagarto} button:text-is('Mensagem de reprovação')`), "0.1.0: aguardando novo contato: Reenviou os dados, Mensagem de reprovação e Encerrar (sem Aprovar nem Reprovar)");
   const cardZ = "#queue .card:has-text('zzz99881')";
   // 009z5 (pedido do usuário): sem "Detalhes"; Editar dados e Encerrar ficam na linha; só o botão de copiar o ID
   ok(!(await m.isVisible(`${cardZ} button:text-is('Detalhes')`)), "009z5: linha do cadastro sem Detalhes");
-  ok(await m.isVisible(`${cardZ} button:text-is('Editar dados')`) && await m.isVisible(`${cardZ} button[data-copiar-id]`), "009z5: Copiar ID e Editar dados na linha");
-  { const inf = await texto(m, `${cardZ} .linha-cad-info`); ok(/ em \d/.test(inf), "009z5: a linha diz quando foi enviado: " + inf); }
+  ok(await m.isVisible(`${cardZ} button:text-is('Editar dados')`) && await m.isVisible(`${cardZ} button.btn-copiar`), "009z5: Copiar ID e Editar dados na linha");
+  { const inf = await texto(m, `${cardZ} .linha-cad-info`); ok(/ em (hoje|\d)/.test(inf), "009z5: a linha diz quando foi enviado: " + inf); }
   await m.click(`${cardZ} button:text-is('Encerrar')`);
   ok((await texto(m, `${cardZ} .box`)).includes("definitivo"), "encerrar avisa que é definitivo");
   await m.selectOption(`${cardZ} select`, "CPF com restrição");
@@ -300,7 +304,7 @@ try {
   // 5. suporte acompanha
   await ir(s, "#pendentes");
   await s.reload(); await esperar(s, "#queue .card");
-  ok((await texto(s, "#queue")).includes("Reprovado por Monitor Um"), "suporte vê quem reprovou e o motivo");
+  ok(/reprovado por Monitor Um/i.test(await texto(s, "#queue")), "suporte vê quem reprovou e o motivo");
   await ir(s, "#meus");
   ok(await esperar(s, "#v-historico:not([hidden]) #t-hist tbody tr td .pill"), "o antigo #meus abre o Histórico (008c)");
   // 009x6: o suporte vê todos os cadastros e tem "Só os que eu enviei"
@@ -1448,7 +1452,8 @@ try {
   ok(await esperar(m7, "#v-bq-consultar:not([hidden]) >> text=Maria Sem Nome"), "clicar na ficha abre Consultar entregador");
   // ID com ficha de outro nome: revisar; monitorador confirma que está certo
   await ir(n7, "#ativacao/novo"); await esperar(n7, "#form");
-  await n7.fill("#f-idapp", "rev00002"); await n7.fill("#f-nome", "Nome Certo"); await n7.fill("#f-cidade", "ITABAIANA - SE"); await n7.click("#b-enviar");
+  // 0.1.0: o formulário não pede mais o nome; o cadastro com nome (de outra origem) é enviado direto pelo banco
+  await n7.evaluate(() => App.u.rpc("enviar_cadastro", { p_id_app: "rev00002", p_cpf: null, p_cidade: "ITABAIANA - SE", p_observacao: null, p_nome: "Nome Certo" }));
   await ir(m7, "#ativacao/historico"); await m7.reload();
   await esperar(m7, "#t-hist tr:has-text('rev00002') button.revisar-cad");
   ok((await texto(m7, "#t-hist tr:has-text('rev00002') button.revisar-cad")).includes("o ID já tem ficha com outro nome: Nome Velho"), "Histórico: ID com ficha de outro nome fica para revisar");
@@ -1460,13 +1465,12 @@ try {
   await m7.click("#t-hist tr:has-text('rev00002') button.revisar-cad");
   await m7.click("dialog.janela >> text=Os dados estão certos");
   ok(await esperar(m7, "#toast:has-text('Marcado como revisado')"), "monitorador marca 'Os dados estão certos'");
-  // cadastro novo sem nome: já nasce com tarefa (a janela não oferece outra)
+  // 0.1.0: cadastro novo só com o ID não fica marcado para revisar (o nome está no sistema do monitoramento)
   await ir(n7, "#ativacao/novo"); await esperar(n7, "#form");
+  ok(!(await n7.$("#f-nome")), "0.1.0: o Novo cadastro não pede o nome");
   await n7.fill("#f-idapp", "semnome99"); await n7.fill("#f-cidade", "LAGARTO - SE"); await n7.click("#b-enviar");
   await esperar(n7, "#queue .card:has-text('semnome99')");
-  await n7.click("#queue .card:has-text('semnome99') button.revisar-cad");
-  ok(await esperar(n7, "dialog.janela >> text=Já existe uma tarefa aberta"), "cadastro novo incompleto já tem tarefa (não oferece outra)");
-  await n7.click("dialog.janela >> text=Cancelar");
+  ok(!(await n7.isVisible("#queue .card:has-text('semnome99') button.revisar-cad")), "0.1.0: cadastro sem nome não tem a marca revisar");
   { const t7 = await texto(n7, "main"); ok(!t7.includes("null"), "telas da 007 sem textos vazios (null)" + perto(t7, "null")); }
 
   // casos guardados: rotas e telas antigas não abrem
@@ -1579,7 +1583,7 @@ try {
   ok(await esperar(a8, "#v-fe-calc a.fin-pend"), "a calculadora mostra o atalho para os pendentes");
   await ir(a8, "#financeiro/adicional");
   await a8.fill("#fi-id", "zzsemficha9");
-  ok(await esperar(a8, "#fi-quem:has-text('ID sem ficha')"), "009u: ID sem ficha no adicional pede o nome");
+  ok(await esperar(a8, "#fi-quem:has-text('ID novo')"), "0.1.0: ID sem ficha no adicional: dá para registrar só com ele");
   await a8.fill("#fi-id", "mal00001");
   { const q = await a8.waitForFunction(() => { const t = document.querySelector("#fi-quem")?.textContent || ""; return t && !t.includes("sem ficha") ? t : null; }, null, { timeout: 5000 }).then((h) => h.jsonValue()).catch(() => "");
     ok(!!q, "009u: com ficha, o adicional mostra de quem é o ID: " + q); }
@@ -1595,7 +1599,7 @@ try {
   // 009x3 (A8-04): o mesmo adicional de novo pergunta antes de gravar
   await a8.fill("#fi-id", "mal00001");
   await a8.check("input[name=fi-origem][value=qd]"); await a8.check("input[name=fi-mercado][value=nao]");
-  await a8.selectOption("#fi-motivo", "Chuva"); await a8.fill("#fi-entrega", "6"); await a8.fill("#fi-valor-pedido", "80"); await a8.fill("#fi-combinado", "11");
+  await a8.selectOption("#fi-motivo", "Chuva"); await a8.fill("#fi-entrega", "6"); await a8.fill("#fi-valor-pedido", "80"); await a8.fill("#fi-combinado", "11"); await a8.fill("#fi-pedido", "PEDREP1");
   await a8.click("#fi-enviar");
   ok(await esperar(a8, "#fi-repetido:not([hidden]) >> text=Já existe um adicional de R$ 5,00"), "009x3: adicional repetido pergunta antes de gravar");
   await a8.click("#fi-repetido button:has-text('Não registrar')");
@@ -2044,11 +2048,11 @@ try {
     ok(await esperar(x, "#toast:has-text('confira e complete')"), "009t: avisa para conferir antes de salvar");
     await x.evaluate(() => { location.hash = "#preencher/cadastro?id=ext99887&nome=Ciclano+Ext&cidade=Lagarto+-+SE"; });
     await x.waitForFunction(() => document.querySelector("#f-idapp")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
-    const c = await x.evaluate(() => ({ h: location.hash, id: document.querySelector("#f-idapp").value, nome: document.querySelector("#f-nome").value, cid: document.querySelector("#f-cidade").value }));
-    ok(c.h === "#ativacao/novo" && c.id === "ext99887" && c.nome === "Ciclano Ext" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
+    const c = await x.evaluate(() => ({ h: location.hash, id: document.querySelector("#f-idapp").value, cid: document.querySelector("#f-cidade").value }));
+    ok(c.h === "#ativacao/novo" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
     await x.evaluate(() => { location.hash = "#preencher/adicional?id=ext99887&nome=Ciclano+Ext"; });
     await x.waitForFunction(() => document.querySelector("#fi-id")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
-    ok(await x.evaluate(() => location.hash === "#financeiro/adicional" && document.querySelector("#fi-nome").value === "Ciclano Ext"), "009t: e o Registrar adicional");
+    ok(await x.evaluate(() => location.hash === "#financeiro/adicional" && document.querySelector("#fi-id").value === "ext99887"), "009t: e o Registrar adicional");
     await x.evaluate(() => { location.hash = "#preencher/entregador?id=ext55555&nome=Novo+Ext&cidade=Lagarto+-+SE"; });
     await x.waitForFunction(() => document.querySelector("#en-nome")?.value === "Novo Ext", null, { timeout: 5000 }).catch(() => {});
     await x.waitForFunction(() => document.querySelector("#en-cidade")?.value === "LAGARTO - SE", null, { timeout: 5000 }).catch(() => {});
@@ -2056,6 +2060,56 @@ try {
         cid: document.querySelector("#en-cidade").value, ops: [...document.querySelector("#en-cidade").options].map((o) => o.value).slice(0, 4) }));
       ok(e.aberta && e.id === "ext55555" && e.nome === "Novo Ext" && e.cid === "LAGARTO - SE", "009t: e a janela Cadastrar entregador, com a cidade escolhida: " + JSON.stringify(e)); }
     await x.close(); }
+  // 0.1.0: Pendentes com ID, voltas ao suporte e reprovados; Registrar adicional em duas opções; Registros por pessoa
+  { const x = await abrir(admin, "#ativacao/pendentes"); await esperar(x, "#v-pendentes:not([hidden])");
+    await x.evaluate(async () => {
+      const r = App.u.rpc, cid = "LAGARTO - SE", e = (id) => r("enviar_cadastro", { p_id_app: id, p_cpf: null, p_cidade: cid, p_observacao: null, p_nome: null });
+      const a = await e("vlt00001"); await r("voltou_ao_suporte", { p_cadastro: a.id, p_texto: "perguntou quando sai" });
+      const b = await e("rep00001"); await r("decidir", { p_cadastro: b.id, p_acao: "reprovar", p_motivo: "Documento ilegível", p_detalhe: null });
+    });
+    await x.evaluate(() => App.carregar()); await esperar(x, "#queue .card[data-id-app=vlt00001]");
+    ok(await x.isVisible("#queue .card.volta[data-id-app=vlt00001] >> text=voltou ao suporte 1×") && await x.isVisible("#queue .card.volta .pend-caixa.ambar >> text=perguntou quando sai"), "0.1.0: voltou ao suporte: etiqueta, faixa e texto");
+    ok(await x.evaluate(() => document.querySelector("#queue .grupo .card")?.dataset.idApp === "vlt00001"), "0.1.0: quem voltou ao suporte sobe para o topo");
+    ok(!(await texto(x, "#queue")).includes("Sem nome") && await x.isVisible("#queue .card[data-id-app=vlt00001] button.btn-copiar"), "0.1.0: Pendentes mostra o ID com Copiar e nenhum nome");
+    await x.click("#pend-tiles button:has-text('Voltaram ao suporte')");
+    ok(await x.evaluate(() => [...document.querySelectorAll("#queue .card")].every((c) => c.classList.contains("volta"))), "0.1.0: filtro Voltaram ao suporte");
+    await x.click("#pend-tiles button:has-text('Todos')");
+    ok(await x.isVisible("#queue .card[data-id-app=rep00001] >> text=reprovado: Documento ilegível"), "0.1.0: reprovado mostra a etiqueta com o motivo");
+    await x.click("#queue .card[data-id-app=rep00001] button:text-is('Mensagem de reprovação')");
+    ok(await esperar(x, "dialog.janela[open] textarea.msg-texto") && (await x.inputValue("dialog.janela[open] textarea.msg-texto")).includes("{nome}"), "0.1.0: mensagem sem nome mantém {nome}");
+    await x.click("dialog.janela[open] >> text=Fechar"); await sumir(x, "dialog.janela[open]");
+    await x.click("#queue .card[data-id-app=rep00001] button:text-is('Reenviou os dados')");
+    await x.fill("#reenv-texto", "mandou foto nova"); await x.click("#reenv-ok");
+    ok(await esperar(x, "#queue .card[data-id-app=rep00001] .etq-verde") && (await texto(x, "#queue .card[data-id-app=rep00001]")).includes("Antes: Documento ilegível"), "0.1.0: Reenviou os dados volta para análise com a etiqueta e o 'Antes'");
+    // Registrar adicional: as duas opções
+    await ir(x, "#financeiro/adicional"); await esperar(x, "#fi-form");
+    ok(!(await x.$("#fi-nome")), "0.1.0: o adicional não pede o nome");
+    await x.fill("#fi-id", "idnovo9999");
+    await x.check("input[name=fi-origem][value=qd]"); await x.check("input[name=fi-mercado][value=nao]");
+    await x.selectOption("#fi-motivo", "Chuva"); await x.fill("#fi-entrega", "6"); await x.fill("#fi-valor-pedido", "80"); await x.fill("#fi-combinado", "11");
+    await x.click("#fi-enviar");
+    ok(await esperar(x, "#fi-erro:not([hidden]):has-text('código do pedido')"), "0.1.0: adicional não lançado sem código do pedido é recusado na tela");
+    await x.click("button[data-fi-modo=ajuste]");
+    ok(await x.isVisible("#fi-aj-cidade") && !(await x.isVisible("#fi-entrega")), "0.1.0: 'Bairro cobrado errado' troca os campos");
+    await x.waitForFunction(() => document.querySelector("#fi-aj-cidade")?.options.length > 1, null, { timeout: 8000 });
+    await x.selectOption("#fi-aj-cidade", "LAGARTO - SE");
+    await x.fill("#fi-aj-informado", "CENTRO"); await x.fill("#fi-aj-real", "BREJO"); await x.fill("#fi-pedido", "AJPED1");
+    ok(await esperar(x, "#fi-aj-resultado strong:has-text('R$ 11,50')"), "0.1.0: o ajuste mostra a diferença");
+    await x.click("#fi-enviar");
+    ok(await esperar(x, "#toast:has-text('Ajuste de R$ 11,50 registrado')"), "0.1.0: ajuste de bairro registrado pelo Registrar adicional");
+    await x.evaluate(() => App.financeiro.abrirAdicional("ajuste", { id: "abc12345", cidade: "LAGARTO - SE" }));
+    ok(await x.waitForFunction(() => document.querySelector("button[data-fi-modo=ajuste]")?.getAttribute("aria-pressed") === "true" && document.querySelector("#fi-id").value === "abc12345" && document.querySelector("#fi-aj-cidade").value === "LAGARTO - SE", null, { timeout: 6000 }).then(() => true, () => false), "0.1.0: abrirAdicional('ajuste', ...) abre já na opção e preenchida");
+    // Registros por pessoa
+    await ir(x, "#analises/registros"); await esperar(x, "#ar-tabela tbody tr");
+    ok(await x.isVisible("#ar-tabela tr:has-text('Mateus Lopes')"), "0.1.0: Registros por pessoa mostra a linha do usuário");
+    await x.click("#ar-tabela tr:has-text('Mateus Lopes') button");
+    ok(await esperar(x, "#ar-pessoa .ar-lista li") && (await texto(x, "#ar-pessoa")).includes("Ajuste de bairro"), "0.1.0: clicar na pessoa abre os registros dela por dia");
+    await x.click("button[data-ar-dias='7']");
+    ok(await esperar(x, "#ar-tabela tbody tr"), "0.1.0: troca o período para 7 dias");
+    await x.close(); }
+  { const t = await abrir(sup, "#analises/registros"); await esperar(t, "#ar-tabela tbody tr");
+    ok((await t.$$("#ar-tabela tbody tr")).length === 1, "0.1.0: o suporte vê só a própria linha em Registros por pessoa");
+    await t.close(); }
   // 009o: varredura visual de todas as telas (administrador), no computador e no celular. Aponta página que rola
   // para o lado, elemento que vaza da tela (fora de áreas com rolagem própria) e caixinha empilhada em cima do texto.
   { const v = await abrir(admin, "#inicio"); await esperar(v, "#v-inicio:not([hidden])");
