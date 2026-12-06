@@ -289,6 +289,17 @@ await t("Cadastro pode ser reprovado de novo depois de reenviado; a lista traz a
   await rpc(admin, "decidir", { p_cadastro: id, p_acao: "aprovar" });
 });
 
+await t("Reprovação com mais de um motivo; motivo fora da lista é recusado; a mensagem nova se apresenta", async () => {
+  const cid = (await um("select nome from public.cidades order by nome limit 1")).nome;
+  const { id } = await rpc(sup, "enviar_cadastro", { p_id_app: "doismotivos", p_cpf: null, p_cidade: cid });
+  await falha(rpc(admin, "decidir", { p_cadastro: id, p_acao: "reprovar", p_motivo: "Documento ilegível · Inventado" }), "Escolha o motivo");
+  await falha(rpc(admin, "decidir", { p_cadastro: id, p_acao: "reprovar", p_motivo: "Dados divergentes · Outro" }), "Descreva o motivo");
+  await rpc(admin, "decidir", { p_cadastro: id, p_acao: "reprovar", p_motivo: "Documento ilegível · Dados divergentes · Documento ilegível" });
+  igual((await um("select motivo from cadastros where id = $1", [id])).motivo, "Documento ilegível · Dados divergentes");
+  const m = await um("select texto from modelos_mensagem where chave = 'ativacao_reprovado'");
+  verdade(m.texto.includes("{meu_nome}") && m.texto.includes("reenviar"), "modelo: " + m.texto);
+});
+
 await t("Internas sem acesso pela API", async () => {
   for (const fn of ["dados_tableau(text)", "completar_pelo_tableau()"])
     igual((await um(`select has_function_privilege('authenticated', 'public.${fn}', 'execute') p`)).p, false, fn);

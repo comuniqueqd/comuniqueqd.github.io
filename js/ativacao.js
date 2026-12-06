@@ -103,6 +103,7 @@
       el("div", { class: "head" }, el("span", { class: "name" }, titulo, ...etiquetas)),
       el("div", { class: "meta linha-cad-info", title: "Desde " + dt(c.status_desde), text: info }),
       reenviou && reps.length ? el("div", { class: "meta pend-antes", text: "Antes: " + reps.slice().reverse().map((r) => `${r.motivo === "Outro" && r.detalhe ? r.detalhe : r.motivo} (${ddmm(r.em)})`).join(" · ") }) : null,
+      contato && c.detalhe ? el("div", { class: "meta pend-antes", text: "Detalhe: " + c.detalhe }) : null,
       volta ? el("div", { class: "pend-caixa ambar" }, `${quandoCap(c.voltou_em)}${c.voltou_texto ? ': "' + c.voltou_texto + '"' : ""}`) : null,
       c.observacao ? el("div", { class: "pend-caixa linha-cad-obs", title: c.observacao, text: c.observacao }) : null,  // o comentário aparece sem abrir
       el("div", { class: "actions" },
@@ -133,13 +134,27 @@
   }
   const fld = (k, v, mono) => el("div", {}, el("dt", { text: k }), el("dd", { class: mono ? "mono" : null, text: v || "—" }));
 
+  // 0.1.0 (pedido do usuário): a reprovação aceita mais de um motivo (caixinhas); vai ao banco como "A · B"
+  function motivosReprovacao(mudou, atual = "") {
+    const marcados = new Set(String(atual || "").split(" · ").filter(Boolean));
+    const caixas = (S.motivos?.reprovacao || []).map((m) => {
+      const ch = el("input", { type: "checkbox", value: m, onchange: () => mudou(caixas.filter((x) => x.checked).map((x) => x.value).join(" · ")) });
+      ch.checked = marcados.has(m);
+      return ch;
+    });
+    return el("fieldset", { class: "motivos-rep" }, el("legend", { text: "Motivos da reprovação (pode marcar mais de um)" }),
+      ...caixas.map((ch) => el("label", {}, ch, " " + ch.value)));
+  }
   function abrir(id, acao) { S.caixa[id] = S.caixa[id]?.acao === acao ? undefined : { acao, motivo: "", detalhe: "" }; render(); }
   function caixa(c, cx) {
     const enc = cx.acao === "encerrar";
-    const sel = el("select", { "aria-label": enc ? "Motivo do encerramento" : "Motivo da reprovação", onchange: (e) => (cx.motivo = e.target.value) },
-      el("option", { value: "", text: "Escolha o motivo" }), ...S.motivos[enc ? "encerramento" : "reprovacao"].map((m) => el("option", { value: m, text: m })));
-    sel.value = cx.motivo;
-    const txt = el("input", { placeholder: "Detalhe (obrigatório se escolher Outro)", "aria-label": "Detalhe", maxlength: "300", oninput: (e) => (cx.detalhe = e.target.value) });
+    let sel;
+    if (enc) {
+      sel = el("select", { "aria-label": "Motivo do encerramento", onchange: (e) => (cx.motivo = e.target.value) },
+        el("option", { value: "", text: "Escolha o motivo" }), ...S.motivos.encerramento.map((m) => el("option", { value: m, text: m })));
+      sel.value = cx.motivo;
+    } else sel = motivosReprovacao((v) => (cx.motivo = v), cx.motivo);
+    const txt = el("input", { placeholder: "Detalhe (obrigatório se marcar Outro)", "aria-label": "Detalhe", maxlength: "300", oninput: (e) => (cx.detalhe = e.target.value) });
     txt.value = cx.detalhe;
     return el("div", { class: "box" + (enc ? " encerrar" : "") },
       enc ? el("p", { class: "meta", style: "margin:0", text: "Encerrar é definitivo: o cadastro sai de Pendentes e não volta para análise. Use só em casos como CPF com restrição ou suspeita de fraude." }) : null,
@@ -151,7 +166,7 @@
 
   async function decidir(c, acao, btn, motivo = null, detalhe = null) {
     if (acao !== "aprovar" && !motivo) return toast("Escolha o motivo.");
-    if (motivo === "Outro" && !String(detalhe || "").trim()) return toast("Descreva o motivo no detalhe.");
+    if (String(motivo || "").split(" · ").includes("Outro") && !String(detalhe || "").trim()) return toast("Descreva o motivo no detalhe.");
     btn.disabled = true;
     try {
       await rpc("decidir", { p_cadastro: c.id, p_acao: acao, p_motivo: motivo, p_detalhe: detalhe });
@@ -163,22 +178,23 @@
       S.ultimaDecisao = acao === "encerrar" ? null : { c, acao, motivo, detalhe };
       mostrarDecisao();
       await carregar();
-    } catch (e) { btn.disabled = false; toast(msgErro(e)); }
+      return true;
+    } catch (e) { btn.disabled = false; toast(msgErro(e)); return false; }
   }
 
   // 009y2: aprovar e reprovar de fora da tela de Pendentes (tira da tela inicial)
   App.decidirCadastro = {
     async aprovar(c, btn, depois) { await decidir(c, "aprovar", btn); depois?.(); },
     reprovar(c, depois) {
-      const sel = el("select", { "aria-label": "Motivo da reprovação" }, el("option", { value: "", text: "Escolha o motivo" }),
-        ...(S.motivos?.reprovacao || []).map((m) => el("option", { value: m, text: m })));
-      const txt = el("input", { placeholder: "Detalhe (obrigatório se escolher Outro)", "aria-label": "Detalhe", maxlength: "300" });
+      let motivo = "";
+      const sel = motivosReprovacao((v) => (motivo = v));
+      const txt = el("input", { placeholder: "Detalhe (obrigatório se marcar Outro)", "aria-label": "Detalhe", maxlength: "300" });
       const d = App.u.janela("Reprovar: " + (c.id_app ? "ID " + c.id_app : c.nome || "cadastro"),
         el("div", { class: "grid2" }, sel, txt),
         el("div", { class: "actions" },
-          el("button", { class: "btn reject", type: "button", onclick: async (e) => { await decidir(c, "reprovar", e.currentTarget, sel.value, txt.value); if (!sel.value) return; d.close(); depois?.(); } }, "Confirmar reprovação"),
+          el("button", { class: "btn reject", type: "button", onclick: async (e) => { if (!motivo) return toast("Marque pelo menos um motivo."); if (!(await decidir(c, "reprovar", e.currentTarget, motivo, txt.value))) return; d.close(); depois?.(); } }, "Confirmar reprovação"),
           el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
-      sel.focus();
+      sel.querySelector("input")?.focus();
     },
   };
 
@@ -194,9 +210,14 @@
   function mensagemDecisao({ c, acao, motivo, detalhe }) {
     const nome = App.mensagens?.primeiroNome(c.nome) || "";
     if (acao === "aprovar") return App.mensagens?.abrir("ativacao_aprovado", { nome, cidade: c.cidade }, "Mensagem: cadastro aprovado");
-    const m = motivo === "Outro" ? String(detalhe || "").trim() : motivo + (detalhe ? ` (${String(detalhe).trim()})` : "");
-    return App.mensagens?.abrir("ativacao_reprovado", { nome, cidade: c.cidade, motivo: m, reenviar: motivo === "Outro" ? "" : REENVIAR[motivo] || "" }, "Mensagem: cadastro com pendência");
+    // 0.1.0: um motivo por linha, com o que o entregador precisa reenviar
+    const det = String(detalhe || "").trim();
+    const linhas = String(motivo || "").split(" · ").filter(Boolean).map((x) =>
+      "- " + (x === "Outro" ? det || "Outro" : x + (REENVIAR[x] ? ": " + REENVIAR[x] : "")));
+    if (det && !String(motivo || "").includes("Outro")) linhas.push("- " + det);
+    return App.mensagens?.abrir("ativacao_reprovado", { nome, cidade: c.cidade, motivo: linhas.join("\n"), reenviar: "" }, "Mensagem: cadastro com pendência");
   }
+  App.mensagemDecisao = mensagemDecisao;   // 0.1.0: o Atendimento gera as mesmas mensagens
   function mostrarDecisao() {
     const box = $("#pend-decisao"), d = S.ultimaDecisao;
     if (!box) return;
@@ -459,6 +480,8 @@
       const cidade = v.cidade;
       form.reset(); setTimeout(() => ($("#f-cidade").value = cidade));
       S.destaque = id;
+      // 0.1.0: enviado de dentro do Atendimento, a pessoa continua lá (o cadastro aparece em "Cadastros que você enviou")
+      if (App.atendimento?.hospedado("cadastro")) { toast("Cadastro enviado para análise."); App.atendimento.fechar(); App.carregar(); return; }
       toast("Cadastro enviado. Ele já está em Pendentes.");
       location.hash = "#ativacao/pendentes";
     } catch (e) {

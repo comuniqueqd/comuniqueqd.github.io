@@ -150,6 +150,13 @@
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
   }
   // 009d: "Acontecendo agora" = pedidos de ajuda, avisos gerais, passagens de turno (js/agora.js) e as pendências
+  // 0.1.0: o Atendimento mostra o mesmo "Acontecendo agora" e os acordos vencidos (os blocos vão para lá e voltam)
+  App.inicioRapidos = (onde) => {
+    if (!onde) return;
+    const ac = $("#inicio-acordos"), ra = $("#inicio-rapidos");
+    if (ac.parentNode !== onde) onde.append(ac, ra);
+    renderAcordos(); renderRapidos();
+  };
   function renderRapidos() {
     const box = $("#inicio-rapidos"), lista = (S.resumo?.avisos_rapidos || []).filter((a) => a.tipo === "pendencia");
     const ag = App.agora?.cartoes() || { ajudas: [], avisos: [], passagens: [] };
@@ -182,6 +189,8 @@
   }
 
   function render() {
+    // 0.1.0: os blocos emprestados ao Atendimento voltam para o lugar deles
+    if ($("#inicio-acordos").parentNode.id !== "v-inicio") { $("#inicio-passos").after($("#inicio-acordos")); $("#inicio-atividades").after($("#inicio-rapidos")); }
     renderAcordos();
     renderHoje();
     App.noticias?.render();

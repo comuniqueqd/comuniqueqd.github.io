@@ -547,7 +547,8 @@
         el("div", { class: "meta", text: `${ord(p.ocorrencia)} ocorrência de “${infNome}”` + (p.reiniciada ? ` · contagem zerada: mais de ${p.janela_dias} dias sem esta infração (${ord(p.total)} no histórico)` : "") }),
         el("div", { class: "grande", text: p.encerramento ? "Encerramento de parceria" : `Aplicar ${horasTxt(p.horas)} de restrição` }),
         !p.encerramento ? el("div", { text: `Se registrar agora, a restrição termina em ${dt(new Date(Date.now() + p.horas * 3600000).toISOString())} e é retirada automaticamente.` }) : el("div", { text: "Restrição definitiva: o entregador não volta à operação." }),
-        el("div", { class: "meta", text: p.gera_tratativa ? `Gera ${p.encerramento ? "tarefa de encerramento de parceria" : "tratativa"} para ${respDaCidade($("#bq-cidade").value)}.` : "Restrição curta: não gera tratativa." })));
+        el("div", { text: p.nome_conhecido ? `Entregador: ${p.nome_conhecido}${p.cidade_conhecida ? " · " + p.cidade_conhecida : ""}` : "ID novo: dá para registrar só com ele. Nome e cidade chegam com os dados do Tableau." }),
+        el("div", { class: "meta", text: p.gera_tratativa ? `Gera ${p.encerramento ? "tarefa de encerramento de parceria" : "tratativa"} para ${respDaCidade($("#bq-cidade").value || p.cidade_conhecida)}.` : "Restrição curta: não gera tratativa." })));
       // 009c: pendência (ex.: retenção → aguardando prestação de contas): já foi solucionado?
       if (p.pendencia) {
         const op = (v, rot) => { const r = el("input", { type: "radio", name: "bq-solucionado", value: v, onchange: () => { B.solucionado = v === "sim"; renderNovo(); } });
@@ -628,7 +629,7 @@
     const v = { id: $("#bq-id").value.trim(), nome: $("#bq-nome").value.trim(), cidade: $("#bq-cidade").value, inf: $("#bq-infracao").value, obs: $("#bq-obs").value.trim(), com: $("#bq-comentario").value.trim() };
     const leve = B.tipo === "leve";
     const erro = v.id.length < 4 ? "Preencha o ID do entregador." : leve ? (!v.inf ? "Escolha o motivo." : "")
-      : !v.nome ? "Preencha o nome do entregador." : !v.cidade ? "Escolha a cidade." : !v.inf ? "Escolha a infração."
+      : !v.inf ? "Escolha a infração."   // 0.1.0 (COM-7): só o ID basta; nome e cidade vêm da ficha ou do Tableau
       : B.previa?.pendencia && B.solucionado == null ? `Diga se já foi solucionado (${B.previa.pendencia.toLowerCase()}).` : "";
     if (erro) { $("#bq-erro").textContent = erro; $("#bq-erro").hidden = false; App.uso?.("erro:restricao_campo"); return; }  // 009z5 (A16-20): contagem sem quem
     const btn = $("#bq-enviar"); btn.disabled = true;
@@ -645,10 +646,10 @@
       return;
     }
     try {
-      const r = await rpc("registrar_bloqueio_agravante", { p_id_app: v.id, p_nome: v.nome, p_cidade: v.cidade, p_infracao: Number(v.inf), p_observacao: v.obs || null,
+      const r = await rpc("registrar_bloqueio_agravante", { p_id_app: v.id, p_nome: v.nome || null, p_cidade: v.cidade || null, p_infracao: Number(v.inf), p_observacao: v.obs || null,
         p_comentario: v.com || null, p_agravante: !!(B.agravante && B.previa?.agravante), p_solucionado: B.previa?.pendencia ? B.solucionado : null });
       B.agravante = false; B.solucionado = null;
-      B.resultado = { ...r, nome: v.nome, cidade: v.cidade, infracao: todasInfracoes().find((i) => String(i.id) === v.inf)?.nome, responsavel: respDaCidade(v.cidade) };
+      B.resultado = { ...r, nome: r.nome || v.nome || B.previa?.nome_conhecido || `ID ${v.id}`, cidade: r.cidade || v.cidade || B.previa?.cidade_conhecida || "", infracao: todasInfracoes().find((i) => String(i.id) === v.inf)?.nome, responsavel: respDaCidade(r.cidade || v.cidade || B.previa?.cidade_conhecida) };
       const cidade = v.cidade;
       $("#bq-form").reset(); $("#bq-cidade").value = cidade;
       B.previa = null;

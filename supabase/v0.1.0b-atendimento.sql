@@ -390,7 +390,76 @@ returns text language sql stable security definer set search_path = public as $$
          then 'o ID já tem ficha com outro nome: ' || (select e.nome from public.entregadores e where e.id_app = lower(c.id_app)) end), '') end
 $$;
 
+-- ---------------------------------------------------------------- Reprovação com mais de um motivo (pedido do usuário, 06/12/2026)
+-- p_motivo pode trazer vários motivos separados por " · " (cada um precisa existir na lista); grava todos juntos.
+create or replace function public.decidir(
+  p_cadastro uuid, p_acao text, p_motivo text default null, p_detalhe text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  c       public.cadastros;
+  novo    public.status_cadastro;
+  tipo_ev text;
+  tipo_mo text;
+  partes  text[];
+  v_mot   text := nullif(btrim(coalesce(p_motivo, '')), '');
+  v_det   text := left(nullif(btrim(coalesce(p_detalhe, '')), ''), 300);
+begin
+  perform public.exigir_papel('moderador', 'monitorador');
+  select * into c from public.cadastros where id = p_cadastro for update;
+  if c.id is null then
+    raise exception 'Cadastro não encontrado.';
+  end if;
+
+  case p_acao
+    when 'aprovar'  then novo := 'aprovado';           tipo_ev := 'aprovado';
+    when 'reprovar' then novo := 'aguardando_contato'; tipo_ev := 'reprovado'; tipo_mo := 'reprovacao';
+    when 'encerrar' then novo := 'encerrado';          tipo_ev := 'encerrado'; tipo_mo := 'encerramento';
+    else raise exception 'Ação inválida: %', p_acao;
+  end case;
+
+  if not (c.status = 'aguardando_analise'
+          or (c.status = 'aguardando_contato' and p_acao in ('aprovar', 'encerrar'))) then
+    raise exception 'Não é possível % um cadastro com situação "%".',
+      p_acao, public.status_texto(c.status);
+  end if;
+
+  if tipo_mo is not null then
+    -- vários motivos só na reprovação; sem repetir, na ordem escolhida
+    select array_agg(m order by o) into partes from (
+      select distinct on (btrim(x)) btrim(x) m, o from unnest(string_to_array(coalesce(v_mot, ''), ' · ')) with ordinality t(x, o)
+       where btrim(x) <> '' order by btrim(x), o) q;
+    if partes is null or (tipo_mo = 'encerramento' and cardinality(partes) > 1)
+       or exists (select 1 from unnest(partes) m
+                   where not exists (select 1 from public.motivos where tipo = tipo_mo and texto = m and ativo)) then
+      raise exception 'Escolha o motivo.';
+    end if;
+    v_mot := array_to_string(partes, ' · ');
+    if 'Outro' = any (partes) and v_det is null then
+      raise exception 'Descreva o motivo no detalhe.';
+    end if;
+  else
+    v_mot := null; v_det := null;
+  end if;
+
+  update public.cadastros
+     set status = novo, status_desde = now(), motivo = v_mot, detalhe = v_det,
+         decidido_por = auth.uid(), decidido_em = now()
+   where id = c.id;
+  insert into public.eventos (cadastro_id, tipo, status_anterior, status_novo, por, motivo, detalhe)
+  values (c.id, tipo_ev, c.status, novo, auth.uid(), v_mot, v_det);
+end $$;
+
+-- Mensagem de reprovação nova (pedido do usuário): quem fala se apresenta, lista os motivos e diz que é só reenviar.
+-- Só troca o texto se ninguém editou o modelo.
+update public.modelos_mensagem
+   set texto = $t$Olá, {nome}! Aqui é {meu_nome}, do suporte. Analisamos o seu cadastro de entregador e, para aprovar, falta ajustar:
+
+{motivo}
+
+É só reenviar os dados corrigidos: o seu cadastro volta para a fila de aprovação e pode ser aprovado. Qualquer dúvida, é só chamar por aqui. Obrigado!$t$
+ where chave = 'ativacao_reprovado' and atualizado_por is null;
+
 grant execute on function public.registrar_resolucao_parceiro(text, text, text, text, text, text), public.lojas_da_cidade(text, text),
   public.motivos_resolucao_parceiro(), public.reenviar_cadastro(uuid, text), public.voltou_ao_suporte(uuid, text), public.quem_e(text),
-  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer), public.motivo_revisar_cadastro(public.cadastros), public.reprovacoes_do_cadastro(uuid) to authenticated;
+  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer), public.motivo_revisar_cadastro(public.cadastros), public.reprovacoes_do_cadastro(uuid), public.decidir(uuid, text, text, text) to authenticated;
 revoke execute on function public.aviso_evento_ativacao() from public, anon, authenticated;

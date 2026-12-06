@@ -41,6 +41,7 @@
       <a href="#inicio" data-mod="inicio" class="lateral-marca" aria-label="Comunique: início" title="Início"><svg class="simbolo" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect width="120" height="120" rx="28" fill="#1F8A5B"/><polygon points="40,40 46,28 52,40" fill="#E8A33D"/><polygon points="54,38 60,26 66,38" fill="#E8A33D"/><path d="M30 80 L30 58 Q30 40 50 40 L80 40 Q96 40 96 56 L96 64 L76 64 L76 72 L58 72 L58 88 L40 88 Q30 88 30 80 Z" fill="#F4EFE6"/><circle cx="80" cy="50" r="5" fill="#1F8A5B"/></svg><span class="marca-nome">Comunique</span></a>
       <div class="lateral-ola" aria-hidden="true"><b id="ola-lat"></b><span id="dia-lat"></span></div>
       <a href="#inicio" data-mod="inicio" class="item-inicio">Início</a>
+      <a href="#atendimento" data-mod="atendimento">Atendimento</a>
       <a href="#ativacao" data-grupo="entregadores">Entregadores <span class="count alert" id="c-grupo-entregadores" hidden title="Esperando por você">0</span></a>
       <a href="#monitoramento" data-mod="monitoramento">Monitoramento</a>
       <a href="#parceiros" data-mod="parceiros">Parceiros</a>
@@ -89,6 +90,33 @@
     <section class="noticias-box parceiros-box" id="inicio-parceiros" aria-label="Parceiros ativados" hidden></section>
     <div id="inicio-cidades"></div>
     <div id="inicio-novidades"></div>
+  </section>
+
+  <!-- 0.1.0 (COM-6): Atendimento, o Início do suporte (js/atendimento.js) -->
+  <section class="view" id="v-atendimento" hidden>
+    <div class="atd-topo"><h2>Atendimento</h2><div class="acoes-agora" id="atd-acoes"></div></div>
+    <div id="atd-agora"></div>
+    <div class="atd-grade">
+      <div class="atd-col">
+        <section class="atd-q" aria-labelledby="atd-id-t">
+          <h3 id="atd-id-t"><span class="atd-num" aria-hidden="true">1</span>Qual o ID do entregador?</h3>
+          <p class="sub">Só o ID basta. O Comunique completa o resto.</p>
+          <div class="atd-idbox">
+            <input id="atd-id" class="mono" type="search" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Cole o ID aqui" aria-describedby="atd-id-t">
+            <button type="button" class="btn" id="atd-b-rest" aria-expanded="false" aria-controls="atd-rest">Com restrição agora</button>
+          </div>
+          <div id="atd-rest" class="protege-foco" hidden></div>
+          <div id="atd-entregador" aria-live="polite"></div>
+        </section>
+        <div id="atd-form" class="atd-q atd-form" hidden></div>
+        <nav class="atd-atalhos" id="atd-atalhos" aria-label="Atalhos do atendimento"></nav>
+      </div>
+      <div class="atd-col">
+        <section class="atd-q" aria-labelledby="atd-reg-t"><h3 id="atd-reg-t">Seus registros</h3><div id="atd-registros"></div></section>
+        <section class="atd-q" aria-labelledby="atd-ac-t"><h3 id="atd-ac-t">O que aconteceu com o que você registrou</h3><div id="atd-aconteceu"></div></section>
+        <section class="atd-q" id="atd-cads-sec" aria-labelledby="atd-cads-t"><h3 id="atd-cads-t">Cadastros que você enviou e ainda esperam</h3><div id="atd-cads"></div></section>
+      </div>
+    </div>
   </section>
 
   <!-- ===================== ATIVAÇÃO ===================== -->
@@ -181,12 +209,12 @@
           <label for="bq-id"><span>ID do entregador <span class="req">*</span></span>
             <input id="bq-id" class="mono" autocomplete="off" spellcheck="false" maxlength="40" placeholder="ID no aplicativo de entregas">
           </label>
-          <label for="bq-nome" data-so-normal><span>Nome do entregador <span class="req">*</span></span>
+          <label for="bq-nome" data-so-normal><span>Nome do entregador <span class="meta">(se souber)</span></span>
             <input id="bq-nome" autocomplete="off" maxlength="120">
           </label>
         </div>
         <div class="grid2">
-          <label for="bq-cidade" data-so-normal><span>Cidade <span class="req">*</span></span>
+          <label for="bq-cidade" data-so-normal><span>Cidade <span class="meta">(se souber)</span></span>
             <select id="bq-cidade"><option value="">Escolha a cidade</option></select>
           </label>
           <label for="bq-infracao"><span id="bq-rotulo-inf">Infração <span class="req">*</span></span>
@@ -258,7 +286,7 @@
             <label for="fe-id"><span>ID do entregador <span class="req">*</span></span><input id="fe-id" class="mono" autocomplete="off" spellcheck="false" maxlength="40"></label>
             <label for="fe-nome">Nome do entregador <span class="hint">Em branco: usa o da ficha.</span><input id="fe-nome" autocomplete="off" maxlength="120"></label>
             <label for="fe-origem"><span>De onde veio o pedido <span class="req">*</span></span><select id="fe-origem"><option value="">Escolha</option><option value="qd">QD</option><option value="outros">Outros</option></select></label>
-            <label for="fe-pedido">Código do pedido (sem os números) <span class="hint">Opcional.</span><input id="fe-pedido" autocomplete="off" maxlength="60"></label>
+            <label for="fe-pedido">Código do pedido (sem os números) <span class="hint">Obrigatório se ainda não lançou.</span><input id="fe-pedido" autocomplete="off" maxlength="60"></label>
           </div>
           <label for="fe-motivo">Motivo <select id="fe-motivo"><option value="Cliente informou o bairro errado">Cliente informou o bairro errado</option><option value="Endereço desatualizado no app">Endereço desatualizado no app</option><option value="Outro">Outro</option></select></label>
           <label class="check"><input type="checkbox" id="fe-lancado"> Já lancei no sistema (o entregador vai receber)</label>
@@ -417,33 +445,52 @@
   <!-- 009b: Financeiro -->
   <section class="view" id="v-fi-adicional" hidden>
     <h2>Registrar adicional</h2>
-    <p class="sub">O que foi combinado com o entregador além do valor da entrega. O adicional é o valor combinado menos o valor da entrega.</p>
+    <p class="sub" id="fi-sub">O que foi combinado com o entregador além do valor da entrega. O adicional é o valor combinado menos o valor da entrega. Só o ID é obrigatório: o nome vem da ficha ou do Tableau.</p>
     <div class="fin-atalho" data-fin-atalho></div>
     <div class="two" style="align-items:start">
       <form data-foco-inicial class="cad" id="fi-form" novalidate>
+        <div class="seg fi-modo" role="group" aria-label="O que registrar">
+          <button type="button" data-fi-modo="ajuste" aria-pressed="false">Bairro cobrado errado</button>
+          <button type="button" data-fi-modo="adicional" aria-pressed="true">Adicional combinado</button>
+        </div>
         <div class="grid2">
           <label for="fi-id"><span>ID do entregador <span class="req">*</span></span><input id="fi-id" class="mono" autocomplete="off" spellcheck="false" maxlength="40"><span class="hint" id="fi-quem" aria-live="polite"></span></label>
-          <label for="fi-nome">Nome do entregador <span class="hint">Em branco: usa o da ficha.</span><input id="fi-nome" autocomplete="off" maxlength="120"></label>
+          <label for="fi-pedido"><span>Código do pedido (sem os números) <span class="req" id="fi-pedido-req">*</span></span><span class="hint" id="fi-pedido-dica">Obrigatório se ainda não lançou no sistema.</span><input id="fi-pedido" autocomplete="off" maxlength="60"></label>
+        </div>
+        <div class="grid2" data-fi-so="adicional">
           <label for="fi-cidade">Cidade <span class="hint">Em branco: usa a da ficha.</span><select id="fi-cidade"></select></label>
-          <label for="fi-pedido">Código do pedido (sem os números) <span class="hint">Opcional.</span><input id="fi-pedido" autocomplete="off" maxlength="60"></label>
         </div>
         <div class="grid2">
           <div class="campo"><span>De onde veio o pedido <span class="req">*</span></span>
             <div class="opcoes" role="radiogroup" aria-label="De onde veio o pedido">
               <label><input type="radio" name="fi-origem" value="qd"> QD</label><label><input type="radio" name="fi-origem" value="outros"> Outros</label></div></div>
-          <div class="campo"><span>É pedido de mercado? <span class="req">*</span></span>
+          <div class="campo" data-fi-so="adicional"><span>É pedido de mercado? <span class="req">*</span></span>
             <div class="opcoes" role="radiogroup" aria-label="É pedido de mercado?">
               <label><input type="radio" name="fi-mercado" value="sim"> Sim</label><label><input type="radio" name="fi-mercado" value="nao"> Não</label></div></div>
         </div>
-        <label for="fi-motivo"><span>Motivo <span class="req">*</span></span>
-          <select id="fi-motivo"><option value="">Escolha</option><option>Pedido grande</option><option>Distância</option><option>Chuva</option><option>Horário de pico</option><option>Sem entregador disponível</option><option>Outro</option></select></label>
-        <div class="grid3">
-          <label for="fi-entrega"><span>Valor da entrega (R$) <span class="req">*</span></span><input id="fi-entrega" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
-          <label for="fi-valor-pedido"><span>Valor do pedido (R$) <span class="req">*</span></span><input id="fi-valor-pedido" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
-          <label for="fi-combinado"><span>Valor combinado, total (R$) <span class="req">*</span></span><input id="fi-combinado" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <div data-fi-so="adicional">
+          <label for="fi-motivo"><span>Motivo <span class="req">*</span></span>
+            <select id="fi-motivo"><option value="">Escolha</option><option>Pedido grande</option><option>Distância</option><option>Chuva</option><option>Horário de pico</option><option>Sem entregador disponível</option><option>Outro</option></select></label>
+          <div class="grid3">
+            <label for="fi-entrega"><span>Valor da entrega (R$) <span class="req">*</span></span><input id="fi-entrega" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+            <label for="fi-valor-pedido"><span>Valor do pedido (R$) <span class="req">*</span></span><input id="fi-valor-pedido" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+            <label for="fi-combinado"><span>Valor combinado, total (R$) <span class="req">*</span></span><input id="fi-combinado" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          </div>
+          <div class="chips" id="fi-rapidos" aria-label="Adicional rápido"></div>
+          <div id="fi-previa" aria-live="polite"></div>
         </div>
-        <div class="chips" id="fi-rapidos" aria-label="Adicional rápido"></div>
-        <div id="fi-previa" aria-live="polite"></div>
+        <div data-fi-so="ajuste" hidden>
+          <label for="fi-aj-cidade"><span>Cidade <span class="req">*</span></span><select id="fi-aj-cidade"></select></label>
+          <div class="grid2">
+            <label for="fi-aj-informado"><span>Bairro informado pelo cliente <span class="req">*</span></span>
+              <input id="fi-aj-informado" list="fi-bairros" autocomplete="off" placeholder="Digite para buscar"></label>
+            <label for="fi-aj-real"><span>Bairro onde a entrega terminou <span class="req">*</span></span>
+              <input id="fi-aj-real" list="fi-bairros" autocomplete="off" placeholder="Digite para buscar"></label>
+          </div>
+          <datalist id="fi-bairros"></datalist>
+          <div id="fi-aj-resultado" aria-live="polite"></div>
+          <label for="fi-aj-motivo">Motivo <select id="fi-aj-motivo"><option value="Cliente informou o bairro errado">Cliente informou o bairro errado</option><option value="Endereço desatualizado no app">Endereço desatualizado no app</option><option value="Outro">Outro</option></select></label>
+        </div>
         <label for="fi-obs">Observação <span class="hint">Opcional.</span><textarea id="fi-obs" rows="2" maxlength="500"></textarea></label>
         <label class="check"><input type="checkbox" id="fi-lancado"> Já lancei no sistema (o entregador vai receber)</label>
         <p class="warn-msg" id="fi-erro" role="alert" hidden></p>
@@ -747,6 +794,17 @@
     <div id="rs-corpo"></div>
   </section>
 
+  <section class="view" id="v-an-registros" hidden>
+    <h2>Registros por pessoa</h2>
+    <p class="sub" id="ar-sub">O que cada pessoa registrou. Clique numa pessoa para ver os registros dela.</p>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Período">
+        <button type="button" data-ar-dias="0">Hoje</button><button type="button" data-ar-dias="7">7 dias</button><button type="button" data-ar-dias="30">30 dias</button></div>
+    </div>
+    <div class="tablewrap rolavel" role="region" tabindex="0" aria-label="Registros por pessoa (role para ver mais)"><table id="ar-tabela" data-ordenavel></table></div>
+    <div id="ar-pessoa" class="protege-foco"></div>
+  </section>
+
   <!-- ===================== REGISTROS ===================== -->
   <section class="view" id="v-registros" hidden>
     <h2>Registros</h2>
@@ -835,6 +893,7 @@
 <script src="js/base.js?v=009z43"></script>
 <script src="js/icones.js?v=009z43"></script>
 <script src="js/inicio.js?v=009z43"></script>
+<script src="js/atendimento.js?v=009z43"></script>
 <script src="js/ativacao.js?v=009z43"></script>
 <script src="js/bloqueios.js?v=009z43"></script>
 <script src="js/pedidos.js?v=009z43"></script>

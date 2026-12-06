@@ -457,6 +457,8 @@
     const ap = APELIDOS[`${m}/${a}`] ?? (a ? null : APELIDOS[m]);
     let alvo = null;
     if (ap) { [m, a, alvo] = ap.split("/"); history.replaceState(null, "", `#${m}/${a}`); }
+    // 0.1.0 (COM-6): o Início de quem não é monitorador nem moderador das restrições é o Atendimento
+    if (m === "inicio" && App.inicioAtendimento?.() && podeMod("atendimento")) m = "atendimento";
     let mod = App.modulos[m];
     if (!mod || (mod.acesso && !mod.acesso())) mod = App.modulos.inicio;
     const abas = abasPermitidas(mod);
@@ -495,8 +497,10 @@
         const membros = App.grupos[g].membros.filter((m) => podeMod(m.mod));
         x.hidden = !membros.length;
         x.href = ultimoDoGrupo[g] || (membros[0] ? "#" + membros[0].mod : "#inicio");
-      } else x.hidden = !podeMod(x.dataset.mod);
-      if ((g || x.dataset.mod) === (grupo || mod.id)) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+      } else x.hidden = !podeMod(x.dataset.mod) || (x.dataset.mod === "atendimento" && !!App.inicioAtendimento?.());
+      // 0.1.0: para o suporte, o Atendimento é o Início (o item Início fica marcado)
+      const daVez = mod.id === "atendimento" && App.inicioAtendimento?.() ? "inicio" : grupo || mod.id;
+      if ((g || x.dataset.mod) === daVez) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
     });
     // segunda barra do grupo
     const ng = $("nav.grupo");
@@ -675,12 +679,12 @@
     const mod = App.modulos[App.atual?.mod];
     const sec = mod && $("#" + mod.abas.find((x) => x.id === App.atual.aba)?.secao);
     if (!sec || sec.hidden) { alvo.textContent = ""; const ta = $("#topo-acoes"); if (ta) { ta.replaceChildren(); ta.hidden = true; } return; }
-    const h = sec.id === "v-inicio" ? sec.querySelector("#inicio-hoje:not([hidden]) .hoje-titulo") : sec.querySelector(":scope > h2, :scope > .inicio-topo > h2");
+    const h = sec.id === "v-inicio" ? sec.querySelector("#inicio-hoje:not([hidden]) .hoje-titulo") : sec.querySelector(":scope > h2, :scope > .inicio-topo > h2, :scope > .atd-topo > h2");
     if (h) h.classList.add("titulo-no-topo");
     alvo.textContent = h ? h.textContent : sec.id === "v-inicio" ? "Início" : "";
     // 009z36c (pedido do usuário): na tela Tarefas para hoje, Pedir ajuda e Aviso geral ficam no topo, antes da busca
     const ta = $("#topo-acoes"); if (!ta) return;
-    const quer = sec.id === "v-inicio" && sec.classList.contains("modo-hoje") && App.u.telaLarga();
+    const quer = ((sec.id === "v-inicio" && sec.classList.contains("modo-hoje")) || sec.id === "v-atendimento") && App.u.telaLarga();
     if (quer && !ta.childElementCount) ta.replaceChildren(...(App.agora?.botoes() || []));
     if (!quer && ta.childElementCount) ta.replaceChildren();
     ta.hidden = !quer;
