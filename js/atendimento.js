@@ -211,16 +211,26 @@
   function renderRegistros() {
     const box = $("#atd-registros"); if (!box) return;
     if (!A.meus) return box.replaceChildren(u.carregandoEl());
-    const n = (x) => x ? x.restricoes + x.leves + x.cadastros + x.adicionais + x.ajustes + x.resolucoes : 0;
     const quadro = (v, txt, cls = "") => el("div", { class: "atd-n " + cls }, el("b", { text: String(v) }), el("span", { text: txt }));
-    const esp = A.semana?.esperando_tableau || 0;
+    // 0.1.0 (pedido do usuário, como no desenho): hoje · nesta semana (terça a segunda) · esperando os dados de amanhã
+    const hojeK = u.diaChave(new Date()), d0 = new Date(hojeK + "T12:00:00");
+    d0.setDate(d0.getDate() - ((d0.getDay() + 5) % 7));
+    const semanaK = u.diaChave(d0);
+    const daSemana = A.meus.filter((r) => u.diaChave(new Date(r.em)) >= semanaK);
+    const esp = A.meus.filter((r) => r.esperando_tableau).length;
+    const etiqueta = (r) => {
+      if (r.esperando_tableau) return ["a", "nome e cidade amanhã"];
+      if (r.tipo === "cadastro") return [/reprov/i.test(r.detalhe || "") ? "r" : /aguard/i.test(r.detalhe || "") ? "a" : "", (r.detalhe || "").toLowerCase()];
+      if (r.tipo === "resolucao") return r.situacao === "concluida" ? ["", "concluída"] : r.situacao === "aceita" ? ["a", "com o responsável"] : ["a", "esperando o responsável"];
+      return ["", r.detalhe || ""];
+    };
     box.replaceChildren(
-      el("div", { class: "atd-ns" }, quadro(n(A.hoje), "hoje"), quadro(n(A.semana), "nos últimos 7 dias"),
-        ...(esp ? [quadro(esp, "esperando os dados do Tableau", "espera")] : [])),
-      A.meus.length ? el("ul", { class: "atd-lista" }, ...A.meus.slice(0, 5).map((r) => el("li", {},
-        el("div", {}, el("span", { text: `${TIPO[r.tipo] || "Registro"} · ` }), el("b", { text: r.nome || (r.id_app ? "ID " + r.id_app : "") }),
-          el("div", { class: "meta", text: [r.cidade, r.detalhe, quando(r.em)].filter(Boolean).join(" · ") })),
-        r.esperando_tableau ? el("span", { class: "tag a", text: "nome e cidade depois" }) : null)))
+      el("div", { class: "atd-ns" }, quadro(daSemana.filter((r) => u.diaChave(new Date(r.em)) === hojeK).length, "hoje"), quadro(daSemana.length, "nesta semana"), quadro(esp, "esperando os dados de amanhã", "espera")),
+      A.meus.length ? el("ul", { class: "atd-lista atd-regs" }, ...A.meus.slice(0, 5).map((r) => { const [c, t] = etiqueta(r);
+        return el("li", {}, el("div", {},
+          el("div", { class: "atd-reg-l" }, el("span", { text: `${TIPO[r.tipo] || "Registro"} · ${r.nome || (r.id_app ? "ID " + r.id_app : "")}` }),
+            t ? el("span", { class: "tag " + c, title: t, text: t }) : null),
+          el("div", { class: "meta", text: quando(r.em) }))); }))
         : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }));
   }
   function textoAconteceu(x) {
@@ -288,10 +298,7 @@
   async function carregar() {
     if (Date.now() - A.em < 60000) return;
     A.em = Date.now();
-    const meu = (l) => (l || []).find((x) => x.id === S.me?.id) || null;
     const t = [
-      rpc("registros_por_pessoa", { p_dias: 0 }).then((l) => (A.hoje = meu(l))),
-      rpc("registros_por_pessoa", { p_dias: 7 }).then((l) => (A.semana = meu(l))),
       rpc("registros_da_pessoa", { p_dias: 7 }).then((l) => (A.meus = l || [])),
       rpc("o_que_aconteceu", { p_dias: 7, p_limite: 8 }).then((l) => (A.aconteceu = l || [])),
     ];

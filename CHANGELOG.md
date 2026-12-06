@@ -13,4 +13,7 @@ Banco: `supabase/v0.1.0-cole-o-id.sql` e `supabase/v0.1.0b-atendimento.sql`, nes
 - **Cadastro que volta**: "Reenviou os dados" e "Voltou ao suporte".
 - **Resolução com parceiro**: tarefa para o responsável da cidade, criada pelo Atendimento.
 - **Registrar adicional**: duas opções (Bairro cobrado errado, Adicional combinado); sem lançar, o código do pedido é obrigatório (também na extensão).
+- **Valor do bairro**: na tela Atendimento (fim da coluna da direita), na Calculadora e no Bairro cobrado errado: escolha a cidade, digite o bairro e veja quanto o entregador recebe, sem comparar dois bairros.
+- **Seus registros** (Atendimento): hoje, nesta semana e esperando os dados de amanhã, com a situação de cada registro.
+- **Tela inicial**: enquanto Tarefas para hoje carrega, a tela antiga não aparece por baixo.
 - **Análises → Registros**: registros por pessoa (moderador vê todos; cada um vê os seus).
