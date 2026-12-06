@@ -118,10 +118,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "009z38";
+  const VERSAO = "0.1.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.1.0", tema: "Cole o ID e pronto", itens: [
+      ["Atenda só com o ID", "Para o suporte, o Início virou a tela Atendimento: cole o ID e veja o cadastro, as restrições e os atalhos para registrar sem trocar de tela. Resolução com parceiro avisa o responsável da cidade."],
+      ["Registre sem saber o nome", "Restrição, adicional e cadastro pedem só o ID e a cidade; o nome chega sozinho com os dados do Tableau."],
+      ["Reprove com mais de um motivo", "Marque todos os motivos: a mensagem gerada lista cada um e diz que basta reenviar para voltar à fila de aprovação.", 'nav.modulos a[data-grupo="entregadores"]'],
+      ["Veja quem voltou ao suporte", "Nos Pendentes, quem voltou a perguntar sobe para o topo, e o reprovado que reenviou mostra o motivo de antes."],
+      ["Escolha o tipo do adicional", "Registrar adicional tem duas opções: Bairro cobrado errado e Adicional combinado. Sem lançar no sistema, o código do pedido é obrigatório."],
+    ] },
     { versao: "009z38", tema: "Cidades para todos", itens: [
       ["Peça cidades", "Em Avisos (e em Tarefas para hoje), Pedir cidades mostra todas as cidades. Numa cidade que já tem responsável, você pede para ser sub-responsável e recebe os avisos dela.", 'nav.modulos a[data-mod="avisos"]'],
       ["Veja todas as cidades", "Ainda sem cidade? A tela abre numa cidade e você escolhe qualquer outra no seletor."],
