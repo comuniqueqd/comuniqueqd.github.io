@@ -224,16 +224,16 @@
         aberta ? tira(x) : null);
     };
     // 009y1f (pedido do usuário): "Ver" abre uma tira logo abaixo com a prévia do que é preciso fazer (até 5), sem sair da tela
-    $("#inicio-precisa").hidden = modoHoje();   // 009z36c (pedido do usuário): na tela Tarefas para hoje, "Precisa de você" sai
+    $("#inicio-precisa").hidden = modoHoje() || esperandoHoje();   // 009z36c (pedido do usuário): na tela Tarefas para hoje, "Precisa de você" sai
     $("#precisa-lista").replaceChildren(...(precisa.length ? precisa.map(linha)
        : !r ? [el("li", { class: "nada carregando" }, App.u.esqueleto(3))]  // 009z5 (A3-20): enquanto o resumo não chega, esqueleto (não "Nada esperando")
        : [el("li", { class: "nada" }, el("span", { text: "Nada esperando por você agora." }))]));
     // sem nenhuma atividade, a faixa some (o moderador com a equipe parada também não a vê)
-    $("#inicio-atividades").hidden = !atividadesEspera.length || modoHoje();   // 009z34: na tela nova, as tarefas estão em "Da equipe"
+    $("#inicio-atividades").hidden = !atividadesEspera.length || modoHoje() || esperandoHoje();   // 009z34: na tela nova, as tarefas estão em "Da equipe"
     $("#atividades-lista").replaceChildren(...atividadesEspera.map(linha));
     renderPassos();
     // 009z35 (pedido do usuário): na tela nova, os botões ficam abaixo das tarefas e os Atalhos saem
-    const novo = modoHoje();
+    const novo = modoHoje() || esperandoHoje();
     $("#inicio-acoes").replaceChildren(...(novo ? [] : App.agora?.botoes() || []));
     $("#v-inicio").classList.toggle("modo-hoje", novo);
     const eq = novo ? [] : (I.equipe || []);
@@ -311,7 +311,9 @@
   // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
   // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
   const H = { cidade: null, dados: null, rest: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
-  const modoHoje = () => staffBloq() && !!H.dados?.cidade;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
+  const modoHoje = () => staffBloq() && !!H.dados?.cidade;
+  // 0.1.0 (pedido do usuário): enquanto "tarefas_hoje" não responde, a tela antiga (Precisa de você, Atalhos) não aparece por baixo
+  const esperandoHoje = () => staffBloq() && !H.dados && !H.erro;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
   const n1h = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
   const DIAS_H = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const CAUSA_H = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
@@ -687,6 +689,7 @@
   function renderHoje() {
     const box = $("#inicio-hoje");
     if (!box) return;
+    if (esperandoHoje()) { box.hidden = false; box.replaceChildren(el("h2", { class: "hoje-titulo", text: "Tarefas para hoje" }), App.u.esqueleto(4)); return; }
     if (!modoHoje()) { box.hidden = true; box.replaceChildren(); return; }
     box.hidden = false;
     const d = H.dados, outras = (d.todas || []).filter((c) => !d.cidades.includes(c)), subs = d.subs || [];

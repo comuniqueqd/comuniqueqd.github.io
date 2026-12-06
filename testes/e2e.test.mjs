@@ -2023,7 +2023,8 @@ try {
   ok(await g.isHidden("#g-entrar"), "e o botão de reserva fica escondido");
   await g.evaluate(() => { window.__gisEmail = "mateuslopesmb@gmail.com"; window.__gisNome = "Mateus Lopes"; });
   await g.click("#botao-google-falso");
-  ok(await esperar(g, "#papel:has-text('Moderador')"), "login pelo botão do Google entra como Moderador (nonce conferido)");
+  // o papel fica escondido no topo da tela Tarefas para hoje (≥ 1024 px): confere o texto
+  ok(await g.waitForFunction(() => document.querySelector("#papel")?.textContent.includes("Moderador"), null, { timeout: 8000 }).then(() => true, () => false), "login pelo botão do Google entra como Moderador (nonce conferido)");
   ok(await esperar(g, "#v-inicio:not([hidden])"), "depois do login, abre a tela inicial");
   await g.evaluate(() => { window.__gis.nonce = "nonce-adulterado"; });
   await g.click("#b-sair");
