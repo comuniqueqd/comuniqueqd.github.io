@@ -29,6 +29,16 @@
   }
 
   // ---------- pendentes ----------
+  // 0.1.0: o ID é o título (o monitoramento vê o nome no sistema, não aqui); voltas ao suporte sobem; reprovados têm
+  // "Reenviou os dados" e a mensagem de reprovação
+  const FUSO_P = App.u.FUSO;
+  const hm = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO_P });
+  const ddmm = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: FUSO_P });
+  const quando = (iso) => App.u.diaChave(iso) === App.u.diaChave(new Date().toISOString()) ? "hoje, " + hm(iso) : ddmm(iso) + ", " + hm(iso);
+  const quandoCap = (iso) => { const t = quando(iso); return t[0].toUpperCase() + t.slice(1); };
+  const voltou = (c) => c.status === "aguardando_analise" && (c.voltas || 0) > 0;
+  const FILTROS_PEND = [["", "Todos", () => true], ["analise", "Aguardando análise", (c) => c.status === "aguardando_analise"],
+    ["voltaram", "Voltaram ao suporte", voltou], ["contato", "Aguardando novo contato", (c) => c.status === "aguardando_contato"]];
   function renderPendentes() {
     $("#pend-titulo").textContent = staff() ? "Cadastros em andamento" : "Seus cadastros em andamento";
     $("#pend-sub").textContent = staff()
@@ -37,18 +47,26 @@
     const box = $("#queue");
     if (!S.lista.pendentes) return box.replaceChildren(carregandoEl());
     opcoesCidade($("#f-pend-cidade"), S.lista.pendentes);
-    const q = $("#q-pend").value, st = $("#f-pend-status").value, cid = $("#f-pend-cidade").value;
-    const lista = S.lista.pendentes.filter((c) => busca(c, q) && (!st || c.status === st) && (!cid || c.cidade === cid));
+    const q = $("#q-pend").value, cid = $("#f-pend-cidade").value;
+    const base = S.lista.pendentes.filter((c) => busca(c, q) && (!cid || c.cidade === cid));
+    const fAtual = S.pendFiltro || "";
+    $("#pend-tiles").replaceChildren(...FILTROS_PEND.map(([v, rot, fn]) => el("button", { type: "button", class: "tile clicavel" + (fAtual === v ? " ativo" : ""),
+      "aria-pressed": String(fAtual === v), onclick: () => { S.pendFiltro = v; render(); } },
+      el("span", { class: "k", text: rot }), el("span", { class: "v", text: base.filter(fn).length }))));
+    const lista = base.filter(FILTROS_PEND.find(([v]) => v === fAtual)[2]);
     if (!S.lista.pendentes.length) return box.replaceChildren(vazio("Nada em andamento", staff() ? "Nenhum cadastro esperando. Os novos aparecem aqui assim que forem enviados." : "Quando você enviar um cadastro, ele aparece aqui com a situação da análise."));
     if (!lista.length) return box.replaceChildren(vazio("Nenhum cadastro com esse filtro", "Limpe a busca ou troque os filtros."),
-      el("button", { class: "btn small", type: "button", onclick: () => { $("#q-pend").value = ""; $("#f-pend-status").value = ""; $("#f-pend-cidade").value = ""; render(); } }, "Limpar filtros"));  // 009y2 (A12-12)
-    const grupos = ["aguardando_analise", "aguardando_contato"].map((s) => [s, lista.filter((c) => c.status === s)]).filter(([, l]) => l.length);
+      el("button", { class: "btn small", type: "button", onclick: () => { $("#q-pend").value = ""; S.pendFiltro = ""; $("#f-pend-cidade").value = ""; render(); } }, "Limpar filtros"));  // 009y2 (A12-12)
+    // quem voltou ao suporte sobe para o topo do grupo (a ordem de espera continua dentro de cada parte)
+    const sobe = (l) => [...l.filter(voltou), ...l.filter((c) => !voltou(c))];
+    const grupos = [["aguardando_analise", "os que voltaram ao suporte primeiro"], ["aguardando_contato", "reprovados esperando o entregador reenviar"]]
+      .map(([s, sub]) => [s, sub, s === "aguardando_analise" ? sobe(lista.filter((c) => c.status === s)) : lista.filter((c) => c.status === s)]).filter(([, , l]) => l.length);
     // 009y2 (A3-15): no máximo 50 por grupo; "Mostrar mais" traz mais 50
     S.limPend = S.limPend || {};
-    box.replaceChildren(...grupos.map(([s, l]) => {
+    box.replaceChildren(...grupos.map(([s, sub, l]) => {
       const lim = S.limPend[s] || 50;
       return el("div", { class: "grupo" },
-        el("h3", {}, ST[s], el("span", { class: "count", text: l.length })),
+        el("h3", {}, ST[s], el("span", { class: "count", text: l.length }), s === "aguardando_analise" && l.some(voltou) ? el("span", { class: "meta pend-sub-grupo", text: sub }) : null),
         el("div", { class: "queue linhas-cad" }, l.slice(0, lim).map(card)),
         l.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { S.limPend[s] = lim + 50; render(); } },
           `Mostrar mais ${Math.min(50, l.length - lim)} (de ${l.length})`) : null);
@@ -62,34 +80,56 @@
   function card(c) {
     const esp = duracao(c.status_desde);
     const contato = c.status === "aguardando_contato";
+    const volta = voltou(c);
+    const reenviou = c.status === "aguardando_analise" && !!c.reenviado_em;
+    const reps = c.reprovacoes_lista || [];
     const destacado = S.destaque === c.id || S.destaque === "_mostrado_" + c.id;
     const cx = S.caixa[c.id];
     const prevPassou = c.previsao && new Date(c.previsao) < Date.now();
-    // 009z5 (pedido do usuário): uma linha só, sem "Detalhes": nome, situação, só o botão de copiar o ID,
-    // cidade · quem enviou · quando, e à direita Editar dados e Encerrar
-    const copiarId = !c.id_app ? el("span", { class: "meta", text: "Sem ID" }) : el("button", { class: "btn small", type: "button", "data-copiar-id": c.id_app, title: "ID " + c.id_app, onclick: async (e) => {
-      const bt = e.currentTarget;
-      try { await navigator.clipboard.writeText(String(c.id_app)); bt.textContent = "ID copiado"; App.uso?.("botao:copiar_id"); } catch (_) { bt.textContent = "Não deu para copiar"; }
-      setTimeout(() => { if (bt.isConnected) bt.replaceChildren("Copiar ID", el("span", { class: "so-leitor", text: " " + c.id_app })); }, 1600);
-    } }, "Copiar ID", el("span", { class: "so-leitor", text: " " + c.id_app }));  // o ID fica para o leitor de tela e para a busca da página
-    return el("article", { class: "card linha-cad" + (contato ? " contato" : "") + (prevPassou ? " previsao-passou" : "") + (destacado ? " destaque" : ""), "data-id": c.id },
-      el("div", { class: "head" },
-        el("span", { class: "name" }, el("span", { text: c.nome || "Sem nome" }), pill(c.status, true), copiarId,
-          destacado ? el("span", { class: "tag", text: "RECÉM-ENVIADO" }) : null, c.revisar ? botaoRevisar(c, true) : null),
-        el("span", { class: "espera" + (esp.velho ? " velho" : ""), title: "Desde " + dt(c.status_desde), text: (contato ? "contato há " : "há ") + esp.txt })),
-      el("div", { class: "meta linha-cad-info", text: [c.cidade,
-        staff() ? (c.enviado_por === S.me.id ? "enviado por você" : c.enviado_por_nome ? "enviado por " + c.enviado_por_nome : null) : null,
-        `em ${dt(c.enviado_em)}`, c.previsao ? `Previsão: até ${dt(c.previsao)}` : null].filter(Boolean).join(" · ") }),
-      contato ? el("div", { class: "motivo" }, el("b", { text: `Reprovado por ${c.decidido_por_nome} em ${dt(c.decidido_em)}: ` }), c.motivo, c.detalhe ? " — " + c.detalhe : "") : null,
-      c.observacao ? el("div", { class: "obs linha-cad-obs", title: c.observacao, text: c.observacao }) : null,  // 009z (pedido do usuário): o comentário aparece sem abrir
+    const titulo = c.id_app ? App.u.copiavel(c.id_app, "ID " + c.id_app, "mono pend-id") : el("span", { class: "meta", text: "Sem ID" });
+    const etiquetas = [
+      volta ? el("span", { class: "etq etq-ambar" }, App.ic("recorrente"), `voltou ao suporte ${c.voltas}×`) : null,
+      reenviou ? el("span", { class: "etq etq-verde" }, App.ic("turno"), "reenviou os dados") : null,
+      contato ? el("span", { class: "etq etq-vermelha", text: "reprovado: " + (c.motivo || reps[0]?.motivo || "sem motivo") }) : null,
+      reps.length >= 2 ? el("span", { class: "etq etq-vermelha", text: `reprovado ${reps.length}×` }) : null,
+      destacado ? el("span", { class: "tag", text: "RECÉM-ENVIADO" }) : null,
+      c.revisar && c.id_app ? botaoRevisar(c, true) : null].filter(Boolean);
+    const info = [c.cidade,
+      staff() ? (c.enviado_por === S.me.id ? "enviado por você" : c.enviado_por_nome ? "enviado por " + c.enviado_por_nome : null) : null,
+      "em " + quando(c.enviado_em),
+      contato ? `reprovado ${c.decidido_por_nome ? "por " + (c.decidido_por === S.me.id ? "você" : c.decidido_por_nome) + " " : ""}em ${ddmm(c.decidido_em)}` : `esperando há ${esp.txt}`,
+      c.previsao ? `Previsão: até ${dt(c.previsao)}` : null].filter(Boolean).join(" · ");
+    return el("article", { class: "card linha-cad" + (volta ? " volta" : "") + (contato ? " contato" : "") + (prevPassou ? " previsao-passou" : "") + (destacado ? " destaque" : ""), "data-id": c.id, "data-id-app": c.id_app || null },
+      el("div", { class: "head" }, el("span", { class: "name" }, titulo, ...etiquetas)),
+      el("div", { class: "meta linha-cad-info", title: "Desde " + dt(c.status_desde), text: info }),
+      reenviou && reps.length ? el("div", { class: "meta pend-antes", text: "Antes: " + reps.slice().reverse().map((r) => `${r.motivo === "Outro" && r.detalhe ? r.detalhe : r.motivo} (${ddmm(r.em)})`).join(" · ") }) : null,
+      volta ? el("div", { class: "pend-caixa ambar" }, `${quandoCap(c.voltou_em)}${c.voltou_texto ? ': "' + c.voltou_texto + '"' : ""}`) : null,
+      c.observacao ? el("div", { class: "pend-caixa linha-cad-obs", title: c.observacao, text: c.observacao }) : null,  // o comentário aparece sem abrir
       el("div", { class: "actions" },
-        staff() ? el("button", { class: "btn approve small", type: "button", onclick: (e) => decidir(c, "aprovar", e.currentTarget) }, "Aprovar") : null,
+        staff() && !contato ? el("button", { class: "btn approve small", type: "button", onclick: (e) => decidir(c, "aprovar", e.currentTarget) }, "Aprovar") : null,
         staff() && !contato ? el("button", { class: "btn reject small", type: "button", onclick: () => abrir(c.id, "reprovar") }, "Reprovar") : null,
+        contato ? el("button", { class: "btn small", type: "button", onclick: () => abrirReenviou(c) }, "Reenviou os dados") : null,
+        contato ? el("button", { class: "btn small", type: "button", onclick: () => mensagemDecisao({ c, acao: "reprovar", motivo: c.motivo || reps[0]?.motivo || "", detalhe: c.detalhe }) }, "Mensagem de reprovação") : null,
         !staff() ? el("span", { class: "meta", text: contato ? "O responsável vai retomar o contato com o entregador." : "Aguardando análise do responsável." }) : null,
         el("span", { class: "spacer" }),
         el("button", { class: "btn link", type: "button", onclick: () => App.abrirCadastro(c.id) }, "Editar dados"),
         staff() ? el("button", { class: "btn link", type: "button", onclick: () => abrir(c.id, "encerrar") }, "Encerrar") : null),
       cx ? caixa(c, cx) : null);
+  }
+  // "Reenviou os dados": o entregador mandou de novo; o cadastro volta para análise
+  function abrirReenviou(c) {
+    const txt = el("input", { placeholder: "O que mudou (opcional)", "aria-label": "O que mudou", maxlength: "300", id: "reenv-texto" });
+    const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
+    const d = App.u.janela("Reenviou os dados: ID " + (c.id_app || "sem ID"),
+      el("p", { class: "meta", style: "margin:0", text: "O cadastro volta para Aguardando análise." }),
+      el("label", {}, "O que mudou", txt), erro,
+      el("div", { class: "actions" },
+        el("button", { class: "btn primary", type: "button", id: "reenv-ok", onclick: async (e) => {
+          const b = e.currentTarget; b.disabled = true; erro.hidden = true;
+          try { await rpc("reenviar_cadastro", { p_cadastro: c.id, p_texto: txt.value.trim() || null }); d.close(); toast("Voltou para análise."); delete S.eventos[c.id]; await carregar(); }
+          catch (err) { b.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; } } }, "Voltar para análise"),
+        el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+    txt.focus();
   }
   const fld = (k, v, mono) => el("div", {}, el("dt", { text: k }), el("dd", { class: mono ? "mono" : null, text: v || "—" }));
 
@@ -133,7 +173,7 @@
       const sel = el("select", { "aria-label": "Motivo da reprovação" }, el("option", { value: "", text: "Escolha o motivo" }),
         ...(S.motivos?.reprovacao || []).map((m) => el("option", { value: m, text: m })));
       const txt = el("input", { placeholder: "Detalhe (obrigatório se escolher Outro)", "aria-label": "Detalhe", maxlength: "300" });
-      const d = App.u.janela("Reprovar: " + (c.nome || "ID " + c.id_app),
+      const d = App.u.janela("Reprovar: " + (c.id_app ? "ID " + c.id_app : c.nome || "cadastro"),
         el("div", { class: "grid2" }, sel, txt),
         el("div", { class: "actions" },
           el("button", { class: "btn reject", type: "button", onclick: async (e) => { await decidir(c, "reprovar", e.currentTarget, sel.value, txt.value); if (!sel.value) return; d.close(); depois?.(); } }, "Confirmar reprovação"),
@@ -162,7 +202,7 @@
     if (!box) return;
     box.hidden = !d;
     if (!d) return box.replaceChildren();
-    const quem = d.c.nome || (d.c.id_app ? "ID " + d.c.id_app : "o entregador");
+    const quem = d.c.id_app ? "ID " + d.c.id_app : d.c.nome || "o entregador";
     box.replaceChildren(el("span", { text: `${d.acao === "aprovar" ? "Aprovado" : "Reprovado"}: ${quem}.` }),
       el("button", { class: "btn small primary", type: "button", onclick: () => mensagemDecisao(d) }, "Gerar mensagem para o entregador"),
       el("button", { class: "btn link", type: "button", onclick: () => { S.ultimaDecisao = null; mostrarDecisao(); } }, "Fechar"));
@@ -398,7 +438,7 @@
   ["#f-idapp"].forEach((s) => $(s).addEventListener("input", () => { clearTimeout(histT); histT = setTimeout(verHistorico, 500); }));
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const v = { idApp: $("#f-idapp").value.trim(), nome: $("#f-nome").value.trim(), cidade: $("#f-cidade").value.trim().replace(/\s+/g, " ").toUpperCase(), obs: $("#f-obs").value.trim() };
+    const v = { idApp: $("#f-idapp").value.trim(), cidade: $("#f-cidade").value.trim().replace(/\s+/g, " ").toUpperCase(), obs: $("#f-obs").value.trim() };
     const temId = !!v.idApp;
     const errs = {
       idapp: !temId ? "Preencha o ID do entregador." : temId && v.idApp.length < 4 ? "ID muito curto. Confira." : "",
@@ -409,7 +449,7 @@
     if (first) return $("#f-" + first).focus();
     const btn = $("#b-enviar"); btn.disabled = true;
     try {
-      const r = await rpc("enviar_cadastro", { p_id_app: v.idApp || null, p_cpf: null, p_cidade: v.cidade, p_observacao: v.obs || null, p_nome: v.nome || null });
+      const r = await rpc("enviar_cadastro", { p_id_app: v.idApp || null, p_cpf: null, p_cidade: v.cidade, p_observacao: v.obs || null, p_nome: null });
       // sem id: o cadastro não foi criado (a resposta traz o motivo)
       if (!r.id) {
         const erro = $("#form-erro"); erro.textContent = r.erro; erro.hidden = false;
@@ -427,7 +467,7 @@
   });
 
   // ---------- filtros ----------
-  ["#q-pend", "#f-pend-status", "#f-pend-cidade"].forEach((s) => $(s).addEventListener("input", render));
+  ["#q-pend", "#f-pend-cidade"].forEach((s) => $(s).addEventListener("input", render));
   ["#q-hist", "#f-hist-status", "#f-hist-cidade", "#f-hist-meus"].forEach((s) => $(s).addEventListener("input", filtrarHist));
 
   App.modulo({

@@ -243,7 +243,7 @@
   const PARA_CIDADE = { engajamento_movimento: "engajamento_cidade" };
   const MARCADORES = "{nome} {infracao} {regra} {ocorrencia} {punicao} {termino} {agravante} {reincidencia} {cidade} {estabelecimento} {meu_nome} {leves_limite} {leves_janela} {leves_situacao}";
   const primeiroNome = (n) => { const p = (n || "").trim().split(/\s+/)[0] || ""; return p ? p[0].toUpperCase() + p.slice(1).toLowerCase() : ""; };
-  const preencher = (texto, v) => texto.replace(/\{(\w+)\}/g, (m, k) => (v[k] ?? "")).replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  const preencher = (texto, v) => texto.replace(/\{(\w+)\}/g, (m, k) => (k === "nome" && !v[k] ? m : (v[k] ?? "")))  /* 0.1.0: sem nome, o {nome} fica escrito para trocar à mão */.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   async function carregarMensagens(forcar) { if (!M.dados || forcar) M.dados = await rpc("mensagens"); return M.dados; }
   async function copiar(texto, onde) {
     try { await navigator.clipboard.writeText(texto); toast("Mensagem copiada."); }
@@ -354,7 +354,7 @@
       const horas = Number($("#fe-msg-horas").value) || null, oc = Number($("#fe-msg-ocorrencia").value) || 1;
       const agr = $("#fe-msg-agravante").value.trim();
       const Bq = App.bloqueios || {};
-      $("#fe-msg-texto").value = preencher(mod.texto, { nome: nome || "[nome]",
+      $("#fe-msg-texto").value = preencher(mod.texto, { nome: nome || "{nome}",
         estabelecimento: $("#fe-msg-estab").value.trim() || "[estabelecimento]", cidade: cs.value || "[cidade]", meu_nome: primeiroNome(S.me?.nome),
         infracao: inf ? (leve ? nomeInf.charAt(0).toLowerCase() + nomeInf.slice(1) : nomeInf) : "[infração]",
         regra: inf?.explicacao || "[explique a regra]",

@@ -49,7 +49,7 @@
     const chave = b.leve ? "leve" : b.situacao === "liberado_antes" ? "liberacao" : b.horas == null ? "encerramento" : "restricao";
     const nomeInf = (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, "");
     const v = {
-      nome: App.mensagens.primeiroNome(b.nome) || "[nome]", cidade: b.cidade || "",
+      nome: App.mensagens.primeiroNome(b.nome) || "", cidade: b.cidade || "",
       infracao: b.leve ? nomeInf.charAt(0).toLowerCase() + nomeInf.slice(1) : nomeInf,
       regra: App.mensagens.explicacao(b.infracao_id) || "[explique a regra]",
       ocorrencia: b.ocorrencia ? ord(b.ocorrencia) : "", punicao: horasTxt(b.horas), termino: termino(b.fim),

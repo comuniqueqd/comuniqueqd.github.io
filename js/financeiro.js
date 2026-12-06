@@ -103,7 +103,7 @@
   function botaoMensagem(l) {
     if (!l.lancado || !App.mensagens) return null;
     return el("button", { class: "btn small", type: "button", onclick: () => App.mensagens.abrir(l.tipo === "ajuste_bairro" ? "ajuste_bairro" : "adicional_lancado", {
-      nome: App.mensagens.primeiroNome(l.nome_entregador) || "[nome]", valor: brl(l.valor), pedido: l.pedido || "[código do pedido]",
+      nome: App.mensagens.primeiroNome(l.nome_entregador) || "", valor: brl(l.valor), pedido: l.pedido || "[código do pedido]",
       bairro_informado: l.bairro_informado || "", bairro_real: l.bairro_real || "", cidade: l.cidade || "" }) }, "Mensagem");
   }
   function botaoApagar(l) {

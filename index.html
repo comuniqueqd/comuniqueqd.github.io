@@ -96,13 +96,9 @@
   <section class="view" id="v-pendentes" hidden>
     <h2 id="pend-titulo">Cadastros em andamento</h2>
     <p class="sub" id="pend-sub">Do que espera há mais tempo para o mais recente.</p>
-    <div class="toolbar">
-      <input id="q-pend" type="search" placeholder="Buscar por nome, ID ou cidade" aria-label="Buscar pendentes">
-      <select id="f-pend-status" aria-label="Filtrar por situação">
-        <option value="">Todas as situações</option>
-        <option value="aguardando_analise">Aguardando análise</option>
-        <option value="aguardando_contato">Aguardando novo contato</option>
-      </select>
+    <div class="toolbar pend-filtros">
+      <input id="q-pend" type="search" placeholder="Buscar por ID ou cidade" aria-label="Buscar pendentes por ID ou cidade">
+      <div id="pend-tiles" class="tiles filtro-contagem" role="group" aria-label="Filtrar por situação"></div>
       <select id="f-pend-cidade" aria-label="Filtrar por cidade"><option value="">Todas as cidades</option></select>
     </div>
     <div id="pend-decisao" class="decisao-feita" role="status" hidden></div>
@@ -114,7 +110,7 @@
     <h2>Novo cadastro</h2>
     <p class="sub">Depois de enviar, você vai para Pendentes e acompanha a análise.</p>
     <form data-foco-inicial class="cad" id="form" novalidate>
-      <p class="sub" style="margin:0">Obrigatório: <strong>ID do entregador</strong> e <strong>cidade</strong>. O ID não pode se repetir. O Comunique não guarda CPF. Com <strong>ID e nome</strong>, a ficha do entregador já nasce no envio.</p>
+      <p class="sub" style="margin:0">Obrigatório: <strong>ID do entregador</strong> e <strong>cidade</strong>. O ID não pode se repetir. O Comunique não guarda CPF. O nome não é pedido: o monitoramento vê no sistema.</p>
       <div class="grid2">
         <label for="f-idapp">ID do entregador <span class="hint">Letras e números</span>
           <input id="f-idapp" class="mono" autocomplete="off" spellcheck="false" maxlength="40" placeholder="ID no aplicativo de entregas">
@@ -122,9 +118,6 @@
         </label>
       </div>
       <div id="f-historico" aria-live="polite"></div>
-      <label for="f-nome">Nome do entregador <span class="hint">Sem o nome, o cadastro fica marcado para revisar</span>
-        <input id="f-nome" autocomplete="off" maxlength="120" placeholder="Nome completo">
-      </label>
       <label for="f-cidade"><span>Cidade <span class="req">*</span></span> <span class="hint">Escolha da lista ou digite no formato CIDADE - UF</span>
         <input id="f-cidade" list="cidades" autocomplete="off" placeholder="ITABAIANA - SE">
         <span class="err" id="e-cidade"></span>
