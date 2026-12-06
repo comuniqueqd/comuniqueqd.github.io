@@ -271,8 +271,8 @@
     box.replaceChildren(...[
       at("restricao", "Nova restrição", "atraso, problema na entrega", !!S.me?.papel_bloqueios),
       at("cadastro", "Enviar cadastro", "entregador pedindo aprovação", !!S.me?.papel),
-      at("adicional", "Registrar adicional", "valor combinado", !!S.me?.papel),
-      at("calculadora", "Calculadora de bairro", "bairro cobrado errado", !!S.me?.papel),
+      at("adicional", "Registrar adicional", "bairro errado ou valor combinado", !!S.me?.papel),
+      at("calculadora", "Calculadora de bairro", "confere o valor do bairro", !!S.me?.papel),
       at("resolucao", "Resolução com parceiro", "avisa o responsável da cidade"),
     ].filter(Boolean));
   }
