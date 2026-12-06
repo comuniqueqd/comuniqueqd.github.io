@@ -60,6 +60,28 @@
     return perto ? { ...perto, digitado: txt.trim() } : null;
   }
 
+  // 0.1.0 (pedido do usuário): ver só o valor de um bairro, sem a comparação
+  function consulta(cidadeFn, listaId) {
+    const inp = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o bairro", class: "fe-consulta-campo" });
+    const out = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
+    const mostrar = () => {
+      const c = cidadeFn(), t = inp.value.trim();
+      if (!t) return out.replaceChildren();
+      if (!c) return out.replaceChildren(el("span", { class: "meta", text: "Escolha a cidade primeiro." }));
+      const b = achar(c, t);
+      out.replaceChildren(...(b ? [el("strong", { text: b.nome }), el("span", { class: "fe-recebe", text: `${brl(b.recebe)} para o entregador` }),
+        el("span", { class: "meta", text: `valor ${brl(b.valor)} − taxa do log ${brl(b.taxa_log)}${b.digitado ? ` · você digitou “${b.digitado}”` : ""}` })]
+        : [el("span", { class: "meta", text: "Bairro não encontrado nesta cidade." })]));
+    };
+    inp.addEventListener("input", mostrar);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
+    const box = el("div", { class: "fe-consulta" }, el("label", {}, el("span", { text: "Só quer ver o valor de um bairro?" }), inp), out);
+    box.atualizar = mostrar;
+    return box;
+  }
+  const feConsulta = consulta(() => $("#fe-cidade").value, "fe-bairros");
+  $("#fe-consulta").replaceChildren(feConsulta);
+
   // ---------- calculadora ----------
   const form = $("#fe-form"), erro = $("#fe-erro");
   const calc = () => {
@@ -68,7 +90,7 @@
     return { c, bi, br, dif: bi && br ? Math.round((br.recebe - bi.recebe) * 100) / 100 : null };
   };
   $("#fe-id").addEventListener("input", (e) => (e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, "")));
-  $("#fe-cidade").addEventListener("change", (e) => { F.cidade = e.target.value; $("#fe-informado").value = ""; $("#fe-real").value = ""; renderCalc(); });
+  $("#fe-cidade").addEventListener("change", (e) => { F.cidade = e.target.value; $("#fe-informado").value = ""; $("#fe-real").value = ""; renderCalc(); feConsulta.atualizar(); });
   ["#fe-informado", "#fe-real"].forEach((s) => $(s).addEventListener("input", () => renderResultado()));
   form.addEventListener("input", () => { erro.hidden = true; });
   form.addEventListener("reset", () => { erro.hidden = true; setTimeout(() => { $("#fe-cidade").value = F.cidade; renderResultado(); $("#fe-informado").focus(); }); });
@@ -421,7 +443,7 @@
   App.ferramentas = {
     async tarifas() { if (!F.dados) F.dados = await rpc("tarifas_bairros"); return F.dados; },
     cidadesComBairros: () => (F.dados?.cidades || []).filter((c) => c.bairros > 0).map((c) => c.nome),
-    bairrosDa, achar,
+    bairrosDa, achar, consulta,
     calcular(cidade, txtInformado, txtReal) {
       const bi = achar(cidade, txtInformado), br = achar(cidade, txtReal);
       return { bi, br, dif: bi && br ? Math.round((br.recebe - bi.recebe) * 100) / 100 : null };

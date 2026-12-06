@@ -510,6 +510,10 @@ form.cad label.check { display: inline-flex; flex-direction: row; align-items: c
 form.cad label.check input { width: auto; margin: 0; }
 fieldset.fe-registrar { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin: 0; display: grid; gap: 12px; }
 fieldset.fe-registrar legend { font-weight: 600; padding: 0 6px; }
+.fe-consulta { display: grid; gap: var(--s2); padding: var(--s3); border: 1px dashed var(--line-forte); border-radius: var(--radius); background: var(--bg); }
+.fe-consulta-res { display: flex; flex-wrap: wrap; gap: 4px var(--s3); align-items: baseline; }
+.fe-consulta-res:empty { display: none; }
+#fi-aj-consulta { margin: var(--s2) 0 var(--s3); }
 .fe-calc { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
 .fe-lado { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 2px; background: var(--bg); }
 .fe-lado.vazio { border-style: dashed; }

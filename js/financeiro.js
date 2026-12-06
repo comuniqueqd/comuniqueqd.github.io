@@ -95,7 +95,9 @@
       dif < 0 ? el("p", { class: "warn-msg", text: `O bairro real paga menos (${brl(dif)}). O ajuste fica zero; confira os bairros.` }) : null));
   }
   ["#fi-aj-informado", "#fi-aj-real"].forEach((x) => $(x).addEventListener("input", renderAjuste));
-  $("#fi-aj-cidade").addEventListener("change", () => { $("#fi-aj-informado").value = ""; $("#fi-aj-real").value = ""; renderAjuste(); });
+  const ajConsulta = AJ()?.consulta(() => $("#fi-aj-cidade").value, "fi-bairros");   // 0.1.0: ver só o valor de um bairro
+  if (ajConsulta) $("#fi-aj-consulta").replaceChildren(ajConsulta);
+  $("#fi-aj-cidade").addEventListener("change", () => { $("#fi-aj-informado").value = ""; $("#fi-aj-real").value = ""; renderAjuste(); ajConsulta?.atualizar(); });
   $("#fi-lancado").addEventListener("change", () => { $("#fi-pedido-req").hidden = $("#fi-lancado").checked; });
   async function enviarAjuste(falha, confirmar) {
     const { c, bi, br } = ajCalc(), repetido = $("#fi-repetido");
