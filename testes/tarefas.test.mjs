@@ -57,7 +57,7 @@ const tarefa = async (p, id) => (await rpc(p, "listar_atividades")).find((x) => 
 
 await t("tipos de tarefa com previsão padrão e os motivos do contato com entregador", async () => {
   const r = await rpc(sup, "tipos_tarefa");
-  igual(r.tipos.length, 7, "009z36: só os tipos ativos");
+  igual(r.tipos.length, 8, "009z36 + v0.1.0b (resolução com parceiro): só os tipos ativos");
   igual(r.tipos.find((x) => x.tipo === "procurar_entregador").prazo_horas, 168);
   igual([r.motivos_contato.length, r.motivos_estabelecimento.length], [7, 6]);
   await falha(rpc(sup, "salvar_prazo_tipo_tarefa", { p_tipo: "fazer_contato", p_prazo_horas: 12 }), "");

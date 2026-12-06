@@ -1,4 +1,4 @@
--- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a 009z36 rodadas), tirada do banco com pg_get_functiondef.
+-- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a v0.1.0b rodadas), tirada do banco com pg_get_functiondef.
 -- Esta função foi mudada por "remendo" (troca de texto via pg_get_functiondef) em alguma migração, então o corpo
 -- inteiro não existia escrito em nenhum arquivo. A partir daqui, mudar esta função = criar uma migração nova com
 -- o corpo inteiro (create or replace) e atualizar este arquivo. O teste test:casa confere que o arquivo e o banco
@@ -28,6 +28,7 @@ begin
     when 'revisar_registro' then obrig := array['referencia', 'motivo']; opc := array[]::text[];
     when 'criar_comunicado' then obrig := array['cidade', 'motivo']; opc := array[]::text[];
     when 'procurar_entregador' then obrig := array['cidade']; opc := array['horarios', 'detalhe'];
+    when 'resolucao_parceiro' then obrig := array['estabelecimento', 'cidade', 'motivo']; opc := array['pedido', 'id_app', 'detalhe'];
     when 'livre' then obrig := array[]::text[]; opc := array[]::text[];
     else raise exception 'Tipo de tarefa desconhecido.';
   end case;
@@ -37,7 +38,8 @@ begin
       if k = any (obrig) then
         raise exception 'Preencha: %.', case k when 'cidade' then 'a cidade' when 'quantidade' then 'a quantidade' when 'contato' then 'o nome do estabelecimento'
           when 'motivo' then 'o motivo' when 'id_app' then 'o ID do entregador' when 'tratativa' then 'se é tratativa' when 'pedido' then 'o código do pedido'
-          when 'problema' then 'o problema' when 'valor' then 'o valor' when 'referencia' then 'o registro a revisar' else k end;
+          when 'problema' then 'o problema' when 'valor' then 'o valor' when 'referencia' then 'o registro a revisar'
+          when 'estabelecimento' then 'o estabelecimento' else k end;
       end if;
       continue;
     end if;
@@ -65,6 +67,11 @@ begin
   if p_tipo = 'contato_entregador' and not coalesce((saida->>'tratativa')::boolean, false)
      and not coalesce(saida->>'motivo' = any (public.motivos_contato_entregador() || array['Solicitação de troca', 'Ajuda por conta de veículo']), false) then
     raise exception 'Escolha o motivo do contato.';
+  end if;
+  if p_tipo = 'resolucao_parceiro' then
+    if not (saida->>'motivo' = any (public.motivos_resolucao_parceiro())) then raise exception 'Escolha o motivo.'; end if;
+    if saida->>'motivo' = 'Outro' and saida->>'detalhe' is null then raise exception 'Conte o que aconteceu nos detalhes.'; end if;
+    if not exists (select 1 from public.cidades x where x.nome = saida->>'cidade') then raise exception 'Escolha uma cidade da lista.'; end if;
   end if;
   return saida;
 end $function$;

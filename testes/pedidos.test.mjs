@@ -918,7 +918,7 @@ await t("009z35: atividade da equipe não tem prazo", async () => {
 
 await t("009z36: tarefa nasce sem prazo, com a previsão do tipo; tipos que saíram não aparecem", async () => {
   const tp = await rpc(mon, "tipos_tarefa");
-  igual(tp.tipos.map((x) => x.tipo), ["procurar_entregador", "contato_entregador", "fazer_contato", "criar_comunicado", "ativar_entregadores", "ativar_parceiro", "livre"]);
+  igual(tp.tipos.map((x) => x.tipo).sort(), ["procurar_entregador", "contato_entregador", "fazer_contato", "criar_comunicado", "ativar_entregadores", "ativar_parceiro", "resolucao_parceiro", "livre"].sort());   // a ordem muda quando o teste roda a 009z36 de novo
   igual(tp.tipos.find((x) => x.tipo === "procurar_entregador").nome, "Buscar novos entregadores");
   const a = await rpc(mon, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "rafa0001", cidade: "LAGARTO - SE", motivo: "Dificuldades para entregar" } });
   const d = await um("select prazo, round(extract(epoch from previsao - criada_em) / 3600) h from atividades where id = $1", [a.id]);
