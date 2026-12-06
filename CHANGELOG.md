@@ -2,6 +2,10 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.1 (06/12/2026, silenciosa)
+
+- **Consultar entregador**: cada restrição da ficha tem "Gerar mensagem" (restrição, encerramento, liberação ou leve; com a tratativa pendente e sua, "Contato feito: concluir a tratativa" depois de copiar).
+
 ## 0.1.0 "Cole o ID e pronto" (06/12/2026)
 
 Banco: `supabase/v0.1.0-cole-o-id.sql` e `supabase/v0.1.0b-atendimento.sql`, nesta ordem.
