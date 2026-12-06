@@ -112,7 +112,7 @@ await t("lista de parecidos já cadastrados e juntar dois deles (fica o valor do
   igual((await bairro("CENTRU")).ativo, false);
 });
 await t("o ajuste de bairro aceita o nome com erro pequeno (Taperinha → ITAPERINHA)", async () => {
-  const r = await rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "Taperinha",
+  const r = await rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0012", p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "Taperinha",
     p_id_app: "taper001", p_nome: "Teste Taperinha", p_origem: "qd" });
   igual([r.bairro_real, Number(r.valor)], ["ITAPERINHA", 3.5]);   // (8,99 − 0,99) − (5,49 − 0,99)
 });

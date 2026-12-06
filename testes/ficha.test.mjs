@@ -57,7 +57,7 @@ for (const [p, pa, pb] of [[mon, "monitorador", "monitorador"], [sup, "suporte",
 for (const p of [mon, sup, sup2]) await rpc(p, "entrar");
 await rpc(admin, "salvar_cidade", { p_nome: "LAGARTO - SE", p_responsavel_email: mon.email, p_ativa: true });
 let completo = false;   // depois de completar as migrações (009x3 tem p_confirmar)
-const adicional = (quem, id, nome, cidade = "LAGARTO - SE") => rpc(quem, "registrar_adicional", { p_cidade: cidade, p_id_app: id, p_nome: nome,
+const adicional = (quem, id, nome, cidade = "LAGARTO - SE") => rpc(quem, "registrar_adicional", { p_pedido: "TP0010", p_cidade: cidade, p_id_app: id, p_nome: nome,
   p_origem: "qd", p_mercado: false, p_motivo: "Chuva", p_valor_entrega: 5, p_valor_pedido: 50, p_valor_combinado: 10, ...(completo ? { p_confirmar: true } : {}) });   // 009x3: o mesmo adicional de novo pede confirmação
 const ficha = async (id) => um("select nome, cidade, criado_por_nome from entregadores where id_app = $1", [id]);
 
@@ -103,7 +103,7 @@ await t("sem ficha, o nome vem do último lançamento do mesmo ID; ficha existen
 await t("ajuste de bairro também cria a ficha", async () => {
   await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values
     ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'), ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}') on conflict do nothing`);
-  await rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "CENTRO", p_real: "BREJO", p_id_app: "AJU00001", p_nome: "Ana Ajuste", p_origem: "qd" });
+  await rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0011", p_cidade: "LAGARTO - SE", p_informado: "CENTRO", p_real: "BREJO", p_id_app: "AJU00001", p_nome: "Ana Ajuste", p_origem: "qd" });
   igual((await ficha("aju00001")).nome, "Ana Ajuste");
 });
 

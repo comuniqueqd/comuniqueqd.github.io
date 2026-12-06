@@ -98,10 +98,10 @@ await t("quando há CPF dentro de um jsonb, então ele sai e o jsonb continua v�
   igual(v.j, { n: 3, obs: "CPF [CPF removido]" });
 });
 await t("quando o ID tem ficha, então quem_e devolve nome e cidade", async () => {
-  igual(await rpc(admin, "quem_e", { p_id_app: " MESA0001 " }), { nome: "Fulano de Tal", cidade: "LAGARTO - SE", id_app: "mesa0001", tem_ficha: true });
+  igual(await rpc(admin, "quem_e", { p_id_app: " MESA0001 " }), { nome: "Fulano de Tal", fonte: "ficha", cidade: "LAGARTO - SE", id_app: "mesa0001", tem_ficha: true });
 });
 await t("quando o ID não tem ficha, então quem_e não inventa nome", async () => {
-  igual(await rpc(admin, "quem_e", { p_id_app: "naoexiste9" }), { nome: null, cidade: null, id_app: "naoexiste9", tem_ficha: false });
+  igual(await rpc(admin, "quem_e", { p_id_app: "naoexiste9" }), { nome: null, fonte: null, cidade: null, id_app: "naoexiste9", tem_ficha: false });
   igual(await rpc(admin, "quem_e", { p_id_app: "ab" }), null, "ID curto");
 });
 await t("quem não é da equipe não usa quem_e", async () => {

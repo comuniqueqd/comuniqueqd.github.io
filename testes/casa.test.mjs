@@ -415,12 +415,10 @@ await t("009y1e: atividade da equipe que alguém tinha pegado volta a ser da equ
   igual([n?.titulo, n?.cidade], ["Pizzaria Boa", "LAGARTO - SE"]);
 });
 
-await t("009z1 (A5-12): adicional sem nome do entregador é recusado pelo banco", async () => {
-  let erro = ""; try {
-    await rpc(sup, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "semficha9z", p_nome: null, p_origem: "qd", p_mercado: false, p_motivo: "Distância",
-      p_valor_entrega: 5, p_valor_pedido: 40, p_valor_combinado: 12, p_pedido: "ZZ-QQ" });
-  } catch (e) { erro = e.message; }
-  verdade(/preencha o nome/.test(erro), "recusa: " + erro);
+await t("009z1 (A5-12) → 0.1.0 (COM-8): adicional só com o ID e o código entra; o Tableau completa o nome depois", async () => {
+  const r = await rpc(sup, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "semficha9z", p_nome: null, p_origem: "qd", p_mercado: false, p_motivo: "Distância",
+    p_valor_entrega: 5, p_valor_pedido: 40, p_valor_combinado: 12, p_pedido: "ZZ-QQ" });
+  verdade(r.id, "gravou sem nome");
 });
 
 await t("009z1 (A5-10): quem aceitou a tarefa compartilhada sai da equipe e ela fica com quem participa", async () => {
@@ -533,7 +531,7 @@ await t("009z4 (A16-07): uso por dia sem quem usou; resumo só para o administra
 // ---------- 009z5 "Casa certa" ----------
 await t("009z5 (A5-23): ajuste de bairro repetido pede confirmação; com p_confirmar entra", async () => {
   await db.query("insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO Z', 5.49, 0.99, '{}'), ('LAGARTO - SE', 'BREJO Z', 8.49, 0.99, '{}') on conflict do nothing");
-  const a = { p_cidade: "LAGARTO - SE", p_informado: "CENTRO Z", p_real: "BREJO Z", p_id_app: "ajz00001", p_nome: "Ajuste Repetido", p_origem: "qd" };
+  const a = { p_cidade: "LAGARTO - SE", p_informado: "CENTRO Z", p_real: "BREJO Z", p_id_app: "ajz00001", p_nome: "Ajuste Repetido", p_origem: "qd", p_pedido: "AJZ001" };
   const r1 = await rpc(sup, "registrar_ajuste_bairro", a);
   verdade(!r1.precisa_confirmar && r1.valor > 0, "o 1º entra");
   const r2 = await rpc(sup, "registrar_ajuste_bairro", a);

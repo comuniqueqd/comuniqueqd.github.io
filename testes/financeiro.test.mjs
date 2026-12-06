@@ -93,7 +93,7 @@ await t("salvar bairro: cria em maiúsculas; recusa nome repetido, apelido de ou
 
 let ajuste;
 await t("ajuste de bairro: diferença do que o entregador recebe, com os valores gravados", async () => {
-  ajuste = await rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "BREJO",
+  ajuste = await rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0001", p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "BREJO",
     p_id_app: "fin00001", p_nome: "Zé das Entregas", p_origem: "qd" });
   igual([ajuste.tipo, ajuste.bairro_informado, ajuste.bairro_real, num(ajuste.recebe_informado), num(ajuste.recebe_real), num(ajuste.valor), ajuste.lancado, ajuste.meu],
         ["ajuste_bairro", "CENTRO", "BREJO", 4.5, 16, 11.5, false, true]);
@@ -107,9 +107,9 @@ await t("ajuste de bairro: acha pelo apelido; bairro igual ou desconhecido é re
   const r = await rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "Aldemar de Carvalho", p_real: "Sílvio Romero",
     p_id_app: "fin00002", p_nome: "Maria Teste", p_origem: "outros", p_lancado: true });
   igual([r.bairro_informado, num(r.recebe_real), num(r.valor), r.lancado, r.lancado_por_nome], ["ADEMAR DE CARVALHO", 4.8, 0.3, true, "Eduarda"]);
-  await falha(rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: "qd" }), "iguais");
-  await falha(rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "Lua", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: "qd" }), "não encontrado");
-  await falha(rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "Brejo", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: null }), "QD ou outros");
+  await falha(rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0002", p_cidade: "LAGARTO - SE", p_informado: "centro", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: "qd" }), "iguais");
+  await falha(rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0003", p_cidade: "LAGARTO - SE", p_informado: "Lua", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: "qd" }), "não encontrado");
+  await falha(rpc(sup, "registrar_ajuste_bairro", { p_pedido: "TP0004", p_cidade: "LAGARTO - SE", p_informado: "Brejo", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: null }), "QD ou outros");
   const neg = await rpc(sup, "registrar_ajuste_bairro", { p_cidade: "LAGARTO - SE", p_informado: "Brejo", p_real: "Centro", p_id_app: "fin00002", p_nome: "M", p_origem: "qd", p_lancado: true });
   igual(num(neg.valor), 0);
 });
@@ -117,20 +117,20 @@ await t("ajuste de bairro: acha pelo apelido; bairro igual ou desconhecido é re
 let adic;
 await t("adicional: valor = combinado − entrega; o nome vem da ficha quando não é digitado", async () => {
   await rpc(sup, "cadastrar_entregador", { p_id_app: "fic00001", p_nome: "Joana da Ficha", p_cidade: "LAGARTO - SE", p_comentario: null });
-  adic = await rpc(sup, "registrar_adicional", { p_cidade: null, p_id_app: "FIC00001", p_nome: null, p_origem: "qd", p_mercado: true,
+  adic = await rpc(sup, "registrar_adicional", { p_pedido: "TP0005", p_cidade: null, p_id_app: "FIC00001", p_nome: null, p_origem: "qd", p_mercado: true,
     p_motivo: "Pedido grande", p_valor_entrega: 6, p_valor_pedido: 180, p_valor_combinado: 15 });
   igual([adic.tipo, adic.nome_entregador, adic.cidade, num(adic.valor), adic.mercado, adic.lancado], ["adicional", "Joana da Ficha", "LAGARTO - SE", 9, true, false]);
-  await falha(rpc(sup, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "fic00001", p_nome: null, p_origem: "qd", p_mercado: false,
+  await falha(rpc(sup, "registrar_adicional", { p_pedido: "TP0006", p_cidade: "LAGARTO - SE", p_id_app: "fic00001", p_nome: null, p_origem: "qd", p_mercado: false,
     p_motivo: "Chuva", p_valor_entrega: 10, p_valor_pedido: 50, p_valor_combinado: 10 }), "maior que o valor da entrega");
-  await falha(rpc(sup, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "fic00001", p_nome: null, p_origem: "qd", p_mercado: null,
+  await falha(rpc(sup, "registrar_adicional", { p_pedido: "TP0007", p_cidade: "LAGARTO - SE", p_id_app: "fic00001", p_nome: null, p_origem: "qd", p_mercado: null,
     p_motivo: "Chuva", p_valor_entrega: 5, p_valor_pedido: 50, p_valor_combinado: 10 }), "mercado");
-  await falha(rpc(sup, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "x1", p_nome: "A", p_origem: "qd", p_mercado: false,
+  await falha(rpc(sup, "registrar_adicional", { p_pedido: "TP0008", p_cidade: "LAGARTO - SE", p_id_app: "x1", p_nome: "A", p_origem: "qd", p_mercado: false,
     p_motivo: "Chuva", p_valor_entrega: 5, p_valor_pedido: 50, p_valor_combinado: 10 }), "ID do entregador");
 });
 
 await t("aviso: a responsável da cidade recebe (categoria financeiro); quem registrou não; dá para silenciar", async () => {
   await marca();
-  await rpc(sup2, "registrar_adicional", { p_cidade: "LAGARTO - SE", p_id_app: "fin00003", p_nome: "Pedro Teste", p_origem: "outros", p_mercado: false,
+  await rpc(sup2, "registrar_adicional", { p_pedido: "TP0009", p_cidade: "LAGARTO - SE", p_id_app: "fin00003", p_nome: "Pedro Teste", p_origem: "outros", p_mercado: false,
     p_motivo: "Chuva", p_valor_entrega: 5, p_valor_pedido: 40, p_valor_combinado: 8 });
   const m = await novos(mon);
   igual([m.length, m[0]?.categoria, m[0]?.motivo, m[0]?.link], [1, "financeiro", "cidade", "#financeiro/lancamentos"]);
