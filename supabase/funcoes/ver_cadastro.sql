@@ -14,7 +14,7 @@ begin
   perform public.exigir_papel('moderador', 'monitorador', 'suporte');
   select * into c from public.cadastros where id = p_cadastro;
   if c.id is null then raise exception 'Cadastro não encontrado.'; end if;
-  return jsonb_build_object('id', c.id, 'id_app', c.id_app, 'voltas', c.voltas, 'voltou_em', c.voltou_em, 'voltou_texto', c.voltou_texto, 'reenviado_em', c.reenviado_em, 'cpf', c.cpf, 'nome', c.nome, 'cidade', c.cidade,
+  return jsonb_build_object('id', c.id, 'id_app', c.id_app, 'voltas', c.voltas, 'reprovacoes_lista', public.reprovacoes_do_cadastro(c.id), 'voltou_em', c.voltou_em, 'voltou_texto', c.voltou_texto, 'reenviado_em', c.reenviado_em, 'cpf', c.cpf, 'nome', c.nome, 'cidade', c.cidade,
     'observacao', c.observacao, 'status', c.status, 'situacao', public.status_texto(c.status),
     'enviado_por_nome', public.nome_de(c.enviado_por), 'enviado_em', c.enviado_em,
     'revisar', public.motivo_revisar_cadastro(c), 'revisado', c.revisado,

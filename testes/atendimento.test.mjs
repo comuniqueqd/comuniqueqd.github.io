@@ -273,6 +273,22 @@ await t("Cadastro sem nome não fica marcado para revisar (o monitoramento vê o
   igual(c.m, null, "revisar");
 });
 
+await t("Cadastro pode ser reprovado de novo depois de reenviado; a lista traz as reprovações", async () => {
+  const cid = (await um("select nome from public.cidades order by nome limit 1")).nome;
+  const { id } = await rpc(sup, "enviar_cadastro", { p_id_app: "rep2vezes", p_cpf: null, p_cidade: cid });
+  await rpc(admin, "decidir", { p_cadastro: id, p_acao: "reprovar", p_motivo: "Documento ilegível" });
+  await rpc(sup, "reenviar_cadastro", { p_cadastro: id, p_texto: "mandou outra foto" });
+  await rpc(admin, "decidir", { p_cadastro: id, p_acao: "reprovar", p_motivo: "Dados divergentes" });
+  let q = await rpc(sup, "quem_e", { p_id_app: "rep2vezes" });
+  igual(q.cadastro.status, "aguardando_contato", "status");
+  igual(q.cadastro.reprovacoes_lista.map((r) => r.motivo), ["Dados divergentes", "Documento ilegível"], "reprovações");
+  await rpc(sup, "reenviar_cadastro", { p_cadastro: id });
+  const l = (await rpc(admin, "listar_cadastros", { p_escopo: "pendentes" })).find((c) => c.id === id);
+  igual(l.status, "aguardando_analise", "voltou à análise");
+  igual(l.reprovacoes_lista.length, 2, "na lista");
+  await rpc(admin, "decidir", { p_cadastro: id, p_acao: "aprovar" });
+});
+
 await t("Internas sem acesso pela API", async () => {
   for (const fn of ["dados_tableau(text)", "completar_pelo_tableau()"])
     igual((await um(`select has_function_privilege('authenticated', 'public.${fn}', 'execute') p`)).p, false, fn);

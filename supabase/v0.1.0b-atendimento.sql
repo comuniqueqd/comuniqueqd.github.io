@@ -221,17 +221,35 @@ begin
   return null;
 end $$;
 
--- As listas de cadastro trazem as voltas (para o ícone e para subir nos Pendentes)
+-- Um cadastro pode ser reprovado várias vezes (o entregador reenvia e manda o dado errado de novo).
+-- Reprovações que valeram (sem as desfeitas), da mais recente para a mais antiga.
+create or replace function public.reprovacoes_do_cadastro(p_cadastro uuid)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select case when public.meu_papel() is null and auth.uid() is not null then null else coalesce((
+    select jsonb_agg(jsonb_build_object('em', e.em, 'motivo', e.motivo, 'detalhe', e.detalhe, 'por_nome', public.nome_de(e.por)) order by e.id desc)
+      from public.eventos e
+     where e.cadastro_id = p_cadastro and e.tipo = 'reprovado'
+       and not exists (select 1 from public.eventos d where d.cadastro_id = e.cadastro_id and d.tipo = 'desfeito'
+                        and d.detalhe = 'Desfeito: reprovado' and d.id > e.id
+                        and not exists (select 1 from public.eventos m where m.cadastro_id = e.cadastro_id and m.id > e.id and m.id < d.id
+                                         and m.tipo in ('aprovado', 'reprovado', 'encerrado', 'desfeito')))), '[]'::jsonb) end
+$$;
+
+-- As listas de cadastro trazem as voltas e as reprovações (para o ícone e para subir nos Pendentes)
 do $$
 declare f text; d text;
 begin
   foreach f in array array['public.listar_cadastros(text)', 'public.listar_cadastros_pagina(integer, integer, text, text, text, boolean)', 'public.ver_cadastro(uuid)'] loop
     if to_regprocedure(f) is null then raise notice 'Função não encontrada: %', f; continue; end if;
     d := pg_get_functiondef(to_regprocedure(f));
-    if position('''voltas''' in d) > 0 then continue; end if;
+    if position('reprovacoes_do_cadastro' in d) > 0 then continue; end if;
+    if position('''voltas''' in d) > 0 then   -- já tinha as voltas (rodada anterior desta migração)
+      d := replace(d, '''voltas'', c.voltas,', '''voltas'', c.voltas, ''reprovacoes_lista'', public.reprovacoes_do_cadastro(c.id),');
+      execute d; continue;
+    end if;
     if position('''id'', c.id, ''id_app'', c.id_app,' in d) = 0 then raise exception 'Trecho não encontrado em %', f; end if;
     d := replace(d, '''id'', c.id, ''id_app'', c.id_app,',
-      '''id'', c.id, ''id_app'', c.id_app, ''voltas'', c.voltas, ''voltou_em'', c.voltou_em, ''voltou_texto'', c.voltou_texto, ''reenviado_em'', c.reenviado_em,');
+      '''id'', c.id, ''id_app'', c.id_app, ''voltas'', c.voltas, ''reprovacoes_lista'', public.reprovacoes_do_cadastro(c.id), ''voltou_em'', c.voltou_em, ''voltou_texto'', c.voltou_texto, ''reenviado_em'', c.reenviado_em,');
     execute d;
   end loop;
 end $$;
@@ -253,7 +271,8 @@ begin
     'fonte', case when ficha then 'ficha' when reg then 'registro' when d.nome is not null or d.cidade is not null then 'tableau' end,
     'cadastro', case when c.id is not null then jsonb_build_object('id', c.id, 'status', c.status, 'situacao', public.status_texto(c.status),
       'nome', c.nome, 'cidade', c.cidade, 'enviado_em', c.enviado_em, 'enviado_por_nome', public.nome_de(c.enviado_por),
-      'motivo', c.motivo, 'detalhe', c.detalhe, 'voltas', c.voltas, 'voltou_em', c.voltou_em) end);
+      'motivo', c.motivo, 'detalhe', c.detalhe, 'voltas', c.voltas, 'voltou_em', c.voltou_em,
+      'reprovacoes_lista', public.reprovacoes_do_cadastro(c.id)) end);
 end $$;
 
 -- ---------------------------------------------------------------- COM-12 O que aconteceu
@@ -373,5 +392,5 @@ $$;
 
 grant execute on function public.registrar_resolucao_parceiro(text, text, text, text, text, text), public.lojas_da_cidade(text, text),
   public.motivos_resolucao_parceiro(), public.reenviar_cadastro(uuid, text), public.voltou_ao_suporte(uuid, text), public.quem_e(text),
-  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer), public.motivo_revisar_cadastro(public.cadastros) to authenticated;
+  public.o_que_aconteceu(integer, integer), public.registros_por_pessoa(integer), public.registros_da_pessoa(uuid, integer), public.motivo_revisar_cadastro(public.cadastros), public.reprovacoes_do_cadastro(uuid) to authenticated;
 revoke execute on function public.aviso_evento_ativacao() from public, anon, authenticated;

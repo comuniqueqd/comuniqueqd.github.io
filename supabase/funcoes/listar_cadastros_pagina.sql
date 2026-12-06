@@ -29,7 +29,7 @@ begin
     select f.* from filtrada f order by f.enviado_em desc, f.id offset (pag - 1) * por limit por)
   select jsonb_build_object(
     'itens', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', c.id, 'id_app', c.id_app, 'voltas', c.voltas, 'voltou_em', c.voltou_em, 'voltou_texto', c.voltou_texto, 'reenviado_em', c.reenviado_em, 'nome', c.nome, 'cidade', c.cidade, 'observacao', c.observacao,
+        'id', c.id, 'id_app', c.id_app, 'voltas', c.voltas, 'reprovacoes_lista', public.reprovacoes_do_cadastro(c.id), 'voltou_em', c.voltou_em, 'voltou_texto', c.voltou_texto, 'reenviado_em', c.reenviado_em, 'nome', c.nome, 'cidade', c.cidade, 'observacao', c.observacao,
         'status', c.status, 'enviado_por', c.enviado_por, 'enviado_por_nome', public.nome_de(c.enviado_por),
         'enviado_em', c.enviado_em, 'status_desde', c.status_desde,
         'motivo', c.motivo, 'detalhe', c.detalhe,
