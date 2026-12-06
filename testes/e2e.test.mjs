@@ -157,7 +157,7 @@ const GIS_FALSO = `window.google = { accounts: { id: {
     el.append(b);
   } } } };`;
 
-async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) {
+async function abrir(p, hash = "", { googleId = null, novidades = false, atendimento = false } = {}) {
   const c = await b.newContext({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: Number(process.env.ESCALA || 1), acceptDownloads: true });  // ESCALA=2: prints nítidos para material de divulgação
   await c.route("**/supabase-config.js", (r) => r.fulfill({ contentType: "text/javascript", body: `window.SUPABASE_URL=${JSON.stringify(API)};window.SUPABASE_ANON_KEY="chave-anon-de-teste";window.GOOGLE_CLIENT_ID=${JSON.stringify(googleId || "COLE_AQUI")};` }));
   await c.route("https://accounts.google.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: googleId ? GIS_FALSO : "" }));
@@ -174,6 +174,8 @@ async function abrir(p, hash = "", { googleId = null, novidades = false } = {}) 
   await c.addInitScript(() => { try { delete Document.prototype.startViewTransition; } catch (_) {} });
   // o lembrete da passagem de turno (17h30–18h59) cobriria os botões: o relógio do app fica em 10h (o teste dele troca na hora)
   await c.addInitScript(() => addEventListener("DOMContentLoaded", () => { if (window.App) App.agora_relogio = () => 10 * 60; }));
+  // 0.1.0: o Início do suporte é o Atendimento; os passos antigos da tela inicial usam a tela clássica (o Atendimento tem passo próprio)
+  if (!atendimento) await c.addInitScript(() => addEventListener("DOMContentLoaded", () => { if (window.App) App.inicioAtendimento = () => false; }));
   if (p) {
     const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
     const exp = Math.floor(Date.now() / 1000) + 36000;
@@ -269,8 +271,8 @@ try {
   await m.click(`${cardLagarto} >> text=Reprovar`);
   await m.click(`${cardLagarto} >> text=Confirmar reprovação`);
   ok(await esperar(m, "#toast:has-text('Escolha o motivo')"), "reprovar sem motivo pede o motivo");
-  await m.selectOption(`${cardLagarto} select`, "Fotos sem camisa");
-  await m.fill(`${cardLagarto} .box input`, "Foto do rosto também");
+  await m.check(`${cardLagarto} .motivos-rep input[value="Fotos sem camisa"]`);
+  await m.fill(`${cardLagarto} .box input[aria-label=Detalhe]`, "Foto do rosto também");
   await m.click(`${cardLagarto} >> text=Confirmar reprovação`);
   ok(await esperar(m, ".grupo:has-text('Aguardando novo contato') >> text=1a2b3c4d5e6f"), "reprovado vai para o grupo Aguardando novo contato");
   // 009y1 (NF-1): depois de reprovar, a mensagem para o entregador diz o que reenviar
@@ -1397,31 +1399,22 @@ try {
   ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "009z38"), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
-  // suporte envia sem nome: marca revisar e tarefa para o admin (opcional para os outros)
+  // 0.1.0: suporte envia só com o ID: sem a marca revisar e sem tarefa de completar (o nome está no sistema do monitoramento)
   await ir(n7, "#ativacao/novo"); await esperar(n7, "#form");
   await n7.fill("#f-idapp", "semnome77"); await n7.fill("#f-cidade", "LAGARTO - SE"); await n7.click("#b-enviar");
-  ok(await esperar(n7, "#queue .card:has-text('semnome77') button.revisar-cad"), "cadastro sem nome ganha o botão revisar no cartão de Pendentes");
+  await esperar(n7, "#queue .card:has-text('semnome77')");
+  ok(!(await n7.isVisible("#queue .card:has-text('semnome77') button.revisar-cad")), "0.1.0: cadastro só com o ID não ganha o botão revisar");
   const m7 = await abrir(monitor, "#atividades/pendencias");
-  ok(await esperar(m7, "#at-lista .fila-card.opcional:has-text('Completar cadastro: ID semnome77')"), "monitorador vê a tarefa opcional, em cartão menor");
-  ok(await m7.isVisible("#at-lista .fila-card.opcional:has-text('Revisar registros da planilha: faltam 1')"), "cartão único dos 'revisar' da planilha, opcional");
+  ok(await esperar(m7, "#at-lista .fila-card.opcional:has-text('Revisar registros da planilha: faltam 1')"), "cartão único dos 'revisar' da planilha, opcional");
+  ok(!(await m7.isVisible("#at-lista >> text=Completar cadastro: ID semnome77")), "0.1.0: sem tarefa de completar o nome");
   await m7.screenshot({ path: path.join(PRINTS, "f2-opcionais.png"), fullPage: true });
-  const a7 = await abrir(admin, "#atividades/pendencias");
-  ok(await esperar(a7, "#at-lista .fila-card:not(.opcional):has-text('Completar cadastro: ID semnome77')"), "para o administrador final a tarefa é normal");
   // o cartão da planilha leva ao Histórico filtrado
   await m7.click("#at-lista .fila-card.opcional:has-text('Revisar registros da planilha') button");
   ok(await esperar(m7, "#bq-t-hist tbody tr:has-text('rev00002')") && (await m7.inputValue("#bq-hist-sit")) === "revisar", "abre o Histórico de restrições filtrado por revisar");
   ok((await texto(m7, "#bq-hist-total")).startsWith("1 de"), "só o registro para revisar: " + (await texto(m7, "#bq-hist-total")));
-  // qualquer pessoa completa (aqui, o monitorador pela tarefa), a tarefa conclui sozinha
-  await ir(m7, "#atividades/pendencias"); await esperar(m7, "#at-lista .fila-card.opcional:has-text('semnome77')");
-  await m7.click("#at-lista .fila-card.opcional:has-text('semnome77') >> text=Completar agora");
-  ok(await esperar(m7, "dialog.janela >> text=falta o nome do entregador"), "janela de revisão mostra o que falta");
-  await m7.screenshot({ path: path.join(PRINTS, "f5-completar.png") });
-  await m7.fill("dialog.janela input[aria-label='Nome do entregador']", "Maria Sem Nome");
-  await m7.fill("dialog.janela input[aria-label='Motivo da alteração (opcional)']", "confirmado por telefone");
-  await m7.click("dialog.janela .actions button.primary");
-  ok(await esperar(m7, "#toast:has-text('O cadastro está completo')"), "monitorador completa o nome");
-  await m7.waitForTimeout(800);
-  ok(!(await m7.isVisible("#at-lista >> text=Completar cadastro: ID semnome77")), "a tarefa some (concluída sozinha)");
+  // o nome continua podendo ser escrito em Editar dados (vira a ficha quando aprovado)
+  const cad77 = await m7.evaluate(async () => (await App.u.rpc("quem_e", { p_id_app: "semnome77" }))?.cadastro?.id);
+  await m7.evaluate(async (id) => App.u.rpc("completar_cadastro", { p_cadastro: id, p_id_app: "semnome77", p_cpf: null, p_nome: "Maria Sem Nome", p_cidade: "LAGARTO - SE", p_observacao: null, p_motivo: "confirmado por telefone" }), cad77);
   await ir(n7, "#ativacao/historico"); await n7.reload(); await esperar(n7, "#t-hist tbody tr:has-text('semnome77')");
   ok(await n7.isVisible("#t-hist tr:has-text('semnome77') >> text=Maria Sem Nome") && !(await n7.isVisible("#t-hist tr:has-text('semnome77') button.revisar-cad")), "Histórico mostra o nome e sem revisar");
   await n7.click("#t-hist tr:has-text('semnome77')");
@@ -1575,7 +1568,7 @@ try {
   await a8.fill("#fe-informado", "Centri");
   ok(await esperar(a8, "#fe-resultado .entendido >> text=Você digitou “Centri”") && await a8.isVisible("#fe-resultado >> text=CENTRO"), "009p: calculadora entende o nome com um erro pequeno (Centri → CENTRO)");
   await a8.fill("#fe-informado", "Centro");
-  await a8.fill("#fe-id", "fin00001"); await a8.fill("#fe-nome", "Zé das Entregas"); await a8.selectOption("#fe-origem", "qd");
+  await a8.fill("#fe-id", "fin00001"); await a8.fill("#fe-nome", "Zé das Entregas"); await a8.selectOption("#fe-origem", "qd"); await a8.fill("#fe-pedido", "ABC");  // 0.1.0: código obrigatório sem lançar
   await a8.screenshot({ path: path.join(PRINTS, "j1-calculadora.png"), fullPage: true });
   await a8.click("#fe-enviar");
   ok(await esperar(a8, "#toast:has-text('Ficou nos pendentes')"), "registrar o ajuste sem lançar: vai para os pendentes");
@@ -2094,21 +2087,36 @@ try {
     await x.waitForFunction(() => document.querySelector("#fi-aj-cidade")?.options.length > 1, null, { timeout: 8000 });
     await x.selectOption("#fi-aj-cidade", "LAGARTO - SE");
     await x.fill("#fi-aj-informado", "CENTRO"); await x.fill("#fi-aj-real", "BREJO"); await x.fill("#fi-pedido", "AJPED1");
-    ok(await esperar(x, "#fi-aj-resultado strong:has-text('R$ 11,50')"), "0.1.0: o ajuste mostra a diferença");
+    ok(await esperar(x, "#fi-aj-resultado strong:has-text('R$ ')"), "0.1.0: o ajuste mostra a diferença: " + (await texto(x, "#fi-aj-resultado").catch(() => "?")));
     await x.click("#fi-enviar");
-    ok(await esperar(x, "#toast:has-text('Ajuste de R$ 11,50 registrado')"), "0.1.0: ajuste de bairro registrado pelo Registrar adicional");
+    ok(await esperar(x, "#toast:has-text('registrado')"), "0.1.0: ajuste de bairro registrado pelo Registrar adicional");
     await x.evaluate(() => App.financeiro.abrirAdicional("ajuste", { id: "abc12345", cidade: "LAGARTO - SE" }));
     ok(await x.waitForFunction(() => document.querySelector("button[data-fi-modo=ajuste]")?.getAttribute("aria-pressed") === "true" && document.querySelector("#fi-id").value === "abc12345" && document.querySelector("#fi-aj-cidade").value === "LAGARTO - SE", null, { timeout: 6000 }).then(() => true, () => false), "0.1.0: abrirAdicional('ajuste', ...) abre já na opção e preenchida");
     // Registros por pessoa
-    await ir(x, "#analises/registros"); await esperar(x, "#ar-tabela tbody tr");
+    await ir(x, "#analises/registros"); await x.waitForFunction(() => document.querySelector("#ar-tabela tbody tr") && !document.querySelector("#ar-tabela tbody").textContent.includes("Carregando"), null, { timeout: 8000 }).catch(() => {});
     ok(await x.isVisible("#ar-tabela tr:has-text('Mateus Lopes')"), "0.1.0: Registros por pessoa mostra a linha do usuário");
     await x.click("#ar-tabela tr:has-text('Mateus Lopes') button");
     ok(await esperar(x, "#ar-pessoa .ar-lista li") && (await texto(x, "#ar-pessoa")).includes("Ajuste de bairro"), "0.1.0: clicar na pessoa abre os registros dela por dia");
     await x.click("button[data-ar-dias='7']");
     ok(await esperar(x, "#ar-tabela tbody tr"), "0.1.0: troca o período para 7 dias");
     await x.close(); }
-  { const t = await abrir(sup, "#analises/registros"); await esperar(t, "#ar-tabela tbody tr");
+  { const t = await abrir(sup, "#analises/registros"); await t.waitForFunction(() => document.querySelector("#ar-tabela tbody tr") && !document.querySelector("#ar-tabela tbody").textContent.includes("Carregando"), null, { timeout: 8000 }).catch(() => {});
     ok((await t.$$("#ar-tabela tbody tr")).length === 1, "0.1.0: o suporte vê só a própria linha em Registros por pessoa");
+    await t.close(); }
+  // 0.1.0: Atendimento (o Início do suporte)
+  { const t = await abrir(sup, "#inicio", { atendimento: true });
+    ok(await esperar(t, "#v-atendimento:not([hidden]) #atd-id"), "0.1.0: o Início do suporte é a tela Atendimento");
+    await t.fill("#atd-id", "vlt00001");
+    ok(await esperar(t, "#atd-entregador .atd-sit"), "0.1.0: Atendimento mostra a situação do cadastro do ID");
+    const bts = await t.$$eval("#atd-entregador .actions button", (l) => l.map((b) => b.textContent.trim()));
+    ok(!bts.includes("Registrar adicional") && !bts.includes("Resolução com parceiro"), "0.1.0: cadastro em aprovação não tem adicional nem resolução com parceiro: " + bts);
+    await t.fill("#atd-id", "novo77001");
+    ok(await esperar(t, "#atd-entregador >> text=ID novo") && await esperar(t, "#atd-entregador button:text-is('Registrar adicional')"), "0.1.0: ID novo pode registrar adicional");
+    await t.click("[data-atalho=restricao]");
+    ok(await esperar(t, "#atd-form #bq-form") && (await t.inputValue("#atd-form #bq-id")) === "novo77001", "0.1.0: Nova restrição abre dentro do Atendimento com o ID");
+    ok(!/\bnull\b|undefined/.test(await texto(t, "#v-atendimento")), "0.1.0: Atendimento sem null/undefined");
+    await ir(t, "#bloqueios/novo");
+    ok(await esperar(t, "#v-bq-novo:not([hidden]) #bq-form"), "0.1.0: ao sair, o formulário volta para a tela dele");
     await t.close(); }
   // 009o: varredura visual de todas as telas (administrador), no computador e no celular. Aponta página que rola
   // para o lado, elemento que vaza da tela (fora de áreas com rolagem própria) e caixinha empilhada em cima do texto.

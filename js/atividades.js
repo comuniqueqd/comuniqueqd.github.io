@@ -257,7 +257,7 @@
     if (!A.tipos) return box.replaceChildren(carregandoEl());
     if (box.dataset.sig !== A.tipos.tipos.map((t) => t.tipo + t.prazo_horas).join("|")) {
       box.dataset.sig = A.tipos.tipos.map((t) => t.tipo + t.prazo_horas).join("|");
-      box.replaceChildren(...A.tipos.tipos.map((t) => el("button", { class: "nt-tipo" + (EQUIPE.includes(t.tipo) ? " equipe" : ""), type: "button", "data-tipo": t.tipo,
+      box.replaceChildren(...A.tipos.tipos.filter((t) => t.tipo !== "resolucao_parceiro").map((t) => el("button", { class: "nt-tipo" + (EQUIPE.includes(t.tipo) ? " equipe" : ""), type: "button", "data-tipo": t.tipo,
         onclick: () => { F.tipo = t.tipo; renderFormTarefa(); if (matchMedia("(max-width: 900px)").matches) App.u.rolar($("#at-form"), { block: "start" }); } },
         el("span", { class: "nt-ic" }, App.icTipo(t.tipo)),
         el("b", {}, t.nome, EQUIPE.includes(t.tipo) ? el("span", { class: "nt-eq", text: "da equipe" }) : null),

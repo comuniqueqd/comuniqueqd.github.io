@@ -204,6 +204,9 @@ try {
   await p.locator('#caixa-form input[type=radio][value="nao"]').check();
   await p.locator("#caixa-form select").selectOption("Chuva");
   await p.locator("#caixa-form button.primario").click();
+  ok(await p.locator("#caixa-form .erro", { hasText: "código do pedido" }).isVisible(), "0.1.0: Adicional não lançado pede o código do pedido");
+  await p.locator('#caixa-form input[aria-label="Código do pedido"]').fill("EXTPED");
+  await p.locator("#caixa-form button.primario").click();
   ok(await feito("R$ 4,50"), "Adicional: registra pelo painel");
 
   // Calculadora de bairro: cidade da página, os dois bairros, só falta o código do pedido

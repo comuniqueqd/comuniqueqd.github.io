@@ -62,30 +62,16 @@ await t("cadastro completo: sem marca e sem tarefa", async () => {
 });
 
 let incompleto;
-await t("cadastro sem nome: marca revisar e uma tarefa (normal p/ admin, opcional p/ os outros)", async () => {
+await t("0.1.0: cadastro sem nome não marca revisar nem cria tarefa (o nome está no sistema do monitoramento)", async () => {
   incompleto = (await rpc(sup, "enviar_cadastro", { p_id_app: "semn0001", p_cpf: null, p_cidade: "LAGARTO - SE" })).id;   // 008: devolve {id, ...}
   const l = (await rpc(sup, "listar_cadastros", { p_escopo: "meus" })).find((x) => x.id === incompleto);
-  igual(l.revisar, "falta o nome do entregador"); igual(l.tarefa_aberta, true);
-  const a = await um("select * from atividades where cadastro_id = $1", [incompleto]);
-  igual(a.opcional, true); igual(a.sugeridas_para, [await meusIds(admin)]);
-  const paraAdmin = (await rpc(admin, "listar_atividades")).find((x) => x.cadastro_id === incompleto);
-  igual([paraAdmin.opcional_para_mim, paraAdmin.pode_aceitar], [false, true]);
-  const paraSup2 = (await rpc(sup2, "listar_atividades")).find((x) => x.cadastro_id === incompleto);
-  igual([paraSup2.opcional_para_mim, paraSup2.pode_aceitar], [true, true], "opcional já aberta para todos");
-  if (!(await avisos(admin)).some((x) => x.texto.includes("cadastro para completar"))) throw new Error("admin sem aviso");
+  igual(l.revisar, null); igual(l.tarefa_aberta, false);
+  igual((await um("select count(*)::int n from atividades where cadastro_id = $1", [incompleto])).n, 0);
 });
 
-await t("quem aceita tira a tarefa dos outros", async () => {
-  const a = await um("select id from atividades where cadastro_id = $1", [incompleto]);
-  await rpc(sup2, "aceitar_atividade", { p_id: a.id });
-  const paraAdmin = (await rpc(admin, "listar_atividades")).find((x) => x.cadastro_id === incompleto);
-  igual(paraAdmin.pode_aceitar, false);
-  await falha(rpc(sup, "aceitar_atividade", { p_id: a.id }), "já foi aceita");
-});
-
-await t("suporte de outro cadastro abre e completa (antes/depois no histórico); a tarefa conclui sozinha", async () => {
+await t("suporte de outro cadastro abre e completa o nome (antes/depois no histórico)", async () => {
   const v = await rpc(sup2, "ver_cadastro", { p_cadastro: incompleto });
-  igual(v.revisar, "falta o nome do entregador");
+  igual(v.revisar, null);   // 0.1.0
   await falha(rpc(sup2, "completar_cadastro", { p_cadastro: incompleto, p_id_app: "semn0001", p_cpf: null, p_nome: null, p_cidade: "LAGARTO - SE" }), "Nada foi alterado");
   await falha(rpc(sup2, "completar_cadastro", { p_cadastro: incompleto, p_id_app: "semn0001", p_cpf: "123", p_nome: "Bia", p_cidade: "LAGARTO - SE" }), "CPF inválido");
   await falha(rpc(sup2, "completar_cadastro", { p_cadastro: incompleto, p_id_app: "comp0001", p_cpf: null, p_nome: "Bia", p_cidade: "LAGARTO - SE" }), "Outro cadastro");
@@ -93,8 +79,6 @@ await t("suporte de outro cadastro abre e completa (antes/depois no histórico);
   igual(r.revisar, null);
   const e = await um("select detalhe from eventos where cadastro_id = $1 and tipo = 'editado'", [incompleto]);
   igual(e.detalhe, "nome: (vazio) → Bia Lima · motivo: liguei pra ela");
-  const a = await um("select status, nota from atividades where cadastro_id = $1", [incompleto]);
-  igual([a.status, a.nota], ["concluida", "Dados do cadastro completados."]);
   igual((await rpc(sup2, "ver_cadastro", { p_cadastro: incompleto })).edicoes.length, 1);
   await falha(rpc(estranho, "completar_cadastro", { p_cadastro: incompleto, p_id_app: "x1234", p_cpf: null, p_nome: "X", p_cidade: "LAGARTO - SE" }));
 });
@@ -134,9 +118,10 @@ await t("ID com ficha de outro nome: revisar; monitorador marca como revisado; s
 });
 
 await t("sugerir tarefa: com pessoa = normal só para ela; sem pessoa = admin + opcional", async () => {
-  // 009s: todo cadastro novo tem ID; o "antigo" aqui é um sem nome
-  const id = await db.query("insert into cadastros (id_app, cidade, enviado_por) values ('antg0001', 'LAGARTO - SE', $1) returning id", [await meusIds(sup)]).then((r) => r.rows[0].id);
-  igual((await rpc(sup, "ver_cadastro", { p_cadastro: id })).revisar, "falta o nome do entregador");
+  // 0.1.0: sem nome não é mais "revisar"; o "antigo" aqui tem nome diferente da ficha
+  await rpc(mon, "registrar_bloqueio", { p_id_app: "antg0001", p_nome: "Ficha Antiga", p_cidade: "LAGARTO - SE", p_infracao: infr });
+  const id = await db.query("insert into cadastros (id_app, cidade, enviado_por, nome) values ('antg0001', 'LAGARTO - SE', $1, 'Outro Nome') returning id", [await meusIds(sup)]).then((r) => r.rows[0].id);
+  igual((await rpc(sup, "ver_cadastro", { p_cadastro: id })).revisar, "o ID já tem ficha com outro nome: Ficha Antiga");
   igual((await um("select count(*)::int n from atividades where cadastro_id = $1", [id])).n, 0, "cadastro antigo não gera tarefa");
   const tid = await rpc(sup, "sugerir_tarefa_cadastro", { p_cadastro: id, p_para: await meusIds(mon) });
   const a = await um("select opcional, titulo from atividades where id = $1", [tid]);

@@ -137,7 +137,7 @@
       [ent, comb].forEach((x) => x.addEventListener("input", atualizar));
       const motivo = el("select", { "aria-label": "Motivo" }, el("option", { value: "", text: "Escolha" }),
         ["Pedido grande", "Distância", "Chuva", "Horário de pico", "Sem entregador disponível", "Outro"].map((m) => el("option", { value: m, text: m })));
-      const pedido = el("input", { maxlength: 60, placeholder: "Opcional", autocomplete: "off", "aria-label": "Código do pedido" });
+      const pedido = el("input", { maxlength: 60, placeholder: "Obrigatório se ainda não lançou", autocomplete: "off", "aria-label": "Código do pedido" });
       const lancado = el("input", { type: "checkbox" });
       extra.push(el("div", { class: "g3" }, el("label", {}, "Entrega", ent), el("label", {}, "Pedido", ped), el("label", {}, "Combinado", comb)), conta,
         el("div", { class: "campo" }, el("span", { class: "rot", text: "De onde veio o pedido" }), radio("origem", [["qd", "QD"], ["outros", "Outros"]])),
@@ -152,6 +152,7 @@
         if (!origem) throw new Error("Escolha de onde veio o pedido (QD ou outros).");
         if (!mercado) throw new Error("Diga se o pedido é de mercado.");
         if (!motivo.value) throw new Error("Escolha o motivo do adicional.");
+        if (!lancado.checked && !limpo(pedido.value)) throw new Error("Preencha o código do pedido: o valor ainda não foi lançado no sistema.");
         // adicional repetido: o banco pergunta; o 2º clique em "Registrar adicional" confirma
         const chave = [v.id, e, c, limpo(pedido.value)].join("|"), confirmar = repetidoOk === chave;
         const r = await rpc("registrar_adicional", { p_cidade: v.cidade || null, p_id_app: v.id, p_nome: v.nome || null, p_origem: origem, p_mercado: mercado === "sim",
