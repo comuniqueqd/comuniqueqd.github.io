@@ -70,6 +70,7 @@
     App.mensagens.abrir(tarefa.tipo === "leves_acumuladas" ? "leve" : chave, v, null, { depois: { rotulo: "Contato feito: concluir a tratativa",
       fn: (btn) => concluir(tarefa.id, "Contato feito com a mensagem pronta.", btn, b.id) } });
   }
+  const tratativaMinha = (b) => staff() && b.tarefa?.status === "pendente" && (mod() || b.tarefa.responsavel_email === S.me.email);
   const botaoMensagem = (b, extra) => el("button", { class: "btn", type: "button", onclick: (e) => { e.stopPropagation(); gerarMensagem(b, extra); } }, "Gerar mensagem");
 
   function falta(iso) {
@@ -751,7 +752,10 @@
         el("td", {}, b.nome, b.cidade ? el("div", { class: "meta", text: b.cidade }) : null, alertaRevisar(b, true)),
         el("td", { text: b.infracao + (b.leve ? " (leve)" : "") }), el("td", { text: b.leve ? "—" : ord(b.ocorrencia) }), el("td", { text: horasTxt(b.horas) }), el("td", {}, pillSit(b.situacao)),
         el("td", { text: b.registrado_por_nome }), el("td", {}, bulletTratativa(b)),
-        el("td", { style: "white-space:nowrap" }, podeCorrigir(b) ? el("button", { class: "btn quiet small", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir") : null, botaoAnexos(b)))), "")));
+        el("td", { style: "white-space:nowrap" },
+          // pedido do usuário (06/12/2026): gerar a mensagem da restrição direto da ficha
+          el("button", { class: "btn quiet small", type: "button", onclick: () => tratativaMinha(b) && b.tarefa.tipo !== "completar_dados" ? mensagemTratativa(b, b.tarefa) : gerarMensagem(b) }, "Gerar mensagem"),
+          podeCorrigir(b) ? el("button", { class: "btn quiet small", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir") : null, botaoAnexos(b)))), "")));
   }
   const MOD_TXT = { ativacao: "ATIVAÇÃO", bloqueios: "RESTRIÇÕES" };
   function renderConsulta() {
