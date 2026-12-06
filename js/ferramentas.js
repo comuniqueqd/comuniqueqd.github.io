@@ -61,7 +61,7 @@
   }
 
   // 0.1.0 (pedido do usuário): ver só o valor de um bairro, sem a comparação
-  function consulta(cidadeFn, listaId) {
+  function consulta(cidadeFn, listaId, rotulo = "Só quer ver o valor de um bairro?", antes = null) {
     const inp = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o bairro", class: "fe-consulta-campo" });
     const out = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
     const mostrar = () => {
@@ -75,7 +75,7 @@
     };
     inp.addEventListener("input", mostrar);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    const box = el("div", { class: "fe-consulta" }, el("label", {}, el("span", { text: "Só quer ver o valor de um bairro?" }), inp), out);
+    const box = el("div", { class: "fe-consulta" }, antes, el("label", {}, el("span", { text: rotulo }), inp), out);
     box.atualizar = mostrar;
     return box;
   }
@@ -444,6 +444,25 @@
     async tarifas() { if (!F.dados) F.dados = await rpc("tarifas_bairros"); return F.dados; },
     cidadesComBairros: () => (F.dados?.cidades || []).filter((c) => c.bairros > 0).map((c) => c.nome),
     bairrosDa, achar, consulta,
+    // 0.1.0 (pedido do usuário): conferência rápida na tela inicial, com a cidade junto (lembra a última escolhida)
+    consultaRapida() {
+      const sel = el("select", { "aria-label": "Cidade do bairro" }), dl = el("datalist", { id: "atd-bairros" });
+      const encher = () => {
+        dl.replaceChildren(...bairrosDa(sel.value).map((b) => el("option", { value: b.nome })));
+        try { localStorage.setItem("comunique-bairro-cidade", sel.value); } catch (_) {}
+      };
+      const box = consulta(() => sel.value, "atd-bairros", "Bairro", el("label", {}, el("span", { text: "Cidade" }), sel));
+      box.classList.add("rapida"); box.append(dl);
+      sel.addEventListener("change", () => { encher(); box.atualizar(); });
+      this.tarifas().then(() => {
+        const cids = (F.dados?.cidades || []).filter((c) => c.bairros > 0).map((c) => c.nome);
+        let ult = null; try { ult = localStorage.getItem("comunique-bairro-cidade"); } catch (_) {}
+        sel.replaceChildren(...cids.map((c) => el("option", { value: c, text: c })));
+        if (ult && cids.includes(ult)) sel.value = ult;
+        encher();
+      }).catch(() => {});
+      return box;
+    },
     calcular(cidade, txtInformado, txtReal) {
       const bi = achar(cidade, txtInformado), br = achar(cidade, txtReal);
       return { bi, br, dif: bi && br ? Math.round((br.recebe - bi.recebe) * 100) / 100 : null };

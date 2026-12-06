@@ -278,6 +278,7 @@
   }
 
   function render() {
+    if (!$("#atd-bairro").childElementCount && App.ferramentas?.consultaRapida) $("#atd-bairro").replaceChildren(App.ferramentas.consultaRapida());   // 0.1.0
     renderAtalhos(); renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();
     const ag = $("#atd-acoes");
     if (ag) { const quer = !u.telaLarga?.(); if (quer && !ag.childElementCount) ag.replaceChildren(...(App.agora?.botoes() || [])); if (!quer) ag.replaceChildren(); }
