@@ -216,6 +216,7 @@
             : [x.cidade, x.infracao, x.fim ? `termina em ${termina(x.fim)}` : "sem prazo"].filter(Boolean).join(" · ") })),
         el("div", { class: "actions" },
           App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(x)) : null,
+          App.copiarId ? App.copiarId(x.id_app) : null,
           App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(x.id_app)) : null))))
         : el("p", { class: "meta", text: doTipo.length ? "Ninguém com esse filtro." : tipo === "prev" ? "Ninguém com restrição preventiva agora." : "Ninguém com restrição com prazo agora." }),
       ...(lista.length > R.lim ? [btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link")] : []));
@@ -285,7 +286,8 @@
       el("div", {}, btn(c.nome || "ID " + c.id_app, () => usarId(c.id_app), "link-ficha"),
         el("div", { class: "meta", text: [c.cidade, c.status === "aguardando_contato" ? "reprovado: esperando o entregador reenviar" : `enviado ${quando(c.enviado_em)}`,
           c.voltas ? `voltou ao suporte ${c.voltas}×` : ""].filter(Boolean).join(" · ") })),
-      c.status === "aguardando_contato" ? el("span", { class: "tag r", text: "reprovado" }) : null)))
+      c.status === "aguardando_contato" ? el("div", { class: "actions" }, el("span", { class: "tag r", text: "reprovado" }),
+        App.reenviouCadastro ? btn("Reenviou os dados", () => App.reenviouCadastro(c, () => { A.em = 0; A.cads = null; renderCadastros(); carregar().then(render); })) : null) : null)))
       : el("p", { class: "meta", text: "Nenhum cadastro seu esperando." }));
   }
 

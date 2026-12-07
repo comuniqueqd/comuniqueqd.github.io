@@ -2,6 +2,13 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.5 (07/12/2026, silenciosa)
+
+Só front.
+
+- **Atendimento → Com restrição agora**: botão "Copiar ID" em cada linha (com prazo e preventiva).
+- **Atendimento → Cadastros que você enviou e ainda esperam**: os reprovados que esperam o entregador ganham "Reenviou os dados" (a mesma janela de Pendentes: o cadastro volta para análise sem criar outro).
+
 ## 0.1.4 "Cadastros à vista" (07/12/2026, silenciosa)
 
 Só front.

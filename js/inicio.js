@@ -26,6 +26,7 @@
     catch (_) { bt.textContent = "Não deu para copiar"; }
     setTimeout(() => { if (bt.isConnected) bt.textContent = "Copiar ID"; }, 1600);
   } }, "Copiar ID");
+  App.copiarId = copiarId; // 0.1.5: também nas linhas de Com restrição agora (Atendimento)
   const souModerador = () => S.me?.papel === "moderador" || S.me?.papel_bloqueios === "moderador";
   async function buscarTira(chave) {
     tiras[chave] = { ...(tiras[chave] || {}), carregando: true, erro: null };

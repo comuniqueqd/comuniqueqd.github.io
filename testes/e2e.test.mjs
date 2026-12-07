@@ -2199,6 +2199,20 @@ try {
     const bts = await t.$$eval("#atd-entregador .actions button", (l) => l.map((b) => b.textContent.trim()));
     ok(!bts.some((x) => /cadastro|aprova/i.test(x)), "0.1.2: ID na base sem Enviar cadastro nem aprovação: " + bts);
     await t.close();
+    // 0.1.5: Copiar ID nas linhas de Com restrição agora; "Reenviou os dados" nos reprovados de "Cadastros que você enviou"
+    { const dq2 = new pg.Client({ connectionString: DB }); await dq2.connect();
+      await dq2.query(`insert into cadastros (id_app, nome, cidade, status, enviado_por) select 'reenv0015', 'Reenvio Teste', 'LAGARTO - SE', 'aguardando_contato', id from membros where email = 'suporte@x.com'`);
+      const t5 = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(t5, "#atd-b-rest:not([hidden])");
+      await t5.click("#atd-b-rest");
+      ok(await esperar(t5, "#atd-rest .atd-lista button[data-copiar-id]:text-is('Copiar ID')"), "0.1.5: Com restrição agora tem Copiar ID em cada linha");
+      ok(await esperar(t5, "#atd-cads li:has-text('Reenvio Teste') button:text-is('Reenviou os dados')"), "0.1.5: reprovado esperando tem Reenviou os dados");
+      await t5.screenshot({ path: path.join(AQUI, "prints", "p3-atendimento-copiar-reenviou.png"), fullPage: true });
+      await t5.click("#atd-cads li:has-text('Reenvio Teste') button:text-is('Reenviou os dados')");
+      await esperar(t5, "#reenv-ok"); await t5.click("#reenv-ok"); await sumir(t5, "dialog.janela[open]");
+      let st = ""; for (let i = 0; i < 20 && st !== "aguardando_analise"; i++) { await t5.waitForTimeout(250); st = (await dq2.query("select status from cadastros where id_app = 'reenv0015'")).rows[0]?.status; }
+      ok(st === "aguardando_analise", "0.1.5: Reenviou os dados no Atendimento volta o cadastro para análise: " + st);
+      ok(await t5.locator("#atd-cads li:has-text('Reenvio Teste') button:text-is('Reenviou os dados')").waitFor({ state: "detached", timeout: 8000 }).then(() => true, () => false), "0.1.5: e a lista se atualiza");
+      await dq2.end(); await t5.close(); }
     const m = await abrir(admin, "#inicio");
     ok(await esperar(m, "button.hoje-atd"), "0.1.2: Tarefas para hoje tem Visão de atendimento");
     await m.click("button.hoje-atd");

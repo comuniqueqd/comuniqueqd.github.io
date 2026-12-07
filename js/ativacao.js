@@ -122,7 +122,7 @@
       cx ? caixa(c, cx) : null);
   }
   // "Reenviou os dados": o entregador mandou de novo; o cadastro volta para análise
-  function abrirReenviou(c) {
+  function abrirReenviou(c, depois) {
     const txt = el("input", { placeholder: "O que mudou (opcional)", "aria-label": "O que mudou", maxlength: "300", id: "reenv-texto" });
     const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
     const d = App.u.janela("Reenviou os dados: ID " + (c.id_app || "sem ID"),
@@ -131,7 +131,7 @@
       el("div", { class: "actions" },
         el("button", { class: "btn primary", type: "button", id: "reenv-ok", onclick: async (e) => {
           const b = e.currentTarget; b.disabled = true; erro.hidden = true;
-          try { await rpc("reenviar_cadastro", { p_cadastro: c.id, p_texto: txt.value.trim() || null }); d.close(); toast("Voltou para análise."); delete S.eventos[c.id]; await carregar(); }
+          try { await rpc("reenviar_cadastro", { p_cadastro: c.id, p_texto: txt.value.trim() || null }); d.close(); toast("Voltou para análise."); delete S.eventos[c.id]; if (depois) depois(); else await carregar(); }
           catch (err) { b.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; } } }, "Voltar para análise"),
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
     txt.focus();
@@ -289,6 +289,7 @@
 
   // janela para completar ou corrigir um cadastro (aberta pelo botão revisar, pela tarefa ou pela busca)
   // 0.1.4: a tela inicial leva para a fila já filtrada em "Aguardando análise" (e na cidade, quando escolhida)
+  App.reenviouCadastro = abrirReenviou;   // 0.1.5: também no Atendimento (Cadastros que você enviou)
   App.irFilaCadastros = (cidade) => { S.pendCidadeIr = cidade || ""; if (location.hash === "#ativacao/pendentes") render(); else location.hash = "#ativacao/pendentes"; };
   App.abrirCadastro = async function abrirCadastro(id) {
     let c;
