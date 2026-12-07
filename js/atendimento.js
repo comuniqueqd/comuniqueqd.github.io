@@ -158,9 +158,9 @@
     const nome = q?.nome, emAprovacao = ["aguardando_analise", "aguardando_contato"].includes(q?.cadastro?.status);
     // 0.1.2 (pedido do usuário): ID que já está na base (ficha, Tableau, registros ou cadastro aprovado) já está rodando:
     // nada de enviar cadastro nem do que é da aprovação; ganha "Ver a ficha" e, com restrição agora, "Gerar mensagem"
-    const naBase = !emAprovacao && !!(q?.fonte || q?.cadastro?.status === "aprovado");
-    const c = naBase ? null : q?.cadastro, sit = situacaoCadastro(c), emEntrega = naBase || !c;
     const rest = (A.ativos || []).find((x) => String(x.id_app).toLowerCase() === A.id.toLowerCase());
+    const naBase = !emAprovacao && !!(q?.fonte || rest || q?.cadastro?.status === "aprovado");
+    const c = naBase ? null : q?.cadastro, sit = situacaoCadastro(c), emEntrega = naBase || !c;
     const acoes = [
       rest && App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(rest), "btn small primary") : null,
       naBase && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id)) : null,
@@ -263,7 +263,7 @@
   function renderAconteceu() {
     const box = $("#atd-aconteceu"); if (!box) return;
     if (!A.aconteceu) return box.replaceChildren(u.carregandoEl());
-    box.replaceChildren(A.aconteceu.length ? el("ul", { class: "atd-lista" }, ...A.aconteceu.slice(0, 8).map((x) => {
+    box.replaceChildren(A.aconteceu.length ? el("ul", { class: "atd-lista" }, ...A.aconteceu.slice(0, 3).map((x) => {
       const [t, d] = textoAconteceu(x);
       return el("li", {}, el("div", {}, el("div", { text: t }), el("div", { class: "meta", text: [d, quando(x.em)].filter(Boolean).join(" · ") })), acaoAconteceu(x));
     })) : el("p", { class: "meta", text: "Nada de novo nos últimos 7 dias. Quando alguém decidir um cadastro seu, tratar uma restrição ou responder uma resolução, aparece aqui." }));
@@ -294,7 +294,7 @@
     A.em = Date.now();
     const t = [
       rpc("registros_da_pessoa", { p_dias: 7 }).then((l) => (A.meus = l || [])),
-      rpc("o_que_aconteceu", { p_dias: 7, p_limite: 8 }).then((l) => (A.aconteceu = l || [])),
+      rpc("o_que_aconteceu", { p_dias: 7, p_limite: 3 }).then((l) => (A.aconteceu = l || [])),
     ];
     if (S.me?.papel) t.push(rpc("listar_cadastros", { p_escopo: "pendentes" }).then((l) => (A.cads = (l || []).filter((c) => c.enviado_por === S.me.id)
       .sort((a, b) => (b.status === "aguardando_contato") - (a.status === "aguardando_contato") || String(b.enviado_em).localeCompare(String(a.enviado_em))))));
@@ -306,6 +306,7 @@
   }
 
   $("#atd-id").addEventListener("input", (e) => { const v = ID(e.target.value); if (v !== e.target.value) e.target.value = v; aoDigitar(v); });
+  $("#atd-voltar").addEventListener("click", () => { location.hash = "#inicio"; });
   $("#atd-b-rest").addEventListener("click", () => { A.rest.aberto = !A.rest.aberto; renderRestricoes(); });
 
   App.modulo({

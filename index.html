@@ -42,8 +42,8 @@
       <div class="lateral-ola" aria-hidden="true"><b id="ola-lat"></b><span id="dia-lat"></span></div>
       <a href="#inicio" data-mod="inicio" class="item-inicio">Início</a>
       <a href="#atendimento" data-mod="atendimento">Atendimento</a>
-      <a href="#ativacao" data-grupo="entregadores">Entregadores <span class="count alert" id="c-grupo-entregadores" hidden title="Esperando por você">0</span></a>
       <a href="#monitoramento" data-mod="monitoramento">Monitoramento</a>
+      <a href="#ativacao" data-grupo="entregadores">Entregadores <span class="count alert" id="c-grupo-entregadores" hidden title="Esperando por você">0</span></a>
       <a href="#parceiros" data-mod="parceiros">Parceiros</a>
       <a href="#atividades" data-mod="atividades">Tarefas <span class="count alert" id="c-at-menu" hidden title="Pendências com você e tarefas em aberto">0</span></a>
       <a href="#ferramentas" data-mod="ferramentas">Ferramentas</a>
@@ -94,7 +94,7 @@
 
   <!-- 0.1.0 (COM-6): Atendimento, o Início do suporte (js/atendimento.js) -->
   <section class="view" id="v-atendimento" hidden>
-    <div class="atd-topo"><h2>Atendimento</h2><a class="btn small" id="atd-voltar" href="#inicio" hidden>Voltar para Tarefas para hoje</a><div class="acoes-agora" id="atd-acoes"></div></div>
+    <div class="atd-topo"><h2>Atendimento</h2><button type="button" class="btn small" id="atd-voltar" hidden>Voltar para Tarefas para hoje</button><div class="acoes-agora" id="atd-acoes"></div></div>
     <div id="atd-agora"></div>
     <div class="atd-grade">
       <div class="atd-col">
@@ -109,12 +109,12 @@
           <div id="atd-entregador" aria-live="polite"></div>
         </section>
         <div id="atd-form" class="atd-q atd-form" hidden></div>
+        <section class="atd-q" aria-labelledby="atd-bairro-t"><h3 id="atd-bairro-t">Valor do bairro</h3><div id="atd-bairro"></div></section>
       </div>
       <div class="atd-col">
         <section class="atd-q" aria-labelledby="atd-reg-t"><h3 id="atd-reg-t">Seus registros</h3><div id="atd-registros"></div></section>
         <section class="atd-q" aria-labelledby="atd-ac-t"><h3 id="atd-ac-t">O que aconteceu com o que você registrou</h3><div id="atd-aconteceu"></div></section>
         <section class="atd-q" id="atd-cads-sec" aria-labelledby="atd-cads-t"><h3 id="atd-cads-t">Cadastros que você enviou e ainda esperam</h3><div id="atd-cads"></div></section>
-        <section class="atd-q" aria-labelledby="atd-bairro-t"><h3 id="atd-bairro-t">Valor do bairro</h3><div id="atd-bairro"></div></section>
       </div>
     </div>
   </section>

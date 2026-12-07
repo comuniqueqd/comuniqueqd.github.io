@@ -61,21 +61,37 @@
   }
 
   // 0.1.0 (pedido do usuário): ver só o valor de um bairro, sem a comparação
-  function consulta(cidadeFn, listaId, rotulo = "Só quer ver o valor de um bairro?", antes = null) {
+  function consulta(cidadeFn, listaId, rotulo = "Só quer ver o valor de um bairro?", antes = null, comparar = false) {
     const inp = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o bairro", class: "fe-consulta-campo" });
     const out = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
+    // 0.1.2 (pedido do usuário): marcar a caixinha abre um 2º bairro e mostra o ajuste, como na Calculadora
+    const cb = el("input", { type: "checkbox" });
+    const inp2 = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o outro bairro", class: "fe-consulta-campo" });
+    const out2 = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
+    const campo2 = el("div", { class: "fe-comparar-campo", hidden: true }, el("label", {}, el("span", { text: "Bairro onde entregou" }), inp2), out2);
+    const cmp = el("div", { class: "fe-comparar" }, el("label", { class: "fe-marcar" }, cb, el("span", { text: "Comparar com outro bairro" })), campo2);
+    cb.addEventListener("change", () => { campo2.hidden = !cb.checked; if (cb.checked) inp2.focus(); else inp2.value = ""; mostrar(); });
+    const linha = (b) => [el("strong", { text: b.nome }), el("span", { class: "fe-recebe", text: `${brl(b.recebe)} para o entregador` }),
+      el("span", { class: "meta", text: `valor ${brl(b.valor)} − taxa do log ${brl(b.taxa_log)}${b.digitado ? ` · você digitou “${b.digitado}”` : ""}` })];
     const mostrar = () => {
-      const c = cidadeFn(), t = inp.value.trim();
-      if (!t) return out.replaceChildren();
-      if (!c) return out.replaceChildren(el("span", { class: "meta", text: "Escolha a cidade primeiro." }));
-      const b = achar(c, t);
-      out.replaceChildren(...(b ? [el("strong", { text: b.nome }), el("span", { class: "fe-recebe", text: `${brl(b.recebe)} para o entregador` }),
-        el("span", { class: "meta", text: `valor ${brl(b.valor)} − taxa do log ${brl(b.taxa_log)}${b.digitado ? ` · você digitou “${b.digitado}”` : ""}` })]
-        : [el("span", { class: "meta", text: "Bairro não encontrado nesta cidade." })]));
+      const c = cidadeFn(), t = inp.value.trim(), t2 = comparar && cb.checked ? inp2.value.trim() : "";
+      const b = c && t ? achar(c, t) : null, b2 = c && t2 ? achar(c, t2) : null;
+      if (!t) out.replaceChildren();
+      else if (!c) out.replaceChildren(el("span", { class: "meta", text: "Escolha a cidade primeiro." }));
+      else out.replaceChildren(...(b ? linha(b) : [el("span", { class: "meta", text: "Bairro não encontrado nesta cidade." })]));
+      if (!comparar) return;
+      if (!t2 || !c) return out2.replaceChildren();
+      if (!b2) return out2.replaceChildren(el("span", { class: "meta", text: "Bairro não encontrado nesta cidade." }));
+      const dif = b ? Math.round((b2.recebe - b.recebe) * 100) / 100 : null;
+      out2.replaceChildren(...linha(b2), dif == null ? null
+        : el("p", { class: "fe-dif" }, ...(dif > 0 ? [el("span", { text: "Ajuste: " }), el("strong", { text: brl(dif) }), el("span", { class: "meta", text: " a mais para o entregador" })]
+          : [el("span", { text: dif === 0 ? "Mesmo valor: sem ajuste." : "O bairro onde entregou paga menos: sem ajuste." })])));
     };
+    inp2.addEventListener("input", mostrar);
+    inp2.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
     inp.addEventListener("input", mostrar);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    const box = el("div", { class: "fe-consulta" }, antes, el("label", {}, el("span", { text: rotulo }), inp), out);
+    const box = el("div", { class: "fe-consulta" }, antes, el("label", {}, el("span", { text: rotulo }), inp), out, comparar ? cmp : null);
     box.atualizar = mostrar;
     return box;
   }
@@ -451,7 +467,7 @@
         dl.replaceChildren(...bairrosDa(sel.value).map((b) => el("option", { value: b.nome })));
         try { localStorage.setItem("comunique-bairro-cidade", sel.value); } catch (_) {}
       };
-      const box = consulta(() => sel.value, "atd-bairros", "Bairro", el("label", {}, el("span", { text: "Cidade" }), sel));
+      const box = consulta(() => sel.value, "atd-bairros", "Bairro", el("label", {}, el("span", { text: "Cidade" }), sel), true);
       box.classList.add("rapida"); box.append(dl);
       sel.addEventListener("change", () => { encher(); box.atualizar(); });
       this.tarifas().then(() => {

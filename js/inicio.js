@@ -711,7 +711,7 @@
         // 009z38 (pedido do usuário): pedir cidades (com responsável, o pedido é de sub-responsável)
         el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades"),
         // 0.1.2 (pedido do usuário): quem abre em Tarefas para hoje troca para a visão do suporte
-        el("a", { class: "btn small hoje-atd", href: "#atendimento" }, "Visão de atendimento")),
+        el("button", { type: "button", class: "btn small hoje-atd", onclick: () => { location.hash = "#atendimento"; } }, "Visão de atendimento")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
       metaMes() || "",
       // 009z41 (pedido do usuário): os números na largura toda e Da equipe no fim da tela

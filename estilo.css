@@ -516,6 +516,13 @@ fieldset.fe-registrar legend { font-weight: 600; padding: 0 6px; }
 .fe-consulta.rapida { border-style: solid; border-color: var(--line); grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: end; }
 .fe-consulta.rapida .fe-consulta-res { grid-column: 1 / -1; }
 @media (max-width: 480px) { .fe-consulta.rapida { grid-template-columns: minmax(0, 1fr); } }
+/* 0.1.2: comparar com outro bairro */
+.fe-consulta.rapida .fe-comparar { grid-column: 1 / -1; }
+.fe-comparar { display: grid; gap: var(--s2); }
+.fe-comparar-campo { display: grid; gap: var(--s2); }
+.fe-comparar-campo[hidden] { display: none; }
+.fe-dif { margin: 0; flex-basis: 100%; }
+.fe-marcar { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; justify-self: start; }
 #fi-aj-consulta { margin: var(--s2) 0 var(--s3); }
 .fe-calc { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
 .fe-lado { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 2px; background: var(--bg); }
