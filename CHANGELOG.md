@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.6 (07/12/2026, silenciosa)
+
+Só front.
+
+- **Atendimento**: o botão "Com restrição agora" fica sempre ao lado da caixa do ID (antes caía para baixo quando a coluna ficava estreita).
+
 ## 0.1.5 (07/12/2026, silenciosa)
 
 Só front.

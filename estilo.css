@@ -1881,8 +1881,8 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .atd-q { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s5); min-width: 0; }
 .atd-q > h3 { margin: 0 0 var(--s2); display: flex; align-items: center; gap: var(--s2); }
 .atd-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 14px; }
-.atd-idbox { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: stretch; margin-top: var(--s3); }
-#atd-id { flex: 1 1 260px; font-size: 22px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; }
+.atd-idbox { display: flex; flex-wrap: nowrap; gap: var(--s3); align-items: stretch; margin-top: var(--s3); }
+#atd-id { flex: 1 1 auto; min-width: 0; font-size: 22px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; }
 #atd-rest { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s4); }
 .atd-rest-filtros { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
 .atd-rest-filtros .pilulas { display: flex; flex-wrap: wrap; gap: var(--s2); }

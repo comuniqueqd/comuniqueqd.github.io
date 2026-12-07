@@ -2204,6 +2204,8 @@ try {
       await dq2.query(`insert into cadastros (id_app, nome, cidade, status, enviado_por) select 'reenv0015', 'Reenvio Teste', 'LAGARTO - SE', 'aguardando_contato', user_id from membros where email = 'suporte@x.com'`);
       const t5 = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(t5, "#atd-b-rest:not([hidden])");
       await t5.click("#atd-b-rest");
+      { const [ri, rb] = await Promise.all(["#atd-id", "#atd-b-rest"].map((q) => t5.$eval(q, (n) => n.getBoundingClientRect().toJSON())));
+        ok(rb.left >= ri.right - 1 && rb.top < ri.bottom, "0.1.6: Com restrição agora fica ao lado da caixa do ID"); }
       ok(await esperar(t5, "#atd-rest .atd-lista button[data-copiar-id]:text-is('Copiar ID')"), "0.1.5: Com restrição agora tem Copiar ID em cada linha");
       ok(await esperar(t5, "#atd-cads li:has-text('Reenvio Teste') button:text-is('Reenviou os dados')"), "0.1.5: reprovado esperando tem Reenviou os dados");
       await t5.screenshot({ path: path.join(AQUI, "prints", "p3-atendimento-copiar-reenviou.png"), fullPage: true });
