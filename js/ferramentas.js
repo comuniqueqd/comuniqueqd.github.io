@@ -66,11 +66,13 @@
     const out = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
     // 0.1.2 (pedido do usuário): marcar a caixinha abre um 2º bairro e mostra o ajuste, como na Calculadora
     const cb = el("input", { type: "checkbox" });
-    const inp2 = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o outro bairro", class: "fe-consulta-campo" });
+    // o 2º campo é o bairro que o cliente colocou no pedido; ajuste = bairro de cima (onde entregou) − bairro do pedido
+    const inp2 = el("input", { type: "search", list: listaId, autocomplete: "off", placeholder: "Digite o bairro do pedido", class: "fe-consulta-campo" });
     const out2 = el("div", { class: "fe-consulta-res", "aria-live": "polite" });
-    const campo2 = el("div", { class: "fe-comparar-campo", hidden: true }, el("label", {}, el("span", { text: "Bairro onde entregou" }), inp2), out2);
-    const cmp = el("div", { class: "fe-comparar" }, el("label", { class: "fe-marcar" }, cb, el("span", { text: "Comparar com outro bairro" })), campo2);
-    cb.addEventListener("change", () => { campo2.hidden = !cb.checked; if (cb.checked) inp2.focus(); else inp2.value = ""; mostrar(); });
+    const campo2 = el("div", { class: "fe-comparar-campo", hidden: true }, el("label", {}, el("span", { text: "Bairro que o cliente colocou no pedido" }), inp2), out2);
+    const cmp = el("div", { class: "fe-comparar" }, el("label", { class: "fe-marcar" }, cb, el("span", { text: "Comparar com o bairro do pedido" })), campo2);
+    const rot1 = el("span", { text: rotulo });
+    cb.addEventListener("change", () => { campo2.hidden = !cb.checked; rot1.textContent = cb.checked ? "Bairro onde entregou" : rotulo; if (cb.checked) inp2.focus(); else inp2.value = ""; mostrar(); });
     const linha = (b) => [el("strong", { text: b.nome }), el("span", { class: "fe-recebe", text: `${brl(b.recebe)} para o entregador` }),
       el("span", { class: "meta", text: `valor ${brl(b.valor)} − taxa do log ${brl(b.taxa_log)}${b.digitado ? ` · você digitou “${b.digitado}”` : ""}` })];
     const mostrar = () => {
@@ -82,16 +84,16 @@
       if (!comparar) return;
       if (!t2 || !c) return out2.replaceChildren();
       if (!b2) return out2.replaceChildren(el("span", { class: "meta", text: "Bairro não encontrado nesta cidade." }));
-      const dif = b ? Math.round((b2.recebe - b.recebe) * 100) / 100 : null;
-      out2.replaceChildren(...linha(b2), dif == null ? null
+      const dif = b ? Math.round((b.recebe - b2.recebe) * 100) / 100 : null;
+      out2.replaceChildren(...[...linha(b2), dif == null ? null
         : el("p", { class: "fe-dif" }, ...(dif > 0 ? [el("span", { text: "Ajuste: " }), el("strong", { text: brl(dif) }), el("span", { class: "meta", text: " a mais para o entregador" })]
-          : [el("span", { text: dif === 0 ? "Mesmo valor: sem ajuste." : "O bairro onde entregou paga menos: sem ajuste." })])));
+          : [el("span", { text: dif === 0 ? "Mesmo valor: sem ajuste." : "O bairro do pedido paga mais: sem ajuste." })]))].filter(Boolean));
     };
     inp2.addEventListener("input", mostrar);
     inp2.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
     inp.addEventListener("input", mostrar);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") e.preventDefault(); });
-    const box = el("div", { class: "fe-consulta" }, antes, el("label", {}, el("span", { text: rotulo }), inp), out, comparar ? cmp : null);
+    const box = el("div", { class: "fe-consulta" }, antes, el("label", {}, rot1, inp), out, comparar ? cmp : null);
     box.atualizar = mostrar;
     return box;
   }
