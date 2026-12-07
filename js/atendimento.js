@@ -5,7 +5,7 @@
 (() => {
   const { S, u } = App;
   const { $, el, rpc, toast, msgErro, dt, plural } = u;
-  const A = { id: "", quem: null, seq: 0, em: 0, rest: { aberto: false, cidade: "", q: "", lim: 5 }, form: null, motivos: null };
+  const A = { id: "", quem: null, seq: 0, em: 0, rest: { aberto: false, cidade: "", q: "", lim: 5, tipo: "" }, form: null, motivos: null };
   const staffBloq = () => ["moderador", "monitorador"].includes(S.me?.papel_bloqueios);
   App.inicioAtendimento = () => !!S.me && !staffBloq();
   const ID = (v) => String(v || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
@@ -194,21 +194,30 @@
     if (!A.rest.aberto) return box.replaceChildren();
     if (!l) return box.replaceChildren(u.carregandoEl());
     const R = A.rest, q = u.norm(R.q);
-    const cidades = [...new Set(l.map((x) => x.cidade).filter(Boolean))].sort();
-    const lista = l.filter((x) => (!R.cidade || x.cidade === R.cidade) && (!q || u.norm(`${x.nome || ""} ${x.id_app} ${x.cidade || ""}`).includes(q)));
+    // 0.1.3: "Com prazo | Preventiva" (a preventiva fica separada: não tem prazo, espera o contato com o responsável)
+    const prazo = l.filter((x) => !x.preventiva), prev = l.filter((x) => x.preventiva);
+    const tipo = R.tipo || (prazo.length || !prev.length ? "prazo" : "prev");
+    const doTipo = tipo === "prev" ? prev : prazo;
+    const cidades = [...new Set(doTipo.map((x) => x.cidade).filter(Boolean))].sort();
+    const seg = el("div", { class: "seg atd-seg", role: "group", "aria-label": "Tipo de restrição" },
+      ...[["prazo", "Com prazo", prazo.length], ["prev", "Preventiva", prev.length]].map(([k, t, n]) =>
+        el("button", { type: "button", "aria-pressed": String(tipo === k), onclick: () => { R.tipo = k; R.lim = 5; R.cidade = ""; renderRestricoes(); } }, `${t} `, el("span", { class: "n", text: String(n) }))));
+    const lista = doTipo.filter((x) => (!R.cidade || x.cidade === R.cidade) && (!q || u.norm(`${x.nome || ""} ${x.id_app} ${x.cidade || ""}`).includes(q)));
     const busca = el("input", { type: "search", class: "atd-rest-q", placeholder: "Buscar por nome, ID ou cidade", "aria-label": "Buscar entregadores com restrição", value: R.q,
       oninput: (e) => { R.q = e.target.value; R.lim = 5; renderRestricoes(); const n = $(".atd-rest-q"); n?.focus(); n?.setSelectionRange(n.value.length, n.value.length); } });
     const pilula = (c, txt) => el("button", { type: "button", class: "pilula", "aria-pressed": String(R.cidade === c), onclick: () => { R.cidade = c; R.lim = 5; renderRestricoes(); } }, txt);
     const termina = (fim) => { const m = Math.max(0, Math.round((new Date(fim) - Date.now()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.floor(m / 60)} h ${m % 60} min` : dt(fim); };
-    box.replaceChildren(
+    box.replaceChildren(seg,
       el("div", { class: "atd-rest-filtros" }, busca, cidades.length > 1 ? el("div", { class: "pilulas" }, pilula("", "Todas"), ...cidades.map((c) => pilula(c, c))) : null),
       lista.length ? el("ul", { class: "atd-lista" }, ...lista.slice(0, R.lim).map((x) => el("li", {},
         el("div", {}, btn(x.dados_pendentes || !x.nome ? "ID " + x.id_app : x.nome, () => usarId(x.id_app), "link-ficha"),
-          el("div", { class: "meta", text: [x.cidade, x.infracao, x.fim ? `termina em ${termina(x.fim)}` : "sem prazo"].filter(Boolean).join(" · ") })),
+          el("div", { class: "meta", text: x.preventiva
+            ? [x.cidade, App.bloqueios?.aguardando ? App.bloqueios.aguardando(x) : "aguardando contato", "desde " + dt(x.inicio).slice(0, 5)].filter(Boolean).join(" · ")
+            : [x.cidade, x.infracao, x.fim ? `termina em ${termina(x.fim)}` : "sem prazo"].filter(Boolean).join(" · ") })),
         el("div", { class: "actions" },
           App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(x)) : null,
           App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(x.id_app)) : null))))
-        : el("p", { class: "meta", text: l.length ? "Ninguém com esse filtro." : "Ninguém com restrição agora." }),
+        : el("p", { class: "meta", text: doTipo.length ? "Ninguém com esse filtro." : tipo === "prev" ? "Ninguém com restrição preventiva agora." : "Ninguém com restrição com prazo agora." }),
       ...(lista.length > R.lim ? [btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link")] : []));
   }
 

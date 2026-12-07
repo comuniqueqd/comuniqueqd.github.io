@@ -1,4 +1,4 @@
--- aviso_evento_bloqueio(): versão atual (todas as migrações até a 009x rodadas), tirada do banco com pg_get_functiondef.
+-- aviso_evento_bloqueio(): versão atual (todas as migrações até a 0.1.3 rodadas), tirada do banco com pg_get_functiondef.
 -- Esta função foi mudada por "remendo" (troca de texto via pg_get_functiondef) em alguma migração, então o corpo
 -- inteiro não existia escrito em nenhum arquivo. A partir daqui, mudar esta função = criar uma migração nova com
 -- o corpo inteiro (create or replace) e atualizar este arquivo. O teste test:casa confere que o arquivo e o banco
@@ -17,8 +17,8 @@ begin
   perform public.avisar_registro('bloqueios',
     format('%s %s: %s (%s) · %s%s', quem,
       case new.tipo
-        when 'registrado' then case when b.leve then 'registrou uma infração leve' else 'registrou um bloqueio' end
-        when 'liberado_antes' then case when b.horas is null then 'reverteu o encerramento' else 'liberou antes do prazo' end
+        when 'registrado' then case when b.preventiva then 'registrou uma restrição preventiva' when b.leve then 'registrou uma infração leve' else 'registrou um bloqueio' end
+        when 'liberado_antes' then case when b.preventiva then 'liberou a restrição preventiva' when b.horas is null then 'reverteu o encerramento' else 'liberou antes do prazo' end
         when 'tratativa_concluida' then 'concluiu a tratativa'
         when 'corrigido' then 'corrigiu os dados do bloqueio' when 'revisado' then 'marcou o bloqueio como revisado'
         when 'realocada' then 'realocou a tratativa' when 'pendencia_resolvida' then 'marcou como resolvido (' || lower(coalesce(new.detalhe, 'pendência')) || ')' else new.tipo end,

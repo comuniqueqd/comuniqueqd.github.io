@@ -108,6 +108,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z40-todas-no-inicio.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z42-numeros-entregadores.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0-cole-o-id.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0b-atendimento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.3-restricao-preventiva.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1243,6 +1244,49 @@ try {
         ok(r3.sla <= 5 && r3.nums === 0 && r3.rest.length <= 5 && r3.rest.every((b) => b.includes("Gerar mensagem") && b.includes("Copiar ID"))
             && r3.par.length <= 1 && r3.par.every(Boolean),
           "009z41b/009z43: entregadores numa coluna (até 5), restrições em andamento ao lado e os parceiros num quadro só: " + JSON.stringify(r3)); }
+      // 0.1.3 (proposta C aprovada): Restrição preventiva pelo botão do SLA, mensagem com o contato do responsável, Liberar
+      {
+        const dt3 = new pg.Client({ connectionString: DB }); await dt3.connect();
+        await dt3.query("update membros set telefone = '+55 00 91234-5678' where email = (select responsavel_email from cidades where nome = 'LAGARTO - SE')");
+        await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e01', 'Pedro Preventivo', 'LAGARTO - SE') on conflict do nothing");
+        await m.reload(); await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg");
+        if (await m.$("#inicio-hoje .hoje-sla .hoje-it button:text-is('Restrição preventiva')")) {
+          await m.click("#inicio-hoje .hoje-sla .hoje-it button:text-is('Restrição preventiva') >> nth=0");
+          ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg button[aria-pressed=true]:has-text('Preventiva')")
+            && (await m.inputValue("#inicio-hoje .hoje-prev-id")).length >= 4 && /atraso/.test(await m.inputValue("#inicio-hoje .hoje-prev-form textarea")),
+            "0.1.3: o botão do SLA abre a aba Preventiva com o ID e a observação preenchidos");
+        } else {
+          await m.click("#inicio-hoje .hoje-rest .hoje-seg button:has-text('Preventiva')");
+          await m.click("#inicio-hoje .hoje-rest button:text-is('Digitar um ID')");
+          ok(true, "0.1.3: (sem entregador no SLA neste banco: digitando o ID)");
+        }
+        await m.fill("#inicio-hoje .hoje-prev-id", "preve2e01");
+        await m.fill("#inicio-hoje .hoje-prev-form textarea", "5 atrasos em 30 entregas nos últimos 7 dias.");
+        ok(await m.isVisible("#inicio-hoje .hoje-prev-sem:has-text('Sem prazo')"), "0.1.3: o formulário diz que não tem prazo");
+        { const [a, b] = await m.$$eval("#inicio-hoje .hoje-prev-form input, #inicio-hoje .hoje-prev-form textarea", (l) => l.map((x) => x.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+          ok(Math.abs(a[0] - b[0]) < 1 && Math.abs(a[1] - b[1]) < 1, "0.1.3: os campos ID e Observação alinhados"); }
+        await m.screenshot({ path: path.join(AQUI, "prints", "p1-preventiva-form.png"), fullPage: true });
+        await m.click("#inicio-hoje .hoje-prev-bts button:text-is('Registrar restrição preventiva')");
+        ok(await esperar(m, "dialog.janela[open] textarea", 10000)
+          && /Fale com .+\+55 00 91234-5678|pelo \+55 00 91234-5678/.test(await m.inputValue("dialog.janela[open] textarea"))
+          && !/bloquei/i.test(await m.inputValue("dialog.janela[open] textarea")),
+          "0.1.3: registrar abre a mensagem da preventiva com o contato do responsável: " + (await m.inputValue("dialog.janela[open] textarea").catch(() => "")).slice(-160));
+        await m.keyboard.press("Escape"); await sumir(m, "dialog.janela[open]");
+        ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-it .hoje-det:has-text('aguardando contato com')"), "0.1.3: a preventiva aparece na aba, aguardando contato");
+        // o suporte vê a preventiva no Atendimento (Com restrição agora → Preventiva)
+        { const sx = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(sx, "#atd-b-rest:not([hidden])");
+          await sx.click("#atd-b-rest");
+          await esperar(sx, "#atd-rest .atd-seg button:has-text('Preventiva')"); await sx.click("#atd-rest .atd-seg button:has-text('Preventiva')");
+          ok(await esperar(sx, "#atd-rest .atd-lista .meta:has-text('aguardando contato com')") && !(await sx.$("#atd-rest button:text-is('Liberar')")),
+            "0.1.3: no Atendimento, Com restrição agora tem Com prazo | Preventiva; o suporte só vê (sem Liberar)");
+          await sx.screenshot({ path: path.join(AQUI, "prints", "p2-atendimento-preventiva.png"), fullPage: true });
+          await sx.close(); }
+        await m.click("#inicio-hoje .hoje-rest .hoje-it button:text-is('Liberar')");
+        await m.fill("#inicio-hoje .hoje-lib-txt", "Falou comigo e vai aceitar pedidos mais perto.");
+        await m.click("#inicio-hoje .hoje-lib button:text-is('Confirmar')");
+        ok(await esperar(m, "#toast >> text=Restrição preventiva liberada"), "0.1.3: Liberar com o que foi conversado");
+        await dt3.query("delete from bloqueios where preventiva"); await dt3.end(); await m.reload(); await esperar(m, "#inicio-hoje .hoje-rest");
+      }
       // 009z41 (pedido do usuário): só a semana, com o nível escrito, os ícones dentro de cada dia e o quadro da altura do vizinho
       { const r2 = await m.evaluate(() => {
           const pds = [...document.querySelectorAll("#inicio-hoje .hoje-risco .pd")];

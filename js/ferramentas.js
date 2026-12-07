@@ -407,7 +407,9 @@
         leves_limite: D.leves?.limite, leves_janela: D.leves?.janela_dias, leves_situacao: "",
         // 009z4: marcadores dos modelos novos, para completar à mão
         valor: "[valor]", pedido: "[código do pedido]", bairro_informado: "[bairro informado]", bairro_real: "[bairro certo]",
-        acordo: "[o que foi combinado]", vence: "[data]", motivo: "[motivo]", reenviar: "" });
+        acordo: "[o que foi combinado]", vence: "[data]", motivo: "[motivo]", reenviar: "",
+        // 0.1.3: contato do responsável da cidade
+        responsavel: "[responsável]", contato_responsavel: "[telefone]", contato_final: "Dúvidas? Fale com [responsável]: [telefone]." });
     }
     renderListas(D);
   }

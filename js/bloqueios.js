@@ -28,11 +28,15 @@
     if (h < 1) return `${Math.round(h * 60)} min`;
     return h % 24 === 0 && h >= 48 ? `${h / 24} dias (${h} h)` : `${Math.round(h * 100) / 100} h`.replace(".", ",");
   };
+  const punicaoTxt = (b) => (b.preventiva ? "Preventiva (sem prazo)" : horasTxt(b.horas));
   const TAREFA = { tratativa: "Tratativa", encerramento_parceria: "Encerramento de parceria", leves_acumuladas: "Contato por infrações leves", completar_dados: "Completar dados do entregador" };
   const ord = (n) => `${n}ª`;
   // 009z37 (pedido do usuário): a tratativa não atrasa mais (fecha sozinha quando a restrição termina);
   // no lugar do prazo, quando a restrição termina
+  // 0.1.3: a preventiva não tem fim; espera o entregador falar com o responsável da cidade
+  const aguardando = (b) => `aguardando contato${b.responsavel?.nome ? " com " + b.responsavel.nome : ""}`;
   const fimRestricao = (b) => {
+    if (b?.preventiva) return b.situacao === "bloqueado" ? aguardando(b) : "";
     if (!b?.fim) return b?.horas == null && b?.id ? "encerramento de parceria" : "";
     const d = new Date(b.fim);
     return (d > Date.now() ? "restrição termina " : "restrição terminou ") + d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
@@ -46,16 +50,21 @@
   // gera a mensagem ao entregador (sempre "restrição temporária" no texto); b = bloqueio (json_bloqueio ou o resultado do registro)
   // modelo e marcadores da mensagem de um bloqueio (também usado em Ferramentas → Mensagens prontas)
   function varsMensagem(b, extra = {}) {
-    const chave = b.leve ? "leve" : b.situacao === "liberado_antes" ? "liberacao" : b.horas == null ? "encerramento" : "restricao";
+    const chave = b.leve ? "leve" : b.situacao === "liberado_antes" ? "liberacao" : b.preventiva ? "restricao_preventiva" : b.horas == null ? "encerramento" : "restricao";
+    // 0.1.3: o contato do responsável da cidade no fim; sem responsável (ou sem telefone), responder a mensagem
+    const r = b.responsavel || {};
     const nomeInf = (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, "");
     const v = {
       nome: App.mensagens.primeiroNome(b.nome) || "", cidade: b.cidade || "",
       infracao: b.leve ? nomeInf.charAt(0).toLowerCase() + nomeInf.slice(1) : nomeInf,
       regra: App.mensagens.explicacao(b.infracao_id) || "[explique a regra]",
-      ocorrencia: b.ocorrencia ? ord(b.ocorrencia) : "", punicao: horasTxt(b.horas), termino: termino(b.fim),
+      ocorrencia: b.ocorrencia ? ord(b.ocorrencia) : "", punicao: punicaoTxt(b), termino: termino(b.fim),
       agravante: b.agravante ? `Foi considerado também: ${b.agravante.charAt(0).toLowerCase() + b.agravante.slice(1)}.\n` : "",
       reincidencia: !b.leve && b.horas == null && b.ocorrencia > 1 ? `Esta foi a sua ${ord(b.ocorrencia)} ocorrência desse tipo, e a política prevê o encerramento a partir dela.\n` : "",
-      leves_situacao: extra.leves ? ` Você está com ${extra.leves} de ${extra.limite}.` : "", ...extra.vars };
+      leves_situacao: extra.leves ? ` Você está com ${extra.leves} de ${extra.limite}.` : "",
+      responsavel: r.nome || "a equipe", contato_responsavel: r.telefone || "",
+      contato_final: r.nome && r.telefone ? `Dúvidas? Fale com ${r.nome}: ${r.telefone}.` : "Dúvidas? É só responder esta mensagem que a nossa equipe analisa.",
+      ...extra.vars };
     return { chave, v };
   }
   async function gerarMensagem(b, extra = {}) {
@@ -139,9 +148,9 @@
       el("dl", { class: "fields" },
         fld(b.leve ? "Infração leve" : "Infração", b.infracao),
         fld("Ocorrência", b.leve ? "Conta para o limite de leves" : b.ocorrencia < b.ocorrencia_total ? `${ord(b.ocorrencia)} para a punição (${ord(b.ocorrencia_total)} no histórico)` : ord(b.ocorrencia)),
-        fld("Punição", horasTxt(b.horas)),
+        fld("Punição", punicaoTxt(b)),
         fld("Início", dt(b.inicio)),
-        fld("Fim", b.fim ? dt(b.fim) : "—"),
+        fld("Fim", b.preventiva && b.situacao === "bloqueado" ? aguardando(b) : b.fim ? dt(b.fim) : "—"),
         fld("Cidade", b.cidade),
         fld("Registrado por", b.registrado_por === S.me.id ? "Você" : b.registrado_por_nome)),
       alertaRevisar(b),
@@ -206,7 +215,7 @@
     }
     const d = janela(b.revisar ? "Revisar registro" : "Corrigir dados da restrição",
       b.revisar ? el("div", { class: "alerta-revisar bloco" }, el("b", { text: "Por que revisar: " }), b.revisar) : null,
-      el("p", { class: "meta", style: "margin:0", text: `${b.infracao}${b.leve ? " (leve)" : ""} · ${dt(b.inicio)} · ${horasTxt(b.horas)} · registrado por ${b.registrado_por_nome}` }),
+      el("p", { class: "meta", style: "margin:0", text: `${b.infracao}${b.leve ? " (leve)" : ""} · ${dt(b.inicio)} · ${punicaoTxt(b)} · registrado por ${b.registrado_por_nome}` }),
       el("div", { class: "grid2" },
         el("label", {}, "ID do entregador", id),
         el("label", {}, "Nome do entregador", nome)),
@@ -750,7 +759,7 @@
       [["Data"], ["Nome registrado"], ["Infração"], ["Ocorr."], ["Punição"], ["Situação"], ["Registrado por"], ["Tratativa"], [""]],
       bl.map((b) => el("tr", {}, el("td", { text: dt(b.inicio) }),
         el("td", {}, b.nome, b.cidade ? el("div", { class: "meta", text: b.cidade }) : null, alertaRevisar(b, true)),
-        el("td", { text: b.infracao + (b.leve ? " (leve)" : "") }), el("td", { text: b.leve ? "—" : ord(b.ocorrencia) }), el("td", { text: horasTxt(b.horas) }), el("td", {}, pillSit(b.situacao)),
+        el("td", { text: b.infracao + (b.leve ? " (leve)" : "") }), el("td", { text: b.leve ? "—" : ord(b.ocorrencia) }), el("td", { text: punicaoTxt(b) }), el("td", {}, pillSit(b.situacao)),
         el("td", { text: b.registrado_por_nome }), el("td", {}, bulletTratativa(b)),
         el("td", { style: "white-space:nowrap" },
           // pedido do usuário (06/12/2026): gerar a mensagem da restrição direto da ficha
@@ -908,7 +917,7 @@
       const linha = el("tr", { class: "clicavel", onclick: (e) => { if (!e.target.closest("button, a")) alternarHist(b.id); } }, el("td", {}, pillSit(b.situacao), b.revisar ? el("div", {}, alertaRevisar(b, true)) : null),
         el("td", { class: "col-entregador" }, linkFicha(b), el("div", { class: "meta" }, el("span", { class: "mono", text: b.id_app }), " · " + (b.cidade || "sem cidade"))),
         el("td", { class: "col-infracao" }, el("div", {}, b.infracao, b.leve ? el("span", { class: "tag", style: "margin-left:6px", text: "LEVE" }) : null),
-          el("div", { class: "meta" }, horasTxt(b.horas) + (b.leve ? "" : " · " + ord(b.ocorrencia) + " ocorrência" + (b.ocorrencia < b.ocorrencia_total ? ` (${ord(b.ocorrencia_total)} no total)` : "")))),
+          el("div", { class: "meta" }, punicaoTxt(b) + (b.leve ? "" : " · " + ord(b.ocorrencia) + " ocorrência" + (b.ocorrencia < b.ocorrencia_total ? ` (${ord(b.ocorrencia_total)} no total)` : "")))),
         el("td", {}, el("span", { class: "nowrap-data", text: dt(b.inicio) }), el("div", { class: "meta", text: "por " + (b.registrado_por_nome || "—") })),
         el("td", {}, tratativaCurta(b)), acoes);
       return aberto ? [linha, el("tr", { class: "detalhe-hist" }, el("td", { colspan: String(cols.length) }, detalheHist(b)))] : [linha];
@@ -932,9 +941,9 @@
         el("dl", { class: "fields" },
           fld(b.leve ? "Infração leve" : "Infração", b.infracao),
           fld("Ocorrência", b.leve ? "Conta para o limite de leves" : b.ocorrencia < b.ocorrencia_total ? `${ord(b.ocorrencia)} para a punição (${ord(b.ocorrencia_total)} no histórico)` : ord(b.ocorrencia)),
-          fld("Punição", horasTxt(b.horas)),
+          fld("Punição", punicaoTxt(b)),
           fld("Início", dt(b.inicio)),
-          fld(sit === "bloqueado" ? "Libera em" : "Fim", b.fim ? dt(b.fim) + (sit === "bloqueado" ? ` (falta ${falta(b.fim)})` : "") : "—"),
+          fld(sit === "bloqueado" ? "Libera em" : "Fim", b.preventiva && sit === "bloqueado" ? aguardando(b) : b.fim ? dt(b.fim) + (sit === "bloqueado" ? ` (falta ${falta(b.fim)})` : "") : "—"),
           fld("Cidade", b.cidade),
           fld("Registrado por", b.registrado_por === S.me.id ? "Você" : b.registrado_por_nome),
           b.observacao ? fld("Observação", b.observacao) : null,
@@ -1065,7 +1074,7 @@
   ].forEach((s) => $(s).addEventListener("input", render));
   ["#bq-q-hist", "#bq-hist-sit", "#bq-hist-cidade", "#bq-hist-inf", "#bq-hist-quem", "#bq-hist-tipo", "#bq-hist-meus"].forEach((s) => $(s).addEventListener("input", filtrarHist));
 
-  App.bloqueios = { fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
+  App.bloqueios = { aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),

@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.3 "Restrição preventiva" (07/12/2026, silenciosa)
+
+Banco: `supabase/v0.1.3-restricao-preventiva.sql`. Os telefones dos responsáveis entram por SQL privado (fora do repositório).
+
+- **Restrição preventiva** (Tarefas para hoje): o quadro de restrições ganhou as abas "Em andamento | Preventiva" e não estica mais quando a cidade não tem restrição com prazo (abre na Preventiva). Cada entregador de "Entregadores que mais tiram do SLA" tem o botão "Restrição preventiva" (ou "Com restrição"), que abre o formulário com o ID e a observação preenchidos; os piores tempos sem restrição aparecem como sugeridos. Sem horas e sem prazo: fica até o entregador falar com o responsável da cidade, que libera escrevendo o que foi conversado. Conta como ocorrência de atraso (a próxima restrição por atraso conta a preventiva). Só monitorador e moderador registram e liberam, e só em cidade com responsável.
+- **Atendimento → Com restrição agora**: seletor "Com prazo | Preventiva" (o suporte vê e gera a mensagem).
+- **Mensagens**: restrição, encerramento e aviso de infração leve terminam com "Dúvidas? Fale com {responsável}: {telefone}." (cidade sem responsável: "Dúvidas? É só responder esta mensagem que a nossa equipe analisa."); modelo novo da restrição preventiva, sem prazo.
+
 ## 0.1.2 (07/12/2026, silenciosa)
 
 - **Atendimento**: sem a busca do topo e sem os atalhos (tudo sai do ID). ID que já está na base (ficha, registro, Tableau, aprovado ou com restrição agora) não mostra nada de cadastro ou aprovação e tem "Ver a ficha"; com restrição agora, "Gerar mensagem".

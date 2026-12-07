@@ -310,7 +310,8 @@
   // ---------- 009z34 "Tarefas para hoje" (proposta aprovada pelo usuário em 03/12/2026) ----------
   // Para o monitoramento (monitorador ou moderador das restrições) que é responsável por alguma cidade: os casos que mais
   // pesam nos indicadores da cidade (Tableau) e o que veio da equipe. "Feito" tira o item do dia e conta como tarefa.
-  const H = { cidade: null, dados: null, rest: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null };
+  const H = { cidade: null, dados: null, rest: null, ent: null, par: null, cal: null, ativ: null, trat: null, em: 0, chave: null, erro: null,
+    restAba: null, prev: null, liberando: null, contatos: {} };   // 0.1.3: abas do quadro de restrições e a preventiva
   const modoHoje = () => staffBloq() && !!H.dados?.cidade;
   // 0.1.0 (pedido do usuário): enquanto "tarefas_hoje" não responde, a tela antiga (Precisa de você, Atalhos) não aparece por baixo
   const esperandoHoje = () => staffBloq() && !H.dados && !H.erro;   // 009z35: o moderador entra mesmo sem cidade própria (todas as cidades)
@@ -380,7 +381,8 @@
       titulo: `Entregador que mais tira do SLA: ${x.nome || x.id}`,
       det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
       imp: `−${n1h(x.impacto_cidade, 1)} pt`,
-      acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null] }));
+      acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null,
+        botaoPreventiva(x)] }));
     const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
       return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
     const ondeC = (c) => (cid === "*" && c ? `${nomeCidade(c)} · ` : "");
@@ -445,12 +447,54 @@
   // 009z43 (pedido do usuário): restrições em andamento na cidade (Todas = todas), até 5; primeiro as com tratativa pendente,
   // depois as que terminam antes. Gerar mensagem e Copiar ID em todas; Resolver só com tratativa pendente
   // (marca a tratativa como resolvida; a restrição continua até o fim do prazo)
+  // 0.1.3 (proposta C aprovada pelo usuário): abas "Em andamento | Preventiva". A preventiva não tem prazo: fica até o entregador
+  // falar com o responsável da cidade, que libera ("O que foi conversado"). Sugeridos = piores tempos sem restrição agora.
+  const ativasH = () => (H.rest || []).filter((b) => b.situacao === "bloqueado" && !b.leve && (H.cidade === "*" || b.cidade === H.cidade));
+  const comRestricao = (id) => !!id && (H.rest || []).some((b) => (b.situacao === "bloqueado" || b.situacao === "encerramento") && String(b.id_app).toLowerCase() === String(id).toLowerCase());
+  const obsSla = (x) => `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa do entregador em ${x.pedidos} entregas nos últimos 7 dias (−${n1h(x.impacto_cidade, 1)} pt no SLA).`;
+  function escolherPreventiva(x) {
+    H.prev = { id: x.id || "", obs: obsSla(x), cidade: x.cidade || (H.cidade !== "*" ? H.cidade : null), chave: x.chave };
+    H.restAba = "prev"; App.render();
+    contatoDe(H.prev.cidade);
+    requestAnimationFrame(() => document.querySelector(".hoje-rest")?.scrollIntoView?.({ block: "nearest" }));
+  }
+  function botaoPreventiva(x) {
+    if (!staffBloq() || !x.id) return null;
+    if (comRestricao(x.id)) return el("span", { class: "tag hoje-com-rest", text: "Com restrição" });
+    return el("button", { class: "btn small", type: "button", "aria-pressed": String(H.prev?.chave === x.chave), onclick: () => escolherPreventiva(x) }, "Restrição preventiva");
+  }
+  async function contatoDe(cid) {
+    if (!cid || cid === "*" || cid in H.contatos) return;
+    H.contatos[cid] = undefined;
+    // null = a cidade não tem responsável; false = não deu para saber (o banco confere de novo ao registrar)
+    try { H.contatos[cid] = await App.u.rpc("contato_da_cidade", { p_cidade: cid }); } catch { H.contatos[cid] = false; }
+    App.render();
+  }
+  async function registrarPreventiva(btn) {
+    const P = H.prev; if (!P?.id?.trim()) return App.u.toast("Preencha o ID do entregador.");
+    btn.disabled = true;
+    try {
+      const r = await App.u.rpc("registrar_restricao_preventiva", { p_id_app: P.id.trim(), p_cidade: P.cidade || null, p_observacao: P.obs || null });
+      App.u.toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). Termina quando o entregador falar com ${r.responsavel?.nome || "o responsável"}.`);
+      H.prev = null; H.em = 0;
+      if (r.bloqueio && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem(r.bloqueio);
+      App.carregar();
+    } catch (e) { btn.disabled = false; App.u.toast(App.u.msgErro(e)); }
+  }
+  async function liberarPreventiva(b, txt, btn) {
+    if (!txt.trim()) return App.u.toast("Escreva o que foi conversado com o entregador.");
+    btn.disabled = true;
+    try { await App.u.rpc("liberar_bloqueio", { p_bloqueio: b.id, p_motivo: txt.trim() }); H.liberando = null; H.em = 0; App.u.toast("Restrição preventiva liberada."); App.carregar(); }
+    catch (e) { btn.disabled = false; App.u.toast(App.u.msgErro(e)); }
+  }
   function restricoesAndamento() {
-    const cid = H.cidade, todas = cid === "*";
+    const cid = H.cidade, todas = cid === "*", staff = staffBloq();
     const pend = (b) => b.tarefa && b.tarefa.status === "pendente" && b.tarefa.tipo !== "completar_dados";
-    const l = (H.rest || []).filter((b) => b.situacao === "bloqueado" && !b.leve && (todas || b.cidade === cid))
-      .sort((a, b) => (pend(b) - pend(a)) || String(a.fim || "").localeCompare(String(b.fim || "")));
-    if (!l.length) return null;
+    const ativas = ativasH();
+    const l = ativas.filter((b) => !b.preventiva).sort((a, b) => (pend(b) - pend(a)) || String(a.fim || "").localeCompare(String(b.fim || "")));
+    const prev = ativas.filter((b) => b.preventiva).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+    if (!l.length && !prev.length && !staff) return null;
+    const aba = H.restAba || (l.length ? "andamento" : "prev");
     const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
     const linha = (b, k) => {
       const p = pend(b);
@@ -464,10 +508,62 @@
               p && App.bloqueios?.concluir ? el("span", { class: "hoje-feito" }, btnH("Resolver", async (e) => { if (await App.bloqueios.concluir(b.tarefa.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true)) : null].filter(Boolean))),
         el("span", { class: "hoje-imp cinza", text: b.fim ? "termina " + quando(b.fim) : "" }));
     };
-    return el("section", { class: "hoje-bloco hoje-rest" }, el("h4", { text: "Restrições em andamento" }),
-      el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)} · ${App.u.plural(l.length, "entregador com restrição agora", "entregadores com restrição agora")}, primeiro os com tratativa pendente` }),
-      el("ol", { class: "hoje-lista" }, l.slice(0, 5).map(linha)),
-      el("a", { class: "btn link", href: "#bloqueios/ativos" }, l.length > 5 ? `Ver todas as ${l.length} restrições` : "Ver em Com restrição agora"));
+    const linhaPrev = (b, k) => {
+      const lib = H.liberando === b.id;
+      const campo = lib ? el("input", { type: "text", class: "hoje-lib-txt", maxlength: "300", "aria-label": "O que foi conversado", placeholder: "Ex.: falou comigo e vai aceitar pedidos mais perto" }) : null;
+      return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
+        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }),
+          el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, `${App.bloqueios?.aguardando ? App.bloqueios.aguardando(b) : "aguardando contato"} · desde ${quando(b.inicio)}`, b.ocorrencia ? `${b.ocorrencia}ª vez` : null].filter(Boolean).join(" · ") }),
+          el("div", { class: "hoje-acoes" }, ...[App.bloqueios ? btnH("Gerar mensagem", () => App.bloqueios.gerarMensagem(b)) : null, copiarId(b.id_app),
+            staff && !lib ? btnH("Liberar", () => { H.liberando = b.id; App.render(); requestAnimationFrame(() => document.querySelector(".hoje-lib-txt")?.focus()); }, true) : null].filter(Boolean)),
+          lib ? el("div", { class: "hoje-lib protege-foco" }, el("label", {}, "O que foi conversado", campo),
+            el("div", { class: "hoje-acoes" }, btnH("Cancelar", () => { H.liberando = null; App.render(); }), btnH("Confirmar", (e) => liberarPreventiva(b, campo.value, e.currentTarget), true))) : null));
+    };
+    const seg = el("div", { class: "seg hoje-seg", role: "group", "aria-label": "Tipo de restrição" },
+      ...[["andamento", "Em andamento", l.length], ["prev", "Preventiva", prev.length]].map(([k, t, n]) =>
+        el("button", { type: "button", "aria-pressed": String(aba === k), onclick: () => { H.restAba = k; App.render(); } }, `${t} `, el("span", { class: "n", text: String(n) }))));
+    let corpo;
+    if (aba === "andamento") {
+      corpo = l.length ? [el("ol", { class: "hoje-lista" }, l.slice(0, 5).map(linha)),
+        el("a", { class: "btn link", href: "#bloqueios/ativos" }, l.length > 5 ? `Ver todas as ${l.length} restrições` : "Ver em Com restrição agora")]
+        : [el("p", { class: "meta hoje-vazio", text: `Nenhuma restrição com prazo em ${nomeCidade(cid)} agora.` })];
+    } else {
+      corpo = [prev.length ? el("ol", { class: "hoje-lista" }, prev.slice(0, 5).map(linhaPrev)) : el("p", { class: "meta hoje-vazio", text: "Nenhuma restrição preventiva ativa." })];
+      if (staff) corpo.push(...formPreventiva());
+    }
+    return el("section", { class: "hoje-bloco hoje-rest" }, el("h4", { text: "Restrições" }),
+      el("p", { class: "meta hoje-sub", text: aba === "andamento"
+        ? `${todas ? "todas as cidades" : nomeCidade(cid)} · primeiro os com tratativa pendente`
+        : `${todas ? "todas as cidades" : nomeCidade(cid)} · sem prazo: até o entregador falar com o responsável da cidade` }),
+      seg, ...corpo);
+  }
+  function formPreventiva() {
+    const sug = (H.ent?.lista || []).filter((x) => x.id && !comRestricao(x.id)).slice(0, 3);
+    const P = H.prev, cidF = P?.cidade || (H.cidade !== "*" ? H.cidade : null);
+    if (cidF) contatoDe(cidF);
+    const resp = cidF ? H.contatos[cidF] : undefined;
+    const out = [el("p", { class: "hoje-sub-h", text: "Sugeridos: piores tempos dos últimos 7 dias, sem restrição agora" }),
+      sug.length ? el("div", { class: "hoje-chips" }, sug.map((x) => el("button", { type: "button", class: "chip", "aria-pressed": String(P?.chave === x.chave),
+        onclick: () => escolherPreventiva(x) }, x.nome || "ID " + x.id, " ", el("span", { class: "hoje-imp", text: `−${n1h(x.impacto_cidade, 1)} pt` }))))
+        : el("p", { class: "meta", text: "Ninguém nos piores tempos sem restrição agora." })];
+    if (cidF && resp === null) {
+      out.push(el("div", { class: "hoje-aviso-resp" }, el("p", { text: `${nomeCidade(cidF)} ainda não tem responsável. A restrição preventiva precisa de alguém para o entregador procurar.` }),
+        App.pedirCidades ? btnH("Pedir para ser responsável", () => App.pedirCidades(), true) : null));
+      return out;
+    }
+    if (!P) { out.push(el("p", { class: "meta", text: "Escolha um entregador (aqui ou na lista do SLA) para abrir o formulário." }),
+      btnH("Digitar um ID", () => { H.prev = { id: "", obs: "", cidade: H.cidade !== "*" ? H.cidade : null }; App.render(); requestAnimationFrame(() => document.querySelector(".hoje-prev-id")?.focus()); })); return out; }
+    const id = el("input", { class: "hoje-prev-id", value: P.id, autocomplete: "off", oninput: (e) => (P.id = e.target.value) });
+    const obs = el("textarea", { rows: "2", maxlength: "600", oninput: (e) => (P.obs = e.target.value) }); obs.value = P.obs || "";
+    const nomeResp = resp?.nome;
+    out.push(el("div", { class: "hoje-prev-form protege-foco" },
+      el("label", {}, "ID do entregador", id), el("label", {}, "Observação (vai junto no registro)", obs),
+      el("p", { class: "hoje-prev-sem" }, cidF
+        ? `Sem prazo: termina quando o entregador falar com ${nomeResp || "o responsável"}, responsável por ${nomeCidade(cidF)}.`
+        : "Sem prazo: termina quando o entregador falar com o responsável da cidade dele."),
+      el("div", { class: "hoje-acoes hoje-prev-bts" }, btnH("Cancelar", () => { H.prev = null; App.render(); }),
+        btnH("Registrar restrição preventiva", (e) => registrarPreventiva(e.currentTarget), true))));
+    return out;
   }
   // 009z39 (pedido do usuário): os próximos dias do Calendário da cidade; vem por último, depois de Como a cidade está
   // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia
