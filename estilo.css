@@ -1883,6 +1883,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .atd-num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 14px; }
 .atd-idbox { display: flex; flex-wrap: nowrap; gap: var(--s3); align-items: stretch; margin-top: var(--s3); }
 #atd-id { flex: 1 1 auto; min-width: 0; font-size: 22px; padding: 12px 14px; border: 2px solid var(--accent); border-radius: 12px; }
+#atd-b-rest { flex: 0 1 auto; max-width: 45%; white-space: normal; text-wrap: balance; }
 #atd-rest { margin-top: var(--s4); border-top: 1px solid var(--line); padding-top: var(--s4); }
 .atd-rest-filtros { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
 .atd-rest-filtros .pilulas { display: flex; flex-wrap: wrap; gap: var(--s2); }
