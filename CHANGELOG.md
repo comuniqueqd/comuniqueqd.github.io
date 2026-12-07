@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.2 (07/12/2026, silenciosa)
+
+- **Atendimento**: sem a busca do topo e sem os atalhos (tudo sai do ID). ID que já está na base (ficha, registro, Tableau, aprovado ou com restrição agora) não mostra nada de cadastro ou aprovação e tem "Ver a ficha"; com restrição agora, "Gerar mensagem".
+- **Valor do bairro**: logo abaixo do campo do ID; a caixinha "Comparar com outro bairro" abre o bairro onde entregou e mostra o ajuste (onde entregou menos o informado; igual ou menor = sem ajuste).
+- **O que aconteceu com o que você registrou**: só os 3 últimos.
+- **Visão de atendimento**: botão em Tarefas para hoje; no Atendimento, "Voltar para Tarefas para hoje".
+- **Menu**: Monitoramento antes de Entregadores.
+
 ## 0.1.1 (06/12/2026, silenciosa)
 
 - **Consultar entregador**: cada restrição da ficha tem "Gerar mensagem" (restrição, encerramento, liberação ou leve; com a tratativa pendente e sua, "Contato feito: concluir a tratativa" depois de copiar).
