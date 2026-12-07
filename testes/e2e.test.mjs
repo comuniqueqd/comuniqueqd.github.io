@@ -1311,6 +1311,18 @@ try {
         + (await m.$$eval("#inicio-hoje .hoje-bloco h4, #inicio-hoje .hoje-sub", (l) => l.map((x) => x.textContent).join(" | "))));
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
+    // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
+    { await esperar(m, "#inicio-hoje .hoje-cads");
+      // as cidades dele são as das pílulas (responsável ou sub-responsável)
+      const minhas = await m.$$eval("#inicio-hoje .hoje-pil", (l) => l.map((x) => x.firstChild.textContent.trim().toLowerCase()));
+      const dc = new pg.Client({ connectionString: DB }); await dc.connect();
+      const esperado = Number((await dc.query("select count(*) n from cadastros where status = 'aguardando_analise' and lower(split_part(cidade, ' - ', 1)) = any($1)", [minhas])).rows[0].n);
+      await dc.end();
+      const total = Number(await texto(m, "#inicio-hoje .hoje-cads-n > b"));
+      ok(total === esperado, `0.1.4: quadro de cadastros aguardando aprovação com o total das cidades dele (${total} × ${esperado}, ${minhas})`);
+      await m.click("#inicio-hoje .hoje-cads > button:text-is('Ir para a fila')");
+      ok(await esperar(m, "#v-pendentes:not([hidden]) #pend-tiles .ativo:has-text('Aguardando análise')"), "0.1.4: Ir para a fila abre Pendentes filtrado em Aguardando análise");
+      await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-equipe"); }
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
     { const dm = new pg.Client({ connectionString: DB }); await dm.connect();
       await dm.query(`insert into atividades (titulo, criada_por, criada_por_nome, status, criada_em, tipo, campos, cidade, modo, meta, automatica)

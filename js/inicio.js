@@ -329,13 +329,15 @@
       H.dados = d; H.cidade = d.cidade; H.erro = null;
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
-      const [ent, par, cal, ativ, trat, rest] = await Promise.allSettled([
+      const [ent, par, cal, ativ, trat, rest, cads] = await Promise.allSettled([
         App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
         App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
         App.u.rpc("listar_tarefas", { p_status: "pendente", p_minhas: true }),
-        App.u.rpc("listar_bloqueios", { p_escopo: "ativos" })]);
+        App.u.rpc("listar_bloqueios", { p_escopo: "ativos" }),
+        // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa
+        staffAtiv() ? App.u.rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 1000, p_status: "aguardando_analise" }) : Promise.resolve(null)]);
       const v = (r) => (r.status === "fulfilled" ? r.value : null);
       // 009z39: perto do fim do mês, o mês seguinte também (009z41: o quadro mostra esta semana e resume a próxima)
       const dHoje = new Date(hoje + "T12:00:00"), fimMes = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 0).getDate();
@@ -344,7 +346,7 @@
         const prox = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 1, 12);
         H.calProx = await App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: App.u.diaChave(prox).slice(0, 8) + "01" }).catch(() => null);
       }
-      H.ent = v(ent); H.rest = v(rest); H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
+      H.ent = v(ent); H.rest = v(rest); H.cads = v(cads)?.itens || null; H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
   const feito = (grupo, chave) => (H.dados?.feitos || []).some((f) => f.grupo === grupo && f.chave === String(chave));
@@ -714,6 +716,26 @@
     box.append(el("div", { class: "hoje-acoes", style: "margin-top:12px" }, btnH("Abrir a cidade no Monitoramento", () => App.monitoramento?.abrirCidade(cid))));
     return box;
   }
+  // 0.1.4 (pedido do usuário): quantos cadastros esperam aprovação nas cidades da pessoa, com o atalho para a fila
+  function cadastrosAguardando() {
+    if (!staffAtiv() || !H.cads) return null;
+    const d = H.dados || {}, cid = H.cidade;
+    const cidades = d.cidades?.length ? d.cidades : cid && cid !== "*" ? [cid] : null;
+    const lista = H.cads.filter((c) => !cidades || cidades.includes(c.cidade));
+    const por = cidades ? cidades.map((c) => [c, lista.filter((x) => x.cidade === c).length])
+      : [...lista.reduce((m, x) => m.set(x.cidade, (m.get(x.cidade) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
+    const ir = (c) => App.irFilaCadastros?.(c);
+    const onde = d.cidades?.length ? (d.cidades.length === 1 ? "na sua cidade" : "nas suas cidades") : cidades ? `em ${nomeCidade(cidades[0])}` : "em todas as cidades";
+    const velho = lista.reduce((m, x) => (!m || String(x.enviado_em) < m ? String(x.enviado_em) : m), null);
+    return el("div", { class: "hoje-cads" },
+      el("div", { class: "hoje-cads-n" }, el("b", { text: String(lista.length) }),
+        el("span", {}, `${lista.length === 1 ? "cadastro aguardando aprovação" : "cadastros aguardando aprovação"} ${onde}`,
+          velho ? el("span", { class: "meta", text: ` · o mais antigo espera há ${tempo(velho)}` }) : null)),
+      por.length > 1 ? el("ul", { class: "hoje-cads-cid" }, por.map(([c, n]) => el("li", {},
+        el("button", { type: "button", class: "btn small" + (n ? "" : " zero"), onclick: () => ir(c), "aria-label": `${n} em ${nomeCidade(c)}: abrir a fila desta cidade` },
+          nomeCidade(c), el("span", { class: "n", text: String(n) }))))) : null,
+      el("button", { type: "button", class: "btn small approve", onclick: () => ir(por.length === 1 ? por[0][0] : null) }, "Ir para a fila"));
+  }
   function daEquipe() {
     // 009z36c (pedido do usuário): tarefas e missões da equipe aparecem para todos, de qualquer cidade; só as tratativas
     // (que vão para o responsável da cidade) seguem a cidade escolhida
@@ -745,6 +767,7 @@
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
       el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
         el("a", { class: "btn small", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")),
+      cadastrosAguardando(),
       ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
       grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe agora." }) : null);
   }

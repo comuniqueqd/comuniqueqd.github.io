@@ -1977,3 +1977,11 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-com-rest { align-self: center; }
 .atd-seg { display: flex; margin-bottom: var(--s3); }
 .atd-seg button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; }
+
+/* 0.1.4: cadastros aguardando aprovação em "Da equipe" (Tarefas para hoje) */
+.hoje-cads { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin: var(--s3) var(--s5) 0; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-lista); background: var(--surface); }
+.hoje-cads-n { display: flex; align-items: baseline; gap: var(--s2); flex: 1 1 260px; min-width: 0; }
+.hoje-cads-n > b { font-family: var(--font-titulo); font-size: 28px; line-height: 1; }
+.hoje-cads-cid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.hoje-cads-cid .btn .n { margin-left: 6px; font-weight: 700; }
+.hoje-cads-cid .btn.zero { color: var(--muted); }

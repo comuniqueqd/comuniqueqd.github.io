@@ -47,6 +47,10 @@
     const box = $("#queue");
     if (!S.lista.pendentes) return box.replaceChildren(carregandoEl());
     opcoesCidade($("#f-pend-cidade"), S.lista.pendentes);
+    if (S.pendCidadeIr !== undefined) { const c = S.pendCidadeIr; delete S.pendCidadeIr;   // 0.1.4: vindo de "Ir para a fila" da tela inicial
+      $("#q-pend").value = ""; S.pendFiltro = "analise";
+      if (c && ![...$("#f-pend-cidade").options].some((o) => o.value === c)) $("#f-pend-cidade").append(el("option", { value: c, text: c }));
+      $("#f-pend-cidade").value = c || ""; }
     const q = $("#q-pend").value, cid = $("#f-pend-cidade").value;
     const base = S.lista.pendentes.filter((c) => busca(c, q) && (!cid || c.cidade === cid));
     const fAtual = S.pendFiltro || "";
@@ -284,6 +288,8 @@
   }
 
   // janela para completar ou corrigir um cadastro (aberta pelo botão revisar, pela tarefa ou pela busca)
+  // 0.1.4: a tela inicial leva para a fila já filtrada em "Aguardando análise" (e na cidade, quando escolhida)
+  App.irFilaCadastros = (cidade) => { S.pendCidadeIr = cidade || ""; if (location.hash === "#ativacao/pendentes") render(); else location.hash = "#ativacao/pendentes"; };
   App.abrirCadastro = async function abrirCadastro(id) {
     let c;
     try { c = await rpc("ver_cadastro", { p_cadastro: id }); } catch (e) { return toast(msgErro(e)); }

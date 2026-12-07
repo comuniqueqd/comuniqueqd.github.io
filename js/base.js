@@ -483,7 +483,10 @@
     };
     // parte da tela pedida por um link antigo: abre (details) e rola até ela, depois de desenhar
     if (alvo) setTimeout(() => { const n = nova?.querySelector(`[data-alvo="${alvo}"]`); if (!n) return; if (n.tagName === "DETAILS") n.open = true; rolar(n, { block: "start" }); }, 0);
-    if (antes && antes !== nova && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(trocar);
+    if (antes && antes !== nova && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      // 0.1.4: uma troca de tela atropelada pela seguinte aborta a anterior; sem o catch, o navegador acusa erro não tratado
+      const vt = document.startViewTransition(trocar); vt.ready?.catch(() => {}); vt.finished?.catch(() => {}); vt.updateCallbackDone?.catch(() => {});
+    }
     else trocar();
     App.carregar();
   }
@@ -600,7 +603,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.1.3";
+  const VERSAO_APP = "0.1.4";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

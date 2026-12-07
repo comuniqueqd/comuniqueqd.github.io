@@ -2,6 +2,13 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.4 "Cadastros à vista" (07/12/2026, silenciosa)
+
+Só front.
+
+- **Tarefas para hoje → Da equipe**: quadro com os cadastros aguardando aprovação nas cidades da pessoa (o total, quanto cada cidade tem e há quanto tempo espera o mais antigo). "Ir para a fila" abre Pendentes filtrado em "Aguardando análise"; clicar numa cidade filtra também a cidade. Só para quem aprova cadastros (monitorador e moderador da ativação).
+- Troca de tela atropelada pela seguinte não deixa mais erro no console (transição abortada).
+
 ## 0.1.3 "Restrição preventiva" (07/12/2026, silenciosa)
 
 Banco: `supabase/v0.1.3-restricao-preventiva.sql`. Os telefones dos responsáveis entram por SQL privado (fora do repositório).
