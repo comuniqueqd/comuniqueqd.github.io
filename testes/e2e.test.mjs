@@ -2113,12 +2113,29 @@ try {
     ok(!bts.includes("Registrar adicional") && !bts.includes("Resolução com parceiro"), "0.1.0: cadastro em aprovação não tem adicional nem resolução com parceiro: " + bts);
     await t.fill("#atd-id", "novo77001");
     ok(await esperar(t, "#atd-entregador >> text=ID novo") && await esperar(t, "#atd-entregador button:text-is('Registrar adicional')"), "0.1.0: ID novo pode registrar adicional");
-    await t.click("[data-atalho=restricao]");
+    ok(!(await t.isVisible("#busca-topo")) && !(await t.$("[data-atalho]")), "0.1.2: o Atendimento não tem a busca do topo nem os atalhos");
+    ok(await esperar(t, "#atd-entregador button:text-is('Enviar cadastro')"), "0.1.2: ID novo pode enviar cadastro");
+    await t.click("#atd-entregador button:text-is('Nova restrição')");
     ok(await esperar(t, "#atd-form #bq-form") && (await t.inputValue("#atd-form #bq-id")) === "novo77001", "0.1.0: Nova restrição abre dentro do Atendimento com o ID");
     ok(!/\bnull\b|undefined/.test(await texto(t, "#v-atendimento")), "0.1.0: Atendimento sem null/undefined");
     await ir(t, "#bloqueios/novo");
     ok(await esperar(t, "#v-bq-novo:not([hidden]) #bq-form"), "0.1.0: ao sair, o formulário volta para a tela dele");
     await t.close(); }
+  // 0.1.2: ID que já está na base: sem nada da aprovação, com Ver a ficha e, com restrição agora, Gerar mensagem
+  { const base = (await db.query(`select b.id_app from bloqueios b where not exists (select 1 from cadastros c where lower(c.id_app) = lower(b.id_app) and c.status in ('aguardando_analise','aguardando_contato'))
+      and public.situacao_bloqueio(b) = 'bloqueado' and not coalesce((select leve from infracoes i where i.id = b.infracao_id), false) order by b.inicio desc limit 1`)).rows[0]?.id_app;
+    const t = await abrir(sup, "#inicio", { atendimento: true });
+    await esperar(t, "#atd-id"); await t.fill("#atd-id", base);
+    ok(await esperar(t, "#atd-entregador button:text-is('Ver a ficha')"), "0.1.2: ID na base tem Ver a ficha (" + base + ")");
+    ok(await esperar(t, "#atd-entregador button:text-is('Gerar mensagem')"), "0.1.2: ID com restrição agora tem Gerar mensagem");
+    const bts = await t.$$eval("#atd-entregador .actions button", (l) => l.map((b) => b.textContent.trim()));
+    ok(!bts.some((x) => /cadastro|aprova/i.test(x)), "0.1.2: ID na base sem Enviar cadastro nem aprovação: " + bts);
+    await t.close();
+    const m = await abrir(admin, "#inicio");
+    ok(await esperar(m, "a.hoje-atd"), "0.1.2: Tarefas para hoje tem Visão de atendimento");
+    await m.click("a.hoje-atd");
+    ok(await esperar(m, "#v-atendimento:not([hidden]) #atd-voltar:not([hidden])"), "0.1.2: a visão de atendimento abre e tem Voltar para Tarefas para hoje");
+    await m.close(); }
   // 009o: varredura visual de todas as telas (administrador), no computador e no celular. Aponta página que rola
   // para o lado, elemento que vaza da tela (fora de áreas com rolagem própria) e caixinha empilhada em cima do texto.
   { const v = await abrir(admin, "#inicio"); await esperar(v, "#v-inicio:not([hidden])");

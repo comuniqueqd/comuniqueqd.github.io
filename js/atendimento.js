@@ -155,22 +155,28 @@
     if (carregando) return box.replaceChildren(el("div", { class: "atd-res" }, u.carregandoEl()));
     const q = A.quem;
     if (q?.erro) return box.replaceChildren(el("p", { class: "err", text: q.erro }));
-    const nome = q?.nome, c = q?.cadastro, sit = situacaoCadastro(c), emEntrega = !c || c.status === "aprovado";
+    const nome = q?.nome, emAprovacao = ["aguardando_analise", "aguardando_contato"].includes(q?.cadastro?.status);
+    // 0.1.2 (pedido do usuário): ID que já está na base (ficha, Tableau, registros ou cadastro aprovado) já está rodando:
+    // nada de enviar cadastro nem do que é da aprovação; ganha "Ver a ficha" e, com restrição agora, "Gerar mensagem"
+    const naBase = !emAprovacao && !!(q?.fonte || q?.cadastro?.status === "aprovado");
+    const c = naBase ? null : q?.cadastro, sit = situacaoCadastro(c), emEntrega = naBase || !c;
+    const rest = (A.ativos || []).find((x) => String(x.id_app).toLowerCase() === A.id.toLowerCase());
     const acoes = [
+      rest && App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(rest), "btn small primary") : null,
+      naBase && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id)) : null,
       c?.status === "aguardando_contato" && App.mensagemDecisao ? btn("Mensagem de reprovação", () => mensagemCadastro(c, "reprovar")) : null,
-      c?.status === "aprovado" && App.mensagemDecisao ? btn("Mensagem de aprovação", () => mensagemCadastro(c, "aprovar")) : null,
       S.me?.papel_bloqueios ? btn("Nova restrição", () => abrir("restricao")) : null,
-      !c && S.me?.papel ? btn("Enviar cadastro", () => abrir("cadastro")) : null,
+      !c && !naBase && S.me?.papel ? btn("Enviar cadastro", () => abrir("cadastro")) : null,
       // pedido do usuário: quem ainda está no processo de aprovação não entrega, então não tem adicional nem resolução com parceiro
       S.me?.papel && emEntrega ? btn("Registrar adicional", () => abrir("adicional")) : null,
       emEntrega ? btn("Resolução com parceiro", () => abrir("resolucao")) : null,
     ].filter(Boolean);
     box.replaceChildren(el("div", { class: "atd-res" },
       el("div", { class: "atd-rh" },
-        el("span", {}, el("b", { text: nome || (c || q?.cidade ? `ID ${A.id}` : "ID novo: dá para registrar só com ele") }),
-          q?.tem_ficha && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id), "btn link small") : null),
+        el("span", {}, el("b", { text: nome || (c || naBase ? `ID ${A.id}` : "ID novo: dá para registrar só com ele") }),
+          rest ? el("span", { class: "chip r", text: "Com restrição agora" }) : null),
         el("span", { class: "meta mono", text: [nome ? A.id : null, q?.cidade].filter(Boolean).join(" · ") })),
-      !nome && !c ? el("p", { class: "meta", text: "Nome e cidade chegam sozinhos com os dados do Tableau, depois da primeira entrega." })
+      !nome && !c && !naBase ? el("p", { class: "meta", text: "Nome e cidade chegam sozinhos com os dados do Tableau, depois da primeira entrega." })
         : nome && !c && q?.fonte === "tableau" ? el("p", { class: "meta", text: "Nome e cidade vindos dos pedidos (Tableau)." }) : null,
       sit ? el("p", { class: "atd-sit" }, el("span", { class: "chip " + sit.chip, text: sit.txt }), " ", sit.det) : null,
       pergunta(c),
@@ -274,22 +280,10 @@
       : el("p", { class: "meta", text: "Nenhum cadastro seu esperando." }));
   }
 
-  // ---------- atalhos ----------
-  function renderAtalhos() {
-    const box = $("#atd-atalhos"); if (!box || box.childElementCount) return;
-    const at = (k, t, d, pode = true) => pode ? el("button", { type: "button", class: "atd-atalho", "data-atalho": k, onclick: () => abrir(k) }, el("b", { text: t }), el("span", { text: d })) : null;
-    box.replaceChildren(...[
-      at("restricao", "Nova restrição", "atraso, problema na entrega", !!S.me?.papel_bloqueios),
-      at("cadastro", "Enviar cadastro", "entregador pedindo aprovação", !!S.me?.papel),
-      at("adicional", "Registrar adicional", "bairro errado ou valor combinado", !!S.me?.papel),
-      at("calculadora", "Calculadora de bairro", "confere o valor do bairro", !!S.me?.papel),
-      at("resolucao", "Resolução com parceiro", "avisa o responsável da cidade"),
-    ].filter(Boolean));
-  }
-
   function render() {
     if (!$("#atd-bairro").childElementCount && App.ferramentas?.consultaRapida) $("#atd-bairro").replaceChildren(App.ferramentas.consultaRapida());   // 0.1.0
-    renderAtalhos(); renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();
+    const volta = $("#atd-voltar"); if (volta) volta.hidden = App.inicioAtendimento?.() !== false;
+    renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();
     const ag = $("#atd-acoes");
     if (ag) { const quer = !u.telaLarga?.(); if (quer && !ag.childElementCount) ag.replaceChildren(...(App.agora?.botoes() || [])); if (!quer) ag.replaceChildren(); }
     App.inicioRapidos?.($("#atd-agora"));
@@ -307,6 +301,7 @@
     if (S.me?.papel_bloqueios) t.push(rpc("listar_bloqueios", { p_escopo: "ativos" }).then((l) => (A.ativos = (l || []).filter((b) => b.situacao === "bloqueado" && !b.leve)
       .sort((a, b) => String(a.fim || "9").localeCompare(String(b.fim || "9"))))));
     const r = await Promise.allSettled(t);
+    if (A.id.length >= 4 && A.quem) renderEntregador();
     if (r.some((x) => x.status === "rejected")) { A.em = 0; console.error(r.filter((x) => x.status === "rejected").map((x) => x.reason)); }
   }
 
