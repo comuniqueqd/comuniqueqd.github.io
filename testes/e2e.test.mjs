@@ -2201,7 +2201,7 @@ try {
     await t.close();
     // 0.1.5: Copiar ID nas linhas de Com restrição agora; "Reenviou os dados" nos reprovados de "Cadastros que você enviou"
     { const dq2 = new pg.Client({ connectionString: DB }); await dq2.connect();
-      await dq2.query(`insert into cadastros (id_app, nome, cidade, status, enviado_por) select 'reenv0015', 'Reenvio Teste', 'LAGARTO - SE', 'aguardando_contato', id from membros where email = 'suporte@x.com'`);
+      await dq2.query(`insert into cadastros (id_app, nome, cidade, status, enviado_por) select 'reenv0015', 'Reenvio Teste', 'LAGARTO - SE', 'aguardando_contato', user_id from membros where email = 'suporte@x.com'`);
       const t5 = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(t5, "#atd-b-rest:not([hidden])");
       await t5.click("#atd-b-rest");
       ok(await esperar(t5, "#atd-rest .atd-lista button[data-copiar-id]:text-is('Copiar ID')"), "0.1.5: Com restrição agora tem Copiar ID em cada linha");
