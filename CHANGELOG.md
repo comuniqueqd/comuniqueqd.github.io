@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.8 "Tempo de um estabelecimento" (08/12/2026, silenciosa)
+
+Banco: `supabase/v0.1.8-tempo-estabelecimento.sql` (só funções novas).
+
+- **Tarefas para hoje → Tempo de um estabelecimento** (prévia aprovada pelo usuário): digite o nome do estabelecimento e veja, no dia escolhido (o mais recente é ontem, os dados chegam com 1 dia de atraso), o tempo médio do pedido (chamado até a entrega), o preparo na loja, a espera do entregador na loja, os pedidos acima de 30 min e o tempo hora a hora.
+- Cada número vem comparado com o mesmo dia da semana nas 4 semanas antes e com a cidade no dia.
+- Botões: Criar tarefa de contato (já com "Verificar tempo de entrega" e o resumo do dia), Registrar acordo e Ver no Monitoramento.
+
 ## 0.1.7 "Preventiva para todos" (08/12/2026, silenciosa)
 
 Banco: `supabase/v0.1.7-preventiva-para-todos.sql` (rodar depois da v0.1.3).

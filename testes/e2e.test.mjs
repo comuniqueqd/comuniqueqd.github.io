@@ -110,6 +110,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0-cole-o-id.sql"),
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0b-atendimento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.3-restricao-preventiva.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-todos.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.8-tempo-estabelecimento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1386,6 +1387,27 @@ try {
       await dl.query("delete from notificacoes where texto like '%pediu para ser sub-responsável%'"); await dl.query("delete from pedidos_cidade where sub and status = 'pendente'"); await dl.end(); }
     await m.keyboard.press("Escape"); await sumir(m, "dialog.janela[open]");
     await m.screenshot({ path: path.join(AQUI, "prints", "e10-inicio-hoje.png"), fullPage: true });
+    // 0.1.8: Tempo de um estabelecimento (fechado = uma linha; aberto = os números do dia)
+    { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
+      await dt.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', 'Loja Tempo Teste',
+          'dia', current_date - 1, 'hora', 19, 'pedidos', 8, 'atraso', 3, 'n_total', 8, 'soma_total', 320, 'n_preparo', 8, 'soma_preparo', 160, 'n_espera', 8, 'soma_espera', 96)) r
+        from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p) x`);
+      await m.reload();
+      ok(await esperar(m, "#inicio-hoje .hoje-tl .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-tl .tl-nums")), "0.1.8: o quadro do estabelecimento começa fechado, numa linha");
+      await m.click("#inicio-hoje .hoje-tl .tl-busca"); await m.fill("#inicio-hoje .hoje-tl .tl-busca", "Loja Tempo Teste");
+      await m.waitForFunction(() => [...document.querySelectorAll("#tl-lojas option")].some((o) => o.value === "Loja Tempo Teste"), null, { timeout: 8000 }).catch(() => {});
+      await m.click("#inicio-hoje .hoje-tl button:text-is('Ver')");
+      ok(await esperar(m, "#inicio-hoje .hoje-tl.aberto .tl-nums") && /40 min/.test(await texto(m, "#inicio-hoje .hoje-tl .tl-nums"))
+        && /3 acima de 30 min/.test(await texto(m, "#inicio-hoje .hoje-tl .tl-nums")) && await m.isVisible("#inicio-hoje .hoje-tl .tl-bar.alto:has-text('19h')"),
+        "0.1.8: abre com o tempo médio, os atrasos e a hora acima do limite");
+      ok(await m.isVisible("#inicio-hoje .hoje-tl .tl-dias button[aria-pressed=true]:has-text('Ontem')"), "0.1.8: o dia mais recente é ontem");
+      await m.locator("#inicio-hoje .hoje-tl").screenshot({ path: path.join(AQUI, "prints", "e11-tempo-estabelecimento.png") });
+      await m.click("#inicio-hoje .hoje-tl button:text-is('Criar tarefa de contato')");
+      ok(await m.waitForFunction(() => [...document.querySelectorAll("dialog.janela[open] input")].some((i) => i.value.startsWith("Verificar tempo de entrega: 40 min")), null, { timeout: 5000 }).then(() => true).catch(() => false), "0.1.8: a tarefa de contato vai com o motivo e o resumo do dia");
+      await m.keyboard.press("Escape"); await sumir(m, "dialog.janela[open]");
+      await m.click("#inicio-hoje .hoje-tl button:text-is('Fechar')");
+      ok(await esperar(m, "#inicio-hoje .hoje-tl:not(.aberto) .tl-busca"), "0.1.8: Fechar volta para a linha só");
+      await dt.query("delete from pedidos_resumo where loja = 'Loja Tempo Teste'"); await dt.end(); }
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
       "009z35: o Olá e o dia ficam na barra lateral, com o item Início de volta");

@@ -1986,3 +1986,36 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-cads-cid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
 .hoje-cads-cid .btn .n { margin-left: 6px; font-weight: 700; }
 .hoje-cads-cid .btn.zero { color: var(--muted); }
+
+/* 0.1.8: Tempo de um estabelecimento (Tarefas para hoje) */
+.hoje-tl h4 .tag-tableau { margin-left: 6px; }
+.tl-fechado { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.tl-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: var(--s2) 0; }
+.tl-fechado .tl-linha { margin: 0; }
+.tl-busca { width: 300px; max-width: 100%; }
+.tl-dias select { border: 0; border-left: 1px solid var(--line); background: var(--surface); padding: 7px 10px; font: inherit; color: var(--muted); }
+.tl-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: var(--s3) 0; }
+.tl-n { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; padding: 9px 12px; display: grid; gap: 2px; min-width: 0; }
+.tl-n.alto { border-left-color: var(--bad); }
+.tl-r, .tl-c { font-size: 12px; color: var(--muted); }
+.tl-r { font-weight: 600; }
+.tl-n b { font-family: var(--font-titulo); font-size: 21px; }
+.tl-pior { color: var(--bad); font-weight: 600; }
+.tl-melhor { color: var(--ok); font-weight: 600; }
+.tl-lado { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s4); align-items: start; }
+.tl-horas h5 { margin: 0 0 6px; }
+.tl-bar { display: grid; grid-template-columns: 36px minmax(0, 1fr) 120px; gap: 8px; align-items: center; font-size: 12.5px; margin: 3px 0; }
+.tl-t { height: 10px; border-radius: 3px; background: var(--accent); }
+.tl-bar.alto .tl-t { background: var(--bad); }
+.tl-bar.alto .tl-v { color: var(--bad); font-weight: 600; }
+.tl-h { color: var(--muted); }
+.tl-v { text-align: right; }
+.tl-comp { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; margin: 0; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.tl-comp dt { color: var(--muted); }
+.tl-comp dd { margin: 0; font-weight: 700; text-align: right; }
+.tl-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: var(--s3); }
+@media (max-width: 760px) {
+  .tl-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-lado { grid-template-columns: minmax(0, 1fr); }
+  .tl-bar { grid-template-columns: 32px minmax(0, 1fr) 104px; }
+}

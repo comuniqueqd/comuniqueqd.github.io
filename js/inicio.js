@@ -445,7 +445,99 @@
       el("div", { class: "hoje-blocos" }, ...[
         ent.length || menos.length || parados.length ? null
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
-        ...linha1, parceiros, como, risco].filter(Boolean)));
+        ...linha1, parceiros, como, risco, tempoLoja()].filter(Boolean)));
+  }
+  // 0.1.8 (prévia aprovada pelo usuário): o tempo médio de um estabelecimento num dia escolhido (Tableau, 1 dia de atraso).
+  // Fechado = uma linha com o campo; aberto = os números do dia contra o mesmo dia da semana nas 4 semanas antes e a cidade.
+  const TL = { vista: undefined, cidade: undefined, pedindo: null, lojas: null, mapa: new Map(), escolha: null, dados: null, carregando: false, erro: null };
+  function lojasTL() {
+    if (TL.cidade === H.cidade && TL.pedindo) return TL.pedindo;
+    const cid = TL.cidade = H.cidade;
+    TL.pedindo = App.u.rpc("lojas_estabelecimento", { p_cidade: cid }).then((l) => {
+      if (TL.cidade !== cid) return;
+      TL.lojas = l; TL.mapa = new Map(l.map((x) => [cid === "*" ? `${x.loja} · ${nomeCidade(x.cidade)}` : x.loja, x]));
+      const dl = $("#tl-lojas");
+      if (dl) dl.replaceChildren(...[...TL.mapa.keys()].map((v) => el("option", { value: v })));
+    }).catch(() => { if (TL.cidade === cid) TL.pedindo = null; });
+    return TL.pedindo;
+  }
+  async function abrirTL(texto, dia) {
+    await lojasTL();
+    const x = TL.mapa.get(String(texto || "").trim())
+      || [...TL.mapa.entries()].find(([k]) => k.toLowerCase() === String(texto || "").trim().toLowerCase())?.[1];
+    if (!x) { TL.erro = "Escolha um estabelecimento da lista."; TL.dados = null; App.render(); return; }
+    TL.escolha = x; TL.carregando = true; TL.erro = null; App.render();
+    try { TL.dados = await App.u.rpc("tempo_estabelecimento", { p_cidade: x.cidade, p_loja: x.loja, p_dia: dia || null }); }
+    catch (e) { TL.erro = App.u.msgErro(e); TL.dados = null; }
+    TL.carregando = false; App.render();
+  }
+  function tempoLoja() {
+    if (TL.vista !== H.cidade) { TL.vista = H.cidade; TL.dados = null; TL.escolha = null; TL.erro = null; }
+    const titulo = el("h4", {}, "Tempo de um estabelecimento ",
+      el("span", { class: "tag-tableau", title: "Feito com os dados do Tableau" }, el("i", { "aria-hidden": "true" }), "Tableau"));
+    const campo = el("input", { type: "search", class: "tl-busca", list: "tl-lojas", "aria-label": "Estabelecimento",
+      placeholder: "Digite o nome do estabelecimento", value: TL.escolha ? (H.cidade === "*" ? `${TL.escolha.loja} · ${nomeCidade(TL.escolha.cidade)}` : TL.escolha.loja) : "",
+      onfocus: () => lojasTL(), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); abrirTL(e.target.value); } },
+      onchange: (e) => { if (TL.mapa.has(e.target.value)) abrirTL(e.target.value); } });
+    const lista = el("datalist", { id: "tl-lojas" }, ...[...TL.mapa.keys()].map((v) => el("option", { value: v })));
+    const erro = TL.erro ? el("p", { class: "warn-msg", role: "alert", text: TL.erro }) : null;
+    const d = TL.dados;
+    if (!d && !TL.carregando) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" },
+      el("div", { class: "tl-fechado" },
+        el("div", {}, titulo, el("p", { class: "meta hoje-sub", text: "Veja o tempo médio de uma loja num dia" })),
+        el("div", { class: "tl-linha" }, campo, lista, btnH("Ver", () => abrirTL(campo.value), true))), erro);
+    const fechar = btnH("Fechar", () => { TL.dados = null; TL.escolha = null; TL.erro = null; App.render(); });
+    if (TL.carregando || !d) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" }, titulo,
+      el("div", { class: "tl-linha" }, campo, lista, fechar), App.u.esqueleto(3));
+    const cab = [titulo, el("p", { class: "meta hoje-sub", text: `${d.loja} · ${nomeCidade(d.cidade)} · os dados chegam com 1 dia de atraso: o mais recente é ontem` })];
+    if (d.vazio) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" }, ...cab,
+      el("div", { class: "tl-linha" }, campo, lista, fechar), el("p", { class: "meta", text: "Sem pedidos deste estabelecimento nos dados enviados." }));
+    const ontem = App.u.diaChave ? App.u.diaChave(new Date(Date.now() - 864e5)) : null;
+    const rotDia = (x) => { const dd = new Date(x + "T12:00:00"); const t = `${DIAS_H[dd.getDay()].slice(0, 3)} ${x.slice(8, 10)}/${x.slice(5, 7)}`; return x === ontem ? `Ontem · ${t}` : t; };
+    const dias = d.dias || [], perto = dias.slice(0, 3), longe = dias.slice(3);
+    const seg = el("div", { class: "seg tl-dias", role: "group", "aria-label": "Dia" },
+      ...perto.map((x) => el("button", { type: "button", "aria-pressed": String(x === d.dia), onclick: () => abrirTL(campo.value, x) }, rotDia(x))),
+      longe.length ? el("select", { "aria-label": "Outro dia", onchange: (e) => e.target.value && abrirTL(campo.value, e.target.value) },
+        el("option", { value: "", text: "Outro dia" }), ...longe.map((x) => el("option", { value: x, selected: x === d.dia, text: rotDia(x) }))) : null);
+    const min = (v) => (v == null ? "—" : `${n1h(v, 0)} min`);
+    const a = d.antes || {}, semana = DIAS_H[new Date(d.dia + "T12:00:00").getDay()];
+    const plural4 = semana.endsWith("o") ? `últimos ${a.dias || 4} ${semana}s` : `últimas ${a.dias || 4} ${semana}s`;
+    const dif = (v, ant) => { if (v == null || ant == null || !a.dias) return null; const x = Math.round(Number(v) - Number(ant));
+      return x === 0 ? el("span", { text: " · igual" }) : el("span", { class: x > 0 ? "tl-pior" : "tl-melhor", text: ` · ${x > 0 ? "+" : "−"}${Math.abs(x)} min` }); };
+    const lim = d.limite || 30, pct = d.pedidos ? Math.round((d.atraso * 100) / d.pedidos) : 0;
+    const pctCid = d.cidade_dia?.pedidos ? Math.round((d.cidade_dia.atraso * 100) / d.cidade_dia.pedidos) : null;
+    const num = (rot, v, sub, ant, alto) => el("div", { class: "tl-n" + (alto ? " alto" : "") }, el("span", { class: "tl-r", text: rot }),
+      el("b", { text: v }), el("span", { class: "tl-c" }, sub, dif(...ant)));
+    const nums = el("div", { class: "tl-nums" },
+      num("Tempo médio do pedido", min(d.total), "chamado até a entrega", [d.total, a.total], Number(d.total) > lim),
+      num("Preparo na loja", min(d.preparo), "pedido até chamar", [d.preparo, a.preparo], a.dias && Number(d.preparo) - Number(a.preparo) >= 3),
+      num("Espera na loja", min(d.espera), "entregador chegou até sair", [d.espera, a.espera], Number(d.espera) > 10),
+      num("Pedidos", String(d.pedidos), `${d.atraso} acima de ${lim} min (${pct}%)${pctCid != null ? ` · cidade: ${pctCid}%` : ""}`, [], pct > (pctCid ?? 100)));
+    const maxT = Math.max(lim, ...(d.horas || []).map((h) => Number(h.total) || 0));
+    const horas = el("div", { class: "tl-horas" }, el("h5", { text: "Tempo médio por hora" }),
+      ...(d.horas || []).map((h) => { const alto = Number(h.total) > lim;
+        return el("div", { class: "tl-bar" + (alto ? " alto" : "") }, el("span", { class: "tl-h", text: `${h.hora}h` }),
+          el("span", { class: "tl-t", style: `width:${Math.max(2, Math.round((Number(h.total) || 0) * 100 / maxT))}%` }),
+          el("span", { class: "tl-v", text: `${min(h.total)} · ${App.u.plural ? App.u.plural(h.pedidos, "pedido", "pedidos") : h.pedidos}` })); }),
+      el("p", { class: "meta", text: `Em vermelho: hora com o tempo médio acima de ${lim} min.` }));
+    const pior = (d.horas || []).reduce((m, h) => (!m || Number(h.total) > Number(m.total) ? h : m), null);
+    const causa = Object.entries(d.causas || {}).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1])[0];
+    const linhaDl = (k, v, cls) => [el("dt", { text: k }), el("dd", { class: cls || null, text: v })];
+    const comp = el("dl", { class: "tl-comp" },
+      ...linhaDl("Este dia", min(d.total)),
+      ...(a.dias ? linhaDl(`Nas ${plural4.replace(/^últim[ao]s /, "")}`, min(a.total)) : linhaDl("Semanas antes", "sem dados")),
+      ...linhaDl(`${nomeCidade(d.cidade)} no dia`, min(d.cidade_dia?.total)),
+      ...(pior ? linhaDl("Pior hora", `${pior.hora}h · ${min(pior.total)}`, Number(pior.total) > lim ? "tl-pior" : null) : []),
+      ...(causa ? linhaDl("De onde veio o atraso", CAUSA_H[causa[0]].toLowerCase()) : []),
+      ...linhaDl("Tempo até associar", min(d.associar)));
+    const resumo = `Verificar tempo de entrega: ${min(d.total)} em ${App.u.dia(d.dia)}${a.dias ? ` (${min(a.total)} nas ${plural4})` : ""}`;
+    return el("section", { class: "hoje-bloco larga hoje-tl aberto protege-foco" }, ...cab,
+      el("div", { class: "tl-linha" }, campo, lista, seg, fechar), erro, nums,
+      el("div", { class: "tl-lado" }, horas, comp),
+      el("div", { class: "tl-acoes" },
+        btnH("Criar tarefa de contato", () => App.parceiroAcoes?.tarefaContato(d.loja, d.cidade, resumo), true),
+        btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(d.loja, d.cidade)),
+        btnH("Ver no Monitoramento", () => App.monitoramento?.abrirCidade ? App.monitoramento.abrirCidade(d.cidade) : (location.hash = "#monitoramento/cidade"))));
   }
   // 009z43 (pedido do usuário): restrições em andamento na cidade (Todas = todas), até 5; primeiro as com tratativa pendente,
   // depois as que terminam antes. Gerar mensagem e Copiar ID em todas; Resolver só com tratativa pendente
