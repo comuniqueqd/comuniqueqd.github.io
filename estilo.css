@@ -2019,3 +2019,7 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
   .tl-lado { grid-template-columns: minmax(0, 1fr); }
   .tl-bar { grid-template-columns: 32px minmax(0, 1fr) 104px; }
 }
+
+/* 0.1.8b: o quadro Tempo de um estabelecimento separado e em destaque (pedido do usuário) */
+.hoje-tl.tl-destaque { position: relative; border: 2px solid var(--ambar); border-radius: var(--r-lista, 12px); margin: var(--s5) var(--s4) var(--s4); }
+.hoje-tl.tl-novo::after { content: "Novo"; position: absolute; top: -11px; right: 16px; background: var(--ambar); color: var(--floresta); font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 10px; border-radius: 999px; }

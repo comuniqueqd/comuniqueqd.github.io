@@ -1394,6 +1394,9 @@ try {
         from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p) x`);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-tl .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-tl .tl-nums")), "0.1.8: o quadro do estabelecimento começa fechado, numa linha");
+      { await m.$eval("#inicio-hoje .hoje-tl", (e) => e.scrollIntoView({ block: "center" })); const cx = await m.locator("#inicio-hoje .hoje-tl").boundingBox();   // fechado, com o selo "Novo" e o que está em volta
+        if (cx) await m.screenshot({ path: path.join(AQUI, "prints", "e11-tempo-estabelecimento-fechado.png"), clip: { x: Math.max(0, cx.x - 24), y: Math.max(0, cx.y - 90), width: cx.width + 48, height: cx.height + 180 } }); }
+      ok(await m.$eval("#inicio-hoje .hoje-tl", (e) => getComputedStyle(e).borderTopStyle === "solid" && getComputedStyle(e).borderTopWidth === "2px"), "0.1.8b: o quadro do estabelecimento fica em destaque (borda)");
       await m.click("#inicio-hoje .hoje-tl .tl-busca"); await m.fill("#inicio-hoje .hoje-tl .tl-busca", "Loja Tempo Teste");
       await m.waitForFunction(() => [...document.querySelectorAll("#tl-lojas option")].some((o) => o.value === "Loja Tempo Teste"), null, { timeout: 8000 }).catch(() => {});
       await m.click("#inicio-hoje .hoje-tl button:text-is('Ver')");

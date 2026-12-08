@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.8b (08/12/2026, silenciosa)
+
+Só front.
+
+- **Tarefas para hoje → Tempo de um estabelecimento** separado e em destaque, como na prévia (pedido do usuário): borda âmbar, espaço em volta e o selo "Novo" até 21/12.
+
 ## 0.1.8 "Tempo de um estabelecimento" (08/12/2026, silenciosa)
 
 Banco: `supabase/v0.1.8-tempo-estabelecimento.sql` (só funções novas).

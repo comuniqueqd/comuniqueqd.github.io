@@ -471,6 +471,8 @@
     catch (e) { TL.erro = App.u.msgErro(e); TL.dados = null; }
     TL.carregando = false; App.render();
   }
+  // Destaque do quadro (pedido do usuário): borda âmbar sempre; o selo "Novo" até 22/12/2026
+  const CLS_TL = "hoje-bloco larga hoje-tl tl-destaque protege-foco" + (Date.now() < Date.parse("2026-12-22T03:00:00Z") ? " tl-novo" : "");
   function tempoLoja() {
     if (TL.vista !== H.cidade) { TL.vista = H.cidade; TL.dados = null; TL.escolha = null; TL.erro = null; }
     const titulo = el("h4", {}, "Tempo de um estabelecimento ",
@@ -482,15 +484,15 @@
     const lista = el("datalist", { id: "tl-lojas" }, ...[...TL.mapa.keys()].map((v) => el("option", { value: v })));
     const erro = TL.erro ? el("p", { class: "warn-msg", role: "alert", text: TL.erro }) : null;
     const d = TL.dados;
-    if (!d && !TL.carregando) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" },
+    if (!d && !TL.carregando) return el("section", { class: CLS_TL },
       el("div", { class: "tl-fechado" },
         el("div", {}, titulo, el("p", { class: "meta hoje-sub", text: "Veja o tempo médio de uma loja num dia" })),
         el("div", { class: "tl-linha" }, campo, lista, btnH("Ver", () => abrirTL(campo.value), true))), erro);
     const fechar = btnH("Fechar", () => { TL.dados = null; TL.escolha = null; TL.erro = null; App.render(); });
-    if (TL.carregando || !d) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" }, titulo,
+    if (TL.carregando || !d) return el("section", { class: CLS_TL }, titulo,
       el("div", { class: "tl-linha" }, campo, lista, fechar), App.u.esqueleto(3));
     const cab = [titulo, el("p", { class: "meta hoje-sub", text: `${d.loja} · ${nomeCidade(d.cidade)} · os dados chegam com 1 dia de atraso: o mais recente é ontem` })];
-    if (d.vazio) return el("section", { class: "hoje-bloco larga hoje-tl protege-foco" }, ...cab,
+    if (d.vazio) return el("section", { class: CLS_TL }, ...cab,
       el("div", { class: "tl-linha" }, campo, lista, fechar), el("p", { class: "meta", text: "Sem pedidos deste estabelecimento nos dados enviados." }));
     const ontem = App.u.diaChave ? App.u.diaChave(new Date(Date.now() - 864e5)) : null;
     const rotDia = (x) => { const dd = new Date(x + "T12:00:00"); const t = `${DIAS_H[dd.getDay()].slice(0, 3)} ${x.slice(8, 10)}/${x.slice(5, 7)}`; return x === ontem ? `Ontem · ${t}` : t; };
@@ -531,7 +533,7 @@
       ...(causa ? linhaDl("De onde veio o atraso", CAUSA_H[causa[0]].toLowerCase()) : []),
       ...linhaDl("Tempo até associar", min(d.associar)));
     const resumo = `Verificar tempo de entrega: ${min(d.total)} em ${App.u.dia(d.dia)}${a.dias ? ` (${min(a.total)} nas ${plural4})` : ""}`;
-    return el("section", { class: "hoje-bloco larga hoje-tl aberto protege-foco" }, ...cab,
+    return el("section", { class: CLS_TL + " aberto" }, ...cab,
       el("div", { class: "tl-linha" }, campo, lista, seg, fechar), erro, nums,
       el("div", { class: "tl-lado" }, horas, comp),
       el("div", { class: "tl-acoes" },
