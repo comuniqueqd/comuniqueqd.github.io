@@ -478,7 +478,7 @@
     btn.disabled = true;
     try {
       const r = await App.u.rpc("registrar_restricao_preventiva", { p_id_app: P.id.trim(), p_cidade: P.cidade || null, p_observacao: P.obs || null });
-      App.u.toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). Termina quando o entregador falar com ${r.responsavel?.nome || "o responsável"}.`);
+      App.u.toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). Termina quando o entregador falar com ${r.responsavel?.nome || "o responsável"}, que recebe a tratativa.`);
       H.prev = null; H.em = 0;
       if (r.bloqueio && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem(r.bloqueio);
       App.carregar();

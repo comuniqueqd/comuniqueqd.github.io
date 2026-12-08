@@ -11,7 +11,8 @@ await carregarBanco(url);
 const db = new pg.Client({ connectionString: url });
 await db.connect();
 await db.query("set client_min_messages = warning");
-for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.1.3-restricao-preventiva.sql", import.meta.url), "utf8"));   // pode rodar de novo
+for (let i = 0; i < 2; i++) for (const f of ["v0.1.3-restricao-preventiva", "v0.1.7-preventiva-para-todos"])
+  await db.query(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8"));   // pode rodar de novo (a 0.1.3 exige a 0.1.7 depois)
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -53,9 +54,6 @@ await rpc(admin, "cadastrar_entregador", { p_id_app: "prev0001", p_nome: "Carlos
 await rpc(admin, "cadastrar_entregador", { p_id_app: "prev0002", p_nome: "Bia Sem Responsavel", p_cidade: "ITABAIANA - SE", p_comentario: null });
 
 let id;
-await t("só monitorador e moderador registram a preventiva", async () => {
-  await falha(rpc(sup, "registrar_restricao_preventiva", { p_id_app: "prev0001" }), "");
-});
 await t("cidade sem responsável: recusa", async () => {
   await falha(rpc(mon, "registrar_restricao_preventiva", { p_id_app: "prev0002" }), "ainda não tem responsável");
 });
@@ -65,7 +63,8 @@ await t("registra sem horas e sem prazo, 1ª ocorrência de atraso, com o respon
   igual([r.ocorrencia, r.cidade, r.responsavel.nome, r.responsavel.telefone], [1, "LAGARTO - SE", "Joana", "+55 00 90000-0000"]);
   const b = await um("select preventiva, fim, horas::float h, infracao_id, situacao_bloqueio(b) s from bloqueios b where id = $1", [id]);
   igual([b.preventiva, b.fim, b.h, b.infracao_id, b.s], [true, null, 0, atraso, "bloqueado"]);
-  igual(await um("select count(*)::int n from tarefas where bloqueio_id = $1", [id]), { n: 0 }, "sem tratativa");
+  const tr = await um("select tipo, status, responsavel_email from tarefas where bloqueio_id = $1", [id]);
+  igual([tr.tipo, tr.status, tr.responsavel_email], ["tratativa", "pendente", mon.email], "tratativa para o responsável");
 });
 await t("aparece em Com restrição agora para o suporte, marcada como preventiva", async () => {
   const l = await rpc(sup, "listar_bloqueios", { p_escopo: "ativos" });
@@ -85,6 +84,23 @@ await t("o suporte não libera; liberar pede o que foi conversado", async () => 
   await falha(rpc(mon, "liberar_bloqueio", { p_bloqueio: id, p_motivo: " " }), "Escreva o que foi conversado");
   await rpc(mon, "liberar_bloqueio", { p_bloqueio: id, p_motivo: "Falou comigo; vai aceitar pedidos mais perto." });
   igual((await um("select situacao_bloqueio(b) s from bloqueios b where id = $1", [id])).s, "liberado_antes");
+  igual((await um("select status, nota from tarefas where bloqueio_id = $1", [id])), { status: "concluida", nota: "Falou comigo; vai aceitar pedidos mais perto." }, "liberar resolve a tratativa");
+});
+let id3;
+await t("0.1.7: o suporte registra; a tratativa vai para o responsável e aparece na lista dele", async () => {
+  await rpc(admin, "cadastrar_entregador", { p_id_app: "prev0003", p_nome: "Davi Suporte", p_cidade: "LAGARTO - SE", p_comentario: null });
+  const r = await rpc(sup, "registrar_restricao_preventiva", { p_id_app: "prev0003", p_observacao: "Atrasos seguidos" });
+  id3 = r.id;
+  const l = await rpc(mon, "listar_tarefas", { p_status: "pendente", p_minhas: true });
+  verdade(l.some((x) => x.bloqueio?.id === id3 || x.bloqueio_id === id3), "a tratativa não chegou ao responsável");
+});
+await t("0.1.7: resolver a tratativa libera a preventiva (sem texto = contato feito)", async () => {
+  const tr = await um("select id from tarefas where bloqueio_id = $1", [id3]);
+  await falha(rpc(sup, "concluir_tratativa", { p_tarefa: tr.id }), "");
+  await rpc(mon, "concluir_tratativa", { p_tarefa: tr.id, p_nota: null });
+  const b = await um("select situacao_bloqueio(b) s, motivo_liberacao m from bloqueios b where id = $1", [id3]);
+  igual([b.s, b.m], ["liberado_antes", "Contato feito com o responsável."]);
+  igual((await um("select status from tarefas where id = $1", [tr.id])).status, "concluida");
 });
 await t("a próxima restrição por atraso conta a preventiva: 2ª vez, 24 h", async () => {
   await db.query("update bloqueios set inicio = inicio - interval '1 day' where id = $1", [id]);

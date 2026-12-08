@@ -28,10 +28,11 @@
   async function abrir(k) {
     devolver();
     const box = $("#atd-form"), id = A.id;
-    const cab = el("div", { class: "atd-form-cab" }, el("h3", { text: k === "resolucao" ? "Resolução com parceiro" : FORMS[k].titulo }),
+    const cab = el("div", { class: "atd-form-cab" }, el("h3", { text: k === "resolucao" ? "Resolução com parceiro" : k === "preventiva" ? "Restrição preventiva" : FORMS[k].titulo }),
       btn("Fechar", () => { devolver(); $("#atd-id").focus(); }, "btn small link"));
     box.hidden = false;
     if (k === "resolucao") { A.form = { k }; box.replaceChildren(cab, formResolucao()); u.rolar(box, { block: "start" }); return; }
+    if (k === "preventiva") { A.form = { k }; box.replaceChildren(cab, formPreventiva()); u.rolar(box, { block: "start" }); $("#atd-prev-obs")?.focus({ preventScroll: true }); return; }
     const F = FORMS[k], mod = App.modulos[F.mod];
     if (!mod || (mod.acesso && !mod.acesso())) { box.hidden = true; return toast("Você não tem acesso a esse registro."); }
     box.replaceChildren(cab, u.carregandoEl());
@@ -96,6 +97,48 @@
       A.id ? el("p", { class: "meta", text: `Entregador ligado ao caso: ID ${A.id}` }) : null,
       erro, el("div", { class: "actions" }, enviar));
     return f;
+  }
+
+  // ---------- Restrição preventiva (0.1.7: qualquer papel nas restrições registra; a tratativa vai para o responsável) ----------
+  function formPreventiva() {
+    const cidades = u.CIDADES.slice().sort();
+    const cidade = el("select", { id: "atd-prev-cidade", required: true },
+      el("option", { value: "", text: "Escolha a cidade" }), ...cidades.map((c) => el("option", { value: c, text: c })));
+    if (A.quem?.cidade && cidades.includes(A.quem.cidade)) cidade.value = A.quem.cidade;
+    const obs = el("textarea", { id: "atd-prev-obs", rows: 3, maxlength: 600, placeholder: "O que aconteceu (vai junto no registro)" });
+    const sem = el("p", { class: "meta" });
+    const erro = el("p", { class: "err", hidden: true, role: "alert" });
+    const enviar = el("button", { class: "btn primary", type: "submit" }, "Registrar restrição preventiva");
+    let semResp = false;
+    const contato = async () => {
+      semResp = false; enviar.disabled = false;
+      if (!cidade.value) return (sem.textContent = "Sem prazo: termina quando o entregador falar com o responsável pela cidade dele.");
+      try {
+        const r = await rpc("contato_da_cidade", { p_cidade: cidade.value });
+        semResp = !r; enviar.disabled = semResp;
+        sem.textContent = r ? `Sem prazo: termina quando o entregador falar com ${r.nome}, responsável por ${cidade.value}. A tratativa vai para ${r.nome}.`
+          : `${cidade.value} ainda não tem responsável. A restrição preventiva precisa de alguém para o entregador procurar.`;
+      } catch (_) { sem.textContent = "Sem prazo: termina quando o entregador falar com o responsável pela cidade."; }
+    };
+    cidade.addEventListener("change", contato); contato();
+    return el("form", { class: "cad", novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault();
+      const falta = !A.id ? "Digite o ID do entregador." : !cidade.value ? "Escolha a cidade." : semResp ? sem.textContent : "";
+      if (falta) { erro.textContent = falta; erro.hidden = false; return; }
+      enviar.disabled = true;
+      try {
+        const r = await rpc("registrar_restricao_preventiva", { p_id_app: A.id, p_cidade: cidade.value, p_observacao: obs.value.trim() || null });
+        toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). A tratativa foi para ${r.responsavel?.nome || "o responsável pela cidade"}.`);
+        A.em = 0; devolver();
+        const b = r.bloqueio;
+        if (b && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem({ ...b, nome: b.nome || r.nome });
+        carregar().then(render);
+      } catch (e) { erro.textContent = msgErro(e); erro.hidden = false; enviar.disabled = false; }
+    } },
+      el("p", { class: "sub", style: "margin:0", text: "Para quem está passando do tempo nas entregas. Não tem prazo e conta como uma ocorrência de atraso. Quem libera é o responsável pela cidade, depois de conversar com o entregador." }),
+      el("label", { for: "atd-prev-cidade" }, el("span", {}, "Cidade ", el("span", { class: "req", text: "*" })), cidade),
+      el("label", { for: "atd-prev-obs" }, el("span", {}, "Observação"), obs),
+      sem, erro, el("div", { class: "actions" }, enviar));
   }
 
   // ---------- 1. Qual o ID? ----------
@@ -166,6 +209,7 @@
       naBase && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id)) : null,
       c?.status === "aguardando_contato" && App.mensagemDecisao ? btn("Mensagem de reprovação", () => mensagemCadastro(c, "reprovar")) : null,
       S.me?.papel_bloqueios ? btn("Nova restrição", () => abrir("restricao")) : null,
+      S.me?.papel_bloqueios && !rest && emEntrega ? btn("Restrição preventiva", () => abrir("preventiva")) : null,
       !c && !naBase && S.me?.papel ? btn("Enviar cadastro", () => abrir("cadastro")) : null,
       // pedido do usuário: quem ainda está no processo de aprovação não entrega, então não tem adicional nem resolução com parceiro
       S.me?.papel && emEntrega ? btn("Registrar adicional", () => abrir("adicional")) : null,

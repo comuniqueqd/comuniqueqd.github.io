@@ -109,6 +109,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/009z42-numeros-entregad
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0-cole-o-id.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0b-atendimento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.3-restricao-preventiva.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-todos.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1280,6 +1281,19 @@ try {
           ok(await esperar(sx, "#atd-rest .atd-lista .meta:has-text('aguardando contato com')") && !(await sx.$("#atd-rest button:text-is('Liberar')")),
             "0.1.3: no Atendimento, Com restrição agora tem Com prazo | Preventiva; o suporte só vê (sem Liberar)");
           await sx.screenshot({ path: path.join(AQUI, "prints", "p2-atendimento-preventiva.png"), fullPage: true });
+          // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
+          await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
+          await sx.fill("#atd-id", "preve2e02");
+          ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
+          await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
+          ok(await esperar(sx, "#atd-form p.meta:has-text('A tratativa vai para')"), "0.1.7: o formulário diz para quem vai a tratativa");
+          await sx.fill("#atd-prev-obs", "Atrasos seguidos hoje.");
+          await sx.screenshot({ path: path.join(AQUI, "prints", "p4-atendimento-preventiva-form.png"), fullPage: true });
+          await sx.click("#atd-form button:text-is('Registrar restrição preventiva')");
+          ok(await esperar(sx, "dialog.janela[open] textarea", 10000), "0.1.7: registrar abre a mensagem da preventiva");
+          const trf = (await dt3.query(`select t.responsavel_email = c.responsavel_email ok from tarefas t join bloqueios b on b.id = t.bloqueio_id
+            join cidades c on c.nome = b.cidade where b.id_app = 'preve2e02' and t.tipo = 'tratativa' and t.status = 'pendente'`)).rows[0];
+          ok(trf?.ok === true, "0.1.7: a tratativa da preventiva do suporte foi para o responsável pela cidade");
           await sx.close(); }
         await m.click("#inicio-hoje .hoje-rest .hoje-it button:text-is('Liberar')");
         await m.fill("#inicio-hoje .hoje-lib-txt", "Falou comigo e vai aceitar pedidos mais perto.");

@@ -76,7 +76,8 @@
   async function mensagemTratativa(b, tarefa) {
     try { await App.mensagens.carregar(); } catch (e) { return toast(msgErro(e)); }
     const { chave, v } = varsMensagem(b);
-    App.mensagens.abrir(tarefa.tipo === "leves_acumuladas" ? "leve" : chave, v, null, { depois: { rotulo: "Contato feito: concluir a tratativa",
+    // 0.1.7: na preventiva, a mensagem pede para o entregador procurar o responsável: o contato ainda não foi feito
+    App.mensagens.abrir(tarefa.tipo === "leves_acumuladas" ? "leve" : chave, v, null, b.preventiva ? {} : { depois: { rotulo: "Contato feito: concluir a tratativa",
       fn: (btn) => concluir(tarefa.id, "Contato feito com a mensagem pronta.", btn, b.id) } });
   }
   const tratativaMinha = (b) => staff() && b.tarefa?.status === "pendente" && (mod() || b.tarefa.responsavel_email === S.me.email);
@@ -292,7 +293,9 @@
     const txt = el("textarea", { maxlength: "600", rows: "2", placeholder: tratar ? "O que foi feito? (opcional) Ex.: entregador orientado por telefone." : reverter ? "Por que o encerramento está sendo revertido? (obrigatório)" : "Motivo da liberação (obrigatório)", "aria-label": tratar ? "Nota da tratativa" : reverter ? "Motivo da reversão" : "Motivo da liberação", oninput: (e) => (cx.texto = e.target.value) });
     txt.value = cx.texto;
     return el("div", { class: "box" + (tratar ? "" : " encerrar") },
-      el("p", { class: "meta", style: "margin:0", text: tratar
+      el("p", { class: "meta", style: "margin:0", text: tratar && b.preventiva
+        ? "Escreva o que foi conversado. Marcar como resolvida libera a restrição preventiva e quem registrou recebe um aviso."
+        : tratar
         ? "Marcar como resolvida NÃO libera a restrição: ela continua até o fim do prazo. Quem registrou recebe um aviso."
         : reverter ? "A parceria deixa de estar encerrada e o entregador volta a poder trabalhar. Quem registrou recebe um aviso com o motivo."
         : "O entregador volta a poder trabalhar agora. Quem registrou recebe um aviso com o motivo." }),
@@ -306,7 +309,7 @@
     try {
       await rpc("concluir_tratativa", { p_tarefa: tarefaId, p_nota: nota || null });
       if (bloqueioId) delete B.caixa[bloqueioId];
-      toast("Tratativa registrada. A restrição continua até o fim do prazo.");
+      toast("Tratativa registrada.");
       await carregar();
       return true;
     } catch (e) { btn.disabled = false; toast(msgErro(e)); return false; }

@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.7 "Preventiva para todos" (08/12/2026, silenciosa)
+
+Banco: `supabase/v0.1.7-preventiva-para-todos.sql` (rodar depois da v0.1.3).
+
+- **Restrição preventiva para todos**: o suporte também registra (Atendimento → ID → "Restrição preventiva", com cidade e observação).
+- **A tratativa vai para o responsável pela cidade**: toda preventiva cria a tratativa dele; as que já estavam ativas ganham a delas.
+- Liberar a preventiva resolve a tratativa; resolver a tratativa libera a preventiva. Liberar continua só com monitorador e moderador.
+
 ## 0.1.6 (07/12/2026, silenciosa)
 
 Só front.
