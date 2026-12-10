@@ -2043,7 +2043,7 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-sit.parou { color: var(--bad); background: var(--bad-soft); }
 .acoes-caixa { position: relative; display: inline-block; }
 .btn.small.acoes-btn { border-radius: 999px; border-color: var(--accent); color: var(--accent); background: var(--surface); padding-inline: 14px 12px; gap: 8px; }
-.acoes-btn::after { content: ""; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.acoes-btn::after { content: ""; display: inline-block; margin-left: 8px; width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .acoes-btn[aria-expanded="true"]::after { transform: translateY(2px) rotate(-135deg); }
 .acoes-pop { min-width: 220px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px var(--sombra-4); padding: 6px; display: none; flex-direction: column; gap: 2px; text-align: left; }
 .acoes-pop[popover] { position: fixed; inset: auto; margin: 0; }

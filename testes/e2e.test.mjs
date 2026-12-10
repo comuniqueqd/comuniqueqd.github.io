@@ -1391,8 +1391,8 @@ try {
       await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
       ok(await esperar(m, ".acoes-pop:popover-open button:text-is('Criar tarefa de contato')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Registrar acordo')")
         && await m.isVisible(".acoes-pop:popover-open button:text-is('Vi')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')")
-        && await m.getAttribute("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0", "aria-expanded") === "true",
-        "009z38/0.1.9: o menu Ações do parceiro tem o contato, o acordo, Vi e Resolvido");
+        && await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn[aria-expanded=true]", 2000),
+        "009z38/0.1.9: o menu Ações do parceiro tem o contato, o acordo, Vi e Resolvido: " + await m.$$eval(".acoes-pop", (l) => l.map((p) => (p.matches(":popover-open") ? "[aberto] " : "") + p.textContent).join(" | ")));
       await m.keyboard.press("Escape");
       ok(await m.waitForFunction(() => !document.querySelector(".acoes-pop:popover-open"), null, { timeout: 3000 }).then(() => true).catch(() => false), "0.1.9: Esc fecha o menu Ações");
       { const vs = await m.$$eval("#inicio-hoje .hoje-parceiros .hoje-tr td.hoje-imp", (l) => l.map((x) => Number(x.textContent.replace("−", "")) || 0));

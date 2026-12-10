@@ -401,7 +401,7 @@
     if (temPop) {
       pop.setAttribute("popover", "auto");
       pop.addEventListener("toggle", (e) => { const aberto = e.newState === "open"; btn.setAttribute("aria-expanded", String(aberto)); if (aberto) { posicionarMenu(btn, pop); pop.querySelector("button")?.focus(); } });
-      btn.addEventListener("click", () => pop.togglePopover());
+      btn.addEventListener("click", () => { pop.togglePopover(); btn.setAttribute("aria-expanded", String(pop.matches(":popover-open"))); });
     } else btn.addEventListener("click", () => { const ab = !pop.classList.contains("aberto"); pop.classList.toggle("aberto", ab); btn.setAttribute("aria-expanded", String(ab)); });
     pop.addEventListener("keydown", (e) => {
       const l = [...pop.querySelectorAll("button")], i = l.indexOf(document.activeElement);
