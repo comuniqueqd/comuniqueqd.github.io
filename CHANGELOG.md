@@ -2,6 +2,26 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.2.0 "Tarefas pessoais" (10/12/2026)
+
+Banco: `supabase/v0.2.0-tarefas-pessoais.sql` (pode rodar de novo).
+
+- **Tarefa pedida para uma pessoa espera o aceite dela por 24 horas** (pessoas escolhidas ou o responsável pela cidade). Ninguém mais vê enquanto isso. Faltando 2 horas, a pessoa recebe um aviso. Sem aceite, a tarefa vai para a equipe e quem pediu é avisado. Quem recebe pode **Aceitar** ou **Devolver** com o motivo ("Não é da minha cidade", "Precisa de outra pessoa", "Outro"). Pedida para si mesmo, ou quando a própria pessoa é a responsável da cidade, a tarefa já nasce aceita.
+- **Continuam indo direto para a equipe:** tarefas sem pessoa escolhida, missões da equipe, recorrentes sem pessoa, resolução com parceiro e as abertas de antes.
+- **Aprovar entregadores/parceiros para uma pessoa** conta as aprovações dela desde a criação. Sem aceite, ou devolvida, vira missão da equipe.
+- **Minha fila em dois blocos:**
+  - **Seu:** Esperando seu aceite (com o relógio das 24 horas), Com você (tarefas, cadastros e tratativas, com prévia de até 3 linhas e "e mais N", retornos, pedidos de cidade) e Que você pediu.
+  - **Da equipe:** Missões, Abertas para a equipe, Em andamento com a equipe e Opcionais.
+  - Filtros por grupo e o tipo da tarefa acima do título.
+- **Nova tarefa:** "Para quem" em todos os tipos, o nome do responsável pela cidade e a frase do que acontece em cada escolha. O aviso de envio diz para quem foi e o prazo de aceite. Cartões de tipo maiores e "Outra tarefa" na largura toda.
+- **Tela inicial, Da equipe:** Esperando seu aceite, Missões e as 3 abertas mais antigas, com "Ver a fila" e "+ Nova tarefa".
+- **Painel das tarefas:** pedidas para uma pessoa, aceitas em até 24 horas, foram para a equipe sem aceite, devolvidas, e as mesmas colunas por pessoa.
+- **Passagem de turno fora da tela por enquanto** (o banco e o código continuam).
+- **Tarefas para hoje:**
+  - Parceiros com o filtro **Subindo** (voltaram a chamar ou chamando mais, os que mais ganharam pedidos primeiro).
+  - As sugestões da restrição preventiva também trazem quem passou de **20% de atrasos** nos últimos 7 dias.
+  - O título "Tempo de um estabelecimento" ficou sem a marca Tableau.
+
 ## 0.1.9 "Tabelas da tela inicial" (10/12/2026, silenciosa)
 
 Só front.

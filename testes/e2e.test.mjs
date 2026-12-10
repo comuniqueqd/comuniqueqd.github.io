@@ -111,6 +111,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.0b-atendimento.sql
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.3-restricao-preventiva.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-todos.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.8-tempo-estabelecimento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.2.0-tarefas-pessoais.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -541,9 +542,9 @@ try {
   // 009z5 (pedido do usuário): tratativas da Minha fila num porta-cartões; cartão de cadastros sem a linha de instrução
   await ir(m, "#atividades/pendencias"); await esperar(m, "#at-lista .fila-card");
   ok(!(await texto(m, "#at-lista")).includes("Aprovar, reprovar ou encerrar"), "009z5: Minha fila sem a linha 'Aprovar, reprovar ou encerrar'");
-  ok(!(await m.$("#at-vence-hoje")) && (!(await m.$("#at-fila-filtros")) || await m.isVisible("#at-fila-filtros [data-filtro=tratativas]")), "009z5: no lugar do 'Vence hoje', filtros por tipo (Tratativas...)");
-  if (await m.$("#at-fila-filtros")) { await m.click("#at-fila-filtros [data-filtro=tratativas]");
-    ok(!(await m.isVisible("#at-lista >> text=Tarefas com você")) && await m.isVisible("#at-lista .fila-card:has-text('tratativa')"), "009z5: o filtro Tratativas mostra só as tratativas");
+  ok(!(await m.$("#at-vence-hoje")) && (!(await m.$("#at-fila-filtros")) || await m.isVisible("#at-fila-filtros [data-filtro=comvoce]")), "0.2.0: filtros pelos grupos da fila (Com você...)");
+  if (await m.$("#at-fila-filtros [data-filtro=tudo]")) { await m.click("#at-fila-filtros [data-filtro=comvoce]");
+    ok(await m.isVisible("#at-g-comvoce .fila-card:has-text('tratativa')") && await m.isVisible("#at-g-comvoce .fila-previa"), "0.2.0: o filtro Com você mostra as tratativas, com a prévia de até 3 linhas");
     await m.click("#at-fila-filtros [data-filtro=tudo]"); }
   { const porta = "#at-lista .fila-card:has-text('tratativa') button:has-text('Ver as tratativas')";
     ok(await esperar(m, porta), "009z5: as tratativas da Minha fila viram um cartão só com 'Ver as tratativas'");
@@ -851,14 +852,14 @@ try {
   await s.check("#at-destino input[value=pessoas]");
   await s.check("#at-para label:has-text('Monitor Um') input");
   await s.click("#at-enviar");
-  ok(await esperar(s, "#toast:has-text('Tarefa criada para Monitor Um')"), "009z36: o aviso diz para quem foi");
+  ok(await esperar(s, "#toast:has-text('Pedido enviado para Monitor Um. Tem 24 horas para aceitar.')"), "0.2.0: o aviso diz para quem foi e o prazo de aceite");
   ok(await esperar(s, "#at-recentes >> text=para Monitor Um"), "009z36: Você pediu recentemente");
   await ir(s, "#atividades/sugeridas");
   ok(await s.evaluate(() => location.hash) === "#atividades/pendencias", "009z37: o endereço antigo de Da equipe abre a Minha fila");
   const miniSabor = "#at-lista .fila-card:has-text('Ligar para o restaurante Sabor')";
-  ok(await esperar(s, "#at-g-andamento " + miniSabor.replace("#at-lista ", "") + ", #at-g-abertas " + miniSabor.replace("#at-lista ", "")) || await esperar(s, miniSabor), "atividade sugerida aparece na Minha fila de quem pediu");
+  ok(await esperar(s, "#at-g-pedi " + miniSabor.replace("#at-lista ", "") + " >> text=esperando aceite"), "0.2.0: quem pediu acompanha em Que você pediu, esperando aceite");
   await s.click(`${miniSabor} >> text=Detalhes`);
-  ok(await esperar(s, "#at-lista .tarefa-card:has-text('Sabor') >> text=abre para todos em"), "009z37: Detalhes abre o cartão completo (esperando aceite)");
+  ok(await esperar(s, "#at-lista .tarefa-card:has-text('Sabor') >> text=Pedida para Monitor Um") && await s.isVisible("#at-lista .tarefa-card:has-text('Sabor') .aceite"), "0.2.0: Detalhes mostra para quem foi pedida e até quando aceitar");
   // 009z5 (pedido do usuário): sem a linha "tarefas que você pediu"; quem pediu aparece no cartão
   await ir(s, "#inicio"); await s.evaluate(() => App.carregar()); await esperar(s, "#precisa-lista li");
   ok(!(await s.$("li[data-chave=pedidas_por_mim]")), "009z5: a tela inicial não tem a linha \"tarefas que você pediu\"");
@@ -873,10 +874,13 @@ try {
   { await esperar(m, "#c-at-pend");
     const c = await m.evaluate(() => { const n = (id) => { const x = document.querySelector(id); return x.hidden ? 0 : Number(x.textContent); };
       const at = App.S.resumo.atividades; return { menu: n("#c-at-menu"), fila: n("#c-at-pend"), para_aceitar: at.para_aceitar, abertas: at.abertas_para_pegar }; });
-    ok(typeof c.abertas === "number" && !(await m.$("#c-at-sug")) && c.menu === c.fila - c.para_aceitar + c.abertas, "009v: Atividades mostra as pendências e as tarefas em aberto, sem contar duas vezes: " + JSON.stringify(c)); }
+    ok(typeof c.abertas === "number" && !(await m.$("#c-at-sug")) && c.menu === c.fila + c.abertas, "009v: Atividades mostra as pendências e as tarefas em aberto, sem contar duas vezes: " + JSON.stringify(c)); }
   ok(await esperar(m, "#at-lista >> text=Ligar para o restaurante Sabor"), "pessoa sugerida vê a atividade nas pendências");
   ok((await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view))).join() === "nova,pendencias" && (await texto(m, "nav.tabs a[data-view=pendencias]")).startsWith("Minha fila")
-      && await m.isVisible("#at-g-precisa .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Eu faço"), "009z37: Tarefas = Nova tarefa e Minha fila; a tarefa pedida para mim fica em Precisa de você");
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Aceitar")
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver")
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Devolver e o relógio");
+  await m.screenshot({ path: path.join(PRINTS, "m2-fila-aceite.png"), fullPage: true });
   // 009y1 (OP-4): a Minha fila mostra as abertas para a equipe mais urgentes, com "Eu faço"
   { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
     await d9.query("insert into atividades (titulo, criada_por, criada_por_nome, status, sugeridas_para, criada_em) select 'Conferir a lista de bairros', user_id, nome, 'aberta', '{}', now() - interval '20 minutes' from membros where email = $1", [sup.email]);
@@ -885,18 +889,35 @@ try {
   ok(await esperar(m, "#at-g-abertas >> text=Conferir a lista de bairros"), "009y1: a Minha fila mostra as tarefas abertas para a equipe");
   await m.click("#at-g-abertas li:has-text('Conferir a lista de bairros') >> text=Eu faço");
   ok(await esperar(m, "#toast:has-text('Tarefa aceita')"), "009y1: Eu faço pela Minha fila");
-  await m.click("#at-lista .fila-card:has-text('Sabor') >> text=Eu faço");
-  ok(await esperar(m, "#at-g-precisa .fila-card:has-text('Sabor') >> text=com você"), "monitorador aceita: " + (await texto(m, "#at-lista")).slice(0, 400));
+  await m.click("#at-lista .fila-card:has-text('Sabor') >> text=Aceitar");
+  ok(await esperar(m, "#at-g-comvoce .fila-card:has-text('Sabor')"), "0.2.0: aceita, vai para Com você: " + (await texto(m, "#at-lista")).slice(0, 400));
   await m.click("#at-lista .fila-card:has-text('Sabor') >> text=Concluir");
   await m.fill("#at-lista .tarefa-card:has-text('Sabor') textarea", "Entregue, confirmado");
   await m.click("#at-lista .tarefa-card:has-text('Sabor') >> text=Confirmar conclusão");
   await esperar(m, "#toast:has-text('Tarefa concluída')");
   ok(!(await m.isVisible("#at-lista .fila-card:has-text('Sabor')")), "009z37: concluída sai da fila");
   await m.click("#at-hist");
-  ok(await esperar(m, "#at-historico li:has-text('Sabor')") && !(await m.isVisible("#at-g-precisa")), "009z37: o filtro Histórico mostra só as concluídas");
+  ok(await esperar(m, "#at-historico li:has-text('Sabor')") && !(await m.isVisible("#at-g-comvoce")), "009z37: o filtro Histórico mostra só as concluídas");
   await m.click("#at-historico li:has-text('Sabor') >> text=Detalhes");
   ok(await esperar(m, "#at-historico .tarefa-card:has-text('Sabor') >> text=Entregue, confirmado"), "monitorador conclui com nota");
-  await m.click("#at-hist"); await esperar(m, "#at-fila-filtros [data-filtro]");
+  await m.click("#at-hist"); await esperar(m, "#at-fila-filtros [data-filtro], #at-fila-filtros #at-hist[aria-pressed=false]");
+  // 0.2.0: devolver um pedido: motivo de lista; a tarefa vai para a equipe e quem pediu é avisado
+  await s.evaluate(async () => { const mon = App.S.pessoas.find((p) => p.nome === "Monitor Um");
+    await App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: "Conferir o cardápio da Padaria Céu", p_para: [mon.id] }); });
+  await m.evaluate(() => App.carregar());
+  const miniCeu = "#at-g-aceite .fila-card:has-text('Padaria Céu')";
+  ok(await esperar(m, miniCeu), "0.2.0: pedido novo em Esperando seu aceite");
+  await m.click(miniCeu + " button:has-text('Devolver')");
+  ok(await esperar(m, "#janela-devolver[open] >> text=Não é da minha cidade"), "0.2.0: devolver pede o motivo, com opções prontas");
+  await m.click("#janela-devolver label:has-text('Precisa de outra pessoa') input");
+  await m.click("#janela-devolver button:has-text('Devolver para a equipe')");
+  ok(await esperar(m, "#toast:has-text('Devolvida. A tarefa foi para a equipe.')") && await esperar(m, "#at-g-abertas .fila-card:has-text('Padaria Céu')"), "0.2.0: devolvida, vai para Abertas para a equipe");
+  await s.evaluate(() => App.carregar()); await ir(s, "#atividades/pendencias");
+  ok(await esperar(s, "#at-g-pedi .fila-card:has-text('Padaria Céu') >> text=foi para a equipe"), "0.2.0: quem pediu vê que foi para a equipe");
+  { const dv = new pg.Client({ connectionString: DB }); await dv.connect();
+    const nt = (await dv.query("select texto from notificacoes where texto like '%Padaria Céu%' and texto like '%devolveu%' order by criada_em desc limit 1")).rows[0]?.texto;
+    ok(nt && nt.includes("Precisa de outra pessoa"), "0.2.0: quem pediu recebe o aviso com o motivo: " + nt);
+    await dv.query("delete from atividades where titulo = 'Conferir o cardápio da Padaria Céu'"); await dv.end(); }
   // registros: feed geral também para o suporte; nome abre a ficha
   await ir(s, "#registros");
   ok(await esperar(s, "#rg-lista .feed >> text=registrou restrição") && await s.isVisible("#rg-lista .feed >> text=Monitor Um"), "suporte vê os registros de todos");
@@ -1351,7 +1372,8 @@ try {
       ok(t1 && t2 && t3 === 0, `009z40: Todas as cidades na tela inicial (sem cidade marcada nas pílulas): ${t1} ${t2} ${t3} | `
         + (await m.$$eval("#inicio-hoje .hoje-bloco h4, #inicio-hoje .hoje-sub", (l) => l.map((x) => x.textContent).join(" | "))));
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
-    ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')"), "009z34: frente Da equipe com o botão Nova tarefa");
+    ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Ver a fila')")
+      && !(await m.isVisible("#inicio-hoje .hoje-equipe .hoje-sub-t:has-text('Com você')")), "009z34/0.2.0: frente Da equipe com Ver a fila e Nova tarefa, sem o Com você");
     // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
     { await esperar(m, "#inicio-hoje .hoje-cads");
       // as cidades dele são as das pílulas (responsável ou sub-responsável)
@@ -1512,16 +1534,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Atenda só com o ID"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Aceite ou devolva o que pedem para você"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 49 && hs[0] === "Agora: Cole o ID e pronto" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 50 && hs[0] === "Agora: Tarefas pessoais" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Reprove com mais de um motivo") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Aceite ou devolva o que pedem para você") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -1925,13 +1947,16 @@ try {
   await esperar(s8, "#at-tipos .nt-tipo[data-tipo=ativar_entregadores]");
   ok((await s8.$$("#at-tipos .nt-tipo")).length === 7, "009z36: Nova tarefa com 7 tipos, cada um com o que faz");
   await s8.click("#at-tipos .nt-tipo[data-tipo=ativar_entregadores]");
-  ok(await s8.isHidden("#at-titulo-box") && await s8.isHidden("#at-para-box") && await s8.isVisible("#at-previsao >> text=Atividade da equipe"), "009z36: Aprovar entregadores é da equipe, sem para quem");
+  ok(await s8.isHidden("#at-titulo-box") && await s8.isVisible("#at-destino input[value=equipe]:checked") && await s8.isVisible("#at-previsao >> text=Missão da equipe"), "0.2.0: Aprovar entregadores começa em Toda a equipe (missão)");
+  await s8.check("#at-destino input[value=pessoas]");
+  ok(await esperar(s8, "#at-previsao >> text=Contam as aprovações"), "0.2.0: Aprovar para uma pessoa conta as aprovações dela e vira missão se não aceitar");
+  await s8.check("#at-destino input[value=equipe]");
   await s8.click("#at-enviar");
   ok(await esperar(s8, "#at-erro:not([hidden]) >> text=Preencha: a cidade"), "campo obrigatório do tipo é cobrado");
   await s8.fill("#at-campos [data-campo=cidade]", "ITABAIANA - SE"); await s8.fill("#at-campos [data-campo=quantidade]", "3");
   await s8.screenshot({ path: path.join(PRINTS, "m1-nova-tarefa.png"), fullPage: true });
   await s8.click("#at-enviar");
-  ok(await esperar(s8, "#toast:has-text('Atividade da equipe criada')"), "009z36: atividade da equipe criada");
+  ok(await esperar(s8, "#toast:has-text('Missão da equipe criada')"), "009z36: atividade da equipe criada");
   await s8.click("#at-tipos .nt-tipo[data-tipo=fazer_contato]");
   ok(await s8.isVisible("#at-previsao >> text=48 horas"), "009z36: previsão de resolução no lugar do prazo");
   await s8.fill("#at-campos [data-campo=contato]", "Padaria Lua"); await s8.fill("#at-campos [data-campo=cidade]", "LAGARTO - SE");
@@ -1942,20 +1967,20 @@ try {
   ok(await esperar(s8, "#at-erro:not([hidden]) >> text=qual é o motivo"), "009z36: motivo “Outro” pede os detalhes");
   await s8.fill("#at-descricao", "Conferir o cardápio novo");
   await s8.click("#at-enviar");
-  ok(await esperar(s8, "#toast:has-text('Tarefa criada para Monitor Um')"), "009z36: tarefa para uma pessoa");
+  ok(await esperar(s8, "#toast:has-text('Pedido enviado para Monitor Um')"), "009z36: tarefa para uma pessoa");
   await ir(s8, "#atividades/pendencias");
   const cardAtiv = "#at-lista .tarefa-card:has-text('Contato com estabelecimento: Padaria Lua · LAGARTO - SE')";
   const miniAtiv = "#at-lista .fila-card:has-text('Contato com estabelecimento: Padaria Lua · LAGARTO - SE')";
-  ok(await esperar(s8, "#at-g-abertas " + miniAtiv.replace("#at-lista ", "")), "009z37: quem pediu vê a tarefa em Abertas para a equipe, num cartão pequeno");
+  ok(await esperar(s8, "#at-g-pedi " + miniAtiv.replace("#at-lista ", "")), "0.2.0: quem pediu vê a tarefa em Que você pediu, num cartão pequeno");
   await s8.click(miniAtiv + " >> text=Detalhes");
   ok(await esperar(s8, cardAtiv) && await s8.isVisible(cardAtiv + " >> text=Contato com estabelecimento"), "card com o tipo e o título montado");
   ok(await esperar(s8, "#at-equipe-fila .equipe-card:has-text('Itabaiana')"), "009z36: a atividade da equipe aparece no topo, em cartão simples");
   await s8.screenshot({ path: path.join(PRINTS, "m1-fila-unica.png"), fullPage: true });
   ok(await s8.evaluate(() => { const g = document.querySelector("#at-lista .fila-grade"); return !g || innerWidth < 1024 || getComputedStyle(g).gridTemplateColumns.split(" ").length === 3; }), "009z37: cartões em grade, 3 por linha no computador");
   await ir(m7, "#atividades/pendencias"); await m7.reload();
-  ok(await esperar(m7, "#at-g-precisa " + miniAtiv.replace("#at-lista ", "")), "quem foi indicado vê em “Precisa de você”");
+  ok(await esperar(m7, "#at-g-aceite " + miniAtiv.replace("#at-lista ", "")), "quem foi indicado vê em “Esperando seu aceite”");
   await m7.click(miniAtiv + " >> text=Detalhes"); await esperar(m7, cardAtiv);
-  await m7.click(cardAtiv + " >> text=Eu faço");
+  await m7.click(cardAtiv + " button:has-text('Aceitar')");
   ok(await esperar(m7, cardAtiv + " >> text=Em andamento") && await m7.isVisible(cardAtiv + " >> text=Esperou"), "Eu faço: em andamento, com o tempo de espera");
   ok(await m7.evaluate(() => { const p = document.querySelector("progress.barra-prog"); return !p || (p.max >= 1 && p.hasAttribute("aria-label")); }), "009l: barras de progresso nativas, com rótulo");
   await m7.click(cardAtiv + " .checklist-tarefa summary");
@@ -2053,10 +2078,10 @@ try {
   });
   await ir(s8, "#atividades/pendencias"); await s8.reload();
   const cardPar = "#at-lista .tarefa-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')";
-  await esperar(s8, "#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')");
-  await s8.click("#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
+  ok(await esperar(s8, "#at-g-aceite .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE')"), "0.2.0: Aprovar pedida para uma pessoa espera o aceite dela");
+  await s8.click("#at-g-aceite .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
   await esperar(s8, cardPar);
-  await s8.click(cardPar + " >> text=Eu faço");
+  await s8.click(cardPar + " button:has-text('Aceitar')");
   ok(await esperar(s8, cardPar + " >> text=0 de 2") && await s8.isVisible(cardPar + " >> text=parceiros ativados por quem pegou"), "tarefa Aprovar parceiros com a meta, contando sozinha");
   await ir(s8, "#parceiros/novo"); await s8.reload();
   ok(await esperar(s8, "#pa-tarefas >> text=Aprovar 2 parceiros · LAGARTO - SE") && await s8.isVisible("#pa-tarefas >> text=0 de 2"), "Ativar parceiro mostra as suas tarefas de aprovação");
@@ -2072,7 +2097,7 @@ try {
   await ir(s8, "#parceiros/lista");
   ok(await esperar(s8, "#pa-lista .parceiro >> text=Padaria Sol") && (await s8.$$eval("#pa-filtro-cidade option", (l) => l.map((o) => o.textContent))).includes("LAGARTO - SE (1)"), "lista de parceiros com o filtro por cidade");
   await ir(s8, "#atividades/pendencias");
-  await s8.click("#at-g-precisa .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
+  await s8.click("#at-g-comvoce .fila-card:has-text('Aprovar 2 parceiros · LAGARTO - SE') >> text=Detalhes");
   ok(await esperar(s8, cardPar + " >> text=1 de 2"), "o card da tarefa mostra o progresso");
   // 009f · por cidade e notícias rápidas
   await ir(s8, "#parceiros/cidades"); await s8.reload();
@@ -2116,7 +2141,7 @@ try {
   ok(await esperar(a8, cardJunto) && await a8.isVisible(cardJunto + " >> text=Já tem gente trabalhando nela"), "quem não está na tarefa vê que já tem gente e pode entrar junto");
   await a8.click(cardJunto + " button:has-text('Entrar junto')");
   ok(await esperar(a8, "#toast:has-text('Você entrou na tarefa')"), "entrar junto");
-  ok(await esperar(a8, "#at-g-precisa .tarefa-card[data-tipo=ativar_entregadores] >> text=com Suporte Um, você"), "a tarefa aparece em Precisa de você, com os dois");
+  ok(await esperar(a8, "#at-g-comvoce .tarefa-card[data-tipo=ativar_entregadores] >> text=com Suporte Um, você"), "a tarefa aparece em Com você, com os dois");
   await a8.screenshot({ path: path.join(PRINTS, "o5-entrar-junto.png"), fullPage: true });
   await a8.screenshot({ path: path.join(PRINTS, "o4-noticias.png") });
 

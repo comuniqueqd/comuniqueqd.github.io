@@ -118,10 +118,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.1.0";
+  const VERSAO = "0.2.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.2.0", tema: "Tarefas pessoais", itens: [
+      ["Aceite ou devolva o que pedem para você", "Tarefa pedida para você espera o seu aceite por 24 horas. Sem aceite, ou se você devolver com o motivo, ela vai para a equipe e quem pediu é avisado.", 'nav.modulos a[data-mod="atividades"]'],
+      ["Acompanhe o que você pediu", "A Minha fila separa o que é seu (Esperando seu aceite, Com você, Que você pediu) do que é da equipe."],
+      ["Peça para o responsável da cidade", "Na Nova tarefa, Para quem mostra o nome do responsável pela cidade. Aprovar entregadores e parceiros também pode ser pedido para uma pessoa."],
+      ["Veja os parceiros que estão subindo", "Em Tarefas para hoje, o quadro Parceiros ganhou o filtro Subindo: os que voltaram a chamar ou estão chamando mais."],
+      ["Sugira restrição preventiva por atraso", "As sugestões da restrição preventiva também trazem quem passou de 20% de atrasos nos últimos 7 dias."],
+    ] },
     { versao: "0.1.0", tema: "Cole o ID e pronto", itens: [
       ["Atenda só com o ID", "Para o suporte, o Início virou a tela Atendimento: cole o ID e veja o cadastro, as restrições e os atalhos para registrar sem trocar de tela. Resolução com parceiro avisa o responsável da cidade."],
       ["Registre sem saber o nome", "Restrição, adicional e cadastro pedem só o ID e a cidade; o nome chega sozinho com os dados do Tableau."],

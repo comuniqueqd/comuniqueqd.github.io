@@ -226,7 +226,7 @@ await t("009x3: tarefa automática do parceiro conta as aprovações de qualquer
   igual(auto.automatica, true, "marcada como automática");
   const manual = await rpc(admin, "criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: JSON.stringify({ cidade: "CARPINA - PE", quantidade: 3 }), p_para: [uAdmin] });
   const idManual = manual.id || manual;
-  await rpc(admin, "aceitar_atividade", { p_id: idManual });
+  igual(manual.status, "aceita", "0.2.0: pedida só para si mesmo já nasce aceita");
   await aprovar("auto0001", uSup);   // o suporte aprova, ninguém pegou a automática
   await aprovar("auto0002", uAdmin);
   const prog = async (id) => (await um("select public.progresso_tarefa(a) p from atividades a where id = $1", [id])).p;

@@ -114,7 +114,7 @@ await t("recorrentes: validação, não gera na hora, gera quando passa o horár
   igual(await rpc(mon, "gerar_recorrentes"), 0, "de novo:");
   const nova = (await rpc(mon, "listar_atividades")).find((x) => x.titulo === "Conferir as tratativas do dia");
   igual([nova.para_mim, nova.recorrente, nova.checklist.map((x) => x.texto)], [true, true, ["Abrir a tela de tratativas", "Avisar no grupo"]]);
-  igual((await avisos(mon)).filter((x) => x === "Tarefa recorrente para você: Conferir as tratativas do dia").length, 1);
+  igual((await avisos(mon)).filter((x) => x === "Tarefa recorrente para você: Conferir as tratativas do dia. Aceite em até 24 horas.").length, 1);
   await falha(rpc(mon, "excluir_recorrente", { p_id: r.id }), "Só quem criou");
   const m = await rpc(sup, "salvar_recorrente", { p_id: r.id, p_tipo: "livre", p_campos: {}, p_titulo: "Conferir as tratativas", p_descricao: null, p_para: [],
     p_checklist: [], p_frequencia: "mensal", p_dia_semana: null, p_dia_mes: 31, p_hora: 9, p_ativa: false });
@@ -139,7 +139,7 @@ await t("revisão de qualidade: amostra e revisão só de moderadores; quem fez 
   await rpc(mod2, "revisar_qualidade", { p_id: t2.id, p_resultado: "ajustar", p_comentario: "Faltou o print do comunicado" });
   igual((await avisos(sup)).filter((x) => x.startsWith("Moderadora Dois revisou")   /* 009x2: aviso não começa com emoji */).length, 1);
   igual((await tarefa(sup, t2.id)).revisao.resultado, "ajustar");
-  igual((await tarefa(mon, t2.id)).revisao, null, "outra pessoa:");
+  igual((await tarefa(mon, t2.id))?.revisao ?? null, null, "outra pessoa:");   // 0.2.0: se foi pedida a alguém, outra pessoa nem vê
   igual((await rpc(mod2, "amostra_revisao", { p_qtd: 10 })).map((x) => x.id), [t3.id]);
   const p = await rpc(admin, "placar_equipe", { p_dias: 30 });
   igual(p.find((x) => x.nome === "Suporte Teste").revisoes_ajustar, 1);

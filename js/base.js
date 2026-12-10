@@ -311,7 +311,25 @@
     pintarPrazo(span);
     return span;
   }
-  const atualizarPrazos = () => document.querySelectorAll(".prazo[data-fim]").forEach(pintarPrazo);
+  // 0.2.0: relógio do aceite de uma tarefa pedida para a pessoa (24 horas). Longe do fim, a hora limite
+  // ("Aceite até amanhã, 14:41"); nas últimas 2 horas, a contagem em vermelho ("Aceite em até 1 h 30 min").
+  function pintarAceite(span) {
+    const fim = new Date(span.dataset.aceite), falta = fim.getTime() - Date.now();
+    const perto = falta < 2 * 3600000;
+    const hora = fim.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: FUSO });
+    const dias = Math.round((new Date(diaChave(fim) + "T12:00:00Z") - new Date(diaChave(Date.now()) + "T12:00:00Z")) / 864e5);
+    const dia = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : dt(fim.toISOString()).slice(0, 5);
+    const txt = falta <= 0 ? "Indo para a equipe" : perto ? `Aceite em até ${tempoCurto(falta)}` : `Aceite até ${dia}, ${hora}`;
+    span.replaceChildren(el("span", { class: "aceite-ic", "aria-hidden": "true" }), (span.dataset.prefixo || "") + (span.dataset.prefixo ? txt.charAt(0).toLowerCase() + txt.slice(1) : txt));
+    span.classList.toggle("perto", perto);
+  }
+  function aceite(fim, prefixo) {
+    if (!fim) return null;
+    const span = el("span", { class: "aceite", "data-aceite": new Date(fim).toISOString(), "data-prefixo": prefixo || null, title: "Depois disso, vai para a equipe." });
+    pintarAceite(span);
+    return span;
+  }
+  const atualizarPrazos = () => { document.querySelectorAll(".prazo[data-fim]").forEach(pintarPrazo); document.querySelectorAll(".aceite[data-aceite]").forEach(pintarAceite); };
   function previsao(item, tipo, id, pode) {
     const p = item?.previsao ? new Date(item.previsao) : null;
     const passou = p && p < Date.now();
@@ -348,7 +366,7 @@
 
   // 009y2 (A12-08): "1 aviso novo" / "3 avisos novos", no lugar de "aviso(s) novo(s)"
   const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
-  App.u = { plural, traduzirErro, prazo, textoPrazo, atualizarPrazos, restricao, REGRAS_RESTRICAO, semEmoji, progresso, ordenavel, grifar, FUSO, diaChave, copiavel, esqueleto, linhasEsqueleto, $, el, janela, flutuar, flutuarLivre, rolar, temPopover, previsao, onlyDigits, norm, dt, dia, duracao, num, horas, toast, notice, CIDADES, ST, PAPEL, EVENTO, pill, titulo,
+  App.u = { plural, traduzirErro, prazo, aceite, textoPrazo, atualizarPrazos, restricao, REGRAS_RESTRICAO, semEmoji, progresso, ordenavel, grifar, FUSO, diaChave, copiavel, esqueleto, linhasEsqueleto, $, el, janela, flutuar, flutuarLivre, rolar, temPopover, previsao, onlyDigits, norm, dt, dia, duracao, num, horas, toast, notice, CIDADES, ST, PAPEL, EVENTO, pill, titulo,
             vazio, carregandoEl, rpc, msgErro, tabela, barras, grafico, baixarCSV, papelAtiv, papelBloq };
 
   // ---------- módulos e rotas ----------
@@ -603,7 +621,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.1.9";
+  const VERSAO_APP = "0.2.0";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

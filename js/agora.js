@@ -183,7 +183,7 @@
     return {
       ajudas: lista.filter((a) => a.tipo === "ajuda" && ajudaVisivel(a)).map(cartaoAjuda),
       avisos: lista.filter((a) => a.tipo === "aviso" && new Date(a.expira_em) > Date.now()).map(cartaoAviso),
-      passagens: (S.resumo?.passagens || []).map(cartaoPassagem),
+      passagens: [],   // 0.2.0 (pedido do usuário): passagem de turno fora da tela por enquanto (cartaoPassagem continua no código)
     };
   }
 

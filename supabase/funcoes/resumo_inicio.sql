@@ -1,4 +1,4 @@
--- resumo_inicio(): versão atual (todas as migrações até a 009z5 rodadas), tirada do banco com pg_get_functiondef.
+-- resumo_inicio(): versão atual (todas as migrações até a v0.2.0 rodadas), tirada do banco com pg_get_functiondef.
 -- Esta função foi mudada por "remendo" (troca de texto via pg_get_functiondef) em alguma migração, então o corpo
 -- inteiro não existia escrito em nenhum arquivo. A partir daqui, mudar esta função = criar uma migração nova com
 -- o corpo inteiro (create or replace) e atualizar este arquivo. O teste test:casa confere que o arquivo e o banco
@@ -38,13 +38,16 @@ begin
       'atencao', jsonb_array_length(public.entregadores_atencao()))
       from public.bloqueios b) end,
     'atividades', (select jsonb_build_object(
-      'para_aceitar', count(*) filter (where a.status = 'aberta' and public.atividade_aberta_para_mim(a) and a.criada_por is distinct from auth.uid()
-                                         and not (a.opcional and not coalesce(auth.uid() = any (a.sugeridas_para), false))),
+      'para_aceitar', count(*) filter (where a.status = 'aberta' and a.criada_por is distinct from auth.uid()
+                                         and (public.pessoal_ativa(a) and auth.uid() = any (a.pessoal_para)
+                                              or not a.pessoal and not a.automatica and auth.uid() = any (a.sugeridas_para))),
       'opcionais', count(*) filter (where a.status = 'aberta' and a.opcional and not coalesce(auth.uid() = any (a.sugeridas_para), false)),
       'minhas_em_andamento', count(*) filter (where a.status = 'aceita' and public.participa(a)),
-      'equipe_abertas', count(*) filter (where a.status in ('aberta', 'aceita')),
-      'abertas_para_pegar', count(*) filter (where a.status = 'aberta' and not a.automatica and a.criada_por is distinct from auth.uid() and (p = 'moderador' or public.atividade_aberta_para_mim(a))),
-      'pedidas_por_mim', count(*) filter (where a.status in ('aberta', 'aceita') and not a.automatica and a.criada_por = auth.uid() and not public.participa(a)))
+      'equipe_abertas', count(*) filter (where a.status in ('aberta', 'aceita') and not public.pessoal_ativa(a)),
+      'abertas_para_pegar', count(*) filter (where a.status = 'aberta' and not a.automatica and not a.opcional and a.criada_por is distinct from auth.uid()
+                                               and not public.pessoal_ativa(a) and public.atividade_aberta_para_mim(a)),
+      'pedidas_por_mim', count(*) filter (where a.status in ('aberta', 'aceita') and not a.automatica and a.criada_por = auth.uid() and not public.participa(a)),
+      'pedidas_esperando', count(*) filter (where a.status = 'aberta' and a.criada_por = auth.uid() and public.pessoal_ativa(a)))
       from public.atividades a),
     'notificacoes', (select count(*) from public.notificacoes where para = auth.uid() and lida_em is null));
 end $function$;

@@ -148,9 +148,10 @@ await t("concluir guarda quem concluiu; agradecer liga e desliga (não a si mesm
   await falha(rpc(sup, "agradecer_tarefa", { p_id: ativ.id }), "a si mesmo");
   igual(await rpc(admin, "agradecer_tarefa", { p_id: ativ.id }), true);
   igual((await avisos(sup)).filter((x) => x.startsWith("Mateus Lopes agradeceu")   /* 009u: sem emoji */).length, 1);
-  igual((await tarefa(mon, ativ.id)).agradecimentos, ["Mateus Lopes"]);
+  igual((await tarefa(admin, ativ.id)).agradecimentos, ["Mateus Lopes"]);   // 0.2.0: pedida para uma pessoa, a equipe não vê
+  igual(await tarefa(mon, ativ.id), undefined);
   igual(await rpc(admin, "agradecer_tarefa", { p_id: ativ.id }), false);
-  igual((await tarefa(mon, ativ.id)).agradecimentos, []);
+  igual((await tarefa(admin, ativ.id)).agradecimentos, []);
 });
 
 await t("registrar o que já fiz: entra direto como concluída e com progresso", async () => {
@@ -172,7 +173,7 @@ await t("pegar a próxima: a sugerida para mim primeiro, depois prazo mais perto
   const outra = await rpc(admin, "criar_tarefa", { p_tipo: "livre", p_titulo: "Organizar a planilha" });
   await rpc(mon, "pedir_tarefa_para", { p_id: outra.id, p_para: sup.sub });
   igual((await tarefa(sup, outra.id)).para_mim, true);
-  igual((await avisos(sup)).filter((x) => x === "Monitora Teste pediu para você: Organizar a planilha").length, 1);
+  igual((await avisos(sup)).filter((x) => x === "Monitora Teste pediu para você: Organizar a planilha. Aceite em até 24 horas.").length, 1);
   for (const x of [geral, minha, outra]) await rpc(admin, "excluir_atividade", { p_id: x.id });
 });
 

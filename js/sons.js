@@ -11,8 +11,8 @@
   const S = App.S;
   const CHAVE = "comunique-som";
   const PADRAO = { n1: true, n2: true, n3: true, n4: true, sistema: false };
-  const NIVEIS = [[4, "Pedido de ajuda (alarme, repete por até 1 min)"], [3, "Tratativa atrasada e previsão vencida"],
-    [2, "Para você, aviso geral e passagem de turno"], [1, "O resto (registros, comentários, financeiro)"]];
+  const NIVEIS = [[4, "Pedido de ajuda (alarme, repete por até 1 min)"], [3, "Previsão vencida e tarefa perto de ir para a equipe"],
+    [2, "Para você e aviso geral"], [1, "O resto (registros, comentários, financeiro)"]];
 
   function pref() {
     try { return { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE) || "{}") }; } catch (_) { return { ...PADRAO }; }

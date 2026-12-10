@@ -1773,6 +1773,30 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .fila-linhas > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: 10px var(--s4); display: flex; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; }
 .fila-linhas > li.aberto { display: block; }
 .fila-card a.btn:not(.primary):not(.approve) { color: var(--accent); text-decoration: none; }
+/* 0.2.0: Minha fila em "Seu" e "Da equipe"; linha do tipo acima do título (o título não quebra no meio da palavra);
+   prévia de 3 linhas fixas nos cartões de cadastros e tratativas; relógio das 24 horas para aceitar */
+.fila-bloco-t { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin: var(--s5) 0 calc(-1 * var(--s2)); }
+.fila-bloco-t:first-of-type { margin-top: var(--s3); }
+.grupo-desc { margin: -4px 0 var(--s2); }
+.fila-tipo { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.fila-tipo svg { width: 16px; height: 16px; flex-shrink: 0; }
+.fila-card-t b { overflow-wrap: break-word; hyphens: manual; font-size: 15px; line-height: 1.3; }
+.fila-card.espera-aceite { border-color: var(--warn); }
+.fila-previa { list-style: none; margin: 2px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 3px; font-size: 13px; }
+.fila-previa li { display: flex; justify-content: space-between; gap: var(--s2); min-width: 0; }
+.fila-previa li b { font-weight: 600; min-width: 0; flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-previa li .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; text-align: right; }
+.fila-previa .fila-mais { justify-content: flex-start; }
+.fila-relogio { font-size: 13px; }
+.fila-prog { display: grid; gap: 4px; }
+.aceite { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--warn); }
+.aceite.perto { color: var(--bad); }
+.fila-det .tag.foi { color: var(--warn); background: var(--warn-soft); }
+.fila-det .tag.ok { color: var(--ok); background: var(--ok-soft); }
+.fila-det .tag.aguardo { color: var(--muted); }
+/* Nova tarefa: cartões maiores e "Outra tarefa" na largura toda */
+.nt-tipo { padding: 18px 18px; min-height: 120px; }
+.nt-tipo[data-tipo="livre"] { grid-column: 1 / -1; min-height: 0; }
 .inicio-topo:has(> .titulo-no-topo) { justify-content: flex-end; }
 
 /* 009z38: Vi/Resolvido, pílula de sub-responsável e a janela de pedir cidades */
@@ -2039,6 +2063,8 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-tab-acoes { text-align: right; width: 1%; }
 .hoje-sit { white-space: nowrap; }
 .hoje-sit.sem, .hoje-sit.menos { color: var(--warn); background: var(--warn-soft); }
+.hoje-sit.sobe { color: var(--ok); background: var(--ok-soft); }
+.hoje-tab td.hoje-ganho { font-weight: 700; color: var(--ok); font-size: 14px; white-space: nowrap; text-align: right; }
 .hoje-sit.com { color: var(--accent); background: var(--accent-soft); }
 .hoje-sit.parou { color: var(--bad); background: var(--bad-soft); }
 .acoes-caixa { position: relative; display: inline-block; }
@@ -2059,3 +2085,5 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-fil[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .hoje-fil-n { font-variant-numeric: tabular-nums; opacity: .85; }
 @media (max-width: 700px) { .hoje-tab th, .hoje-tab td { padding: 8px 8px; } }
+.aceite-ic { width: 12px; height: 12px; border: 2px solid currentColor; border-radius: 50%; flex-shrink: 0; position: relative; }
+.aceite-ic::after { content: ""; position: absolute; left: 3px; top: 1px; width: 2px; height: 4px; background: currentColor; }

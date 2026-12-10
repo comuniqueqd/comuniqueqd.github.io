@@ -138,8 +138,10 @@ await t("antes de 10 min só as pessoas sugeridas (e quem criou, e moderadores) 
   igual((await ids(mon2)).includes(a1), false);
   igual((await ids(mon2)).includes(a2), true, "sem sugestão = para todos:");
   await falha(rpc(mon2, "aceitar_atividade", { p_id: a1 }), "10 minutos");
-  igual((await rpc(mon, "resumo_inicio")).atividades.para_aceitar, 2);
-  igual((await rpc(mon2, "resumo_inicio")).atividades.para_aceitar, 1);
+  // 0.2.0: "para aceitar" = só o que foi pedido para a pessoa (a aberta para todos conta em abertas_para_pegar)
+  igual((await rpc(mon, "resumo_inicio")).atividades.para_aceitar, 1);
+  igual((await rpc(mon2, "resumo_inicio")).atividades.para_aceitar, 0);
+  igual((await rpc(mon2, "resumo_inicio")).atividades.abertas_para_pegar, 1);
 });
 await t("depois de 10 min sem aceite, abre para todos", async () => {
   await db.query("update atividades set criada_em = now() - interval '11 minutes' where id = $1", [a1]);

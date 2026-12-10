@@ -74,20 +74,20 @@ await t("parceiros: registro direto por qualquer papel, sem repetir na mesma cid
 });
 
 let tp, te;
-await t("Aprovar parceiros: conta sozinho os registrados por quem pegou, na cidade, depois de pegar", async () => {
+await t("Aprovar parceiros: conta sozinho os registrados por quem pegou, na cidade, desde que a tarefa nasceu (0.2.0)", async () => {
   tp = await rpc(admin, "criar_tarefa", { p_tipo: "ativar_parceiro", p_campos: { cidade: "LAGARTO - SE", quantidade: 2 }, p_para: [sup.sub] });
   igual([tp.titulo, tp.tipo_nome, tp.progresso_automatico], ["Aprovar 2 parceiros · LAGARTO - SE", "Aprovar parceiros", true]);
   await rpc(sup, "registrar_parceiro", { p_estabelecimento: "Antes de pegar", p_cidade: "LAGARTO - SE" });
   await rpc(sup, "aceitar_atividade", { p_id: tp.id });
   await falha(rpc(sup, "avancar_tarefa", { p_id: tp.id }), "conta sozinho");
   const r = await rpc(sup, "registrar_parceiro", { p_estabelecimento: "Mercado Bom", p_cidade: "LAGARTO - SE" });
-  igual(r.tarefas.map((x) => [x.titulo, x.progresso, x.meta]), [["Aprovar 2 parceiros · LAGARTO - SE", 1, 2]]);
+  igual(r.tarefas.map((x) => [x.titulo, x.progresso, x.meta]), [["Aprovar 2 parceiros · LAGARTO - SE", 2, 2]]);   // 0.2.0: conta desde que a tarefa nasceu
   await rpc(sup, "registrar_parceiro", { p_estabelecimento: "Farmácia Vida", p_cidade: "ITABAIANA - SE" });
   await rpc(mon, "registrar_parceiro", { p_estabelecimento: "De outra pessoa", p_cidade: "LAGARTO - SE" });
-  igual((await tarefa(sup, tp.id)).progresso, 1, "outra cidade e outra pessoa não contam:");
+  igual((await tarefa(sup, tp.id)).progresso, 2, "outra cidade e outra pessoa não contam:");
   await rpc(sup, "concluir_atividade", { p_id: tp.id, p_nota: "Fechei com 1" });
   await rpc(sup, "registrar_parceiro", { p_estabelecimento: "Depois de concluir", p_cidade: "LAGARTO - SE" });
-  igual((await tarefa(sup, tp.id)).progresso, 1, "concluída à mão, para de contar:");
+  igual((await tarefa(sup, tp.id)).progresso, 2, "concluída à mão, para de contar:");
 });
 
 await t("Aprovar entregadores: conta as aprovações feitas por quem pegou (não o que enviou); desfazer tira", async () => {
@@ -150,8 +150,8 @@ await t("009g: tarefa compartilhada: entrar junto, progresso somado, qualquer pa
   // 009y1c: a do parceiro é da equipe (não se pega); a compartilhada é uma pedida à mão
   const t0 = await rpc(sup2, "criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: "SIMÃO DIAS - SE", quantidade: 10 }, p_para: [mon.sub, admin.sub] });  // 009z12: pedida para pessoas (para todos = da equipe)
   await rpc(mon, "aceitar_atividade", { p_id: t0.id });
-  let v = (await rpc(sup, "listar_atividades")).find((x) => x.id === t0.id);
-  igual([v.status, v.participantes, v.pode_entrar, v.pode_concluir], ["aceita", ["Monitora Teste"], true, false]);
+  let v = (await rpc(admin, "listar_atividades")).find((x) => x.id === t0.id);   // 0.2.0: pedida para pessoas, só elas e quem pediu veem
+  igual([v.status, v.participantes, v.pode_entrar, v.pode_concluir], ["aceita", ["Monitora Teste"], true, true]);   // visto pelo admin (moderador conclui)
   await rpc(admin, "aceitar_atividade", { p_id: t0.id });
   await falha(rpc(admin, "aceitar_atividade", { p_id: t0.id }), "já está nesta tarefa");
   igual((await avisos(mon)).filter((x) => x.startsWith("Mateus Lopes entrou junto")).length, 1);

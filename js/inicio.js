@@ -54,9 +54,9 @@
           });
       } else if (chave === "pedidas" || chave === "comigo" || chave === "abertas") {
         const l = await (App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"));
-        const filtro = { pedidas: (a) => a.status === "aberta" && a.para_mim && a.pode_aceitar && !a.opcional_para_mim && !a.automatica,
+        const filtro = { pedidas: (a) => a.status === "aberta" && a.esperando_aceite && a.para_mim && a.pode_aceitar,
           comigo: (a) => a.status === "aceita" && a.sou_participante && !a.automatica,
-          abertas: (a) => a.status === "aberta" && !a.automatica && a.pode_aceitar && a.criada_por !== S.me.id }[chave];
+          abertas: (a) => a.status === "aberta" && !a.automatica && !a.esperando_aceite && a.pode_aceitar && a.criada_por !== S.me.id }[chave];
         const paraMim = (a) => a.para_mim && !a.opcional_para_mim;
         itens = l.filter(filtro).sort((a, b) => (paraMim(b) - paraMim(a)) || String(a.prazo || "9").localeCompare(String(b.prazo || "9")) || String(a.criada_em).localeCompare(String(b.criada_em)))
           .map((a) => ({ titulo: (paraMim(a) && chave === "abertas" ? "Para você: " : "") + a.titulo, paraMim: chave === "abertas" && paraMim(a),
@@ -160,8 +160,8 @@
   };
   function renderRapidos() {
     const box = $("#inicio-rapidos"), lista = (S.resumo?.avisos_rapidos || []).filter((a) => a.tipo === "pendencia");
-    const ag = App.agora?.cartoes() || { ajudas: [], avisos: [], passagens: [] };
-    const todos = [...ag.ajudas, ...ag.avisos, ...ag.passagens, ...lista.map(cartaoPendencia)];
+    const ag = App.agora?.cartoes() || { ajudas: [], avisos: [] };   // 0.2.0: sem as passagens de turno por enquanto
+    const todos = [...ag.ajudas, ...ag.avisos, ...lista.map(cartaoPendencia)];
     box.hidden = !todos.length;
     box.replaceChildren(...(todos.length ? [el("h2", { class: "rapidos-titulo" }, "Acontecendo agora ", el("span", { class: "count alert", text: todos.length })),
       el("div", { class: "rapidos-lista" }, todos)] : []));
@@ -379,6 +379,7 @@
   }
   // 0.1.9 (proposta A aprovada pelo usuário): tabelas no estilo do Quero Log, com o botão "Ações" que abre a lista
   const LIM_ATRASO_ENT = 0.2;
+  const LIM_ATRASO_PREV = 0.2;   // sugeridos da restrição preventiva: acima de 20% de atrasos por culpa do entregador
   const tabelaHoje = (cab, linhas) => el("div", { class: "tablewrap hoje-tabwrap" }, el("table", { class: "hoje-tab" },
     el("thead", {}, el("tr", {}, cab.map((c) => (c ? el("th", { scope: "col", class: c[1] || "", text: c[0] }) : el("th", { scope: "col" }, el("span", { class: "so-leitor", text: "Ações" })))))),
     el("tbody", {}, linhas)));
@@ -427,14 +428,17 @@
       ["sla", x.chave, `Entregador que mais tira do SLA: ${nome}`])));
   }
   function linhaParceiro(x, pos, cid) {
-    const cc = cid === "*" ? (x.cidade || "") : cid;
+    const cc = cid === "*" ? (x.cidade || "") : cid, sobe = x.grupo === "subindo";
     return el("tr", { class: "hoje-tr" },
       el("td", { class: "hoje-pos", text: String(pos) }),
       el("td", { class: "hoje-tab-nome" }, el("b", { class: "hoje-nm", text: x.loja }), cid === "*" && x.cidade ? el("span", { class: "meta hoje-tab-cid", text: nomeCidade(x.cidade) }) : null),
       el("td", { class: "num", text: String(Math.round(x.media)) }),
-      el("td", { class: "num hoje-imp", text: x.perda ? `−${x.perda}` : "0" }),
-      el("td", {}, el("span", { class: "tag hoje-sit " + (x.grupo === "menos" ? "menos" : "parou"), text: x.sit })),
-      el("td", { class: "hoje-tab-acoes" }, menuAcoes(x.loja, [
+      el("td", { class: "num " + (sobe ? "hoje-ganho" : "hoje-imp"), text: sobe ? (x.ganho ? `+${x.ganho}` : "0") : x.perda ? `−${x.perda}` : "0" }),
+      el("td", {}, el("span", { class: "tag hoje-sit " + (sobe ? "sobe" : x.grupo === "menos" ? "menos" : "parou"), text: x.sit })),
+      el("td", { class: "hoje-tab-acoes" }, menuAcoes(x.loja, sobe ? [
+        ["Mensagem de agradecimento", () => App.mensagens?.abrir("parceiro_agradecimento", { estabelecimento: x.loja })],
+        ["Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(x.loja, cc)],
+        ["Ver no Monitoramento", () => { location.hash = "#monitoramento/parceiros"; }]] : [
         ["Criar tarefa de contato", () => App.parceiroAcoes?.tarefaContato(x.loja, cc, x.motivo)],
         ["Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(x.loja, cc)],
         ["Ver no Monitoramento", () => { location.hash = "#monitoramento/parceiros"; }]],
@@ -465,6 +469,15 @@
         media: Number(x.n28) / 4, perda: Math.round((Number(x.n28) / 28) * Number(x.dias)), titulo: `Parceiro que parou de chamar: ${x.loja}`, motivo: "Parou de chamar",
         sit: `Parou há ${diasTxt(x.dias)}` }))]
       .sort((a, b) => b.perda - a.perda || a.loja.localeCompare(b.loja));
+    // 0.2.0 (pedido do usuário): os que estão subindo (voltaram a chamar ou chamando mais), os que mais ganharam primeiro
+    const subindo = [
+      ...(par.voltou || []).map((x) => ({ grupo: "subindo", loja: x.loja, cidade: x.cidade, media: Number(x.media_semana) || 0,
+        ganho: Math.max(0, Math.round(Number(x.semana) - (Number(x.media_semana) || 0))), titulo: `Parceiro voltou a chamar: ${x.loja}`,
+        sit: `Voltou depois de ${diasTxt(x.parado_dias)} parado` })),
+      ...(par.mais || []).map((x) => ({ grupo: "subindo", loja: x.loja, cidade: x.cidade, media: Number(x.media_semana) || 0,
+        ganho: Math.max(0, Math.round(Number(x.semana) - (Number(x.media_semana) || 0))), titulo: `Parceiro chamando mais: ${x.loja}`,
+        sit: `Chamando mais · ${x.semana} na última semana${x.variacao != null ? ` (+${Math.abs(x.variacao)}%)` : ""}` }))]
+      .filter((x) => !feito("subindo", x.loja)).sort((a, b) => b.ganho - a.ganho || a.loja.localeCompare(b.loja));
     const linha1 = [];
     // 0.1.9 (proposta A aprovada pelo usuário): entregadores em tabela, com o botão Ações
     if (H.ent) {
@@ -480,18 +493,20 @@
     const rest = restricoesAndamento();
     if (rest) { rest.classList.add("larga"); linha1.push(rest); }
     let parceiros = null;
-    if (parcs.length) {
+    if (parcs.length || subindo.length) {
       const nMenos = parcs.filter((x) => x.grupo === "menos").length, nParou = parcs.length - nMenos;
-      if (!nMenos || !nParou) H.parFiltro = "todos";
-      const f = H.parFiltro || "todos";
-      const vis = parcs.filter((x) => f === "todos" || (f === "menos" ? x.grupo === "menos" : x.grupo !== "menos"));
+      const opc = [["todos", "Todos", parcs.length], ["menos", "Chamando menos", nMenos], ["parou", "Pararam de chamar", nParou], ["subindo", "Subindo", subindo.length]]
+        .filter(([id, , n]) => n && !(id === "todos" && (!nMenos || !nParou)));
+      if (!opc.some(([id]) => id === H.parFiltro)) H.parFiltro = opc[0][0];
+      const f = H.parFiltro, sobe = f === "subindo";
+      const vis = sobe ? subindo : parcs.filter((x) => f === "todos" || (f === "menos" ? x.grupo === "menos" : x.grupo !== "menos"));
       const fil = (id, txt, n) => el("button", { type: "button", class: "hoje-fil", "aria-pressed": String(f === id), onclick: () => { H.parFiltro = id; App.render(); } },
         txt, el("span", { class: "hoje-fil-n", text: String(n) }));
       parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
-        el("p", { class: "meta hoje-sub", text: "pararam de chamar ou estão chamando menos · os que mais perderam pedidos primeiro" }),
-        nMenos && nParou ? el("div", { class: "hoje-fils", role: "group", "aria-label": "Mostrar" },
-          fil("todos", "Todos", parcs.length), fil("menos", "Chamando menos", nMenos), fil("parou", "Pararam de chamar", nParou)) : null,
-        tabelaHoje([["#"], ["Estabelecimento"], ["Média por semana", "num"], ["Pedidos perdidos", "num"], ["Situação"], null],
+        el("p", { class: "meta hoje-sub", text: sobe ? "voltaram a chamar ou estão chamando mais · os que mais ganharam pedidos primeiro"
+          : "pararam de chamar ou estão chamando menos · os que mais perderam pedidos primeiro" }),
+        opc.length > 1 ? el("div", { class: "hoje-fils", role: "group", "aria-label": "Mostrar" }, opc.map(([id, txt, n]) => fil(id, txt, n))) : null,
+        tabelaHoje([["#"], ["Estabelecimento"], ["Média por semana", "num"], [sobe ? "Pedidos a mais" : "Pedidos perdidos", "num"], ["Situação"], null],
           vis.slice(0, 6).map((x, k) => linhaParceiro(x, k + 1, cid))),
         el("a", { class: "btn link", href: "#monitoramento/parceiros" }, vis.length > 6 ? `Ver todos os ${vis.length} no Monitoramento` : "Ver no Monitoramento"));
     }
@@ -533,8 +548,7 @@
   const CLS_TL = "hoje-bloco larga hoje-tl tl-destaque protege-foco" + (Date.now() < Date.parse("2026-12-22T03:00:00Z") ? " tl-novo" : "");
   function tempoLoja() {
     if (TL.vista !== H.cidade) { TL.vista = H.cidade; TL.dados = null; TL.escolha = null; TL.erro = null; }
-    const titulo = el("h4", {}, "Tempo de um estabelecimento ",
-      el("span", { class: "tag-tableau", title: "Feito com os dados do Tableau" }, el("i", { "aria-hidden": "true" }), "Tableau"));
+    const titulo = el("h4", {}, "Tempo de um estabelecimento");
     const campo = el("input", { type: "search", class: "tl-busca", list: "tl-lojas", "aria-label": "Estabelecimento",
       placeholder: "Digite o nome do estabelecimento", value: TL.escolha ? (H.cidade === "*" ? `${TL.escolha.loja} · ${nomeCidade(TL.escolha.cidade)}` : TL.escolha.loja) : "",
       onfocus: () => lojasTL(), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); abrirTL(e.target.value); } },
@@ -693,13 +707,17 @@
       seg, ...corpo);
   }
   function formPreventiva() {
-    const sug = (H.ent?.lista || []).filter((x) => x.id && !comRestricao(x.id)).slice(0, 3);
+    // os 3 piores tempos + quem passa de 30% das entregas atrasadas por culpa dele (pedido do usuário), sem restrição agora
+    const pct = (x) => Number(x.pedidos) > 0 ? Number(x.at_entregador) / Number(x.pedidos) : 0;
+    const livres = (H.ent?.lista || []).filter((x) => x.id && !comRestricao(x.id));
+    const sug = [...new Set([...livres.slice(0, 3), ...livres.filter((x) => pct(x) > LIM_ATRASO_PREV)])].slice(0, 8);
     const P = H.prev, cidF = P?.cidade || (H.cidade !== "*" ? H.cidade : null);
     if (cidF) contatoDe(cidF);
     const resp = cidF ? H.contatos[cidF] : undefined;
-    const out = [el("p", { class: "hoje-sub-h", text: "Sugeridos: piores tempos dos últimos 7 dias, sem restrição agora" }),
+    const out = [el("p", { class: "hoje-sub-h", text: "Sugeridos: piores tempos e acima de 20% de atrasos nos últimos 7 dias, sem restrição agora" }),
       sug.length ? el("div", { class: "hoje-chips" }, sug.map((x) => el("button", { type: "button", class: "chip", "aria-pressed": String(P?.chave === x.chave),
-        onclick: () => escolherPreventiva(x) }, x.nome || "ID " + x.id, " ", el("span", { class: "hoje-imp", text: `−${n1h(x.impacto_cidade, 1)} pt` }))))
+        onclick: () => escolherPreventiva(x) }, x.nome || "ID " + x.id, " ", el("span", { class: "hoje-imp", text: pct(x) > LIM_ATRASO_PREV
+          ? `${Math.round(pct(x) * 100)}% atrasos · −${n1h(x.impacto_cidade, 1)} pt` : `−${n1h(x.impacto_cidade, 1)} pt` }))))
         : el("p", { class: "meta", text: "Ninguém nos piores tempos sem restrição agora." })];
     if (cidF && resp === null) {
       out.push(el("div", { class: "hoje-aviso-resp" }, el("p", { text: `${nomeCidade(cidF)} ainda não tem responsável. A restrição preventiva precisa de alguém para o entregador procurar.` }),
@@ -899,29 +917,31 @@
       el("div", { class: "hoje-eq-pe" }, baixo, el("span", { class: "hoje-acoes" }, ...botoes.filter(Boolean))));
     const eufaco = (a) => btnH("Eu faço", async (e) => { const b = e.currentTarget; b.disabled = true;
       try { await App.u.rpc("aceitar_atividade", { p_id: a.id }); App.u.toast("Tarefa aceita. Ela está com você."); H.em = 0; App.carregar(); } catch (err) { b.disabled = false; App.u.toast(App.u.msgErro(err)); } }, true);
-    const pedidas = at.filter((a) => a.status === "aberta" && a.para_mim && a.pode_aceitar && !a.opcional_para_mim && !a.automatica);
-    const comigo = at.filter((a) => a.status === "aceita" && a.sou_participante && !a.automatica);
-    const abertas = at.filter((a) => a.status === "aberta" && !a.automatica && a.pode_aceitar && !(a.para_mim && !a.opcional_para_mim));
+    // 0.2.0 (opção A aprovada): Esperando seu aceite (com o relógio das 24 horas), Missões e as 3 abertas mais antigas;
+    // o que está com a pessoa fica na Minha fila ("Ver a fila")
+    const aceitar = (a) => btnH("Aceitar", async (e) => { const b = e.currentTarget; b.disabled = true;
+      try { await App.u.rpc("aceitar_atividade", { p_id: a.id }); App.u.toast("Tarefa aceita. Ela está com você."); H.em = 0; App.carregar(); } catch (err) { b.disabled = false; App.u.toast(App.u.msgErro(err)); } }, true);
+    const pedidas = at.filter((a) => a.status === "aberta" && a.esperando_aceite && a.para_mim && a.pode_aceitar && a.criada_por !== S.me.id);
+    const abertasT = at.filter((a) => a.status === "aberta" && !a.automatica && !a.esperando_aceite && a.pode_aceitar && !a.opcional_para_mim)
+      .sort((x, y) => String(x.criada_em).localeCompare(String(y.criada_em)));
     const equipe = at.filter((a) => a.automatica && ["aberta", "aceita"].includes(a.status))
       .sort((x, y) => (x.cidade === cid ? 0 : 1) - (y.cidade === cid ? 0 : 1) || String(x.criada_em).localeCompare(String(y.criada_em)));
+    void tr; void prazo;
     const grupos = [
-      ["Pedidas para você", pedidas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)]))],
-      ["Com você", [
-        ...tr.map((t) => { const b = t.bloqueio || {};
-          return cartao(`Tratativa: ${b.nome || b.nome_entregador || "ID " + b.id_app}`, [b.infracao, b.ocorrencia ? `${App.bloqueios?.ord ? App.bloqueios.ord(b.ocorrencia) : b.ocorrencia + "ª"} vez` : null].filter(Boolean).join(" · "),
-            el("span", { class: "hoje-prazo", text: App.bloqueios?.fimRestricao?.(b) || "" }),   // 009z37: sem prazo; quando a restrição termina
-            [copiarId(b.id_app), App.bloqueios?.mensagemTratativa && b.id ? btnH("Gerar mensagem", () => App.bloqueios.mensagemTratativa(b, t)) : null,
-             App.bloqueios?.concluir ? btnH("Resolvida", async (e) => { if (await App.bloqueios.concluir(t.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true) : null]); }),
-        ...comigo.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, prazo(a), [el("a", { class: "btn small", href: "#atividades/pendencias" }, "Abrir")]))]],
-      ["Abertas para a equipe", [
-        ...abertas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null, prazo(a), [eufaco(a)]))]],
+      ["Esperando seu aceite", pedidas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, App.u.aceite(a.pessoal_ate),
+        [App.devolverTarefa ? btnH("Devolver", () => App.devolverTarefa(a)) : null, aceitar(a)]))],
       ["Missões da equipe", equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))],
+      [abertasT.length > 3 ? `Abertas para a equipe (as 3 mais antigas de ${abertasT.length})` : "Abertas para a equipe",
+        abertasT.slice(0, 3).map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null,
+          el("span", { class: "hoje-prazo", text: `criada há ${App.u.duracao(a.criada_em).txt}` }), [eufaco(a)]))],
     ];
+    const nFila = App.modulos?.atividades?.totalPendencias?.() || 0;
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
       el("div", { class: "hoje-cab" }, el("div", {}, el("h3", { id: "hoje-eq-t", text: "Da equipe" }), el("p", { class: "meta", text: "Pedidos e tarefas que não vêm do Tableau." })),
-        el("a", { class: "btn small", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa")),
+        el("span", { class: "hoje-acoes" }, el("a", { class: "btn small", href: "#atividades/pendencias" }, nFila ? `Ver a fila (${nFila})` : "Ver a fila"),
+          el("a", { class: "btn small", href: "#atividades/nova", onclick: abrirSugerir }, "+ Nova tarefa"))),
       cadastrosAguardando(),
-      ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
+      ...grupos.filter(([, l]) => l.length).flatMap(([t, l]) => [el("div", { class: "hoje-sub-t", text: t.includes("(") ? t : `${t} · ${l.length}` }), el("ul", { class: "hoje-eq-lista" }, l)]),
       grupos.every(([, l]) => !l.length) ? el("p", { class: "meta hoje-vazio", style: "padding:16px 20px", text: "Nada da equipe agora." }) : null);
   }
   // 009z35 (pedido do usuário): atividade da equipe em cartão simples: o que é, a cidade, o andamento e quando foi criada (sem prazo)
