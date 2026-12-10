@@ -26,6 +26,8 @@ fs.mkdirSync(PRINTS, { recursive: true });
 // banco do zero
 const db = new pg.Client({ connectionString: DB });
 await db.connect();
+// a versão das novidades vem do js/busca.js (o teste marca como vista a versão de hoje)
+const VERSAO_NOV = fs.readFileSync(path.join(RAIZ, "js/busca.js"), "utf8").match(/const VERSAO = "([^"]+)"/)[1];
 await db.query(fs.readFileSync(path.join(AQUI, "supabase-local.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/schema.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/002-bloqueios.sql"), "utf8"));
@@ -170,7 +172,7 @@ async function abrir(p, hash = "", { googleId = null, novidades = false, atendim
   await c.route("https://cdn.jsdelivr.net/**", (r) => r.fulfill({ contentType: "text/javascript", headers: { "Access-Control-Allow-Origin": "*" }, body: fs.readFileSync(path.join(UMD, r.request().url().split("/").pop())) }));
   await c.route("https://fonts.googleapis.com/**", (r) => r.fulfill({ contentType: "text/css", body: "" }));
   // a janela "O que há de novo" só aparece quando o teste pede (senão cobriria a tela nos outros passos)
-  if (!novidades) await c.addInitScript(() => { try { localStorage.setItem("comunique-novidades", "0.1.0"); localStorage.setItem("comunique-tour", "0.1.0"); } catch (_) {} });
+  if (!novidades) await c.addInitScript((v) => { try { localStorage.setItem("comunique-novidades", v); localStorage.setItem("comunique-tour", v); } catch (_) {} }, VERSAO_NOV);
   // Trusted Types (009j): o Playwright usa eval nas esperas (waitForFunction); a política "default" libera só isso.
   // innerHTML/outerHTML com texto continuam recusados (a política não tem createHTML).
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
@@ -1549,7 +1551,7 @@ try {
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
   ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um só");
   await n7.click("#tour-passo >> text=Entendi");
-  ok(!(await n7.$("#tour-passo")) && await n7.evaluate(() => localStorage.getItem("comunique-tour") === "0.1.0"), "009n: “Entendi” fecha o tour e ele não volta");
+  ok(!(await n7.$("#tour-passo")) && await n7.evaluate((v) => localStorage.getItem("comunique-tour") === v, VERSAO_NOV), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
   ok(!(await n7.isVisible("dialog.janela")), "e não aparece de novo" + ((await n7.isVisible("dialog.janela")) ? ": " + (await n7.textContent("dialog.janela[open]").catch(() => "?")) : ""));
   // 0.1.0: suporte envia só com o ID: sem a marca revisar e sem tarefa de completar (o nome está no sistema do monitoramento)
