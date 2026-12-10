@@ -882,7 +882,21 @@ try {
       && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Aceitar")
       && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver")
       && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Devolver e o relógio");
-  await m.screenshot({ path: path.join(PRINTS, "m2-fila-aceite.png"), fullPage: true });
+  // 0.2.1 (pedido do usuário): cadastros da cidade em que sou responsável ganham o selo e vêm primeiro
+  { const d0 = new pg.Client({ connectionString: DB }); await d0.connect();
+    const antes = (await d0.query("select responsavel_email from cidades where nome = 'ITABAIANA - SE'")).rows[0]?.responsavel_email ?? null;
+    await d0.query("update cidades set responsavel_email = $1 where nome = 'ITABAIANA - SE'", [monitor.email]);
+    await m.reload();
+    ok(await esperar(m, "#at-g-comvoce .fila-card:has-text('aguardando análise') .etq-cidade"), "0.2.1: o cartão de cadastros avisa quantos são da sua cidade");
+    await m.screenshot({ path: path.join(PRINTS, "m2-fila-aceite.png"), fullPage: true });
+    await m.click("#at-g-comvoce .fila-card:has-text('aguardando análise') >> text=Ver os cadastros");
+    ok(await esperar(m, "#at-g-comvoce .tira-card.para-mim:has-text('Sua cidade')")
+        && await m.evaluate(() => document.querySelector("#at-g-comvoce .tira-card")?.classList.contains("para-mim")), "0.2.1: ao ver os cadastros, os da sua cidade vêm primeiro");
+    await ir(m, "#ativacao/pendentes");
+    ok(await esperar(m, "#queue .card:has-text('zzz99881') .etq-cidade") && await m.evaluate(() => !!document.querySelector("#queue .card .etq-cidade")
+        && document.querySelector("#queue .linhas-cad .card").querySelector(".etq-cidade") !== null), "0.2.1: na fila de Pendentes, os da sua cidade vêm primeiro, com a etiqueta");
+    await d0.query("update cidades set responsavel_email = $1 where nome = 'ITABAIANA - SE'", [antes]);
+    await d0.end(); await ir(m, "#atividades/pendencias"); }
   // 009y1 (OP-4): a Minha fila mostra as abertas para a equipe mais urgentes, com "Eu faço"
   { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
     await d9.query("insert into atividades (titulo, criada_por, criada_por_nome, status, sugeridas_para, criada_em) select 'Conferir a lista de bairros', user_id, nome, 'aberta', '{}', now() - interval '20 minutes' from membros where email = $1", [sup.email]);

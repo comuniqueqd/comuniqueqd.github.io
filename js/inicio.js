@@ -78,9 +78,12 @@
               acoes: [el("a", { class: "btn small", href: comigo(a) ? "#atividades/pendencias" : "#atividades/pendencias" }, "Abrir")] };
           });
       } else if (chave === "cadastros") {
-        const r = await App.u.rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 200, p_status: "aguardando_analise" });
-        itens = (r.itens || []).sort((a, b) => String(a.enviado_em).localeCompare(String(b.enviado_em)))
-          .map((c) => ({ titulo: c.nome || (c.id_app ? "ID " + c.id_app : "Sem ID"),
+        // 0.2.1 (pedido do usuário): os da cidade em que a pessoa é responsável (ou sub) primeiro, com outra cor
+        const [r, minhas] = await Promise.all([App.u.rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 200, p_status: "aguardando_analise" }),
+          App.minhasCidades ? App.minhasCidades() : new Set()]);
+        const minha = (c) => minhas.has(c.cidade);
+        itens = (r.itens || []).sort((a, b) => (minha(b) - minha(a)) || String(a.enviado_em).localeCompare(String(b.enviado_em)))
+          .map((c) => ({ titulo: (minha(c) ? "Sua cidade: " : "") + (c.nome || (c.id_app ? "ID " + c.id_app : "Sem ID")), paraMim: minha(c),
             detalhe: [c.cidade, `esperando há ${tempo(c.enviado_em)}`, c.enviado_por_nome ? `enviado por ${c.enviado_por_nome}` : null].filter(Boolean).join(" · "),
             acoes: [
               App.decidirCadastro ? el("button", { class: "btn approve small", type: "button", onclick: (e) => App.decidirCadastro.aprovar(c, e.currentTarget, () => buscarTira(chave)) }, "Aprovar") : null,

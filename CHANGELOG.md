@@ -2,6 +2,11 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.2.1 "Sua cidade primeiro" (10/12/2026, só front, silenciosa)
+
+- No cartão "cadastros aguardando análise" da Minha fila, o selo com o ícone de local diz quantos são de cidades em que você é responsável ou sub-responsável ("N da sua cidade"), e a prévia começa por eles.
+- Em "Ver os cadastros", os da sua cidade vêm primeiro, com "Sua cidade:" e outra cor. Na fila de Pendentes, também vêm primeiro, com a etiqueta "sua cidade"; dentro de cada parte, a ordem de espera continua.
+
 ## 0.2.0 "Tarefas pessoais" (10/12/2026)
 
 Banco: `supabase/v0.2.0-tarefas-pessoais.sql` (pode rodar de novo).

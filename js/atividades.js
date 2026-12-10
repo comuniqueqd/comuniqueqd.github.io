@@ -131,8 +131,14 @@
     const cads = [];
     if (staffAtiv() && r.ativacao.aguardando_analise) {
       const n = r.ativacao.aguardando_analise, txt = App.u.plural(n, "cadastro aguardando análise", "cadastros aguardando análise");
-      const prev = (A.cadPrev || []).map((c) => [c.nome || "ID " + c.id_app, [cidadeTxt(c.cidade), c.enviado_em ? "há " + duracao(c.enviado_em).txt : null].filter(Boolean).join(" · ")]);
-      cads.push(tipar("cadastros", item({ modulo: "Ativação", titulo: txt, previa: previaLinhas(prev, n), ...porta("cadastros", txt, "#ativacao/pendentes", "Ver os cadastros") }), n));
+      // 0.2.1 (pedido do usuário): os da cidade em que a pessoa é responsável (ou sub) ganham o selo e vêm primeiro na prévia
+      const minhas = App.minhasCidadesAgora?.() || new Set();
+      const todos = A.cadPrev || [], meus = todos.filter((c) => minhas.has(c.cidade));
+      const prev = [...meus, ...todos.filter((c) => !minhas.has(c.cidade))]
+        .map((c) => [c.nome || "ID " + c.id_app, [cidadeTxt(c.cidade), c.enviado_em ? "há " + duracao(c.enviado_em).txt : null].filter(Boolean).join(" · ")]);
+      const selo = meus.length ? el("span", { class: "etq etq-cidade" }, App.ic("local"),
+        meus.length === todos.length && todos.length === n ? (n === 1 ? "da sua cidade" : "todos da sua cidade") : `${meus.length} da sua cidade`) : null;
+      cads.push(tipar("cadastros", item({ modulo: "Ativação", titulo: txt, detalhe: selo, previa: previaLinhas(prev, n), ...porta("cadastros", txt, "#ativacao/pendentes", "Ver os cadastros") }), n));
     }
     if (!staffAtiv() && (r.ativacao.aguardando_analise || r.ativacao.aguardando_contato))
       cads.push(tipar("cadastros", item({ modulo: "Ativação", titulo: "Seus cadastros em andamento",
@@ -615,8 +621,9 @@
         listarAtividades(aba === "pendencias" && A.hist ? (A.concLimite || 50) + 1 : aba === "nova" ? 20 : 0).then((d) => (A.atividades = d)),
         aba === "nova" && !A.tipos ? rpc("tipos_tarefa").then((d) => (A.tipos = d)) : null,
         // 0.2.0: as 3 primeiras linhas do cartão "cadastros aguardando análise"
-        aba === "pendencias" && !A.hist && staffAtiv() ? rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 3, p_status: "aguardando_analise" })
-          .then((d) => (A.cadPrev = d?.itens || [])).catch(() => (A.cadPrev = [])) : null,
+        // 0.2.1: até 200 (para contar os da sua cidade e pôr eles primeiro), com as cidades da pessoa
+        aba === "pendencias" && !A.hist && staffAtiv() ? Promise.all([rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 200, p_status: "aguardando_analise" }), App.minhasCidades?.()])
+          .then(([d]) => (A.cadPrev = d?.itens || [])).catch(() => (A.cadPrev = [])) : null,
       ]);
     },
     render(aba) { ({ nova: renderNova, pendencias: renderPendencias })[aba]?.(); },

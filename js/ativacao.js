@@ -37,6 +37,18 @@
   const quando = (iso) => App.u.diaChave(iso) === App.u.diaChave(new Date().toISOString()) ? "hoje, " + hm(iso) : ddmm(iso) + ", " + hm(iso);
   const quandoCap = (iso) => { const t = quando(iso); return t[0].toUpperCase() + t.slice(1); };
   const voltou = (c) => c.status === "aguardando_analise" && (c.voltas || 0) > 0;
+  // 0.2.1 (pedido do usuário): cidades em que a pessoa é responsável ou sub-responsável (de cidades_sem_responsavel,
+  // guardadas 5 min); os cadastros delas sobem na fila e ganham a etiqueta "sua cidade"
+  let minhasCid = null, minhasEm = 0;
+  App.minhasCidades = async () => {
+    if (minhasCid && Date.now() - minhasEm < 300000) return minhasCid;
+    try { const r = await App.u.rpc("cidades_sem_responsavel");
+      minhasCid = new Set((r?.com_responsavel || []).filter((c) => c.sou_responsavel || c.sou_sub).map((c) => c.cidade)); minhasEm = Date.now();
+    } catch (_) { minhasCid = minhasCid || new Set(); }
+    return minhasCid;
+  };
+  App.minhasCidadesAgora = () => minhasCid || new Set();
+  const daMinha = (c) => staff() && App.minhasCidadesAgora().has(c.cidade);
   const FILTROS_PEND = [["", "Todos", () => true], ["analise", "Aguardando análise", (c) => c.status === "aguardando_analise"],
     ["voltaram", "Voltaram ao suporte", voltou], ["contato", "Aguardando novo contato", (c) => c.status === "aguardando_contato"]];
   function renderPendentes() {
@@ -62,15 +74,19 @@
     if (!lista.length) return box.replaceChildren(vazio("Nenhum cadastro com esse filtro", "Limpe a busca ou troque os filtros."),
       el("button", { class: "btn small", type: "button", onclick: () => { $("#q-pend").value = ""; S.pendFiltro = ""; $("#f-pend-cidade").value = ""; render(); } }, "Limpar filtros"));  // 009y2 (A12-12)
     // quem voltou ao suporte sobe para o topo do grupo (a ordem de espera continua dentro de cada parte)
-    const sobe = (l) => [...l.filter(voltou), ...l.filter((c) => !voltou(c))];
+    // 0.2.1: os da sua cidade antes de todos (e, dentro de cada parte, quem voltou ao suporte primeiro)
+    const sobeVolta = (l) => [...l.filter(voltou), ...l.filter((c) => !voltou(c))];
+    const sobe = (l) => [...sobeVolta(l.filter(daMinha)), ...sobeVolta(l.filter((c) => !daMinha(c)))];
     const grupos = [["aguardando_analise", "os que voltaram ao suporte primeiro"], ["aguardando_contato", "reprovados esperando o entregador reenviar"]]
-      .map(([s, sub]) => [s, sub, s === "aguardando_analise" ? sobe(lista.filter((c) => c.status === s)) : lista.filter((c) => c.status === s)]).filter(([, , l]) => l.length);
+      .map(([s, sub]) => [s, sub, s === "aguardando_analise" ? sobe(lista.filter((c) => c.status === s)) : [...lista.filter((c) => c.status === s && daMinha(c)), ...lista.filter((c) => c.status === s && !daMinha(c))]]).filter(([, , l]) => l.length);
     // 009y2 (A3-15): no máximo 50 por grupo; "Mostrar mais" traz mais 50
     S.limPend = S.limPend || {};
     box.replaceChildren(...grupos.map(([s, sub, l]) => {
       const lim = S.limPend[s] || 50;
       return el("div", { class: "grupo" },
-        el("h3", {}, ST[s], el("span", { class: "count", text: l.length }), s === "aguardando_analise" && l.some(voltou) ? el("span", { class: "meta pend-sub-grupo", text: sub }) : null),
+        el("h3", {}, ST[s], el("span", { class: "count", text: l.length }),
+          l.some(daMinha) ? el("span", { class: "meta pend-sub-grupo", text: "os da sua cidade primeiro" + (s === "aguardando_analise" && l.some(voltou) ? "; depois, " + sub : "") })
+            : s === "aguardando_analise" && l.some(voltou) ? el("span", { class: "meta pend-sub-grupo", text: sub }) : null),
         el("div", { class: "queue linhas-cad" }, l.slice(0, lim).map(card)),
         l.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { S.limPend[s] = lim + 50; render(); } },
           `Mostrar mais ${Math.min(50, l.length - lim)} (de ${l.length})`) : null);
@@ -92,6 +108,7 @@
     const prevPassou = c.previsao && new Date(c.previsao) < Date.now();
     const titulo = c.id_app ? App.u.copiavel(c.id_app, "ID " + c.id_app, "mono pend-id") : el("span", { class: "meta", text: "Sem ID" });
     const etiquetas = [
+      daMinha(c) ? el("span", { class: "etq etq-cidade" }, App.ic("local"), "sua cidade") : null,
       volta ? el("span", { class: "etq etq-ambar" }, App.ic("recorrente"), `voltou ao suporte ${c.voltas}×`) : null,
       reenviou ? el("span", { class: "etq etq-verde" }, App.ic("turno"), "reenviou os dados") : null,
       contato ? el("span", { class: "etq etq-vermelha", text: "reprovado: " + (c.motivo || reps[0]?.motivo || "sem motivo") }) : null,
@@ -512,6 +529,7 @@
     async carregar(aba) {
       if (aba === "novo") atualizarCidades();
       const t = [rpc("listar_cadastros", { p_escopo: "pendentes" }).then((d) => (S.lista.pendentes = staff() ? d : d.filter((c) => c.enviado_por === S.me.id)))];
+      if (staff() && aba === "pendentes") t.push(App.minhasCidades());   // 0.2.1: os da sua cidade primeiro
       if (aba === "historico") t.push(carregarHist());
       await Promise.all(t);
     },
