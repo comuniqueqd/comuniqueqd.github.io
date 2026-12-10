@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.1.9 "Tabelas da tela inicial" (10/12/2026, silenciosa)
+
+Só front.
+
+- **Tarefas para hoje → Entregadores que mais tiram do SLA** virou tabela no estilo do Quero Log (proposta A aprovada pelo usuário): #, entregador (abre a ficha), atrasos dele, entregas, % atrasos, quanto tira do SLA, situação (com ou sem restrição) e o botão **Ações** (Ver os pedidos atrasados, Ver a ficha, Restrição preventiva, Vi, Resolvido).
+- **Só entra quem passou de 20% das entregas atrasadas por culpa dele** nos últimos 7 dias (pedido do usuário); sem ninguém, o quadro avisa. O quadro ocupa a largura toda e as Restrições vêm logo abaixo.
+- **Parceiros** numa tabela só (chamando menos e pararam de chamar juntos), os que mais perderam pedidos primeiro, com o filtro Todos · Chamando menos · Pararam de chamar e o mesmo botão Ações (Criar tarefa de contato, Registrar acordo, Ver no Monitoramento, Vi, Resolvido).
+
 ## 0.1.8b (08/12/2026, silenciosa)
 
 Só front.

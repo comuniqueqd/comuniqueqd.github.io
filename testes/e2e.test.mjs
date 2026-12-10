@@ -1238,7 +1238,7 @@ try {
           && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n % 2 === 0
           && !(await m.$("#inicio-hoje .hoje-espera")) && pares.length >= 1 && pares.every((x) => x[1] && x[2] < 1 && x[3] < 1),
         "009z39/009z41b: dias de risco por último, a cidade em penúltimo, sem quadro de espera e os pares da mesma altura: " + tit.join(" | ") + " " + JSON.stringify(pares));
-      { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-it").length,
+      { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-tr").length,
           nums: document.querySelectorAll("#inicio-hoje .hoje-nums").length,
           rest: [...document.querySelectorAll("#inicio-hoje .hoje-rest .hoje-it")].map((x) => [...x.querySelectorAll("button")].map((b) => b.textContent)),
           par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
@@ -1246,14 +1246,40 @@ try {
         ok(r3.sla <= 5 && r3.nums === 0 && r3.rest.length <= 5 && r3.rest.every((b) => b.includes("Gerar mensagem") && b.includes("Copiar ID"))
             && r3.par.length <= 1 && r3.par.every(Boolean),
           "009z41b/009z43: entregadores numa coluna (até 5), restrições em andamento ao lado e os parceiros num quadro só: " + JSON.stringify(r3)); }
+      // 0.1.9 (pedido do usuário): só entra quem passou de 20% das entregas atrasadas por culpa dele; sem ninguém, o quadro avisa
+      { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
+        await d9.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador)
+          select (select max(dia) from pedidos_resumo_entregador where cidade = 'LAGARTO - SE'), 'LAGARTO - SE', v.c, v.c, v.n, v.p, v.a, v.a
+          from (values ('risco019e2e', 'Rui Risco', 20, 8), ('calmo019e2e', 'Caio Calmo', 30, 3)) v(c, n, p, a) on conflict do nothing`);
+        await m.reload(); await esperar(m, "#inicio-hoje .hoje-sla .hoje-tr", 15000);
+        const nomes = await m.$$eval("#inicio-hoje .hoje-sla .hoje-tr .hoje-nm", (l) => l.map((x) => x.textContent.trim()));
+        ok(nomes.includes("Rui Risco") && !nomes.includes("Caio Calmo"), "0.1.9: 40% de atrasos entra na tabela, 10% fica de fora: " + nomes.join(", "));
+        await m.click("#inicio-hoje .hoje-sla .hoje-tr:has-text('Rui Risco') .acoes-btn");
+        ok(await esperar(m, ".acoes-pop:popover-open button:text-is('Ver os pedidos atrasados')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Ver a ficha')")
+          && await m.isVisible(".acoes-pop:popover-open button:text-is('Restrição preventiva')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')"),
+          "0.1.9: o menu Ações do entregador tem pedidos, ficha, preventiva, Vi e Resolvido");
+        await m.screenshot({ path: path.join(AQUI, "prints", "e12-inicio-tabelas.png"), fullPage: true });
+        await m.keyboard.press("Escape");
+        await d9.query("delete from pedidos_resumo_entregador where chave in ('risco019e2e', 'calmo019e2e')"); await d9.end(); }
+      { const pc = await m.$$eval("#inicio-hoje .hoje-sla .hoje-tr td:nth-child(5)", (l) => l.map((x) => parseInt(x.textContent, 10)));
+        ok(await m.$("#inicio-hoje .hoje-sla") && pc.every((v) => v > 20)
+            && (pc.length > 0 || await m.isVisible("#inicio-hoje .hoje-sla >> text=Nenhum entregador acima de 20%")),
+          "0.1.9: entregadores do SLA só acima de 20% de atrasos por culpa dele: " + pc.join(", ")); }
       // 0.1.3 (proposta C aprovada): Restrição preventiva pelo botão do SLA, mensagem com o contato do responsável, Liberar
       {
         const dt3 = new pg.Client({ connectionString: DB }); await dt3.connect();
         await dt3.query("update membros set telefone = '+55 00 91234-5678' where email = (select responsavel_email from cidades where nome = 'LAGARTO - SE')");
         await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e01', 'Pedro Preventivo', 'LAGARTO - SE') on conflict do nothing");
         await m.reload(); await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg");
-        if (await m.$("#inicio-hoje .hoje-sla .hoje-it button:text-is('Restrição preventiva')")) {
-          await m.click("#inicio-hoje .hoje-sla .hoje-it button:text-is('Restrição preventiva') >> nth=0");
+        // 0.1.9: a Restrição preventiva do SLA fica no menu Ações da linha
+        let peloSla = false;
+        if (await m.$("#inicio-hoje .hoje-sla .hoje-tr:has(.hoje-sit.sem) .acoes-btn")) {
+          await m.click("#inicio-hoje .hoje-sla .hoje-tr:has(.hoje-sit.sem) .acoes-btn >> nth=0");
+          peloSla = await esperar(m, ".acoes-pop:popover-open button:text-is('Restrição preventiva')", 2000);
+          if (!peloSla) await m.keyboard.press("Escape");
+        }
+        if (peloSla) {
+          await m.click(".acoes-pop:popover-open button:text-is('Restrição preventiva')");
           ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg button[aria-pressed=true]:has-text('Preventiva')")
             && (await m.inputValue("#inicio-hoje .hoje-prev-id")).length >= 4 && /atraso/.test(await m.inputValue("#inicio-hoje .hoje-prev-form textarea")),
             "0.1.3: o botão do SLA abre a aba Preventiva com o ID e a observação preenchidos");
@@ -1360,19 +1386,29 @@ try {
         await dp.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', v.l, 'dia', (select max(dia) from pedidos_resumo) - 8, 'pedidos', 6)) r
           from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p, (values ('Loja Parada Teste A'), ('Loja Parada Teste B')) v(l)) x`);
         await dp.end(); await m.reload(); }
-      await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button", 20000);
-      ok(await m.isVisible("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Vi')") && await m.isVisible("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Resolvido')"),
-        "009z38: cada caso tem Vi e Resolvido");
+      await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn", 20000);
+      // 0.1.9 (proposta A): parceiros em tabela; o botão Ações abre a lista, com Vi e Resolvido no fim
+      await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
+      ok(await esperar(m, ".acoes-pop:popover-open button:text-is('Criar tarefa de contato')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Registrar acordo')")
+        && await m.isVisible(".acoes-pop:popover-open button:text-is('Vi')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')")
+        && await m.getAttribute("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0", "aria-expanded") === "true",
+        "009z38/0.1.9: o menu Ações do parceiro tem o contato, o acordo, Vi e Resolvido");
+      await m.keyboard.press("Escape");
+      ok(await m.waitForFunction(() => !document.querySelector(".acoes-pop:popover-open"), null, { timeout: 3000 }).then(() => true).catch(() => false), "0.1.9: Esc fecha o menu Ações");
+      { const vs = await m.$$eval("#inicio-hoje .hoje-parceiros .hoje-tr td.hoje-imp", (l) => l.map((x) => Number(x.textContent.replace("−", "")) || 0));
+        ok(vs.every((v, i) => i === 0 || vs[i - 1] >= v), "0.1.9: parceiros ordenados pelos pedidos perdidos: " + vs.join(", ")); }
       const dv = new pg.Client({ connectionString: DB }); await dv.connect();
       const a0 = Number((await dv.query("select count(*) n from atividades")).rows[0].n);
-      const nome = (await texto(m, "#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm")).trim();
-      const conta = () => m.$$eval("#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
-      await m.click("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Vi')");
+      const nome = (await texto(m, "#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm")).trim();
+      const conta = () => m.$$eval("#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
+      await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
+      await m.click(".acoes-pop:popover-open button:text-is('Vi')");
       ok(await esperar(m, "#toast >> text=Marcado como visto")
-        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-parceiros .hoje-it .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
+        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
         && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0, "009z38: Vi tira o caso do dia sem criar tarefa");
-      if (await m.$("#inicio-hoje .hoje-parceiros .hoje-it")) {
-        await m.click("#inicio-hoje .hoje-parceiros .hoje-it .hoje-feito button:text-is('Resolvido')");
+      if (await m.$("#inicio-hoje .hoje-parceiros .hoje-tr")) {
+        await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
+        await m.click(".acoes-pop:popover-open button:text-is('Resolvido')");
         ok(await esperar(m, "#toast >> text=Contou como tarefa") && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0 + 1, "009z38: Resolvido conta como tarefa");
       }
       await dv.query("delete from feitos_hoje where true"); await dv.query("delete from pedidos_resumo where loja like 'Loja Parada Teste %'"); await dv.end(); }

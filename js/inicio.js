@@ -331,7 +331,7 @@
       if (!d.cidade) return;
       const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
       const [ent, par, cal, ativ, trat, rest, cads] = await Promise.allSettled([
-        App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 8 }),
+        App.u.rpc("monitor_entregadores", { p_dias: 7, p_cidade: d.cidade === "*" ? null : d.cidade, p_min: 10, p_modo: "pesa", p_limite: 60 }),
         App.u.rpc("monitor_parceiros", { p_cidade: d.cidade === "*" ? null : d.cidade }),
         App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: hoje.slice(0, 8) + "01" }),
         App.listarAtividades ? App.listarAtividades(0) : App.u.rpc("listar_atividades"),
@@ -377,65 +377,121 @@
       itens.length ? el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1))) : el("p", { class: "meta hoje-vazio", text: vazio }),
       extra || null);
   }
+  // 0.1.9 (proposta A aprovada pelo usuário): tabelas no estilo do Quero Log, com o botão "Ações" que abre a lista
+  const LIM_ATRASO_ENT = 0.2;
+  const tabelaHoje = (cab, linhas) => el("div", { class: "tablewrap hoje-tabwrap" }, el("table", { class: "hoje-tab" },
+    el("thead", {}, el("tr", {}, cab.map((c) => (c ? el("th", { scope: "col", class: c[1] || "", text: c[0] }) : el("th", { scope: "col" }, el("span", { class: "so-leitor", text: "Ações" })))))),
+    el("tbody", {}, linhas)));
+  function posicionarMenu(btn, pop) {
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    const cima = r.bottom + 6 + h > innerHeight && r.top - 6 - h > 0;
+    pop.style.top = `${Math.round(cima ? r.top - 6 - h : r.bottom + 6)}px`;
+    pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8)))}px`;
+  }
+  // itens: [texto, função] (ou nulo); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
+  function menuAcoes(rotulo, itens, feitoDe) {
+    const pop = el("div", { class: "acoes-pop", role: "menu", "aria-label": `Ações: ${rotulo}` });
+    const temPop = typeof pop.showPopover === "function";
+    const btn = el("button", { type: "button", class: "btn small acoes-btn", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `Ações: ${rotulo}` }, "Ações");
+    const fechar = () => { if (temPop) { try { pop.hidePopover(); } catch {} } else { pop.classList.remove("aberto"); btn.setAttribute("aria-expanded", "false"); } };
+    pop.append(...itens.filter(Boolean).map(([t, fn]) => el("button", { type: "button", role: "menuitem", class: "acoes-it", onclick: (e) => { fechar(); fn(e); } }, t)));
+    if (feitoDe) pop.append(el("hr"), el("span", { class: "hoje-feito acoes-feito", role: "group", "aria-label": "Marcar" },
+      el("button", { type: "button", role: "menuitem", class: "acoes-it", title: "Só tira do dia: não conta como tarefa", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "vi"); } }, "Vi"),
+      el("button", { type: "button", role: "menuitem", class: "acoes-it ok", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "resolvido"); } }, "Resolvido")));
+    if (temPop) {
+      pop.setAttribute("popover", "auto");
+      pop.addEventListener("toggle", (e) => { const aberto = e.newState === "open"; btn.setAttribute("aria-expanded", String(aberto)); if (aberto) { posicionarMenu(btn, pop); pop.querySelector("button")?.focus(); } });
+      btn.addEventListener("click", () => pop.togglePopover());
+    } else btn.addEventListener("click", () => { const ab = !pop.classList.contains("aberto"); pop.classList.toggle("aberto", ab); btn.setAttribute("aria-expanded", String(ab)); });
+    pop.addEventListener("keydown", (e) => {
+      const l = [...pop.querySelectorAll("button")], i = l.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); l[(i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length]?.focus(); }
+      else if (e.key === "Escape" && !temPop) { fechar(); btn.focus(); }
+    });
+    return el("span", { class: "acoes-caixa" }, btn, pop);
+  }
+  function linhaEntregador(x, pos, cid) {
+    const nome = x.nome || "ID " + x.id, com = comRestricao(x.id);
+    return el("tr", { class: "hoje-tr" },
+      el("td", { class: "hoje-pos", text: String(pos) }),
+      el("td", { class: "hoje-tab-nome" }, x.id && App.abrirFicha ? el("button", { type: "button", class: "link-ficha hoje-nm", onclick: () => App.abrirFicha(x.id) }, nome) : el("b", { class: "hoje-nm", text: nome }),
+        cid === "*" && x.cidade ? el("span", { class: "meta hoje-tab-cid", text: nomeCidade(x.cidade) }) : null),
+      el("td", { class: "num", text: String(x.at_entregador) }), el("td", { class: "num", text: String(x.pedidos) }),
+      el("td", { class: "num", text: `${Math.round((100 * Number(x.at_entregador)) / Number(x.pedidos))}%` }),
+      el("td", { class: "num hoje-imp", text: `−${n1h(x.impacto_cidade, 1)} pt` }),
+      el("td", {}, el("span", { class: "tag hoje-sit " + (com ? "com" : "sem"), text: com ? "Com restrição" : "Sem restrição" })),
+      el("td", { class: "hoje-tab-acoes" }, menuAcoes(nome, [
+        ["Ver os pedidos atrasados", () => App.pedidos?.doEntregador(x)],
+        x.id && App.abrirFicha ? ["Ver a ficha", () => App.abrirFicha(x.id)] : null,
+        staffBloq() && x.id && !com ? ["Restrição preventiva", () => escolherPreventiva(x)] : null],
+      ["sla", x.chave, `Entregador que mais tira do SLA: ${nome}`])));
+  }
+  function linhaParceiro(x, pos, cid) {
+    const cc = cid === "*" ? (x.cidade || "") : cid;
+    return el("tr", { class: "hoje-tr" },
+      el("td", { class: "hoje-pos", text: String(pos) }),
+      el("td", { class: "hoje-tab-nome" }, el("b", { class: "hoje-nm", text: x.loja }), cid === "*" && x.cidade ? el("span", { class: "meta hoje-tab-cid", text: nomeCidade(x.cidade) }) : null),
+      el("td", { class: "num", text: String(Math.round(x.media)) }),
+      el("td", { class: "num hoje-imp", text: x.perda ? `−${x.perda}` : "0" }),
+      el("td", {}, el("span", { class: "tag hoje-sit " + (x.grupo === "menos" ? "menos" : "parou"), text: x.sit })),
+      el("td", { class: "hoje-tab-acoes" }, menuAcoes(x.loja, [
+        ["Criar tarefa de contato", () => App.parceiroAcoes?.tarefaContato(x.loja, cc, x.motivo)],
+        ["Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(x.loja, cc)],
+        ["Ver no Monitoramento", () => { location.hash = "#monitoramento/parceiros"; }]],
+      [x.grupo, x.loja, x.titulo])));
+  }
+  // o menu aberto fica preso à tela: rolar a página fecha
+  addEventListener("scroll", () => { try { document.querySelectorAll(".acoes-pop:popover-open").forEach((p) => p.hidePopover()); } catch {} }, { passive: true, capture: true });
   const btnH = (txt, fn, prim) => el("button", { class: "btn small" + (prim ? " primary" : ""), type: "button", onclick: fn }, txt);
   function pelosNumeros() {
     const d = H.dados, cid = H.cidade, par = H.par || {};
-    const ent = (H.ent?.lista || []).filter((x) => !feito("sla", x.chave)).map((x) => ({ grupo: "sla", chave: x.chave, nome: x.nome || "ID " + x.id,
-      titulo: `Entregador que mais tira do SLA: ${x.nome || x.id}`,
-      det: `${x.at_entregador} ${x.at_entregador === 1 ? "atraso" : "atrasos"} por culpa dele em ${x.pedidos} entregas`,
-      imp: `−${n1h(x.impacto_cidade, 1)} pt`,
-      acoes: [btnH("Ver os pedidos", () => App.pedidos?.doEntregador(x), true), x.id && App.abrirFicha ? btnH("Ver a ficha", () => App.abrirFicha(x.id)) : null,
-        botaoPreventiva(x)] }));
+    // 0.1.9 (pedido do usuário): só é risco quem passou de 20% das entregas atrasadas por culpa dele
+    const ent = (H.ent?.lista || []).filter((x) => !feito("sla", x.chave) && Number(x.pedidos) > 0 && Number(x.at_entregador) / Number(x.pedidos) > LIM_ATRASO_ENT);
     const contato = (loja, motivo, c) => { const cc = cid === "*" ? (c || "") : cid;
       return [btnH("Criar contato", () => App.parceiroAcoes?.tarefaContato(loja, cc, motivo), true), btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(loja, cc))]; };
     const ondeC = (c) => (cid === "*" && c ? `${nomeCidade(c)} · ` : "");
-    // 009z39 (pedido do usuário): os grandes entram na lista dos que pararam, primeiro, pelos pedidos perdidos; depois os outros, os mais recentes primeiro
-    const grandes = (par.parou || []).map((x) => ({ ...x, perda: Math.round(Number(x.media_dia) * Number(x.dias)) })).sort((a, b) => b.perda - a.perda || a.dias - b.dias)
-      .filter((x) => !feito("grandes", x.loja)).map((x) => ({ grupo: "grandes", chave: x.loja, nome: x.loja,
-        titulo: `Parceiro grande que parou de chamar: ${x.loja}`,
-        det: `${ondeC(x.cidade)}chamava ${n1h(x.media_dia, 1)} por dia · sem pedido há ${x.dias} dias`, imp: `−${x.perda}`,
-        acoes: contato(x.loja, "Parou de chamar", x.cidade) }));
+    // 0.1.9 (proposta A aprovada pelo usuário): parceiros numa tabela só, os que mais perderam pedidos primeiro, com filtro
     const nomesGrandes = new Set((par.parou || []).map((x) => x.cidade + "|" + x.loja));
-    const menos = (par.menos || []).map((x) => ({ ...x, perda: Number(x.media_semana) - Number(x.semana) })).sort((a, b) => b.perda - a.perda)
-      .filter((x) => !feito("menos", x.loja)).map((x) => ({ grupo: "menos", chave: x.loja, nome: x.loja,
-        titulo: `Parceiro chamando menos: ${x.loja}`,
-        det: `${ondeC(x.cidade)}${n1h(x.media_semana, 0)} → ${x.semana} na semana${x.variacao != null ? ` (${x.variacao}%)` : ""}`, imp: `−${Math.round(x.perda)}`,
-        acoes: contato(x.loja, "Verificar baixa de pedidos", x.cidade) }));
-    const outros = (d.parados || []).filter((x) => !nomesGrandes.has(x.cidade + "|" + x.loja) && !feito("parados", x.loja)).slice().sort((a, b) => a.dias - b.dias)
-      .map((x) => ({ grupo: "parados", chave: x.loja, nome: x.loja,
-        titulo: `Parceiro que parou de chamar: ${x.loja}`,
-        det: `${ondeC(x.cidade)}sem pedido há ${x.dias} dias · ${x.n28} ${x.n28 === 1 ? "pedido" : "pedidos"} nas 4 semanas antes`, imp: `${x.dias} dias`, cinza: true,
-        acoes: contato(x.loja, "Parou de chamar", x.cidade).slice(0, 1) }));
-    const parados = [...grandes, ...outros];
-    // 009z41b (proposta aprovada pelo usuário): linhas fixas, que não dependem de quais quadros existem
-    // 1) entregadores (uma coluna, 3 a 5) + os números dos entregadores; 2) parceiros num quadro só; 3) Como a cidade está + dias de risco
-    const lista = (itens, max) => el("ol", { class: "hoje-lista" }, itens.slice(0, max).map((x, k) => itemHoje(x, k + 1)));
+    const diasTxt = (n) => `${n} ${Number(n) === 1 ? "dia" : "dias"}`;
+    const parcs = [
+      ...(par.menos || []).filter((x) => !feito("menos", x.loja)).map((x) => ({ grupo: "menos", loja: x.loja, cidade: x.cidade, media: Number(x.media_semana),
+        perda: Math.max(0, Math.round(Number(x.media_semana) - Number(x.semana))), titulo: `Parceiro chamando menos: ${x.loja}`, motivo: "Verificar baixa de pedidos",
+        sit: `Chamando menos · ${x.semana} na última semana${x.variacao != null ? ` (${x.variacao}%)` : ""}` })),
+      ...(par.parou || []).filter((x) => !feito("grandes", x.loja)).map((x) => ({ grupo: "grandes", loja: x.loja, cidade: x.cidade, media: Number(x.media_dia) * 7,
+        perda: Math.round(Number(x.media_dia) * Number(x.dias)), titulo: `Parceiro grande que parou de chamar: ${x.loja}`, motivo: "Parou de chamar", sit: `Parou há ${diasTxt(x.dias)}` })),
+      ...(d.parados || []).filter((x) => !nomesGrandes.has(x.cidade + "|" + x.loja) && !feito("parados", x.loja)).map((x) => ({ grupo: "parados", loja: x.loja, cidade: x.cidade,
+        media: Number(x.n28) / 4, perda: Math.round((Number(x.n28) / 28) * Number(x.dias)), titulo: `Parceiro que parou de chamar: ${x.loja}`, motivo: "Parou de chamar",
+        sit: `Parou há ${diasTxt(x.dias)}` }))]
+      .sort((a, b) => b.perda - a.perda || a.loja.localeCompare(b.loja));
     const linha1 = [];
-    const entV = ent.slice(0, 5);
-    if (entV.length) linha1.push(el("section", { class: "hoje-bloco hoje-sla" }, el("h4", { text: "Entregadores que mais tiram do SLA" }),
-      el("p", { class: "meta hoje-sub", text: "atrasos por culpa do entregador, pesando o volume" }), lista(entV, 5),
-      el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
-    // 009z43 (pedido do usuário): no lugar de "Os números dos entregadores", as restrições em andamento da cidade
+    // 0.1.9 (proposta A aprovada pelo usuário): entregadores em tabela, com o botão Ações
+    if (H.ent) {
+      const entV = ent.slice(0, 5);
+      linha1.push(el("section", { class: "hoje-bloco larga hoje-sla" }, el("h4", { text: "Entregadores que mais tiram do SLA" }),
+        el("p", { class: "meta hoje-sub", text: "só quem passou de 20% das entregas atrasadas por culpa dele · últimos 7 dias" }),
+        entV.length ? tabelaHoje([["#"], ["Entregador"], ["Atrasos dele", "num"], ["Entregas", "num"], ["% atrasos", "num"], ["Tira do SLA", "num"], ["Situação"], null],
+          entV.map((x, k) => linhaEntregador(x, k + 1, cid)))
+          : el("p", { class: "meta hoje-vazio", text: "Nenhum entregador acima de 20% de atrasos por culpa dele nos últimos 7 dias." }),
+        el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
+    }
+    // 009z43 (pedido do usuário): as restrições em andamento da cidade
     const rest = restricoesAndamento();
-    if (rest) linha1.push(rest);
-    if (linha1.length === 1) linha1[0].classList.add("larga"); else if (linha1.length) linha1[0].classList.add("esq");
-    const nPar = Math.min(5, Math.max(menos.length, parados.length));
-    const verTodos = (l, txt) => (l.length > nPar ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, txt) : null);
-    const colPar = (titulo, sub, itens, mais) => el("div", { class: "hoje-par-col" }, el("h5", { text: titulo }), el("p", { class: "meta hoje-sub", text: sub }),
-      lista(itens, nPar), mais);
-    const subMenos = "os que mais perderam pedidos (média das 4 semanas − última semana)", subPar = "primeiro os que mais perderam pedidos, depois os que pararam há menos tempo";
+    if (rest) { rest.classList.add("larga"); linha1.push(rest); }
     let parceiros = null;
-    if (menos.length && parados.length) parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
-      el("div", { class: "hoje-par-cols" },
-        colPar("Chamando menos", subMenos, menos, verTodos(menos, `Ver todos os ${menos.length} no Monitoramento`)),
-        colPar("Pararam de chamar", subPar, parados, verTodos(parados, `Ver todos os ${parados.length} parados`))));
-    else if (menos.length || parados.length) {
-      // um lado só: ele ocupa as duas colunas, sempre em número par
-      const so = menos.length ? menos : parados, n = Math.min(6, so.length - (so.length > 1 && so.length < 6 ? so.length % 2 : 0));
-      parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" },
-        el("h4", {}, "Parceiros ", el("span", { class: "tag", text: menos.length ? "Chamando menos" : "Pararam de chamar" })),
-        el("p", { class: "meta hoje-sub", text: (menos.length ? subMenos : subPar) + (menos.length ? " · nenhum parado agora" : " · nenhum chamando menos agora") }),
-        lista(so, n), so.length > n ? el("a", { class: "btn link", href: "#monitoramento/parceiros" }, `Ver todos os ${so.length} no Monitoramento`) : null);
+    if (parcs.length) {
+      const nMenos = parcs.filter((x) => x.grupo === "menos").length, nParou = parcs.length - nMenos;
+      if (!nMenos || !nParou) H.parFiltro = "todos";
+      const f = H.parFiltro || "todos";
+      const vis = parcs.filter((x) => f === "todos" || (f === "menos" ? x.grupo === "menos" : x.grupo !== "menos"));
+      const fil = (id, txt, n) => el("button", { type: "button", class: "hoje-fil", "aria-pressed": String(f === id), onclick: () => { H.parFiltro = id; App.render(); } },
+        txt, el("span", { class: "hoje-fil-n", text: String(n) }));
+      parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
+        el("p", { class: "meta hoje-sub", text: "pararam de chamar ou estão chamando menos · os que mais perderam pedidos primeiro" }),
+        nMenos && nParou ? el("div", { class: "hoje-fils", role: "group", "aria-label": "Mostrar" },
+          fil("todos", "Todos", parcs.length), fil("menos", "Chamando menos", nMenos), fil("parou", "Pararam de chamar", nParou)) : null,
+        tabelaHoje([["#"], ["Estabelecimento"], ["Média por semana", "num"], ["Pedidos perdidos", "num"], ["Situação"], null],
+          vis.slice(0, 6).map((x, k) => linhaParceiro(x, k + 1, cid))),
+        el("a", { class: "btn link", href: "#monitoramento/parceiros" }, vis.length > 6 ? `Ver todos os ${vis.length} no Monitoramento` : "Ver no Monitoramento"));
     }
     const como = comoEsta(), risco = diasRisco();
     if (risco) como.classList.add("esq"); else como.classList.add("larga");
@@ -443,7 +499,7 @@
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
       el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
       el("div", { class: "hoje-blocos" }, ...[
-        ent.length || menos.length || parados.length ? null
+        H.ent || parcs.length ? null
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
         ...linha1, parceiros, como, risco, tempoLoja()].filter(Boolean)));
   }
