@@ -13,25 +13,50 @@ Combinado com o usuário em 15/11/2026 a partir da varredura da 009 (`docs/revis
 - **Leve (a cada versão publicada):** suíte de testes verde, detectores (Impeccable `detect`, Modern Web Guidance `legacy-scan`, varredura do e2e), placar comparado e o **a12 Textos e acessibilidade**. Sem os outros agentes. ~1 lote.
 - **Completa (no fim de cada família de versões, ex.: fim da 009):** os 12 especialistas em 3 lotes + revisor + retrospectiva.
 
+## Os nomes do time (pedido do usuário em 10/12/2026: a família do Cláudio)
+Nas rodadas, relatórios, placar e pedidos de ok, chamar cada um pelo nome com o código junto (ex.: "Claudão (a9) derrubou 4 achados").
+
+| Código | Nome | Subtítulo |
+|---|---|---|
+| — | **Cláudio** | O gerente (a sessão principal, o orquestrador): monta o time, distribui e junta tudo |
+| a1 | **Claudete** | Operação: olha a tela como a equipe olha |
+| a2 | **Claudemir** | Banco e servidor: cuida das tabelas e das funções |
+| a3 | **Claudinei** | Fluidez: mede o que trava e o que demora |
+| a4 | **Cláudia** | Aparência: cor, espaço e acabamento |
+| a5 | **Claudionor** | Regras e cálculos: confere punição, prazo e conta |
+| a6 | **Claudomiro** | Segurança e LGPD: guarda os dados e as portas |
+| a7 | **Claudécio** | Código e manutenção: deixa o código fácil de mexer |
+| a8 | **Claudiane** | Mercado: vê o que os outros apps fazem bem |
+| a9 | **Claudão** | O do contra: só acredita vendo |
+| a10 | **Claudenice** | Dados reais: traz os números de verdade |
+| a11 | **Claudson** | Extensão: cuida da extensão no Quero Log e no Crisp |
+| a12 | **Claudirene** | Textos e acessibilidade: cada palavra e cada leitor de tela |
+| a13 | **Claudevan** | Explorador: procura ferramentas e agentes novos |
+| a14 | **Claudelino** | Custos do Supabase: vigia o plano e os limites |
+| a15 | **Claudilene** | Treinamento: ensina a equipe a usar cada versão |
+| a16 | **Claudisney** | Produto e adoção: vê o que a equipe usa de fato |
+
+Ajudantes do dia a dia (fora da varredura): **Claudecir** (Sonnet: partes do site e o teste do site inteiro) e **Claudinho** (Haiku: conferências simples).
+
 ## O time (lotes de 3 agentes por vez no modo completo, por causa do limite de uso)
 | Lote | Id | Especialista | Skills principais |
 |---|---|---|---|
-| 1 base e números | a2 | Banco e servidor (massa fictícia, explain, bytes, tráfego) | performance-optimization, graphify, ponytail-audit |
-| 1 | a5 | Regras e cálculos (punição, leves, prazos, fuso, semana, permissões) | debugging-and-error-recovery, test-driven-development, doubt-driven-development |
-| 1 | a7 | Código e manutenção (sem uso, redefinidas, docs, testes, CI) | graphify, ponytail-audit/debt, deprecation-and-migration, documentation-and-adrs, code-simplification |
-| 1 | a10 | **Dados reais** (consultas só leitura e só agregadas para o usuário rodar no SQL Editor; ver abaixo) | sql-queries, data:analyze |
-| 2 uso e aparência | a1 | Operação (robô nos fluxos: cliques, campos, telas, tempo) | impeccable (critique, clarify, harden), ui-ux-pro-max, frontend-design (escrita) |
-| 2 | a3 | Fluidez (tempo de tela, long tasks, INP, CLS, redesenho, peso) | modern-web-guidance, design-taste-frontend (perf.mjs), performance-optimization |
-| 2 | a4 | Aparência e sistema visual (detector renderizado, desvio de tokens, 2 temas, 320/390/1024/1280) | impeccable, frontend-design, design-taste-frontend, ui-ux-pro-max |
-| 2 | a11 | **Extensão** (leitura do Quero Log/Crisp com variações, login, loja, caminho de versões) | modern-web-guidance:chrome-extensions, security-and-hardening |
-| 2 | a12 | **Textos e acessibilidade** (termos, verbo+objeto, aviso repete a palavra, erros e vazios que orientam, "restrição temporária", sem emoji, teclado, leitor de tela, contraste) | frontend-design (escrita), impeccable (clarify, audit), design-taste-frontend (copy) |
-| 3 fora e contra | a6 | Segurança e LGPD | security-and-hardening, security-review |
-| 3 | a8 | Mercado (comparativo; web se a rede deixar, senão marcar "não verificado hoje") | ui-ux-pro-max, impeccable (onboard) |
-| 3 | a13 | **Explorador de agentes** (agentes do dia a dia, especialistas novos, skills e plugins que valham a pena) | SearchPlugins, web |
-| 3 | a14 | **Custos e limites do Supabase** (banco, tráfego, Realtime e CPU do plano; quando passar para o pago) | performance-optimization |
-| 4 | a15 | **Treinamento e materiais da equipe** (tutoriais dentro do app, passo a passo, tour, dicas, materiais de cada versão) | frontend-design (escrita), impeccable (onboard) |
-| 4 | a16 | **Produto e adoção** (o que a equipe usa de fato, avisos automáticos, mensagens rápidas, o que cortar, metas de uso) | product-management:product-brainstorming, data:analyze |
-| 4 | a9 | **Revisor do contra** (tenta derrubar todo achado crítico/alto, aplica a régua, junta duplicados) — sempre o último | doubt-driven-development |
+| 1 base e números | a2 Claudemir | Banco e servidor (massa fictícia, explain, bytes, tráfego) | performance-optimization, graphify, ponytail-audit |
+| 1 | a5 Claudionor | Regras e cálculos (punição, leves, prazos, fuso, semana, permissões) | debugging-and-error-recovery, test-driven-development, doubt-driven-development |
+| 1 | a7 Claudécio | Código e manutenção (sem uso, redefinidas, docs, testes, CI) | graphify, ponytail-audit/debt, deprecation-and-migration, documentation-and-adrs, code-simplification |
+| 1 | a10 Claudenice | **Dados reais** (consultas só leitura e só agregadas para o usuário rodar no SQL Editor; ver abaixo) | sql-queries, data:analyze |
+| 2 uso e aparência | a1 Claudete | Operação (robô nos fluxos: cliques, campos, telas, tempo) | impeccable (critique, clarify, harden), ui-ux-pro-max, frontend-design (escrita) |
+| 2 | a3 Claudinei | Fluidez (tempo de tela, long tasks, INP, CLS, redesenho, peso) | modern-web-guidance, design-taste-frontend (perf.mjs), performance-optimization |
+| 2 | a4 Cláudia | Aparência e sistema visual (detector renderizado, desvio de tokens, 2 temas, 320/390/1024/1280) | impeccable, frontend-design, design-taste-frontend, ui-ux-pro-max |
+| 2 | a11 Claudson | **Extensão** (leitura do Quero Log/Crisp com variações, login, loja, caminho de versões) | modern-web-guidance:chrome-extensions, security-and-hardening |
+| 2 | a12 Claudirene | **Textos e acessibilidade** (termos, verbo+objeto, aviso repete a palavra, erros e vazios que orientam, "restrição temporária", sem emoji, teclado, leitor de tela, contraste) | frontend-design (escrita), impeccable (clarify, audit), design-taste-frontend (copy) |
+| 3 fora e contra | a6 Claudomiro | Segurança e LGPD | security-and-hardening, security-review |
+| 3 | a8 Claudiane | Mercado (comparativo; web se a rede deixar, senão marcar "não verificado hoje") | ui-ux-pro-max, impeccable (onboard) |
+| 3 | a13 Claudevan | **Explorador de agentes** (agentes do dia a dia, especialistas novos, skills e plugins que valham a pena) | SearchPlugins, web |
+| 3 | a14 Claudelino | **Custos e limites do Supabase** (banco, tráfego, Realtime e CPU do plano; quando passar para o pago) | performance-optimization |
+| 4 | a15 Claudilene | **Treinamento e materiais da equipe** (tutoriais dentro do app, passo a passo, tour, dicas, materiais de cada versão) | frontend-design (escrita), impeccable (onboard) |
+| 4 | a16 Claudisney | **Produto e adoção** (o que a equipe usa de fato, avisos automáticos, mensagens rápidas, o que cortar, metas de uso) | product-management:product-brainstorming, data:analyze |
+| 4 | a9 Claudão | **Revisor do contra** (tenta derrubar todo achado crítico/alto, aplica a régua, junta duplicados) — sempre o último | doubt-driven-development |
 
 **a10 Dados reais:** tudo o resto mede com dados fictícios. O a10 escreve consultas `select` só de leitura que devolvem **números agregados** (nunca nome, ID, telefone ou texto livre de entregador): tamanho das tabelas, contagens por fluxo e por semana, "revisar" em aberto, fichas sem cidade, nomes repetidos, funções/telas usadas nos últimos 30 dias (pelas tabelas de eventos). O orquestrador entrega as consultas ao usuário, que roda no Supabase e cola o resultado; o a10 então interpreta. Ele nunca acessa o banco real.
 
