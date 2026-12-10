@@ -400,7 +400,7 @@
       el("button", { type: "button", role: "menuitem", class: "acoes-it ok", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "resolvido"); } }, "Resolvido")));
     if (temPop) {
       pop.setAttribute("popover", "auto");
-      pop.addEventListener("toggle", (e) => { const aberto = e.newState === "open"; btn.setAttribute("aria-expanded", String(aberto)); if (aberto) { posicionarMenu(btn, pop); pop.querySelector("button")?.focus(); } });
+      pop.addEventListener("toggle", (e) => { const aberto = e.newState === "open"; btn.setAttribute("aria-expanded", String(aberto)); if (aberto) { posicionarMenu(btn, pop); pop.querySelector("button")?.focus({ preventScroll: true }); } });
       btn.addEventListener("click", () => { pop.togglePopover(); btn.setAttribute("aria-expanded", String(pop.matches(":popover-open"))); });
     } else btn.addEventListener("click", () => { const ab = !pop.classList.contains("aberto"); pop.classList.toggle("aberto", ab); btn.setAttribute("aria-expanded", String(ab)); });
     pop.addEventListener("keydown", (e) => {
@@ -440,8 +440,10 @@
         ["Ver no Monitoramento", () => { location.hash = "#monitoramento/parceiros"; }]],
       [x.grupo, x.loja, x.titulo])));
   }
-  // o menu aberto fica preso à tela: rolar a página fecha
-  addEventListener("scroll", () => { try { document.querySelectorAll(".acoes-pop:popover-open").forEach((p) => p.hidePopover()); } catch {} }, { passive: true, capture: true });
+  // o menu aberto acompanha o botão ao rolar a página; se o botão sai da tela, fecha
+  addEventListener("scroll", () => { try { document.querySelectorAll(".acoes-pop:popover-open").forEach((p) => {
+    const b = p.previousElementSibling, r = b?.getBoundingClientRect();
+    if (!r || r.bottom < 0 || r.top > innerHeight) p.hidePopover(); else posicionarMenu(b, p); }); } catch {} }, { passive: true, capture: true });
   const btnH = (txt, fn, prim) => el("button", { class: "btn small" + (prim ? " primary" : ""), type: "button", onclick: fn }, txt);
   function pelosNumeros() {
     const d = H.dados, cid = H.cidade, par = H.par || {};
