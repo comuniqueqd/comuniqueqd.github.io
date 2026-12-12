@@ -469,12 +469,80 @@
     if (!l.length && B.tratVer === "concluida" && (q || cid)) return box.replaceChildren(vazio("Nada com esse filtro", "Limpe a busca ou troque a cidade."));
     if (!l.length) return box.replaceChildren(vazio(B.tratVer === "pendente" ? "Nenhuma tratativa pendente" : "Nenhuma tratativa concluída ainda", B.tratVer === "pendente" ? "Quando uma restrição de 10 h ou mais for registrada nas suas cidades, ela aparece aqui." : ""));
     if (!lista.length) return box.replaceChildren(vazio("Nada com esse filtro", "Limpe a busca ou troque a cidade."));
-    const grupo = (tipo) => lista.filter((t) => t.tipo === tipo);
+    // 0.4.0 (prévia aprovada): uma tabela só, com pílulas de tipo no lugar dos grupos
+    const sua = (t) => staff() && App.minhasCidadesAgora?.().has(t.bloqueio.cidade);
+    const PILS = [["", "Todas", () => true], ["comigo", "Comigo", (t) => t.minha], ["sua", "Sua cidade", sua],
+      ["preventiva", "Preventivas", (t) => t.bloqueio.preventiva], ["encerramento_parceria", "Encerramento de parceria", (t) => t.tipo === "encerramento_parceria"],
+      ["leves_acumuladas", "Leves acumuladas", (t) => t.tipo === "leves_acumuladas"], ["completar_dados", "Completar dados", (t) => t.tipo === "completar_dados"]];
+    const pils = PILS.filter(([k, , f]) => !k || lista.some(f));
+    if (!pils.some(([k]) => k === (B.tratPil || ""))) B.tratPil = "";
+    const filtro = PILS.find(([k]) => k === (B.tratPil || ""))[2];
+    const vis = lista.filter(filtro);
+    const barra = el("div", { class: "trat-cab" },
+      el("div", { class: "trat-pils", role: "group", "aria-label": "Tipo de tratativa" }, pils.map(([k, nome, f]) =>
+        el("button", { type: "button", "data-trat-pil": k, "aria-pressed": String((B.tratPil || "") === k), onclick: () => { B.tratPil = k; renderTratativas(); } },
+          nome, el("span", { class: "count", text: String(lista.filter(f).length) })))),
+      el("span", { class: "meta trat-total" }, el("b", { text: String(vis.length) }), B.tratVer === "pendente" ? (vis.length === 1 ? " tratativa aberta" : " tratativas abertas") : (vis.length === 1 ? " resolvida" : " resolvidas")));
     const verMais = B.tratVer === "concluida" && B.concMais ? el("div", { class: "paginas" }, el("button", { class: "btn small", type: "button",
       onclick: async (e) => { e.currentTarget.disabled = true; B.concLimite = (B.concLimite || 100) + 100; try { await carregarConcluidas(); } catch (err) { return toast(msgErro(err)); } renderTratativas(); } }, "Ver mais concluídas")) : null;
-    box.replaceChildren(...[["Completar dados do entregador", grupo("completar_dados")], ["Encerramentos de parceria", grupo("encerramento_parceria")],
-      ["Contato por infrações leves acumuladas", grupo("leves_acumuladas")], ["Tratativas de restrição", grupo("tratativa")]].filter(([, x]) => x.length).map(([tit, x]) =>
-      el("div", { class: "grupo" }, el("h3", {}, tit, el("span", { class: "count", text: x.length })), el("div", { class: "queue" }, x.map((t) => cardBloqueio(t.bloqueio))))), ...(verMais ? [verMais] : []));
+    const pend = B.tratVer === "pendente";
+    const linhas = vis.flatMap((t, i) => {
+      const lin = linhaTratativa(t, i + 1, pend, sua(t));
+      return B.tratAberta === t.id ? [lin, el("tr", { class: "trat-detalhe" }, el("td", { colspan: "7" }, cardBloqueio(t.bloqueio)))] : [lin];
+    });
+    box.replaceChildren(barra,
+      el("div", { class: "tablewrap trat-tabwrap" }, el("table", { class: "trat-tab" },
+        el("thead", {}, el("tr", {}, el("th", { text: "#" }), el("th", { text: "Entregador" }), el("th", { text: "Infração" }), el("th", { text: "Cidade" }),
+          el("th", { text: pend ? "Com quem" : "Resolvida por" }), el("th", { class: "num", text: "Restrição termina" }), el("th", {}, el("span", { class: "so-leitor", text: "Ações" })))),
+        el("tbody", {}, linhas))),
+      ...(vis.length ? [] : [vazio("Nada neste tipo", "Escolha outra pílula.")]),
+      ...(verMais ? [verMais] : []));
+  }
+  // uma linha da tabela de Tratativas; "Detalhes" abre o cartão completo (liberar, completar dados, anexos…) logo abaixo
+  function terminaTxt(b) {
+    if (b.preventiva) return el("span", { class: "meta", text: "sem prazo" });
+    if (!b.fim) return el("span", { class: "meta", text: b.horas == null ? "encerramento" : "—" });
+    const d = new Date(b.fim), data = d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
+    if (d <= Date.now()) return el("span", { class: "meta", title: data, text: "terminou" });
+    return el("span", { class: "trat-fim" + (d - Date.now() < 4 * 36e5 ? " perto" : ""), title: data, text: "em " + falta(b.fim) });
+  }
+  function resolverTratativa(t) {
+    const b = t.bloqueio, nota = el("textarea", { rows: 2, maxlength: 600, placeholder: b.preventiva ? "O que foi conversado com o entregador" : "Opcional: como foi o contato" });
+    const d = janela(b.preventiva ? "Resolver e liberar a preventiva" : "Marcar a tratativa como resolvida",
+      el("p", { style: "margin:0" }, el("b", { text: b.nome || "ID " + b.id_app }), ` · ${b.infracao}`),
+      el("p", { class: "meta", style: "margin:0", text: b.preventiva ? "Resolver a preventiva libera o entregador agora." : "Resolver a tratativa não libera a restrição: ela termina sozinha no prazo." }),
+      el("label", {}, "Nota", nota),
+      el("div", { class: "actions" },
+        el("button", { class: "btn approve", type: "button", onclick: async (e) => { if (await concluir(t.id, nota.value.trim(), e.currentTarget, b.id)) d.close(); } }, "Resolvida"),
+        el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+  }
+  function linhaTratativa(t, pos, pend, daSua) {
+    const b = t.bloqueio, nome = b.nome || "ID " + b.id_app;
+    const pode = pend && staff() && (mod() || t.minha);
+    const ETQ = { encerramento_parceria: ["ruim", "Encerramento de parceria"], completar_dados: ["aviso", "Completar dados"] };
+    const etq = b.preventiva ? ["aviso", "Preventiva"] : ETQ[t.tipo] || null;
+    const vez = t.tipo === "leves_acumuladas" ? "leves acumuladas" : b.ocorrencia ? `${ord(b.ocorrencia)} vez` : "";
+    const abrir = () => { B.tratAberta = B.tratAberta === t.id ? null : t.id; renderTratativas(); };
+    const quem = pend ? (t.minha ? "Você" : t.tipo === "completar_dados" ? "Monitoramento" : t.responsavel_nome || "Moderadores")
+      : `${t.concluida_por_nome || "—"}${t.concluida_em ? " · " + dia(t.concluida_em) : ""}`;
+    const menu = App.menuAcoes ? App.menuAcoes(nome, [
+      [B.tratAberta === t.id ? "Fechar os detalhes" : "Detalhes", abrir],
+      pend && mod() && t.tipo !== "completar_dados" ? ["Realocar", () => realocar(t, b)] : null,
+      ["Ver a ficha", () => abrirFicha(b.id_app)]]) : el("button", { class: "btn small", type: "button", onclick: abrir }, "Detalhes");
+    return el("tr", { class: "trat-tr" + (B.tratAberta === t.id ? " aberta" : ""), "data-tarefa": t.id },
+      el("td", { class: "trat-pos", text: String(pos) }),
+      el("td", { class: "trat-nome" }, el("button", { type: "button", class: "link-ficha", onclick: () => abrirFicha(b.id_app) }, nome),
+        b.id_app ? App.u.copiavel(b.id_app, "ID") : null),
+      el("td", { class: "trat-inf", "data-r": "Infração" }, el("span", { text: [App.u.restricao(b.infracao || TAREFA[t.tipo] || ""), vez].filter(Boolean).join(" · ") }),
+        etq ? el("span", { class: "etq-trat " + etq[0], text: etq[1] }) : null),
+      el("td", { "data-r": "Cidade" }, b.cidade || "Sem cidade", daSua ? el("span", { class: "tag sua-cidade", text: "sua cidade" }) : null),
+      el("td", { "data-r": pend ? "Com quem" : "Resolvida por", class: "trat-quem" }, quem, !pend && t.nota ? el("span", { class: "meta trat-nota", text: t.nota }) : null),
+      el("td", { class: "num", "data-r": "Termina" }, t.tipo === "completar_dados" ? el("span", { class: "meta", text: "—" }) : terminaTxt(b)),
+      el("td", { class: "trat-acoes" }, el("span", { class: "trat-btns" },
+        pode && t.tipo === "completar_dados" ? el("button", { class: "btn small primary", type: "button", onclick: abrir }, "Completar dados") : null,
+        pode && t.tipo !== "completar_dados" ? el("button", { class: "btn small approve", type: "button", onclick: () => resolverTratativa(t) }, "Resolvida") : null,
+        pend && t.tipo !== "completar_dados" ? el("button", { class: "btn small", type: "button", onclick: () => mensagemTratativa(b, t) }, "Mensagem") : null,
+        menu)));
   }
 
   document.querySelectorAll("[data-trat]").forEach((b) => b.addEventListener("click", () => { B.tratVer = b.dataset.trat; B.concLimite = 100; render(); carregar(); }));
@@ -501,9 +569,38 @@
     const q = $("#bq-q-ativos").value, cid = $("#bq-ativos-cidade").value, inf = $("#bq-ativos-inf").value;
     const lista = l.filter((b) => buscaB(b, q) && (!cid || b.cidade === cid) && (!inf || String(b.infracao_id) === inf))
       .sort((a, b) => (a.fim ? 0 : 1) - (b.fim ? 0 : 1) || String(a.fim || a.inicio).localeCompare(String(b.fim || b.inicio)));
+    App.contador("c-ativos", l.length);
     if (!l.length) return box.replaceChildren(vazio("Ninguém com restrição agora", ""));
     if (!lista.length) return box.replaceChildren(vazio("Nada com esse filtro", ""));
     box.replaceChildren(el("div", { class: "queue" }, lista.map((b) => cardBloqueio(b))));
+  }
+
+  // ---------- 0.4.0: "Você registrou hoje", ao lado da Nova restrição ----------
+  async function carregarHoje() {
+    const d = await rpc("listar_bloqueios_pagina", { p_pagina: 1, p_por: 50, p_meus: true });
+    const hoje = App.u.diaChave(new Date().toISOString());
+    B.hoje = (d?.itens || []).filter((b) => b.inicio && App.u.diaChave(b.inicio) === hoje);
+  }
+  function renderHoje() {
+    const l = B.hoje, box = $("#bq-hoje");
+    if (!l) return box.replaceChildren(carregandoEl());
+    $("#bq-hoje-n").textContent = l.length ? App.u.plural(l.length, "registro", "registros") : "";
+    if (!l.length) return box.replaceChildren(el("p", { class: "meta topo-vazio", text: "Nada registrado hoje ainda. As restrições e infrações leves que você registrar aparecem aqui." }));
+    const MOSTRA = 4, hm = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
+    const sit = (b) => b.leve ? "leve" : b.preventiva ? "preventiva" : b.tarefa?.status === "pendente" ? "tratativa pendente" : b.horas == null ? "encerramento" : horasTxt(b.horas);
+    box.replaceChildren(el("ul", { class: "topo-lista" }, l.slice(0, MOSTRA).map((b) => el("li", {},
+      el("div", { class: "topo-item" },
+        el("button", { type: "button", class: "link-ficha topo-nm", onclick: () => abrirFicha(b.id_app) }, b.nome || "ID " + b.id_app),
+        el("span", { class: "meta topo-sub", text: [b.cidade, App.u.restricao(b.infracao || ""), b.ocorrencia && !b.leve ? `${ord(b.ocorrencia)} vez` : null, sit(b)].filter(Boolean).join(" · ") })),
+      el("span", { class: "meta topo-hora", text: hm(b.inicio) })))),
+      el("div", { class: "topo-mais" }, el("span", { class: "meta", text: l.length > MOSTRA ? `${l.length - MOSTRA} a mais hoje` : "" }),
+        el("a", { href: "#bloqueios/historico", onclick: () => { $("#bq-hist-meus").checked = true; } }, "Ver no Histórico")));
+  }
+  // 0.4.0: a Consultar saiu das abas e virou um campo no fim da linha das abas; abre a ficha (a tela da consulta)
+  function campoConsulta() {
+    const q = el("input", { type: "search", placeholder: "Consultar por ID ou nome", "aria-label": "Consultar entregador por ID ou nome", autocomplete: "off" });
+    return el("form", { class: "tabs-extra consulta-abas", role: "search", onsubmit: (e) => { e.preventDefault(); const v = q.value.trim(); if (v) abrirFicha(v); } },
+      q);
   }
 
   // ---------- novo bloqueio ----------
@@ -1081,34 +1178,38 @@
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),
+    // 0.4.0 (prévia aprovada): Restrições = Nova restrição em cima e Com restrição agora embaixo; Tratativas em tabela;
+    // a Consultar virou o campo no fim da linha das abas (a tela dela abre como aba oculta); a lista Atenção saiu da tela
     abas: [
-      { id: "novo", nome: "Nova restrição", secao: "v-bq-novo" },
+      { id: "novo", nome: "Restrições", secao: "v-bq-novo" },
       { id: "tratativas", nome: "Tratativas", secao: "v-bq-tratativas", contador: "c-trat", alerta: true },  // 009x6: todos veem; só leitura para o suporte
-      { id: "ativos", nome: "Com restrição agora", secao: "v-bq-ativos" },
-      { id: "atencao", nome: "Atenção", secao: "v-bq-atencao", contador: "c-atencao" },
-      { id: "consultar", nome: "Consultar entregador", secao: "v-bq-consultar" },
+      { id: "consultar", nome: "Consultar entregador", secao: "v-bq-consultar", oculta: true, dono: "novo" },
       { id: "historico", nome: "Histórico", secao: "v-bq-historico" },
       { id: "regras", nome: "Regras", secao: "v-bq-regras", pode: mod },
     ],
-    padrao: () => "novo",  // 008c: a primeira tela é o Novo bloqueio, depois as tratativas
+    extraAbas: campoConsulta,
+    padrao: () => "novo",
     async carregar(aba) {
       const t = [];
       // regras e cidades: recarrega na aba Regras e a cada 5 min (alguém pode ter mudado)
       if (!B.regras || aba === "regras" || Date.now() - (B.regrasEm || 0) > 300000)
         t.push(rpc("regras_bloqueio").then((d) => { B.regras = d; B.regrasEm = Date.now(); }));
       if (aba === "tratativas") t.push(B.tratVer === "concluida" ? carregarConcluidas() : rpc("listar_tarefas", { p_status: "pendente" }).then((d) => (B.tarefas.pendente = d)));
-      if (aba === "ativos") t.push(rpc("listar_bloqueios", { p_escopo: "ativos" }).then((d) => (B.lista.ativos = d)));
-      if (aba === "atencao") t.push(rpc("entregadores_atencao").then((d) => (B.atencao = d)));
+      if (aba === "novo") {
+        t.push(rpc("listar_bloqueios", { p_escopo: "ativos" }).then((d) => (B.lista.ativos = d)));
+        t.push(carregarHoje().catch((e) => { console.error("registrados hoje", e); B.hoje = []; }));
+      }
+      if (aba === "tratativas" && staff()) t.push(App.minhasCidades?.());
       if (aba === "historico") t.push(carregarHist());
       await Promise.all(t);
     },
     render(aba) {
-      ({ tratativas: renderTratativas, novo: renderNovo, ativos: renderAtivos, atencao: renderAtencao, consultar: renderConsulta,
+      if (aba === "novo") { renderAtivos(); renderHoje(); }
+      ({ tratativas: renderTratativas, novo: renderNovo, consultar: renderConsulta,
          historico: renderHist, regras: renderRegras })[aba]?.();
     },
     contadores() {
       if (staff()) App.contador("c-trat", S.resumo?.bloqueios?.tratativas_pendentes || 0);
-      App.contador("c-atencao", S.resumo?.bloqueios?.atencao || 0);
     },
   });
 })();

@@ -2,6 +2,17 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.4.0 "Entregadores mais perto" (12/12/2026, só front)
+
+Sem mudança no banco. Prévia aprovada pelo usuário (Cláudia a4, com partes do Claudinei a3).
+
+- **Ativação → Cadastros:** o Novo cadastro fica em cima, ao lado de **Você enviou hoje** (os cadastros que a pessoa enviou no dia, com a situação de cada um), e os **Pendentes** logo embaixo. As abas ficam Cadastros e Histórico. O endereço antigo `#ativacao/novo` (e a extensão) abre Cadastros.
+- **Restrições → Restrições:** a Nova restrição fica em cima, ao lado da prévia da punição e de **Você registrou hoje**, e o **Com restrição agora** logo embaixo. As abas ficam Restrições, Tratativas, Histórico e Regras. `#bloqueios/ativos` abre a aba e rola até o Com restrição agora.
+- **Tratativas em tabela:** pílulas com o número (Todas, Comigo, Sua cidade, Preventivas, Encerramento de parceria, Leves acumuladas, Completar dados), uma linha por entregador com a infração e a vez, a cidade, com quem está e quando a restrição termina. **Resolvida** (com nota opcional; na preventiva, libera) e **Mensagem** ficam na linha; em **Ações**: Detalhes (abre o cartão completo embaixo: liberar, completar dados, anexos, corrigir), Realocar (moderador) e Ver a ficha. Nas Concluídas, quem resolveu, quando e a nota.
+- **Consultar** saiu das abas: o campo "Consultar por ID ou nome" fica no fim da linha das abas das Restrições e abre a ficha (a tela da consulta continua, com "Corrigir os registros" para IDs com nomes diferentes).
+- **Atenção** saiu da tela por enquanto (decisão do usuário). A função `entregadores_atencao` continua no banco; `#bloqueios/atencao` abre Restrições.
+- **Celular:** os quadros ficam um por vez (pedido do usuário); lado a lado só a partir de 1024 px. As Tratativas viram blocos abaixo de 1280 px.
+
 ## 0.3.0 "Atendimento que acompanha" (12/12/2026)
 
 Banco: `supabase/v0.3.0-atendimento-e-parceiros.sql` (pode rodar de novo).

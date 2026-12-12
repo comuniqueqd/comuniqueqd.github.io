@@ -2115,3 +2115,80 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .equipe-card-t { width: 100%; min-width: 0; }
 .equipe-card-sub { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hoje-equipe .hoje-cads + .hoje-sub-t { border-top: 0; padding-top: var(--s4); }
+
+/* ===== 0.4.0 "Entregadores mais perto": formulário em cima, lista embaixo (Cadastros e Restrições) ===== */
+/* celular: um quadro por vez (pedido do usuário); a partir de 1024 px, lado a lado e da mesma altura */
+.topo-dois, #v-bq-novo > .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-items: stretch; margin-bottom: var(--s5); }
+@media (min-width: 1024px) {
+  .topo-dois, #v-bq-novo > .two { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+.topo-quadro { display: flex; flex-direction: column; gap: 14px; max-width: none; margin: 0; min-width: 0; }
+form.cad.topo-quadro { max-width: none; }
+.topo-cab { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); margin: 0; min-height: 28px; }
+.topo-cab h3, h3.topo-cab { margin: 0; font-size: 17px; }
+.topo-pe { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin-top: auto; }
+.topo-dica { margin: 0; margin-top: auto; }
+.topo-dica + .topo-pe { margin-top: 0; }
+.topo-lado { display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.topo-lado > #bq-hoje-box { flex: 1 1 auto; }
+#bq-previa:empty { display: none !important; }
+.topo-lista { list-style: none; margin: 0; padding: 0; }
+.topo-lista li { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); padding: 10px 0; border-bottom: 1px solid var(--gray-soft); }
+.topo-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.topo-nm { font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.topo-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12.5px; }
+.topo-hora { font-variant-numeric: tabular-nums; flex: none; }
+.topo-mais { display: flex; justify-content: space-between; align-items: center; gap: var(--s2); margin-top: auto; padding-top: 10px; font-size: 13px; }
+.topo-mais a { font-weight: 600; }
+.topo-vazio { margin: 0; }
+h3.titulo-fila { display: flex; align-items: center; gap: var(--s2); font-size: 19px; margin: var(--s5) 0 var(--s1); }
+#v-bq-ativos { scroll-margin-top: 80px; }
+/* no Atendimento os formulários entram sem o título e sem o quadro do dia */
+#atd-form .topo-cab, #atd-form #bq-hoje-box { display: none; }
+
+/* Consultar no fim da linha das abas */
+nav.tabs .tabs-extra { margin-left: auto; align-self: center; flex: 0 1 260px; min-width: 180px; }
+nav.tabs .tabs-extra input { width: 100%; border-radius: 999px; }
+@media (max-width: 1023px) { nav.tabs .tabs-extra { flex: 1 1 100%; margin: var(--s2) 0 0; } }
+
+/* Tratativas em tabela */
+.trat-cab { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; margin: var(--s3) 0; }
+.trat-total b { font-size: 16px; color: var(--ink); }
+.trat-tabwrap { border: 0; background: transparent; }
+.trat-tab { width: 100%; border-collapse: collapse; }
+.trat-tab th { background: var(--gray-soft); color: var(--ink); text-align: left; font-size: 12.5px; white-space: nowrap; }
+.trat-tab th:first-child { border-radius: 10px 0 0 10px; }
+.trat-tab th:last-child { border-radius: 0 10px 10px 0; }
+.trat-tab td { vertical-align: middle; border-bottom: 1px solid var(--gray-soft); }
+.trat-tab .num { text-align: right; white-space: nowrap; }
+.trat-pos { width: 28px; color: var(--muted); }
+.trat-nome .link-ficha { font-weight: 600; white-space: nowrap; display: block; text-align: left; }
+.trat-inf { min-width: 180px; }
+.trat-inf > span:first-child { margin-right: 6px; }
+.etq-trat { display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.etq-trat.ruim { background: var(--bad-soft); color: var(--bad); }
+.etq-trat.aviso { background: var(--warn-soft); color: var(--warn); }
+.tag.sua-cidade { margin-left: 6px; }
+.trat-quem, .trat-tab td[data-r="Cidade"] { white-space: nowrap; }
+.trat-fim.perto { color: var(--warn); font-weight: 600; }
+.trat-btns { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+.trat-acoes { text-align: right; }
+.trat-tr.aberta td { border-bottom: 0; background: var(--accent-soft); }
+.trat-detalhe td { padding: var(--s2) 0 var(--s4); }
+/* celular: cada tratativa vira um bloco */
+@media (max-width: 1279px) {
+  .trat-tab thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .trat-tab, .trat-tab tbody { display: block; }
+  .trat-tab tr.trat-tr { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--gray-soft); }
+  .trat-tab tr.trat-tr td { border: 0; padding: 0; }
+  .trat-tab .trat-pos { display: none; }
+  .trat-tab .trat-nome, .trat-tab .trat-inf, .trat-tab .trat-acoes { flex: 1 1 100%; }
+  .trat-tab td[data-r="Cidade"], .trat-tab .trat-quem, .trat-tab td.num { font-size: 13px; color: var(--muted); text-align: left; }
+  .trat-tab .trat-btns { justify-content: flex-start; flex-wrap: wrap; }
+  .trat-tab tr.trat-detalhe { display: block; }
+  .trat-tab tr.trat-detalhe td { display: block; }
+}
+.trat-nota { display: block; white-space: normal; max-width: 260px; }
+.trat-pils { display: flex; flex-wrap: wrap; gap: 6px; }
+.trat-pils button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--line-forte); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.trat-pils button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); outline: 2px solid var(--accent); outline-offset: -2px; }

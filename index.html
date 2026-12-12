@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=0.3.0">
+<link rel="stylesheet" href="estilo.css?v=0.4.0">
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -121,9 +121,40 @@
   </section>
 
   <!-- ===================== ATIVAÇÃO ===================== -->
-  <!-- PENDENTES -->
+  <!-- CADASTROS (0.4.0: Novo cadastro em cima, Pendentes embaixo) -->
   <section class="view" id="v-pendentes" hidden>
-    <h2 id="pend-titulo">Cadastros em andamento</h2>
+    <h2>Cadastros</h2>
+    <div class="topo-dois" id="v-novo">
+      <form data-foco-inicial class="cad topo-quadro" id="form" novalidate>
+        <h3 class="topo-cab">Enviar um cadastro para análise</h3>
+        <div class="grid2">
+          <label for="f-idapp">ID do entregador <span class="hint">Letras e números</span>
+            <input id="f-idapp" class="mono" autocomplete="off" spellcheck="false" maxlength="40" placeholder="ID no aplicativo de entregas">
+            <span class="err" id="e-idapp"></span>
+          </label>
+        </div>
+        <div id="f-historico" aria-live="polite"></div>
+        <label for="f-cidade"><span>Cidade <span class="req">*</span></span> <span class="hint">Escolha da lista ou digite no formato CIDADE - UF</span>
+          <input id="f-cidade" list="cidades" autocomplete="off" placeholder="ITABAIANA - SE">
+          <span class="err" id="e-cidade"></span>
+        </label>
+        <label for="f-obs">Observação <span class="hint">Opcional</span>
+          <textarea id="f-obs" maxlength="600"></textarea>
+        </label>
+        <p class="warn-msg" id="form-erro" role="alert" hidden></p>
+        <p class="meta topo-dica">Obrigatório: ID e cidade. O ID não se repete. O Comunique não guarda CPF.</p>
+        <div class="actions topo-pe">
+          <button class="btn primary" type="submit" id="b-enviar">Enviar cadastro</button>
+          <button class="btn" type="reset">Limpar</button>
+        </div>
+      </form>
+      <div class="panel topo-quadro" id="cad-hoje-box">
+        <div class="topo-cab"><h3>Você enviou hoje</h3><span class="meta" id="cad-hoje-n"></span></div>
+        <div id="cad-hoje" class="protege-foco"></div>
+      </div>
+    </div>
+    <datalist id="cidades"></datalist>
+    <h3 id="pend-titulo" class="titulo-fila">Pendentes</h3>
     <p class="sub" id="pend-sub">Do que espera há mais tempo para o mais recente.</p>
     <div class="toolbar pend-filtros">
       <input id="q-pend" type="search" placeholder="Buscar por ID ou cidade" aria-label="Buscar pendentes por ID ou cidade">
@@ -134,34 +165,6 @@
     <div id="queue" class="protege-foco"></div>
   </section>
 
-  <!-- NOVO -->
-  <section class="view" id="v-novo" hidden>
-    <h2>Novo cadastro</h2>
-    <p class="sub">Depois de enviar, você vai para Pendentes e acompanha a análise.</p>
-    <form data-foco-inicial class="cad" id="form" novalidate>
-      <p class="sub" style="margin:0">Obrigatório: <strong>ID do entregador</strong> e <strong>cidade</strong>. O ID não pode se repetir. O Comunique não guarda CPF. O nome não é pedido: o monitoramento vê no sistema.</p>
-      <div class="grid2">
-        <label for="f-idapp">ID do entregador <span class="hint">Letras e números</span>
-          <input id="f-idapp" class="mono" autocomplete="off" spellcheck="false" maxlength="40" placeholder="ID no aplicativo de entregas">
-          <span class="err" id="e-idapp"></span>
-        </label>
-      </div>
-      <div id="f-historico" aria-live="polite"></div>
-      <label for="f-cidade"><span>Cidade <span class="req">*</span></span> <span class="hint">Escolha da lista ou digite no formato CIDADE - UF</span>
-        <input id="f-cidade" list="cidades" autocomplete="off" placeholder="ITABAIANA - SE">
-        <span class="err" id="e-cidade"></span>
-      </label>
-      <label for="f-obs">Observação <span class="hint">Opcional</span>
-        <textarea id="f-obs" maxlength="600"></textarea>
-      </label>
-      <p class="warn-msg" id="form-erro" role="alert" hidden></p>
-      <div class="actions">
-        <button class="btn primary" type="submit" id="b-enviar">Enviar cadastro</button>
-        <button class="btn" type="reset">Limpar</button>
-      </div>
-    </form>
-    <datalist id="cidades"></datalist>
-  </section>
 
   <!-- MEUS CADASTROS -->
   <section class="view" id="v-historico" hidden>
@@ -197,10 +200,10 @@
   </section>
 
   <section class="view" id="v-bq-novo" hidden>
-    <h2>Nova restrição</h2>
-    <p class="sub">A ocorrência e o tempo de restrição são calculados automaticamente pelas regras. Confira antes de registrar.</p>
-    <div class="two" style="align-items:start">
-      <form data-foco-inicial class="cad" id="bq-form" novalidate>
+    <h2>Restrições</h2>
+    <div class="two">
+      <form data-foco-inicial class="cad topo-quadro" id="bq-form" novalidate>
+        <h3 class="topo-cab">Registrar uma restrição</h3>
         <div class="seg" role="group" aria-label="Tipo de registro" style="justify-self:start">
           <button type="button" data-tipo-bq="normal" aria-pressed="true">Restrição</button>
           <button type="button" data-tipo-bq="leve" aria-pressed="false">Infração leve (aviso)</button>
@@ -231,7 +234,23 @@
         <p class="warn-msg" id="bq-erro" role="alert" hidden></p>
         <div class="actions"><button class="btn primary" type="submit" id="bq-enviar">Registrar restrição</button><button class="btn" type="reset">Limpar</button></div>
       </form>
-      <div id="bq-previa" aria-live="polite" style="display:grid;gap:12px"></div>
+      <div class="topo-lado">
+        <div id="bq-previa" aria-live="polite" style="display:grid;gap:12px"></div>
+        <div class="panel topo-quadro" id="bq-hoje-box">
+          <div class="topo-cab"><h3>Você registrou hoje</h3><span class="meta" id="bq-hoje-n"></span></div>
+          <div id="bq-hoje" class="protege-foco"></div>
+        </div>
+      </div>
+    </div>
+    <div id="v-bq-ativos" data-alvo="ativos">
+      <h3 class="titulo-fila">Com restrição agora <span class="count" id="c-ativos" hidden>0</span></h3>
+      <p class="sub">Do que libera primeiro para o último, e encerramentos com tratativa pendente. A restrição termina sozinha no fim do prazo.</p>
+      <div class="toolbar">
+        <input id="bq-q-ativos" type="search" placeholder="Buscar por nome, ID ou infração" aria-label="Buscar com restrição">
+        <select id="bq-ativos-cidade" aria-label="Filtrar por cidade"><option value="">Todas as cidades</option></select>
+        <select id="bq-ativos-inf" aria-label="Filtrar por infração"><option value="">Todas as infrações</option></select>
+      </div>
+      <div id="bq-ativos-lista" class="protege-foco"></div>
     </div>
   </section>
 
@@ -592,16 +611,6 @@
     <div id="bq-atencao-lista"></div>
   </section>
 
-  <section class="view" id="v-bq-ativos" hidden>
-    <h2>Com restrição agora</h2>
-    <p class="sub">Quem está com restrição neste momento (do que libera primeiro para o último) e encerramentos com tratativa pendente. A restrição termina sozinha no fim do prazo.</p>
-    <div class="toolbar">
-      <input id="bq-q-ativos" type="search" placeholder="Buscar por nome, ID ou infração" aria-label="Buscar com restrição">
-      <select id="bq-ativos-cidade" aria-label="Filtrar por cidade"><option value="">Todas as cidades</option></select>
-      <select id="bq-ativos-inf" aria-label="Filtrar por infração"><option value="">Todas as infrações</option></select>
-    </div>
-    <div id="bq-ativos-lista" class="protege-foco"></div>
-  </section>
 
   <section class="view" id="v-bq-consultar" hidden>
     <h2>Consultar entregador</h2>
@@ -894,26 +903,26 @@
 <script src="supabase-config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/base.js?v=0.3.0"></script>
-<script src="js/icones.js?v=0.3.0"></script>
-<script src="js/inicio.js?v=0.3.0"></script>
-<script src="js/atendimento.js?v=0.3.0"></script>
-<script src="js/ativacao.js?v=0.3.0"></script>
-<script src="js/bloqueios.js?v=0.3.0"></script>
-<script src="js/pedidos.js?v=0.3.0"></script>
-<script src="js/monitoramento.js?v=0.3.0"></script>
-<script src="js/entregadores.js?v=0.3.0"></script>
-<script src="js/atividades.js?v=0.3.0"></script>
-<script src="js/painel.js?v=0.3.0"></script>
-<script src="js/avisos.js?v=0.3.0"></script>
-<script src="js/analises.js?v=0.3.0"></script>
-<script src="js/registros.js?v=0.3.0"></script>
-<script src="js/equipe.js?v=0.3.0"></script>
-<script src="js/ferramentas.js?v=0.3.0"></script>
-<script src="js/financeiro.js?v=0.3.0"></script>
-<script src="js/parceiros.js?v=0.3.0"></script>
-<script src="js/busca.js?v=0.3.0"></script>
-<script src="js/sons.js?v=0.3.0"></script>
-<script src="js/agora.js?v=0.3.0"></script>
+<script src="js/base.js?v=0.4.0"></script>
+<script src="js/icones.js?v=0.4.0"></script>
+<script src="js/inicio.js?v=0.4.0"></script>
+<script src="js/atendimento.js?v=0.4.0"></script>
+<script src="js/ativacao.js?v=0.4.0"></script>
+<script src="js/bloqueios.js?v=0.4.0"></script>
+<script src="js/pedidos.js?v=0.4.0"></script>
+<script src="js/monitoramento.js?v=0.4.0"></script>
+<script src="js/entregadores.js?v=0.4.0"></script>
+<script src="js/atividades.js?v=0.4.0"></script>
+<script src="js/painel.js?v=0.4.0"></script>
+<script src="js/avisos.js?v=0.4.0"></script>
+<script src="js/analises.js?v=0.4.0"></script>
+<script src="js/registros.js?v=0.4.0"></script>
+<script src="js/equipe.js?v=0.4.0"></script>
+<script src="js/ferramentas.js?v=0.4.0"></script>
+<script src="js/financeiro.js?v=0.4.0"></script>
+<script src="js/parceiros.js?v=0.4.0"></script>
+<script src="js/busca.js?v=0.4.0"></script>
+<script src="js/sons.js?v=0.4.0"></script>
+<script src="js/agora.js?v=0.4.0"></script>
 </body>
 </html>

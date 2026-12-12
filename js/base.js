@@ -386,7 +386,10 @@
                      // 009z18: Sem chamar virou a aba Parceiros do Monitoramento
                      "monitoramento/sem-chamar": "monitoramento/parceiros",
                      // 009z13b: Ativações entrou em Parceiros ativos; Sem chamar foi para o Monitoramento
-                     "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros" };
+                     "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros",
+                     // 0.4.0: o Novo cadastro entrou em Cadastros (com os Pendentes embaixo); a Nova restrição e o
+                     // Com restrição agora viraram a aba Restrições; a lista Atenção saiu da tela
+                     "ativacao/novo": "ativacao/pendentes", "bloqueios/ativos": "bloqueios/novo/ativos", "bloqueios/atencao": "bloqueios/novo" };
   const abasPermitidas = (m) => m.abas.filter((a) => !a.pode || a.pode());
   App.atual = { mod: null, aba: null };
   // Grupos: módulos que aparecem juntos sob um item só do menu, com uma segunda barra para escolher entre eles.
@@ -409,7 +412,7 @@
   // 009t: a extensão do Comunique (e qualquer link) abre um formulário com o ID e o nome já preenchidos.
   // Só preenche: nada é salvo sem a pessoa conferir e clicar no botão do formulário.
   const PREENCHER = {
-    cadastro: { rota: "#ativacao/novo", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
+    cadastro: { rota: "#ativacao/pendentes", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
     bloqueio: { rota: "#bloqueios/novo", campos: { id: "#bq-id", nome: "#bq-nome", cidade: "#bq-cidade" }, foco: "#bq-infracao" },
     entregador: { rota: "#bloqueios/consultar", janela: (id) => App.cadastrarEntregador?.(id), campos: { id: "#en-id", nome: "#en-nome", cidade: "#en-cidade" }, foco: "#en-comentario" },
     adicional: { rota: "#financeiro/adicional", campos: { id: "#fi-id", nome: "#fi-nome", cidade: "#fi-cidade" }, foco: "#fi-entrega" },
@@ -538,6 +541,9 @@
     nav.setAttribute("aria-label", "Telas de " + mod.nome);
     nav.replaceChildren(...visiveis.map((x) => el("a", { href: `#${mod.id}/${x.id}`, "data-view": x.id, "aria-current": x.id === daVez ? "page" : null },
       x.nome, x.contador ? el("span", { class: "count" + (x.alerta ? " alert" : ""), id: x.contador, hidden: true, text: "0" }) : null)));
+    // 0.4.0: um campo no fim da linha das abas (Restrições: "Consultar por ID ou nome")
+    const extra = mod.extraAbas?.();
+    if (extra) { nav.append(extra); nav.hidden = false; }
     // contadores voltam a aparecer na hora (os spans das abas foram recriados)
     for (const [id, n] of Object.entries(App.valores)) App.contador(id, n);
   }
@@ -624,7 +630,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.3.0";
+  const VERSAO_APP = "0.4.0";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

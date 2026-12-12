@@ -243,7 +243,7 @@ try {
   const s = await abrir(sup, "#novo");
   await esperar(s, "#v-novo:not([hidden])");
   const abas = await s.$$eval("nav.tabs a:not([hidden])", (as) => as.map((x) => x.dataset.view));
-  ok(JSON.stringify(abas) === JSON.stringify(["novo", "pendentes", "historico"]), "suporte vê só Novo cadastro, Pendentes e Histórico (008c): " + abas);
+  ok(JSON.stringify(abas) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("#v-pendentes #v-novo #form"), "0.4.0: suporte vê Cadastros (Novo cadastro em cima, Pendentes embaixo) e Histórico: " + abas);
   await s.fill("#f-idapp", "1a2b3c4d5e6f"); await s.fill("#f-cidade", "LAGARTO - SE"); await s.fill("#f-obs", "Documentos pelo WhatsApp");
   await s.click("#b-enviar");
   ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "após enviar, vai para Pendentes com o cadastro destacado");
@@ -263,7 +263,9 @@ try {
   await s.fill("#f-idapp", "x").catch(() => {});
   await ir(s, "#novo"); await s.fill("#f-idapp", "zzz99881"); await s.fill("#f-cidade", "ITABAIANA - SE"); await s.click("#b-enviar");
   await esperar(s, "#v-pendentes:not([hidden]) .card.destaque");
+  await s.waitForFunction(() => document.querySelectorAll("#queue .card").length === 3, null, { timeout: 8000 }).catch(() => {});
   ok((await s.$$("#queue .card")).length === 3, "suporte vê os 3 cadastros que enviou");
+  ok(await esperar(s, "#cad-hoje .topo-lista li") && (await s.$$("#cad-hoje .topo-lista li")).length === 3, "0.4.0: 'Você enviou hoje' mostra os 3 cadastros do dia");
   ok(!(await s.isVisible("#queue >> text=Aprovar")), "suporte não tem botão Aprovar");
 
   // 4. monitorador decide
@@ -498,9 +500,10 @@ try {
   const abasB = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
   { await ir(s, "#ativacao"); await esperar(s, "#v-novo:not([hidden])");
     const abasA = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
-    ok(abasA[0] === "novo" && abasA[1] === "pendentes" && await s.isVisible("nav.tabs a[data-view=pendentes] .count"), "Ativação abre no Novo cadastro, e Pendentes vem em seguida com o número: " + abasA);
+    ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Cadastros"), "0.4.0: Ativação abre em Cadastros, com o número dos pendentes: " + abasA);
     await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])"); }
-  ok(JSON.stringify(abasB) === JSON.stringify(["novo", "tratativas", "ativos", "atencao", "consultar", "historico"]), "009x6: suporte vê também Tratativas e Com restrição agora (só leitura): " + abasB);
+  ok(JSON.stringify(abasB) === JSON.stringify(["novo", "tratativas", "historico"]), "0.4.0: Restrições, Tratativas e Histórico (sem Atenção e sem Consultar nas abas): " + abasB);
+  ok(await s.isVisible("#v-bq-novo #v-bq-ativos") && await s.isVisible("nav.tabs form.consulta-abas input"), "0.4.0: Com restrição agora embaixo da Nova restrição, e o campo Consultar na linha das abas");
   await s.fill("#bq-id", "mal00001"); await s.fill("#bq-nome", "Fulano de Tal");
   await s.selectOption("#bq-cidade", "LAGARTO - SE"); await s.selectOption("#bq-infracao", { label: "Mal Uso Proposital do Aplicativo" });
   await s.fill("#bq-comentario", "Educado, mas costuma atrasar a coleta.");
@@ -540,7 +543,8 @@ try {
   { const abasMB = await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
     ok(abasMB[0] === "novo" && abasMB[1] === "tratativas", "Nova restrição e, em seguida, Tratativas: " + abasMB); }
   await ir(m, "#bloqueios/tratativas");
-  ok(await esperar(m, "#v-bq-tratativas:not([hidden]) .card"), "monitorador vê as Tratativas");
+  ok(await esperar(m, "#v-bq-tratativas:not([hidden]) .trat-tab tr.trat-tr"), "monitorador vê as Tratativas (em tabela, 0.4.0)");
+  ok(await m.isVisible("#v-bq-tratativas .trat-tr button:has-text('Resolvida')") && await m.isVisible("#v-bq-tratativas .trat-tr button:has-text('Mensagem')"), "0.4.0: Resolvida e Mensagem na linha da tratativa");
   ok((await texto(m, "#c-trat")) === "2", "contador de tratativas: 2 (mal uso e furto em LAGARTO)");
   // 009z5 (pedido do usuário): tratativas da Minha fila num porta-cartões; cartão de cadastros sem a linha de instrução
   await ir(m, "#atividades/pendencias"); await esperar(m, "#at-lista .fila-card");
@@ -558,13 +562,16 @@ try {
     await m.click("#at-lista .precisa-tira .tira-card summary:has-text('Detalhes')");
     ok(await m.isVisible("#at-lista .precisa-tira .tira-card .tira-mais[open] >> text=registrada por"), "009z5: o resto aparece em Detalhes");
     await m.click("#at-lista .fila-card:has-text('tratativa') button:has-text('Fechar')"); }
-  await ir(m, "#bloqueios/tratativas"); await esperar(m, "#v-bq-tratativas:not([hidden]) .card");
-  ok(await m.isVisible(".grupo:has-text('Encerramentos de parceria') >> text=Ladrão"), "encerramento de parceria em grupo próprio");
+  await ir(m, "#bloqueios/tratativas"); await esperar(m, "#v-bq-tratativas:not([hidden]) tr.trat-tr");
+  ok(await m.isVisible("#bq-trat-lista tr.trat-tr:has-text('Ladrão') .etq-trat:has-text('Encerramento de parceria')"), "0.4.0: encerramento de parceria marcado na linha");
+  await m.click("#bq-trat-lista [data-trat-pil=encerramento_parceria]");
+  ok((await m.$$("#bq-trat-lista tr.trat-tr")).length === 1, "0.4.0: a pílula Encerramento de parceria filtra a tabela");
+  await m.click("#bq-trat-lista [data-trat-pil='']");
   await m.screenshot({ path: path.join(PRINTS, "b3-tratativas.png"), fullPage: true });
-  const cardF = "#bq-trat-lista .card:has-text('Fulano de Tal')";
+  const cardF = "#bq-trat-lista tr.trat-tr:has-text('Fulano de Tal')";
   // 009z4 (LG-3): Gerar mensagem no cartão da tratativa; depois de copiar aparece "Contato feito: concluir a tratativa"
   await m.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: `http://127.0.0.1:${PORTA_SITE}` });
-  await m.click(`${cardF} button:text-is('Gerar mensagem')`);
+  await m.click(`${cardF} button:text-is('Mensagem')`);
   ok(await esperar(m, "dialog.janela textarea.msg-texto"), "009z4: Gerar mensagem no cartão da tratativa");
   { const txt = await m.inputValue("dialog.janela textarea.msg-texto");
     ok(/Fulano/.test(txt) && !/bloquei/i.test(txt), "009z4: a mensagem da tratativa traz o nome e não diz bloqueio"); }
@@ -572,14 +579,15 @@ try {
   await m.click("dialog.janela button:text-is('Copiar mensagem')");
   ok(await esperar(m, "dialog.janela [data-depois]:has-text('Contato feito: concluir a tratativa')"), "009z4: depois de copiar, oferece concluir a tratativa");
   await m.click("dialog.janela button:text-is('Fechar')");
-  await m.click(`${cardF} >> text=Marcar tratativa como resolvida`);
-  await m.fill(`${cardF} textarea`, "Orientado por telefone");
-  await m.click(`${cardF} >> text=Confirmar`);
+  await m.click(`${cardF} button:text-is('Resolvida')`);
+  await esperar(m, "dialog.janela[open] textarea");
+  await m.fill("dialog.janela[open] textarea", "Orientado por telefone");
+  await m.click("dialog.janela[open] button:text-is('Resolvida')");
   await m.waitForTimeout(1200);
   ok(!(await m.isVisible(cardF)), "tratativa resolvida sai das pendentes");
   await m.click("[data-trat=concluida]");
   ok(await esperar(m, "#bq-trat-lista >> text=Orientado por telefone"), "aparece em Concluídas com a nota");
-  ok((await texto(m, "#bq-trat-lista .card:has-text('Fulano de Tal')")).includes("Com restrição"), "a restrição continua depois da tratativa");
+  ok(/em \d/.test(await texto(m, "#bq-trat-lista tr.trat-tr:has-text('Fulano de Tal') td.num")), "a restrição continua depois da tratativa (ainda termina no prazo)");
 
   // 12. suporte recebe o aviso e acompanha
   await ir(s, "#bloqueios/meus"); await s.reload();
@@ -622,6 +630,7 @@ try {
 
   // 13. monitorador libera antes do prazo; atividades
   await ir(m, "#bloqueios/ativos");
+  ok(await m.evaluate(() => location.hash) === "#bloqueios/novo" && await esperar(m, "#v-bq-novo:not([hidden]) #v-bq-ativos"), "0.4.0: o endereço antigo de Com restrição agora abre a aba Restrições");
   const cardA = "#bq-ativos-lista .card:has-text('Fulano de Tal')";
   await esperar(m, cardA);
   await m.click(`${cardA} >> text=Liberar antes do prazo…`);
@@ -795,17 +804,18 @@ try {
   // monitorador completa os dados; a tarefa de contato vai para o responsável da cidade
   await ir(m, "#bloqueios/tratativas"); await m.reload();
   await m.click("[data-trat=pendente]");
-  ok(await esperar(m, ".grupo:has-text('Completar dados do entregador') .card"), "monitorador vê os IDs para completar");
+  const linC = "#bq-trat-lista tr.trat-tr:has(.etq-trat:has-text('Completar dados'))";
+  ok(await esperar(m, linC), "monitorador vê os IDs para completar");
   await m.screenshot({ path: path.join(PRINTS, "b9-completar.png"), fullPage: true });
-  const cardC = ".grupo:has-text('Completar dados do entregador') .card >> nth=0";
-  await m.click(`${cardC} >> button:has-text("Completar dados")`);
-  await m.fill(".grupo:has-text('Completar dados do entregador') .card .box input", "Desconhecido Silva");
-  await m.selectOption(".grupo:has-text('Completar dados do entregador') .card .box select", "LAGARTO - SE");
+  await m.click(`${linC} >> nth=0 >> button:has-text("Completar dados")`);
+  await m.click('#bq-trat-lista tr.trat-detalhe button:has-text("Completar dados")');
+  await m.fill("#bq-trat-lista tr.trat-detalhe .box input", "Desconhecido Silva");
+  await m.selectOption("#bq-trat-lista tr.trat-detalhe .box select", "LAGARTO - SE");
   await m.click("text=Salvar dados");
   ok(await esperar(m, "#toast:has-text('Dados do entregador completados')"), "dados completados");
   await m.waitForTimeout(1200);
-  ok(!(await m.isVisible(".grupo:has-text('Completar dados do entregador')")), "todas as tarefas de completar daquele ID saem");
-  ok(await esperar(m, ".grupo:has-text('Contato por infrações leves') >> text=Desconhecido Silva"), "tarefa de contato (3 leves) chega ao responsável da cidade");
+  ok(!(await m.isVisible(linC)), "todas as tarefas de completar daquele ID saem");
+  ok(await esperar(m, "#bq-trat-lista tr.trat-tr:has-text('Desconhecido Silva'):has-text('leves acumuladas')"), "tarefa de contato (3 leves) chega ao responsável da cidade");
 
   // regras das leves e filtro no histórico
   await ir(a, "#bloqueios/regras"); await a.reload();
@@ -830,15 +840,18 @@ try {
   await db2.query("update tarefas set criada_em = now() - interval '33 hours' where bloqueio_id = (select id from bloqueios where id_app = 'atr00009')");
   await db2.end();
   const a2 = await abrir(admin, "#bloqueios/tratativas");
-  const cardAt = "#bq-trat-lista .card:has-text('Atrasildo')";
-  ok(await esperar(a2, cardAt) && !(await a2.$("#bq-trat-lista .card.atrasada:has-text('Atrasildo')")) && !/atrasada|venceu há/.test(await texto(a2, cardAt)) && /restrição termina/.test(await texto(a2, cardAt)),
-    "009z37: tratativa com mais de 32 h não fica atrasada; o cartão diz quando a restrição termina");
+  const cardAt = "#bq-trat-lista tr.trat-tr:has-text('Atrasildo')";
+  ok(await esperar(a2, cardAt) && !/atrasada|venceu há/.test(await texto(a2, cardAt)) && /^em \d/.test(await texto(a2, `${cardAt} td.num`)),
+    "009z37: tratativa com mais de 32 h não fica atrasada; a linha diz quando a restrição termina");
   await a2.screenshot({ path: path.join(PRINTS, "c1-atrasada.png"), fullPage: true });
-  await a2.click(`${cardAt} >> text=Realocar`);
+  await a2.click(`${cardAt} button.acoes-btn`);
+  await a2.click(".acoes-pop:popover-open button:text-is('Realocar')");
   await a2.selectOption("dialog.janela select", "mateuslopesmb@gmail.com");
   await a2.click("dialog.janela .actions button.primary");
-  ok(await esperar(a2, "#toast:has-text('Tarefa realocada')"), "moderador realoca a tratativa atrasada");
-  ok(await esperar(a2, `${cardAt} >> text=realocada por Mateus Lopes`), "cartão mostra a realocação");
+  ok(await esperar(a2, "#toast:has-text('Tarefa realocada')"), "moderador realoca a tratativa");
+  await a2.click(`${cardAt} button.acoes-btn`);
+  await a2.click(".acoes-pop:popover-open button:text-is('Detalhes')");
+  ok(await esperar(a2, "#bq-trat-lista tr.trat-detalhe >> text=realocada por Mateus Lopes"), "0.4.0: Detalhes abre o cartão completo, com a realocação");
   await a2.reload();
   ok(await esperar(a2, "#b-avisos[data-novas=true]"), "sino do moderador acende com a tratativa atrasada");
   await ir(a2, "#atividades/avisos"); await esperar(a2, "#at-avisos .aviso");
@@ -1058,8 +1071,7 @@ try {
   await m.screenshot({ path: path.join(PRINTS, "e2-previsao.png"), fullPage: true });
   // entregadores de atenção
   await ir(s, "#bloqueios/atencao");
-  ok(await esperar(s, "#bq-atencao-lista .card") || await esperar(s, "#bq-atencao-lista >> text=Ninguém em atenção agora"), "aba Atenção abre para o suporte");
-  await s.screenshot({ path: path.join(PRINTS, "e3-atencao.png"), fullPage: true });
+  ok(await s.evaluate(() => location.hash) === "#bloqueios/novo" && await esperar(s, "#v-bq-novo:not([hidden])"), "0.4.0: a Atenção saiu da tela; o endereço antigo abre Restrições");
 
   // 009z6 · Pedidos fora do limite: o moderador envia os arquivos do Tableau (fictícios, UTF-16 como o Tableau baixa),
   // a lista abre nos atrasos, o suporte confirma uma restrição e diz por que outro pedido não vira
@@ -1555,16 +1567,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Acompanhe um entregador"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Envie o cadastro e veja a fila na mesma tela"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 51 && hs[0] === "Agora: Atendimento que acompanha" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 52 && hs[0] === "Agora: Entregadores mais perto" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Acompanhe um entregador") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Envie o cadastro e veja a fila na mesma tela") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -2220,7 +2232,7 @@ try {
     await x.evaluate(() => { location.hash = "#preencher/cadastro?id=ext99887&nome=Ciclano+Ext&cidade=Lagarto+-+SE"; });
     await x.waitForFunction(() => document.querySelector("#f-idapp")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     const c = await x.evaluate(() => ({ h: location.hash, id: document.querySelector("#f-idapp").value, cid: document.querySelector("#f-cidade").value }));
-    ok(c.h === "#ativacao/novo" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
+    ok(c.h === "#ativacao/pendentes" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
     await x.evaluate(() => { location.hash = "#preencher/adicional?id=ext99887&nome=Ciclano+Ext"; });
     await x.waitForFunction(() => document.querySelector("#fi-id")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     ok(await x.evaluate(() => location.hash === "#financeiro/adicional" && document.querySelector("#fi-id").value === "ext99887"), "009t: e o Registrar adicional");

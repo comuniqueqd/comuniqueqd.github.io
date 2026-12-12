@@ -15,7 +15,7 @@
   // ---------- formulários emprestados das outras telas ----------
   const FORMS = {
     restricao: { titulo: "Nova restrição", bloco: () => $("#v-bq-novo .two"), mod: "bloqueios", aba: "novo", campo: "#bq-id" },
-    cadastro: { titulo: "Enviar cadastro", bloco: () => $("#form"), mod: "ativacao", aba: "novo", campo: "#f-idapp", cidade: "#f-cidade" },
+    cadastro: { titulo: "Enviar cadastro", bloco: () => $("#form"), mod: "ativacao", aba: "pendentes", campo: "#f-idapp", cidade: "#f-cidade" },
     adicional: { titulo: "Registrar adicional", bloco: () => $("#v-fi-adicional .two"), mod: "financeiro", aba: "adicional", campo: "#fi-id", modo: "adicional" },
     calculadora: { titulo: "Bairro cobrado errado", bloco: () => $("#v-fi-adicional .two"), mod: "financeiro", aba: "adicional", campo: "#fi-id", modo: "ajuste" },
   };

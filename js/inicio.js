@@ -394,6 +394,7 @@
     pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8)))}px`;
   }
   // itens: [texto, função] (ou nulo); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
+  App.menuAcoes = (rotulo, itens) => menuAcoes(rotulo, itens);   // 0.4.0: também na tabela de Tratativas
   function menuAcoes(rotulo, itens, feitoDe) {
     const pop = el("div", { class: "acoes-pop", role: "menu", "aria-label": `Ações: ${rotulo}` });
     const temPop = typeof pop.showPopover === "function";

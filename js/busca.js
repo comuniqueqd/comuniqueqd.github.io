@@ -118,10 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.3.0";
+  const VERSAO = "0.4.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.4.0", tema: "Entregadores mais perto", itens: [
+      ["Envie o cadastro e veja a fila na mesma tela", "Na Ativação, a aba Cadastros tem o Novo cadastro em cima, ao lado de Você enviou hoje, e os Pendentes logo embaixo.", 'nav.modulos a[data-grupo="entregadores"]'],
+      ["Registre a restrição e veja quem está com restrição", "Nas Restrições, a aba Restrições tem a Nova restrição em cima, ao lado de Você registrou hoje, e o Com restrição agora logo embaixo."],
+      ["Resolva as tratativas na linha", "As Tratativas viraram uma tabela com pílulas por tipo, e Resolvida e Mensagem ficam na própria linha. Realocar, Ver a ficha e Detalhes ficam em Ações."],
+      ["Consulte pelo campo do canto", "A aba Consultar saiu: digite o ID ou o nome no campo Consultar, no fim da linha das abas das Restrições. A lista Atenção saiu por enquanto."],
+    ] },
     { versao: "0.3.0", tema: "Atendimento que acompanha", itens: [
       ["Acompanhe um entregador", "No Atendimento, cole o ID e use Acompanhar entregador: você recebe aviso de tudo o que acontecer com ele. Todo ID com nome tem Ver o perfil.", 'nav.modulos a.item-inicio'],
       ["Veja a nova tentativa", "Cadastro reprovado há 7 dias vira Nova tentativa e o responsável pela cidade é avisado: se o entregador reenviou, marque Reenviou; se não, o monitoramento encerra a tentativa."],
