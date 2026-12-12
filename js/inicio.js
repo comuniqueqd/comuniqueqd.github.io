@@ -902,14 +902,19 @@
     const ir = (c) => App.irFilaCadastros?.(c);
     const onde = d.cidades?.length ? (d.cidades.length === 1 ? "na sua cidade" : "nas suas cidades") : cidades ? `em ${nomeCidade(cidades[0])}` : "em todas as cidades";
     const velho = lista.reduce((m, x) => (!m || String(x.enviado_em) < m ? String(x.enviado_em) : m), null);
+    // 0.3.0 (pedido do usuário): sem nada esperando, uma linha só; com cadastros, só as cidades que têm algum
+    if (!lista.length) return el("div", { class: "hoje-cads vazio" },
+      el("span", { class: "hoje-cads-txt", text: `Nenhum cadastro aguardando aprovação ${onde}.` }),
+      el("button", { type: "button", class: "btn small", onclick: () => ir(null) }, "Ver a fila"));
+    const comAlgum = por.filter(([, n]) => n);
     return el("div", { class: "hoje-cads" },
       el("div", { class: "hoje-cads-n" }, el("b", { text: String(lista.length) }),
-        el("span", {}, `${lista.length === 1 ? "cadastro aguardando aprovação" : "cadastros aguardando aprovação"} ${onde}`,
+        el("span", { class: "hoje-cads-txt" }, `${lista.length === 1 ? "cadastro aguardando aprovação" : "cadastros aguardando aprovação"} ${onde}`,
           velho ? el("span", { class: "meta", text: ` · o mais antigo espera há ${tempo(velho)}` }) : null)),
-      por.length > 1 ? el("ul", { class: "hoje-cads-cid" }, por.map(([c, n]) => el("li", {},
+      comAlgum.length > 1 ? el("ul", { class: "hoje-cads-cid" }, comAlgum.map(([c, n]) => el("li", {},
         el("button", { type: "button", class: "btn small" + (n ? "" : " zero"), onclick: () => ir(c), "aria-label": `${n} em ${nomeCidade(c)}: abrir a fila desta cidade` },
           nomeCidade(c), el("span", { class: "n", text: String(n) }))))) : null,
-      el("button", { type: "button", class: "btn small approve", onclick: () => ir(por.length === 1 ? por[0][0] : null) }, "Ir para a fila"));
+      el("button", { type: "button", class: "btn small primary", onclick: () => ir(comAlgum.length === 1 ? comAlgum[0][0] : null) }, "Ir para a fila"));
   }
   function daEquipe() {
     // 009z36c (pedido do usuário): tarefas e missões da equipe aparecem para todos, de qualquer cidade; só as tratativas
@@ -952,14 +957,14 @@
   function cartaoEquipe(a) {
     const m = Number(a.meta || 0), p = Math.min(m || Infinity, Number(a.progresso || 0));
     const oque = String(a.tipo || "").includes("parceiro") ? (m === 1 ? "parceiro" : "parceiros") : (m === 1 ? "aprovado" : "aprovados");
+    // 0.3.0 (pedido do usuário): sempre na mesma ordem: título, cidade · criada há, barra, andamento e Concluir na mesma linha
     return el("article", { class: "equipe-card" },
       el("div", { class: "equipe-card-t" }, el("b", { text: String(a.titulo || "").replace(/\s+·\s+.*$/, "") }),
-        a.cidade ? el("span", { class: "meta", text: nomeCidade(a.cidade) }) : null),
+        el("span", { class: "meta", text: [a.cidade ? nomeCidade(a.cidade) : null, `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}`].filter(Boolean).join(" · ") })),
       m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m} ${oque}` }) : null,
       el("div", { class: "equipe-card-pe" }, el("span", { class: "meta" }, el("b", { text: m ? `${p} de ${m}` : "em andamento" }), m ? ` ${oque}` : ""),
-        el("span", { class: "meta", text: `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}` }),
         // 009z36 (pedido do usuário): só o moderador conclui antes da meta, com o motivo (o banco confere)
-        a.pode_concluir ? el("button", { class: "btn small quiet equipe-concluir", type: "button", onclick: () => concluirEquipe(a) }, "Concluir") : null));
+        a.pode_concluir ? el("button", { class: "btn small equipe-concluir", type: "button", onclick: () => concluirEquipe(a) }, "Concluir") : null));
   }
   function concluirEquipe(a) {
     const antes = Number(a.progresso || 0) < Number(a.meta || 0);

@@ -915,6 +915,7 @@ th { font-weight: 600; }
 dialog.janela.larga { width: min(920px, calc(100vw - 32px)); }
 dialog.janela.larga .two { margin-bottom: 0; }
 a.btn { text-decoration: none; }  /* link com cara de botão não leva sublinhado */
+a.btn:not(.primary):not(.approve):not(.danger):not(.verde) { color: var(--ink); }  /* 0.3.0: sem o roxo de link visitado */
 
 /* 009n: balão do tour das novidades (persistent-app-tours) */
 .tour-passo[popover] { position: fixed; inset: auto; margin: 0; padding: 14px 16px 12px; border: 1px solid var(--jade); border-radius: var(--radius);
@@ -2100,3 +2101,14 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .atd-mural-form { display: grid; gap: var(--s2); }
 .atd-mural-form .chips-linha { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .noticia-destaque { background: var(--accent-soft); border-radius: var(--r-controle); padding-inline: var(--s3); }
+
+/* 0.3.0 "Da equipe" alinhado (pedido do usuário): cartões de missão da mesma altura, mesma ordem e Concluir na linha do andamento */
+.equipe-card-t { flex-direction: column; align-items: flex-start; gap: 2px; }
+.equipe-card-pe { align-items: center; margin-top: auto; }
+.equipe-card-pe .equipe-concluir { margin-left: auto; }
+.hoje-equipe .hoje-eq-simples { display: flex; }
+.hoje-equipe .hoje-eq-simples .equipe-card { flex: 1; gap: var(--s2); }
+.hoje-cads-n { align-items: center; flex: 1 1 320px; }
+.hoje-cads-txt { line-height: 1.35; }
+.hoje-cads.vazio { justify-content: space-between; }
+.hoje-cads.vazio .hoje-cads-txt { color: var(--muted); }

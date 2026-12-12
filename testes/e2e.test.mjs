@@ -1400,9 +1400,11 @@ try {
       const dc = new pg.Client({ connectionString: DB }); await dc.connect();
       const esperado = Number((await dc.query("select count(*) n from cadastros where status = 'aguardando_analise' and lower(split_part(cidade, ' - ', 1)) = any($1)", [minhas])).rows[0].n);
       await dc.end();
-      const total = Number(await texto(m, "#inicio-hoje .hoje-cads-n > b"));
+      const total = (await m.$("#inicio-hoje .hoje-cads.vazio")) ? 0 : Number(await texto(m, "#inicio-hoje .hoje-cads-n > b"));
+      ok(!(await m.$("#inicio-hoje .hoje-cads-cid .btn.zero")), "0.3.0: o quadro de cadastros não mostra cidades com 0");
+      await (await m.$("#inicio-hoje .hoje-equipe"))?.screenshot({ path: path.join(AQUI, "prints", "e13-da-equipe.png") });
       ok(total === esperado, `0.1.4: quadro de cadastros aguardando aprovação com o total das cidades dele (${total} × ${esperado}, ${minhas})`);
-      await m.click("#inicio-hoje .hoje-cads > button:text-is('Ir para a fila')");
+      await m.click("#inicio-hoje .hoje-cads > button:is(:text-is('Ir para a fila'), :text-is('Ver a fila'))");
       ok(await esperar(m, "#v-pendentes:not([hidden]) #pend-tiles .ativo:has-text('Aguardando análise')"), "0.1.4: Ir para a fila abre Pendentes filtrado em Aguardando análise");
       await ir(m, "#inicio"); await esperar(m, "#inicio-hoje .hoje-equipe"); }
     // 009z36c (pedido do usuário): missões da equipe são de todos, de qualquer cidade
