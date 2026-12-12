@@ -960,7 +960,8 @@
     // 0.3.0 (pedido do usuário): sempre na mesma ordem: título, cidade · criada há, barra, andamento e Concluir na mesma linha
     return el("article", { class: "equipe-card" },
       el("div", { class: "equipe-card-t" }, el("b", { text: String(a.titulo || "").replace(/\s+·\s+.*$/, "") }),
-        el("span", { class: "meta", text: [a.cidade ? nomeCidade(a.cidade) : null, `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}`].filter(Boolean).join(" · ") })),
+        (() => { const t = [a.cidade ? nomeCidade(a.cidade) : null, `criada há ${App.u.duracao ? App.u.duracao(a.criada_em).txt : tempo(a.criada_em)}`].filter(Boolean).join(" · ");
+          return el("span", { class: "meta equipe-card-sub", title: t, text: t }); })()),
       m ? el("progress", { class: "hoje-barra", max: m, value: p, "aria-label": `${p} de ${m} ${oque}` }) : null,
       el("div", { class: "equipe-card-pe" }, el("span", { class: "meta" }, el("b", { text: m ? `${p} de ${m}` : "em andamento" }), m ? ` ${oque}` : ""),
         // 009z36 (pedido do usuário): só o moderador conclui antes da meta, com o motivo (o banco confere)

@@ -123,7 +123,7 @@
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
     { versao: "0.3.0", tema: "Atendimento que acompanha", itens: [
-      ["Acompanhe um entregador", "No Atendimento, cole o ID e use Acompanhar entregador: você recebe aviso de tudo o que acontecer com ele. Todo ID com nome tem Ver o perfil."],
+      ["Acompanhe um entregador", "No Atendimento, cole o ID e use Acompanhar entregador: você recebe aviso de tudo o que acontecer com ele. Todo ID com nome tem Ver o perfil.", 'nav.modulos a.item-inicio'],
       ["Veja a nova tentativa", "Cadastro reprovado há 7 dias vira Nova tentativa e o responsável pela cidade é avisado: se o entregador reenviou, marque Reenviou; se não, o monitoramento encerra a tentativa."],
       ["Faça avisos de até 24 horas", "O Atendimento ganhou o mural de Avisos gerais, e o aviso geral agora fica na tela de 15 minutos a 24 horas."],
       ["Comemore o primeiro pedido", "Notícias sobre parceiros: quando um parceiro ativado recebe o primeiro pedido, vira notícia e quem ativou e o responsável pela cidade recebem um aviso."],

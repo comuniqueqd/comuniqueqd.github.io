@@ -2112,3 +2112,6 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .hoje-cads-txt { line-height: 1.35; }
 .hoje-cads.vazio { justify-content: space-between; }
 .hoje-cads.vazio .hoje-cads-txt { color: var(--muted); }
+.equipe-card-t { width: 100%; min-width: 0; }
+.equipe-card-sub { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hoje-equipe .hoje-cads + .hoje-sub-t { border-top: 0; padding-top: var(--s4); }
