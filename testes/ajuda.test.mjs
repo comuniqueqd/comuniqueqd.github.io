@@ -103,8 +103,8 @@ await t("cancelar o próprio pedido; ninguém mais cancela", async () => {
 });
 
 let aviso;
-await t("aviso geral: fica para todos pelo tempo escolhido (até 12 h); quem criou ou moderador encerra", async () => {
-  await falha(rpc(sup, "criar_aviso_geral", { p_texto: "x", p_horas: 13 }), "12 horas");
+await t("aviso geral: fica para todos pelo tempo escolhido (até 24 h, desde a 0.3.0); quem criou ou moderador encerra", async () => {
+  await falha(rpc(sup, "criar_aviso_geral", { p_texto: "x", p_horas: 25 }), "24 horas");
   await falha(rpc(sup, "criar_aviso_geral", { p_texto: " ", p_horas: 1 }), "Escreva o aviso");
   aviso = await rpc(sup, "criar_aviso_geral", { p_texto: "Sistema do QD instável até as 15h", p_horas: 2 });
   const r = await rapidos(sup2);
