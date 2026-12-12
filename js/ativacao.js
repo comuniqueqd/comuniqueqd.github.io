@@ -111,6 +111,7 @@
       daMinha(c) ? el("span", { class: "etq etq-cidade" }, App.ic("local"), "sua cidade") : null,
       volta ? el("span", { class: "etq etq-ambar" }, App.ic("recorrente"), `voltou ao suporte ${c.voltas}×`) : null,
       reenviou ? el("span", { class: "etq etq-verde" }, App.ic("turno"), "reenviou os dados") : null,
+      App.novaTentativa(c) ? el("span", { class: "etq etq-ambar", text: "nova tentativa: 7 dias desde a reprovação" }) : null,
       contato ? el("span", { class: "etq etq-vermelha", text: "reprovado: " + (c.motivo || reps[0]?.motivo || "sem motivo") }) : null,
       reps.length >= 2 ? el("span", { class: "etq etq-vermelha", text: `reprovado ${reps.length}×` }) : null,
       destacado ? el("span", { class: "tag", text: "RECÉM-ENVIADO" }) : null,
@@ -135,7 +136,7 @@
         !staff() ? el("span", { class: "meta", text: contato ? "O responsável vai retomar o contato com o entregador." : "Aguardando análise do responsável." }) : null,
         el("span", { class: "spacer" }),
         el("button", { class: "btn link", type: "button", onclick: () => App.abrirCadastro(c.id) }, "Editar dados"),
-        staff() ? el("button", { class: "btn link", type: "button", onclick: () => abrir(c.id, "encerrar") }, "Encerrar") : null),
+        staff() ? el("button", { class: "btn link", type: "button", onclick: () => abrir(c.id, "encerrar") }, App.novaTentativa(c) ? "Encerrar a tentativa" : "Encerrar") : null),
       cx ? caixa(c, cx) : null);
   }
   // "Reenviou os dados": o entregador mandou de novo; o cadastro volta para análise
@@ -204,7 +205,22 @@
   }
 
   // 009y2: aprovar e reprovar de fora da tela de Pendentes (tira da tela inicial)
+  // 0.3.0: cadastro reprovado há 7 dias ou mais = nova tentativa (a marca vem do banco; a conta pela data cobre o intervalo de 5 min da rotina)
+  App.novaTentativa = (c) => c?.status === "aguardando_contato" && (!!c.nova_tentativa_em || (c.status_desde && Date.now() - new Date(c.status_desde) >= 7 * 864e5));
   App.decidirCadastro = {
+    // 0.3.0: "Encerrar a tentativa" (Atendimento), só para monitoramento e moderador
+    encerrar(c, depois) {
+      const sel = el("select", { "aria-label": "Motivo do encerramento" }, el("option", { value: "", text: "Escolha o motivo" }),
+        ...(S.motivos?.encerramento || []).map((m) => el("option", { value: m, text: m })));
+      const txt = el("input", { placeholder: "Detalhe (obrigatório se escolher Outro)", "aria-label": "Detalhe", maxlength: "300" });
+      const d = App.u.janela("Encerrar a tentativa: " + (c.id_app ? "ID " + c.id_app : c.nome || "cadastro"),
+        el("p", { class: "meta", style: "margin-top:0", text: "Encerrar é definitivo: o cadastro sai de Pendentes e não volta para análise." }),
+        el("div", { class: "grid2" }, sel, txt),
+        el("div", { class: "actions" },
+          el("button", { class: "btn danger", type: "button", onclick: async (e) => { if (!(await decidir(c, "encerrar", e.currentTarget, sel.value, txt.value))) return; d.close(); depois?.(); } }, "Confirmar encerramento"),
+          el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+      sel.focus();
+    },
     async aprovar(c, btn, depois) { await decidir(c, "aprovar", btn); depois?.(); },
     reprovar(c, depois) {
       let motivo = "";

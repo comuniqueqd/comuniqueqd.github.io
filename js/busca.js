@@ -118,10 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.2.0";
+  const VERSAO = "0.3.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.3.0", tema: "Atendimento que acompanha", itens: [
+      ["Acompanhe um entregador", "No Atendimento, cole o ID e use Acompanhar entregador: você recebe aviso de tudo o que acontecer com ele. Todo ID com nome tem Ver o perfil."],
+      ["Veja a nova tentativa", "Cadastro reprovado há 7 dias vira Nova tentativa e o responsável pela cidade é avisado: se o entregador reenviou, marque Reenviou; se não, o monitoramento encerra a tentativa."],
+      ["Faça avisos de até 24 horas", "O Atendimento ganhou o mural de Avisos gerais, e o aviso geral agora fica na tela de 15 minutos a 24 horas."],
+      ["Comemore o primeiro pedido", "Notícias sobre parceiros: quando um parceiro ativado recebe o primeiro pedido, vira notícia e quem ativou e o responsável pela cidade recebem um aviso."],
+    ] },
     { versao: "0.2.0", tema: "Tarefas pessoais", itens: [
       ["Aceite ou devolva o que pedem para você", "Tarefa pedida para você espera o seu aceite por 24 horas. Sem aceite, ou se você devolver com o motivo, ela vai para a equipe e quem pediu é avisado.", 'nav.modulos a[data-mod="atividades"]'],
       ["Acompanhe o que você pediu", "A Minha fila separa o que é seu (Esperando seu aceite, Com você, Que você pediu) do que é da equipe."],

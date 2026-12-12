@@ -307,13 +307,18 @@
       // 009x6: os parceiros ganharam um bloco só deles: a semana (com o + ou − da passada) e os 10 últimos
       const bp = $("#inicio-parceiros"), p = S.parceirosSemana;
       if (!bp) return;
-      bp.hidden = !p?.ultimos?.length;
+      // 0.3.0 (pedido do usuário): "Notícias sobre parceiros", com o primeiro pedido de quem foi ativado em destaque
+      const prim = p?.primeiros || [];
+      bp.hidden = !p?.ultimos?.length && !prim.length;
       if (bp.hidden) return bp.replaceChildren();
       const dif = p.esta_semana - p.semana_passada;
-      bp.replaceChildren(el("h2", { class: "rapidos-titulo", icone: "parceiro" },
-          `Parceiros ativados na semana: ${p.esta_semana}`,
-          el("span", { class: "meta parceiros-dif", text: dif === 0 ? " (igual à semana passada)" : ` (${dif > 0 ? "+" : "−"}${Math.abs(dif)} em relação à semana passada, que teve ${p.semana_passada})` })),
-        el("ul", { class: "noticias" }, p.ultimos.map((n) => el("li", { class: "noticia" },
+      const destaque = prim.map((n) => el("li", { class: "noticia noticia-destaque" },
+        el("span", { class: "noticia-texto" }, el("b", { text: "Primeiro pedido! " }),
+          `${n.estabelecimento} (${n.cidade}) recebeu o primeiro pedido${n.quem ? `, ${n.eu ? "ativado por você" : "ativado por " + primeiro(n.quem)}` : ""}.`),
+        el("span", { class: "meta", text: n.dia ? "em " + String(n.dia).split("-").reverse().slice(0, 2).join("/") : "" })));
+      bp.replaceChildren(el("h2", { class: "rapidos-titulo", icone: "parceiro" }, "Notícias sobre parceiros"),
+        el("p", { class: "meta parceiros-dif", text: `Ativados na semana: ${p.esta_semana}` + (dif === 0 ? " (igual à semana passada)" : ` (${dif > 0 ? "+" : "−"}${Math.abs(dif)} em relação à semana passada, que teve ${p.semana_passada})`) }),
+        el("ul", { class: "noticias" }, destaque, (p.ultimos || []).map((n) => el("li", { class: "noticia" },
           el("span", { class: "noticia-texto", text: FRASES[n.id % FRASES.length](n.eu ? "Você" : primeiro(n.quem), n.estabelecimento, n.cidade) }),
           el("span", { class: "meta", text: ha(n.quando) })))));
     },

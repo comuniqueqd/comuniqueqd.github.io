@@ -114,6 +114,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.3-restricao-preven
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-todos.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.8-tempo-estabelecimento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.2.0-tarefas-pessoais.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.3.0-atendimento-e-parceiros.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1347,6 +1348,8 @@ try {
           await sx.screenshot({ path: path.join(AQUI, "prints", "p2-atendimento-preventiva.png"), fullPage: true });
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
+          // 0.3.0: a restrição preventiva só aparece para quem já entregou (pedidos do Tableau)
+          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (current_date - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
           await sx.fill("#atd-id", "preve2e02");
           ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
           await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
@@ -2126,7 +2129,7 @@ try {
   await s8.screenshot({ path: path.join(PRINTS, "o6-ativacoes.png"), fullPage: true });
   await s8.screenshot({ path: path.join(PRINTS, "o3-parceiros-cidade.png"), fullPage: true });
   await ir(a8, "#inicio"); await a8.evaluate(() => App.carregar());
-  ok(await esperar(a8, "#inicio-parceiros .noticia >> text=Padaria Sol") && await a8.isVisible("#inicio-parceiros >> text=Parceiros ativados na semana"), "009x6: tela inicial: a ativação aparece no bloco dos parceiros, com a semana");
+  ok(await esperar(a8, "#inicio-parceiros .noticia >> text=Padaria Sol") && await a8.isVisible("#inicio-parceiros >> text=Notícias sobre parceiros") && await a8.isVisible("#inicio-parceiros >> text=Ativados na semana"), "009x6/0.3.0: tela inicial: a ativação aparece em Notícias sobre parceiros, com a semana");
   { const nt = await texto(a8, "#inicio-noticias");
     ok(!/Parceiro novo: Padaria Sol|ativou Padaria Sol/.test(nt), "009x6: as Notícias rápidas não trazem mais as ativações de parceiros");
     ok(nt.includes("Acordo novo com Padaria Sol (ITABAIANA - SE)"), "009y1e: o acordo novo aparece nas Notícias rápidas"); }
@@ -2297,7 +2300,12 @@ try {
       await t.fill("#atd-bairro .fe-comparar-campo input", nomes[1]);
       ok(nomes.length === 2 && await esperar(t, "#atd-bairro .fe-comparar-campo .fe-dif"), "0.1.2: marcar a caixinha e digitar outro bairro mostra o ajuste");
       await t.uncheck("#atd-bairro .fe-comparar input[type=checkbox]"); await t.fill("#atd-bairro input[type=search] >> nth=0", ""); }
-    ok(await esperar(t, "#atd-entregador button:text-is('Enviar cadastro')"), "0.1.2: ID novo pode enviar cadastro");
+    ok(await esperar(t, "#atd-entregador button.verde:text-is('Enviar cadastro')"), "0.1.2: ID novo pode enviar cadastro (0.3.0: verde)");
+    { const b = await t.$$eval("#atd-entregador .actions button", (l) => l.map((x) => x.textContent.trim()));
+      const ord = ["Enviar cadastro", "Nova restrição", "Registrar adicional", "Resolução com parceiro"].map((x) => b.indexOf(x));
+      ok(ord.every((x, i) => x >= 0 && (i === 0 || x > ord[i - 1])), "0.3.0: ordem Enviar cadastro, Nova restrição, Registrar adicional, Resolução com parceiro: " + b);
+      ok(!b.includes("Restrição preventiva"), "0.3.0: ID que ainda não entregou não tem Restrição preventiva");
+      ok(await esperar(t, "#atd-entregador button:text-is('Acompanhar entregador')"), "0.3.0: Acompanhar entregador no Atendimento"); }
     await t.click("#atd-entregador button:text-is('Nova restrição')");
     ok(await esperar(t, "#atd-form #bq-form") && (await t.inputValue("#atd-form #bq-id")) === "novo77001", "0.1.0: Nova restrição abre dentro do Atendimento com o ID");
     ok(!/\bnull\b|undefined/.test(await texto(t, "#v-atendimento")), "0.1.0: Atendimento sem null/undefined");
@@ -2310,7 +2318,7 @@ try {
       and public.situacao_bloqueio(b) = 'bloqueado' and not coalesce((select leve from infracoes i where i.id = b.infracao_id), false) order by b.inicio desc limit 1`)).rows[0]?.id_app; await dq.end();
     const t = await abrir(sup, "#inicio", { atendimento: true });
     await esperar(t, "#atd-id"); await t.fill("#atd-id", base);
-    ok(await esperar(t, "#atd-entregador button:text-is('Ver a ficha')"), "0.1.2: ID na base tem Ver a ficha (" + base + ")");
+    ok(await esperar(t, "#atd-entregador button:text-is('Ver o perfil')"), "0.1.2/0.3.0: ID na base tem Ver o perfil (" + base + ")");
     ok(await esperar(t, "#atd-entregador button:text-is('Gerar mensagem')"), "0.1.2: ID com restrição agora tem Gerar mensagem");
     const bts = await t.$$eval("#atd-entregador .actions button", (l) => l.map((b) => b.textContent.trim()));
     ok(!bts.some((x) => /cadastro|aprova/i.test(x)), "0.1.2: ID na base sem Enviar cadastro nem aprovação: " + bts);
@@ -2331,6 +2339,31 @@ try {
       ok(st === "aguardando_analise", "0.1.5: Reenviou os dados no Atendimento volta o cadastro para análise: " + st);
       ok(await t5.locator("#atd-cads li:has-text('Reenvio Teste') button:text-is('Reenviou os dados')").waitFor({ state: "detached", timeout: 8000 }).then(() => true, () => false), "0.1.5: e a lista se atualiza");
       await dq2.end(); await t5.close(); }
+    // 0.3.0: nova tentativa (reprovado há 7 dias), Reenviou, mural de avisos gerais
+    { const dq3 = new pg.Client({ connectionString: DB }); await dq3.connect();
+      await dq3.query(`insert into cadastros (id_app, nome, cidade, status, enviado_por, status_desde) select 'nova0030', 'Nova Tentativa', 'LAGARTO - SE', 'aguardando_contato', user_id, now() - interval '8 days' from membros where email = 'suporte@x.com'`);
+      const t6 = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(t6, "#atd-id");
+      await t6.fill("#atd-id", "nova0030");
+      ok(await esperar(t6, "#atd-entregador .atd-sit:has-text('Nova tentativa')"), "0.3.0: reprovado há 7 dias aparece como Nova tentativa");
+      ok(await esperar(t6, "#atd-entregador button.verde:text-is('Reenviou')") && !(await t6.$("#atd-entregador button:text-is('Encerrar a tentativa')")), "0.3.0: o suporte tem Reenviou e não encerra");
+      await t6.click("#atd-entregador button:text-is('Reenviou')");
+      ok(await esperar(t6, "#atd-mudou"), "0.3.0: Reenviou abre a pergunta com o que mudou");
+      ok(await esperar(t6, "#atd-mural .atd-mural-vazio:has-text('Aproveita que tá vazio')"), "0.3.0: mural vazio convida a fazer um aviso");
+      await t6.click("#atd-mural button:text-is('Fazer um aviso')");
+      ok(await esperar(t6, "#atd-mural .chip:text-is('24 h')"), "0.3.0: o aviso pode ficar 24 h");
+      await t6.fill("#atd-mural-texto", "Aviso do mural e2e"); await t6.click("#atd-mural .chip:text-is('24 h')");
+      await t6.screenshot({ path: path.join(AQUI, "prints", "p5-atendimento-mural.png"), fullPage: true });
+      await t6.click("#atd-mural button:text-is('Publicar aviso')");
+      ok(await esperar(t6, "#atd-mural :text('Aviso do mural e2e')", 10000), "0.3.0: o aviso publicado aparece no mural");
+      ok(!(await t6.$("#atd-agora :text('Aviso do mural e2e')")), "0.3.0: e não repete no Acontecendo agora");
+      await t6.close();
+      const a6 = await abrir(admin, "#inicio");
+      ok(await a6.$eval("nav.modulos a[data-mod=atendimento]", (n) => n.hidden), "0.3.0: Atendimento não aparece na barra para o moderador");
+      await esperar(a6, "button.hoje-atd"); await a6.click("button.hoje-atd");
+      await esperar(a6, "#atd-id"); await a6.fill("#atd-id", "nova0030");
+      ok(await esperar(a6, "#atd-entregador button:text-is('Encerrar a tentativa')"), "0.3.0: monitoramento e moderador encerram a tentativa");
+      ok(await a6.$eval("nav.modulos a[aria-current=page]", (n) => n.dataset.mod === "inicio").catch(() => false), "0.3.0: na visão de atendimento o Início fica marcado");
+      await a6.close(); await dq3.end(); }
     const m = await abrir(admin, "#inicio");
     ok(await esperar(m, "button.hoje-atd"), "0.1.2: Tarefas para hoje tem Visão de atendimento");
     await m.click("button.hoje-atd");

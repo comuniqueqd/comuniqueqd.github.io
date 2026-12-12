@@ -2091,3 +2091,12 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 /* 0.2.1 (pedido do usuário): cadastros da cidade em que a pessoa é responsável */
 .etq-cidade { background: var(--accent-soft); color: var(--accent); }
 .fila-det .etq-cidade { margin-top: 2px; }
+
+/* 0.3.0 Atendimento: botão verde (Enviar cadastro, Reenviou), mural de avisos e notícia em destaque */
+.btn.verde { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn.verde:hover { background: var(--accent); color: var(--surface); }
+.atd-mural-vazio { margin: 0 0 var(--s3); color: var(--muted); }
+.atd-mural-lista { margin-bottom: var(--s3); }
+.atd-mural-form { display: grid; gap: var(--s2); }
+.atd-mural-form .chips-linha { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.noticia-destaque { background: var(--accent-soft); border-radius: var(--r-controle); padding-inline: var(--s3); }

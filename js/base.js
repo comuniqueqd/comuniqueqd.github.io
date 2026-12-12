@@ -518,9 +518,10 @@
         const membros = App.grupos[g].membros.filter((m) => podeMod(m.mod));
         x.hidden = !membros.length;
         x.href = ultimoDoGrupo[g] || (membros[0] ? "#" + membros[0].mod : "#inicio");
-      } else x.hidden = !podeMod(x.dataset.mod) || (x.dataset.mod === "atendimento" && !!App.inicioAtendimento?.());
-      // 0.1.0: para o suporte, o Atendimento é o Início (o item Início fica marcado)
-      const daVez = mod.id === "atendimento" && App.inicioAtendimento?.() ? "inicio" : grupo || mod.id;
+      } else x.hidden = !podeMod(x.dataset.mod) || x.dataset.mod === "atendimento";
+      // 0.1.0: para o suporte, o Atendimento é o Início; 0.3.0 (pedido do usuário): o item Atendimento saiu da barra
+      // para todos (monitoramento e moderador entram pelo botão "Visão de atendimento" da tela inicial), e o Início fica marcado
+      const daVez = mod.id === "atendimento" ? "inicio" : grupo || mod.id;
       if ((g || x.dataset.mod) === daVez) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
     });
     // segunda barra do grupo
@@ -580,6 +581,8 @@
         rpc("verificar_lembretes").catch((e) => console.error("verificar_lembretes", e));  // 009z4 (NF-9)
         enviarUso();
         rpc("verificar_tarefas").catch((e) => console.error("verificar_tarefas", e));
+        rpc("verificar_novas_tentativas").catch((e) => console.error("verificar_novas_tentativas", e));  // 0.3.0: reprovado há 7 dias
+        rpc("verificar_primeiros_pedidos").catch((e) => console.error("verificar_primeiros_pedidos", e));  // 0.3.0: primeiro pedido do parceiro
         rpc("gerar_recorrentes").catch((e) => console.error("gerar_recorrentes", e));  // 009d3: tarefas que se repetem  // 009d2: sem dono na metade do prazo / atrasadas  // 008d: só olha as previsões de quem chamou
         rpc("pessoas").then((d) => (S.pessoas = d)).catch(() => {});
       }
@@ -621,7 +624,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.2.1";
+  const VERSAO_APP = "0.3.0";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

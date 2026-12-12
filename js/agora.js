@@ -7,7 +7,7 @@
   const { $, el, rpc, msgErro, toast, janela } = App.u;
   const S = App.S;
   const CATEGORIAS = [["monitoramento", "Operação – Monitoramento"], ["suporte_crisp", "Operação – Suporte (Crisp)"], ["suporte_blip", "Operação – Suporte (Blip)"]];
-  const DURACOES = [[0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"]];
+  const DURACOES = [[0.25, "15 min"], [0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"], [24, "24 h"]];   // 0.3.0: até 24 h
   const hora = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
   const minutosAte = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 60000));
   const souModerador = () => S.me?.papel === "moderador" || S.me?.papel_bloqueios === "moderador";
@@ -62,7 +62,7 @@
       frases.hidden = false;
     }).catch(() => {});
     const d = janela("Aviso geral",
-      el("p", { class: "meta", style: "margin-top:0", text: "Fica na tela inicial de todos pelo tempo que você escolher (até 12 h). Você pode encerrar antes." }),
+      el("p", { class: "meta", style: "margin-top:0", text: "Fica na tela inicial de todos pelo tempo que você escolher (até 24 h). Você pode encerrar antes." }),
       frases,
       el("label", {}, "Aviso", texto),
       el("div", {}, el("span", { class: "meta", text: "Fica na tela por" }), chips), erro,

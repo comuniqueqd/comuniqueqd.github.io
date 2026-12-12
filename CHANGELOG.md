@@ -2,6 +2,16 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.3.0 "Atendimento que acompanha" (12/12/2026)
+
+Banco: `supabase/v0.3.0-atendimento-e-parceiros.sql` (pode rodar de novo).
+
+- **Atendimento, botões do ID:** Enviar cadastro (em verde), Nova restrição, Registrar adicional e Resolução com parceiro, nessa ordem. Restrição preventiva só para quem já entregou (aparece nos pedidos do Tableau ou já teve restrição). **Ver o perfil** para todo ID com nome. **Acompanhar entregador** / Acompanhando (o "de olho nele" dos avisos).
+- **Nova tentativa:** cadastro reprovado há 7 dias (contando da reprovação) vira "Nova tentativa", e o responsável pela cidade (sem responsável: os moderadores) recebe um aviso uma vez. No Atendimento: **Reenviou** (verde, devolve para a fila de quem aprova) para todos e **Encerrar a tentativa** (com o motivo) só para monitoramento e moderador. Nos Pendentes, a etiqueta "nova tentativa" e o botão "Encerrar a tentativa". Os que já passaram de 7 dias antes desta versão ficaram marcados sem aviso.
+- **Mural de Avisos gerais** no Atendimento, abaixo do Valor do bairro ("Quer fazer um aviso agora? Aproveita que tá vazio."), com a duração escolhida de 15 min a 24 h. O aviso geral (janela) também vai até 24 h.
+- **Notícias sobre parceiros** (tela inicial): o primeiro pedido de um parceiro ativado vira notícia em destaque, e quem ativou e o responsável pela cidade recebem um aviso, uma vez. Quem já chamava antes de ser ativado não vira notícia. A conta roda só quando chega envio novo do Tableau ou parceiro novo.
+- **Menu:** o item Atendimento saiu da barra lateral. Para o suporte o Atendimento é o Início; monitoramento e moderador entram pelo botão "Visão de atendimento" da tela inicial.
+
 ## 0.2.1 "Sua cidade primeiro" (10/12/2026, só front, silenciosa)
 
 - No cartão "cadastros aguardando análise" da Minha fila, o selo com o ícone de local diz quantos são de cidades em que você é responsável ou sub-responsável ("N da sua cidade"), e a prévia começa por eles.

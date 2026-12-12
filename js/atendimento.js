@@ -160,6 +160,8 @@
     const reps = c.reprovacoes_lista || [], ult = reps[0];
     const vezes = reps.length > 1 ? ` · reprovado ${reps.length}×` : "";
     const quem = `enviado por ${c.enviado_por_nome === S.me?.nome ? "você" : c.enviado_por_nome || "—"} em ${u.dia(c.enviado_em)}`;
+    if (App.novaTentativa?.(c)) return { chip: "a", txt: `Nova tentativa: 7 dias desde a reprovação${ult ? " em " + u.dia(ult.em) : ""}${vezes}`,
+      det: [c.motivo || ult?.motivo, c.detalhe || ult?.detalhe, quem].filter(Boolean).join(" · ") };
     if (c.status === "aguardando_contato") return { chip: "r", txt: `Cadastro reprovado${ult ? " em " + u.dia(ult.em) : ""}${vezes}`,
       det: [c.motivo || ult?.motivo, c.detalhe || ult?.detalhe, quem].filter(Boolean).join(" · ") };
     if (c.status === "aguardando_analise") return { chip: "a", txt: c.voltas ? `Cadastro aguardando análise · voltou ao suporte ${c.voltas}×` : "Cadastro aguardando análise",
@@ -170,6 +172,7 @@
   function pergunta(c) {
     if (!c || !["aguardando_contato", "aguardando_analise"].includes(c.status)) return null;
     const reenvio = c.status === "aguardando_contato";
+    if (reenvio && !A.perguntaReenvio) return null;   // 0.3.0: abre pelo botão "Reenviou"
     const campo = el("input", { id: "atd-mudou", maxlength: 300, autocomplete: "off",
       placeholder: reenvio ? "Ex.: mandou a foto do documento legível" : "Ex.: perguntou quando sai a aprovação" });
     const box = el("div", { class: "atd-pergunta" },
@@ -182,15 +185,24 @@
           try {
             await rpc(reenvio ? "reenviar_cadastro" : "voltou_ao_suporte", { p_cadastro: c.id, p_texto: campo.value.trim() || null });
             toast(reenvio ? "O cadastro voltou para análise." : "Anotado: o responsável foi avisado.");
+            A.perguntaReenvio = false;
             A.em = 0; aoDigitar(A.id); App.carregar();
           } catch (err) { toast(msgErro(err)); e.currentTarget.disabled = false; }
         }, "btn small primary"),
-        btn("Ainda não", () => box.remove())));
+        btn("Ainda não", () => { A.perguntaReenvio = false; box.remove(); })));
     return box;
   }
   function mensagemCadastro(c, acao) {
     const ult = (c.reprovacoes_lista || [])[0] || {};
     App.mensagemDecisao?.({ c, acao, motivo: c.motivo || ult.motivo, detalhe: c.detalhe || ult.detalhe });
+  }
+  // 0.3.0: "Acompanhar entregador" = o "de olho nele" dos avisos (recebe aviso de tudo o que acontecer com ele)
+  function acompanhar() {
+    const b = App.avisos?.botaoOlho?.(A.id.toLowerCase());
+    if (!b) return null;
+    const on = b.getAttribute("aria-pressed") === "true";
+    b.replaceChildren(App.ic("olho"), on ? "Acompanhando" : "Acompanhar entregador");
+    return b;
   }
   function renderEntregador(carregando) {
     const box = $("#atd-entregador"); if (!box) return;
@@ -204,16 +216,23 @@
     const rest = (A.ativos || []).find((x) => String(x.id_app).toLowerCase() === A.id.toLowerCase());
     const naBase = !emAprovacao && !!(q?.fonte || rest || q?.cadastro?.status === "aprovado");
     const c = naBase ? null : q?.cadastro, sit = situacaoCadastro(c), emEntrega = naBase || !c;
+    // 0.3.0 (pedido do usuário): ordem Enviar cadastro (verde) · Nova restrição · Registrar adicional · Resolução com parceiro;
+    // restrição preventiva só para quem já entregou; "Ver o perfil" para todo ID com nome; "Acompanhar entregador"
+    const staffAtiv = ["moderador", "monitorador"].includes(S.me?.papel);
     const acoes = [
       rest && App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(rest), "btn small primary") : null,
-      naBase && App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(A.id)) : null,
+      (naBase || nome) && App.abrirFicha ? btn("Ver o perfil", () => App.abrirFicha(A.id), naBase && !rest ? "btn small primary" : "btn small") : null,
+      c?.status === "aguardando_contato" ? btn("Reenviou", () => { A.perguntaReenvio = true; renderEntregador(); $("#atd-mudou")?.focus(); }, "btn small verde") : null,
+      c?.status === "aguardando_contato" && staffAtiv && App.decidirCadastro?.encerrar
+        ? btn(App.novaTentativa?.(c) ? "Encerrar a tentativa" : "Encerrar o cadastro", () => App.decidirCadastro.encerrar(c, () => { A.em = 0; aoDigitar(A.id); App.carregar(); })) : null,
       c?.status === "aguardando_contato" && App.mensagemDecisao ? btn("Mensagem de reprovação", () => mensagemCadastro(c, "reprovar")) : null,
+      !c && !naBase && S.me?.papel ? btn("Enviar cadastro", () => abrir("cadastro"), "btn small verde") : null,
       S.me?.papel_bloqueios ? btn("Nova restrição", () => abrir("restricao")) : null,
-      S.me?.papel_bloqueios && !rest && emEntrega ? btn("Restrição preventiva", () => abrir("preventiva")) : null,
-      !c && !naBase && S.me?.papel ? btn("Enviar cadastro", () => abrir("cadastro")) : null,
       // pedido do usuário: quem ainda está no processo de aprovação não entrega, então não tem adicional nem resolução com parceiro
       S.me?.papel && emEntrega ? btn("Registrar adicional", () => abrir("adicional")) : null,
       emEntrega ? btn("Resolução com parceiro", () => abrir("resolucao")) : null,
+      S.me?.papel_bloqueios && !rest && emEntrega && q?.tem_entrega ? btn("Restrição preventiva", () => abrir("preventiva")) : null,
+      acompanhar(),
     ].filter(Boolean);
     box.replaceChildren(el("div", { class: "atd-res" },
       el("div", { class: "atd-rh" },
@@ -330,12 +349,41 @@
       el("div", {}, btn(c.nome || "ID " + c.id_app, () => usarId(c.id_app), "link-ficha"),
         el("div", { class: "meta", text: [c.cidade, c.status === "aguardando_contato" ? "reprovado: esperando o entregador reenviar" : `enviado ${quando(c.enviado_em)}`,
           c.voltas ? `voltou ao suporte ${c.voltas}×` : ""].filter(Boolean).join(" · ") })),
-      c.status === "aguardando_contato" ? el("div", { class: "actions" }, el("span", { class: "tag r", text: "reprovado" }),
+      c.status === "aguardando_contato" ? el("div", { class: "actions" }, el("span", { class: App.novaTentativa?.(c) ? "tag a" : "tag r", text: App.novaTentativa?.(c) ? "nova tentativa" : "reprovado" }),
         App.reenviouCadastro ? btn("Reenviou os dados", () => App.reenviouCadastro(c, () => { A.em = 0; A.cads = null; renderCadastros(); carregar().then(render); })) : null) : null)))
       : el("p", { class: "meta", text: "Nenhum cadastro seu esperando." }));
   }
 
+  // ---------- Avisos gerais (0.3.0, pedido do usuário) ----------
+  const DUR = [[0.25, "15 min"], [0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"], [24, "24 h"]];
+  function renderMural() {
+    const box = $("#atd-mural"); if (!box) return;
+    if (box.contains(document.activeElement) && A.mural?.aberto) return;   // não apaga o que a pessoa está escrevendo
+    const M = (A.mural ||= { aberto: false, horas: 2, texto: "" });
+    const avisos = App.agora?.cartoes().avisos || [];
+    const form = () => {
+      const txt = el("textarea", { id: "atd-mural-texto", rows: 3, maxlength: 500, "aria-label": "Aviso", placeholder: "Ex.: o app dos entregadores está fora do ar em Lagarto",
+        oninput: (e) => (M.texto = e.target.value) }, M.texto);
+      txt.value = M.texto;
+      const chips = el("div", { class: "chips-linha", role: "group", "aria-label": "Fica na tela por" }, ...DUR.map(([h, t]) => el("button", { type: "button", class: "chip", "aria-pressed": String(h === M.horas),
+        onclick: (e) => { M.horas = h; chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, t)));
+      return el("div", { class: "atd-mural-form" }, txt, el("span", { class: "meta", text: "Fica na tela de todos por:" }), chips,
+        el("div", { class: "actions" },
+          btn("Publicar aviso", async (e) => {
+            if (!M.texto.trim()) return toast("Escreva o aviso.");
+            e.currentTarget.disabled = true;
+            try { await rpc("criar_aviso_geral", { p_texto: M.texto.trim(), p_horas: M.horas }); toast("Aviso publicado para a equipe."); A.mural = null; App.carregar(); }
+            catch (err) { toast(msgErro(err)); e.currentTarget.disabled = false; }
+          }, "btn small primary"),
+          btn("Cancelar", () => { M.aberto = false; M.texto = ""; renderMural(); }, "btn small link")));
+    };
+    box.replaceChildren(
+      ...(avisos.length ? [el("div", { class: "rapidos-lista atd-mural-lista" }, avisos)] : M.aberto ? [] : [el("p", { class: "atd-mural-vazio", text: "Quer fazer um aviso agora? Aproveita que tá vazio." })]),
+      M.aberto ? form() : btn(avisos.length ? "Fazer outro aviso" : "Fazer um aviso", () => { M.aberto = true; renderMural(); $("#atd-mural-texto")?.focus(); }, avisos.length ? "btn small" : "btn small primary"));
+  }
+
   function render() {
+    renderMural();
     if (!$("#atd-bairro").childElementCount && App.ferramentas?.consultaRapida) $("#atd-bairro").replaceChildren(App.ferramentas.consultaRapida());   // 0.1.0
     const volta = $("#atd-voltar"); if (volta) volta.hidden = App.inicioAtendimento?.() !== false;
     renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();

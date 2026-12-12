@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:banco && npm run test:e2e && npm run test:extensao",
-    "test:banco": "npm run test:sql && npm run test:bloqueios && npm run test:entregadores && npm run test:atividades && npm run test:analises && npm run test:equipe && npm run test:pao && npm run test:espiao && npm run test:cadastrar && npm run test:avisos && npm run test:analises008c && npm run test:avisos2 && npm run test:financeiro && npm run test:mensagens && npm run test:ajuda && npm run test:tarefas && npm run test:painel && npm run test:parceiros && npm run test:ficha && npm run test:bairros && npm run test:semcpf && npm run test:mesa && npm run test:casa && npm run test:pedidos && npm run test:atendimento && npm run test:preventiva && npm run test:estabelecimento && npm run test:pessoais",
+    "test:banco": "npm run test:sql && npm run test:bloqueios && npm run test:entregadores && npm run test:atividades && npm run test:analises && npm run test:equipe && npm run test:pao && npm run test:espiao && npm run test:cadastrar && npm run test:avisos && npm run test:analises008c && npm run test:avisos2 && npm run test:financeiro && npm run test:mensagens && npm run test:ajuda && npm run test:tarefas && npm run test:painel && npm run test:parceiros && npm run test:ficha && npm run test:bairros && npm run test:semcpf && npm run test:mesa && npm run test:casa && npm run test:pedidos && npm run test:atendimento && npm run test:preventiva && npm run test:estabelecimento && npm run test:pessoais && npm run test:atendimento030",
     "test:sql": "node sql.test.mjs",
     "test:bloqueios": "node bloqueios.test.mjs",
     "test:entregadores": "node entregadores.test.mjs",
@@ -34,7 +34,8 @@
     "test:atendimento": "node atendimento.test.mjs",
     "test:preventiva": "node preventiva.test.mjs",
     "test:estabelecimento": "node estabelecimento.test.mjs",
-    "test:pessoais": "node tarefas-pessoais.test.mjs"
+    "test:pessoais": "node tarefas-pessoais.test.mjs",
+    "test:atendimento030": "node atendimento030.test.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "2.117.3",

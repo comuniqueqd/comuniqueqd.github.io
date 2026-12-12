@@ -164,7 +164,8 @@
   function renderRapidos() {
     const box = $("#inicio-rapidos"), lista = (S.resumo?.avisos_rapidos || []).filter((a) => a.tipo === "pendencia");
     const ag = App.agora?.cartoes() || { ajudas: [], avisos: [] };   // 0.2.0: sem as passagens de turno por enquanto
-    const todos = [...ag.ajudas, ...ag.avisos, ...lista.map(cartaoPendencia)];
+    const noAtd = !!box.closest("#atd-agora");   // 0.3.0: no Atendimento os avisos gerais ficam no mural
+    const todos = [...ag.ajudas, ...(noAtd ? [] : ag.avisos), ...lista.map(cartaoPendencia)];
     box.hidden = !todos.length;
     box.replaceChildren(...(todos.length ? [el("h2", { class: "rapidos-titulo" }, "Acontecendo agora ", el("span", { class: "count alert", text: todos.length })),
       el("div", { class: "rapidos-lista" }, todos)] : []));
