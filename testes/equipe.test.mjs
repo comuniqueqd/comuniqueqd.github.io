@@ -116,9 +116,9 @@ await t("mudar a gestão da cidade muda o responsável", async () => {
 });
 await t("responsável recebe aviso de cadastro novo da cidade (mas não do que ele mesmo enviou)", async () => {
   await rpc(sup, "enviar_cadastro", { p_id_app: "cad00001", p_cpf: null, p_cidade: "SERRINHA - BA", p_observacao: null });
-  igual(await avisosDe(lucas, "Cadastro novo em SERRINHA - BA"), 1);
+  igual(await avisosDe(lucas, "Cadastro novo em Serrinha,"), 1);
   await rpc(lucas, "enviar_cadastro", { p_id_app: "cad00002", p_cpf: null, p_cidade: "SERRINHA - BA", p_observacao: null });
-  igual(await avisosDe(lucas, "Cadastro novo em SERRINHA - BA"), 1);
+  igual(await avisosDe(lucas, "Cadastro novo em Serrinha,"), 1);
   await rpc(sup, "enviar_cadastro", { p_id_app: "cad00003", p_cpf: null, p_cidade: "CIDADE NOVA - XX", p_observacao: null });
 });
 await t("009z37: tratativa antiga não avisa mais ninguém (não atrasa)", async () => {

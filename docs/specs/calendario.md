@@ -1,0 +1,71 @@
+# Spec em andamento: Calendário do Monitoramento (depois da 0.4.1)
+
+Interno (não faz parte do app). Pedido do usuário em 12/12/2026: ir acumulando aqui o que ele for falando; **nada muda no app até a spec ser fechada e aprovada**.
+
+## Pedido
+Repaginar o Calendário do Monitoramento para virar a ferramenta de planejar o dia da cidade: regras de ponto mais justas, um detalhe do dia mais claro, dados de movimento e de entregadores, e um planejamento que gera avisos para a equipe.
+
+## Problema
+- O ponto de "tempo pior" sobe por diferenças pequenas (ex.: 1 min), e o dia fica laranja sem motivo prático.
+- Os quadrados dos dias têm alturas diferentes.
+- No detalhe do dia faltam dados (ver "Dados que não aparecem") e não fica claro de onde vem cada número.
+- O planejamento do dia é pequeno demais para o que vai entrar (combinados, convocação, avisos).
+
+## Quem usa
+Monitorador e moderador das restrições (responsáveis pelas cidades). Os avisos gerados chegam a toda a equipe.
+
+## O que deve acontecer
+
+### 1. Topo (números)
+- Quando houver um dia de atenção (ou pior) à frente, então o primeiro quadrinho passa a ser **"Próximo dia de atenção"** (hoje é "próximo dia crítico") e, embaixo, um botão **"Gerar planejamento"** para esse dia.
+
+### 2. Regras de ponto
+- Quando o tempo de entrega piorar, então só ganha ponto se **a diferença passar de 6 minutos** e/ou **a piora fizer o tempo passar da meta da cidade**. (A definir: "e/ou" = basta uma das duas? Proposta: basta uma.)
+
+### 3. Quadrados do calendário
+- Quando o mês for desenhado, então **todos os quadrados têm o mesmo tamanho**, mudando o mínimo possível o desenho atual.
+
+### 4. Detalhe do dia (ao clicar numa data)
+Dois blocos:
+- **Bloco A, o que já temos** (clima, tempo de entrega, cancelamentos, meta do mês, feriado), com textos mais claros sobre de onde vem cada número.
+- **Bloco B, movimento da cidade**, com quadros novos:
+  - **Tempo médio de associação**, no mesmo formato dos outros (dia, semana passada, mês passado, média, ponto se houver).
+  - **Motivos dos problemas nos indicadores** (de onde vieram os atrasos e os cancelamentos naquele dia ou na referência).
+- Prévia antes de mudar (pedido do usuário).
+
+### 5. Parte nova, abaixo do detalhe (quadros separados)
+- **Entregadores ativados recentemente que começaram a rodar nesta semana** (efeito das ativações).
+- **Sugestão de bons entregadores para contato** para combinar aquele dia, com botão para marcar o combinado: o entregador topou ficar no dia ou rodar em **manhã, tarde, noite** (um, dois ou todos).
+- **Probabilidade** de pedidos e de atrasos, olhando o dia anterior e o mesmo dia da semana passada.
+- **Tarefas agendadas para o dia.**
+- Espaço para mais quadros depois (o usuário vai pensar em outros; sugestões são bem-vindas).
+
+### 6. Planejamento do dia (repaginado)
+- Botão para abrir a **lista de entregadores combinados**: adicionar e tirar.
+- **Mensagem de convocação**: quando marcada, cria um **aviso geral de 2 horas** para a equipe lembrando de fazer a mensagem de convocação na cidade.
+  - **Quantidade de entregadores a convocar** com uma sugestão baseada nos dados.
+- **Atenção na cidade**: continua o aviso geral de "atenção em cidade X", **sem** falar de convocação.
+- Os dois avisos são coisas diferentes e podem acontecer juntos; os textos do aviso geral precisam fazer sentido sozinhos e juntos.
+
+## Dados que não aparecem (verificado em 12/12, Lagarto, quarta 16/12)
+- **Pedidos do mês passado e da média de 4 semanas** saem "—" sempre: a tela escreve "—" fixo, o banco não manda esses números (`monitor_calendario` não tem `m_pedidos` nem a média de pedidos). Corrigir no banco e na tela.
+- **Coluna "—"** no comparativo de um dia futuro: é a coluna "Este dia", que não existe para o futuro; a coluna fica inteira vazia. Tirar a coluna no futuro.
+- **Cancelamentos do mês passado = 0,0%**: é real. Lagarto não teve cancelado em 16/11 (outras cidades tiveram), então o número está certo, mas parece erro. Mostrar "0 cancelados de 528" no lugar de só a porcentagem.
+- **"18 min · 17 min … contra a média"**: o texto diz "contra a média", mas a média não aparece no quadro. Deixar claro (semana passada, mês passado, média).
+
+## Fica de fora (por enquanto)
+- Mudar o calendário antes de a spec fechar.
+
+## Pronto quando
+(a preencher quando a spec fechar; cada "Quando…, então…" aprovado vira teste)
+
+## Dúvidas abertas
+- Regra do tempo: basta uma das duas condições (passar de 6 min OU estourar a meta)?
+- "Bons entregadores": critério (menos atraso, mais entregas, sem restrição recente, já rodou naquele horário)?
+- Sugestão de quantos convocar: a partir de quê (pedidos previstos ÷ pedidos por entregador no horário)?
+- Os combinados e a convocação ficam guardados por dia e cidade (tabela nova)?
+
+## Sugestões do Cláudio para a mesma linha (para o usuário escolher)
+- **Oferta × procura por hora** no dia (já guardada em `guardado/oferta-por-horario/`): mostra onde faltam entregadores e casa com a convocação.
+- **Como foi o dia planejado**: depois que o dia passa, o resultado ao lado do planejado (combinados que rodaram, convocação feita, SLA do dia).
+- **Parceiros que costumam pesar naquele dia da semana** (lojas com mais atraso nas últimas 4 semanas, no mesmo dia).
