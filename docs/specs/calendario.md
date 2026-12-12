@@ -35,6 +35,7 @@ Dois blocos:
 
 ### 5. Parte nova, abaixo do detalhe (quadros separados)
 - **Entregadores ativados recentemente que começaram a rodar nesta semana** (efeito das ativações).
+  - Cada entregador com dois botões (pedido do usuário, 12/12): **"Registrar no planejamento"** (entra na lista de combinados do dia) e **"Criar contato"** (tarefa de contato para chamar ele para os dias de demanda).
 - **Sugestão de bons entregadores para contato** para combinar aquele dia, com botão para marcar o combinado: o entregador topou ficar no dia ou rodar em **manhã, tarde, noite** (um, dois ou todos).
 - **Probabilidade** de pedidos e de atrasos, olhando o dia anterior e o mesmo dia da semana passada.
 - **Tarefas agendadas para o dia.**
