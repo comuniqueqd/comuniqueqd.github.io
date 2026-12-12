@@ -122,9 +122,10 @@
 
   <!-- ===================== ATIVAÇÃO ===================== -->
   <!-- CADASTROS (0.4.0: Novo cadastro em cima, Pendentes embaixo) -->
-  <section class="view" id="v-pendentes" hidden>
-    <h2>Cadastros</h2>
-    <div class="topo-dois" id="v-novo">
+  <!-- 0.4.1 (pedido do usuário): o Novo cadastro volta a ser uma tela própria, aberta pelo botão de Pendentes -->
+  <section class="view" id="v-novo" hidden>
+    <h2>Novo cadastro</h2>
+    <div class="topo-dois">
       <form data-foco-inicial class="cad topo-quadro" id="form" novalidate>
         <h3 class="topo-cab">Enviar um cadastro para análise</h3>
         <div class="grid2">
@@ -149,12 +150,15 @@
         </div>
       </form>
       <div class="panel topo-quadro" id="cad-hoje-box">
-        <div class="topo-cab"><h3>Você enviou hoje</h3><span class="meta" id="cad-hoje-n"></span></div>
+        <div class="topo-cab"><h3>Seus últimos envios</h3><span class="meta" id="cad-hoje-n"></span></div>
         <div id="cad-hoje" class="protege-foco"></div>
       </div>
     </div>
+  </section>
+
+  <section class="view" id="v-pendentes" hidden>
+    <h2 id="pend-titulo">Pendentes</h2>
     <datalist id="cidades"></datalist>
-    <h3 id="pend-titulo" class="titulo-fila">Pendentes</h3>
     <p class="sub" id="pend-sub">Do que espera há mais tempo para o mais recente.</p>
     <div class="toolbar pend-filtros">
       <input id="q-pend" type="search" placeholder="Buscar por ID ou cidade" aria-label="Buscar pendentes por ID ou cidade">

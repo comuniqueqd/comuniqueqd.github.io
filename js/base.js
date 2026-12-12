@@ -389,7 +389,7 @@
                      "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros",
                      // 0.4.0: o Novo cadastro entrou em Cadastros (com os Pendentes embaixo); a Nova restrição e o
                      // Com restrição agora viraram a aba Restrições; a lista Atenção saiu da tela
-                     "ativacao/novo": "ativacao/pendentes", "bloqueios/ativos": "bloqueios/novo/ativos", "bloqueios/atencao": "bloqueios/novo" };
+                     "bloqueios/ativos": "bloqueios/novo/ativos", "bloqueios/atencao": "bloqueios/novo" };
   const abasPermitidas = (m) => m.abas.filter((a) => !a.pode || a.pode());
   App.atual = { mod: null, aba: null };
   // Grupos: módulos que aparecem juntos sob um item só do menu, com uma segunda barra para escolher entre eles.
@@ -412,7 +412,7 @@
   // 009t: a extensão do Comunique (e qualquer link) abre um formulário com o ID e o nome já preenchidos.
   // Só preenche: nada é salvo sem a pessoa conferir e clicar no botão do formulário.
   const PREENCHER = {
-    cadastro: { rota: "#ativacao/pendentes", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
+    cadastro: { rota: "#ativacao/novo", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
     bloqueio: { rota: "#bloqueios/novo", campos: { id: "#bq-id", nome: "#bq-nome", cidade: "#bq-cidade" }, foco: "#bq-infracao" },
     entregador: { rota: "#bloqueios/consultar", janela: (id) => App.cadastrarEntregador?.(id), campos: { id: "#en-id", nome: "#en-nome", cidade: "#en-cidade" }, foco: "#en-comentario" },
     adicional: { rota: "#financeiro/adicional", campos: { id: "#fi-id", nome: "#fi-nome", cidade: "#fi-cidade" }, foco: "#fi-entrega" },

@@ -2192,3 +2192,7 @@ nav.tabs .tabs-extra input { width: 100%; border-radius: 999px; }
 .trat-pils { display: flex; flex-wrap: wrap; gap: 6px; }
 .trat-pils button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 12px; border: 1px solid var(--line-forte); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
 .trat-pils button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 0.4.1 (pedido do usuário): "+ Novo cadastro" no fim da linha das abas de Pendentes */
+nav.tabs a.btn.tabs-extra, nav.tabs a.btn.tabs-extra:hover { flex: 0 0 auto; min-width: 0; margin-left: auto; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+@media (max-width: 1023px) { nav.tabs a.btn.tabs-extra { flex: 0 0 auto; margin: 0 0 0 auto; } }

@@ -522,10 +522,9 @@
       S.destaque = id;
       // 0.1.0: enviado de dentro do Atendimento, a pessoa continua lá (o cadastro aparece em "Cadastros que você enviou")
       if (App.atendimento?.hospedado("cadastro")) { toast("Cadastro enviado para análise."); App.atendimento.fechar(); App.carregar(); return; }
-      toast("Cadastro enviado. Ele já está em Pendentes, logo abaixo.");
-      // 0.4.0: o formulário e os Pendentes estão na mesma tela; recarrega e mostra o cadastro na fila
-      if (location.hash !== "#ativacao/pendentes") location.hash = "#ativacao/pendentes";
-      else { await App.carregar(); App.u.rolar($("#pend-titulo"), { block: "start" }); }
+      toast("Cadastro enviado. Ele já está em Pendentes e nos seus últimos envios.");
+      // 0.4.1: a pessoa continua no Novo cadastro para mandar o próximo; o enviado aparece ao lado
+      await App.carregar();
     } catch (e) {
       const erro = $("#form-erro"); erro.textContent = msgErro(e); erro.hidden = false;
     } finally { btn.disabled = false; }
@@ -533,22 +532,22 @@
 
   // ---------- 0.4.0: "Você enviou hoje", ao lado do formulário ----------
   async function carregarHoje() {
-    const d = await rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 50, p_meus: true });
-    const hoje = App.u.diaChave(new Date().toISOString());
-    S.lista.enviadosHoje = (d?.itens || []).filter((c) => c.enviado_em && App.u.diaChave(c.enviado_em) === hoje);
+    // 0.4.1 (pedido do usuário): os últimos envios da pessoa, de qualquer dia (antes, só os de hoje)
+    const d = await rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 6, p_meus: true });
+    S.lista.enviadosHoje = d?.itens || [];
   }
   function renderHoje() {
     const l = S.lista.enviadosHoje, box = $("#cad-hoje");
     if (!l) return box.replaceChildren(carregandoEl());
-    $("#cad-hoje-n").textContent = l.length ? App.u.plural(l.length, "cadastro", "cadastros") : "";
-    if (!l.length) return box.replaceChildren(el("p", { class: "meta topo-vazio", text: "Nada enviado hoje ainda. Os cadastros que você enviar aparecem aqui, com a situação de cada um." }));
-    const MOSTRA = 4;
+    $("#cad-hoje-n").textContent = "";
+    if (!l.length) return box.replaceChildren(el("p", { class: "meta topo-vazio", text: "Você ainda não enviou cadastros. Os que você enviar aparecem aqui, com a situação de cada um." }));
+    const MOSTRA = 6;
     box.replaceChildren(el("ul", { class: "topo-lista" }, l.slice(0, MOSTRA).map((c) => el("li", {},
       el("div", { class: "topo-item" },
         el("button", { type: "button", class: "link-ficha topo-nm", onclick: () => App.abrirCadastro(c.id) }, c.nome || c.id_app || "Sem ID"),
         el("span", { class: "meta topo-sub" }, [c.nome && c.id_app ? c.id_app : null, c.cidade].filter(Boolean).join(" · "), " ", pill(c.status, true))),
-      el("span", { class: "meta topo-hora", text: hm(c.enviado_em) })))),
-      el("div", { class: "topo-mais" }, el("span", { class: "meta", text: l.length > MOSTRA ? `${l.length - MOSTRA} a mais hoje` : "" }),
+      el("span", { class: "meta topo-hora", text: App.u.diaChave(c.enviado_em) === App.u.diaChave(new Date().toISOString()) ? hm(c.enviado_em) : dt(c.enviado_em).replace(/\/\d{4}/, "") })))),
+      el("div", { class: "topo-mais" }, el("span"),
         el("a", { href: "#ativacao/historico", onclick: () => { $("#f-hist-meus").checked = true; } }, "Ver no Histórico")));
   }
 
@@ -559,22 +558,25 @@
   App.modulo({
     id: "ativacao", nome: "Ativação de entregadores",
     acesso: () => !!S.me?.papel,
-    // 0.4.0 (prévia aprovada): Cadastros = Novo cadastro em cima e os Pendentes embaixo, na mesma tela
+    // 0.4.1 (pedido do usuário): Pendentes primeiro; o Novo cadastro é uma tela própria, aberta pelo botão "+ Novo cadastro"
     abas: [
-      { id: "pendentes", nome: "Cadastros", secao: "v-pendentes", contador: "c-pend", alerta: true },
+      { id: "pendentes", nome: "Pendentes", secao: "v-pendentes", contador: "c-pend", alerta: true },
+      { id: "novo", nome: "Novo cadastro", secao: "v-novo", oculta: true, dono: "pendentes" },
       { id: "historico", nome: "Histórico", secao: "v-historico" },
     ],
     padrao: () => "pendentes",
+    // 0.4.1: o botão "+ Novo cadastro" fica no fim da linha das abas (como o Consultar das Restrições)
+    extraAbas: () => App.atual?.aba === "pendentes" ? el("a", { class: "btn primary tabs-extra", href: "#ativacao/novo", id: "b-novo-cad" }, "+ Novo cadastro") : null,
     async carregar(aba) {
-      if (aba === "pendentes") atualizarCidades();
+      if (aba === "pendentes" || aba === "novo") atualizarCidades();
       const t = [rpc("listar_cadastros", { p_escopo: "pendentes" }).then((d) => (S.lista.pendentes = staff() ? d : d.filter((c) => c.enviado_por === S.me.id)))];
-      if (aba === "pendentes") t.push(carregarHoje().catch((e) => { console.error("enviados hoje", e); S.lista.enviadosHoje = []; }));
+      if (aba === "novo") t.push(carregarHoje().catch((e) => { console.error("enviados hoje", e); S.lista.enviadosHoje = []; }));
       if (staff() && aba === "pendentes") t.push(App.minhasCidades());   // 0.2.1: os da sua cidade primeiro
       if (aba === "historico") t.push(carregarHist());
       await Promise.all(t);
     },
     render(aba) {
-      if (aba === "pendentes") renderHoje();
+      if (aba === "novo") renderHoje();
       ({ pendentes: renderPendentes, historico: renderHist })[aba]?.();
     },
     contadores() {
