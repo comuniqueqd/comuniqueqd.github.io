@@ -358,7 +358,7 @@
   const DUR = [[0.25, "15 min"], [0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"], [24, "24 h"]];
   function renderMural() {
     const box = $("#atd-mural"); if (!box) return;
-    if (box.contains(document.activeElement) && A.mural?.aberto) return;   // não apaga o que a pessoa está escrevendo
+    if (A.mural?.aberto && document.activeElement?.closest?.(".atd-mural-form")) return;   // não apaga o que a pessoa está escrevendo
     const M = (A.mural ||= { aberto: false, horas: 2, texto: "" });
     const avisos = App.agora?.cartoes().avisos || [];
     const form = () => {
