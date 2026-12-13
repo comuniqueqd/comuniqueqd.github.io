@@ -70,9 +70,7 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
   - **Motivos dos problemas**: num quadro só, de onde vieram os atrasos e os cancelamentos.
   - Meta do mês.
 - **Previsão para o dia, na largura toda:**
-  - pedidos previstos, em faixa;
-  - entregadores no dia (o texto diz quantos costumam rodar);
-  - tempo até associar previsto;
+  - **4 quadrinhos numa linha** (pedido do usuário; no celular, 2 por linha), com o rótulo em cima e o valor embaixo, todos na mesma altura: **Pedidos** (em faixa), **Entregadores** (quantos costumam rodar; antes "Entregadores no dia"), **Até associar** e **Atrasos** (faixa da % acima de 30 min; "acima de 30 min" ao passar o mouse);
   - por turno: pedidos, entregadores necessários (pela **regra do tamanho da rota**, abaixo) e o turno em que falta gente.
   - **A Probabilidade para o dia entra aqui** (decisão do usuário): pedidos e atrasos olhando o dia anterior e o mesmo dia da semana passada viram uma linha da Previsão.
 - **Correções de dados:**
@@ -264,7 +262,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - a cidade é a escolhida da última vez, guardada no navegador; na 1ª vez, é a cidade em que o suporte mais registrou;
 - **Ao clicar num dia, ou usar as setas:**
   - o nível, os pontos e o porquê;
-  - pedidos previstos, entregadores no dia, horário mais cheio e tempo até associar, em 4 quadrinhos com os valores na mesma altura;
+  - pedidos previstos, entregadores, horário mais cheio e tempo até associar, em 4 quadrinhos com os valores na mesma altura;
   - **o clima fica dentro do quadrinho "Horário mais cheio"** (pedido do usuário), embaixo do horário, com o ícone (sol, nuvem ou chuva) e o texto ("Chuva fraca à tarde"); não tem linha própria;
   - no dia de hoje, aparece "hoje" no lugar de "previsão".
   - **botão "Reduzir"** no título do dia (pedido do usuário): deixa só o título, o nível e a linha dos pontos (com "· com planejamento" quando houver); vira "Ver detalhes" para abrir de novo. Trocar de dia mantém reduzido. A escolha fica guardada no navegador de cada pessoa.
