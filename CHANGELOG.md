@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.6.2 (13/12/2026, só banco)
+
+Banco: `supabase/v0.6.2-nome-do-tableau.sql` (pode rodar de novo).
+
+- **Calendário, Começaram a rodar:** quem já tem entrega aparecia só com o ID (o nome vinha do cadastro, que não tem mais nome, ou da ficha); agora cai no nome das entregas do Tableau.
+
 ## 0.6.1 (13/12/2026, só front, silenciosa)
 
 - **Calendário:** o detalhe do dia escrevia "null" acima e abaixo do aviso de feriado (as partes vazias do cabeçalho iam para a tela).

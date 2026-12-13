@@ -49,6 +49,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.5.0-calendario.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.5.0b-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.0-detalhes-entregador.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.2-nome-do-tableau.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1030,6 +1031,20 @@ await t("0.5.0: entregadores do dia (ativos da semana, bons, novos) sem telefone
   verdade(!JSON.stringify(e).toLowerCase().includes("telefone"), "sem telefone");
   for (const a of e.ativos) igual(Object.values(a.horas).reduce((s, n) => s + n, 0), a.entregas, `horas de ${a.id} somam as entregas`);
   igual((await rpc(sup, "entregadores_do_dia", { p_cidade: "*", p_dia: dia })).vazio, true, "Todas as cidades não tem lista");
+});
+
+await t("0.6.2: Começaram a rodar mostra o nome das entregas do Tableau quando o cadastro e a ficha não têm", async () => {
+  const dia = (await um("select to_char(max(dia), 'YYYY-MM-DD') d from pedidos_resumo_entregador where cidade = 'LAGARTO - SE'")).d;
+  const quem = (await um("select gen_random_uuid() id")).id;
+  const c = await um("insert into cadastros (id_app, cidade, status, enviado_por) values ('novotab062x', 'LAGARTO - SE', 'aprovado', $1) returning id", [quem]);
+  await db.query("insert into eventos (cadastro_id, tipo, status_anterior, status_novo, por, em) values ($1, 'aprovado', 'aguardando_analise', 'aprovado', $2, now() - interval '2 days')", [c.id, quem]);
+  await db.query("delete from entregadores where id_app = 'novotab062x'");
+  await db.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1, 'LAGARTO - SE', 'novotab062x', 'novotab062x', 'Nome Do Tableau', 1)`, [dia]);
+  const e = await rpc(sup, "entregadores_do_dia", { p_cidade: "LAGARTO - SE", p_dia: dia });
+  const x = e.comecaram.find((z) => z.id === "novotab062x");
+  verdade(x, "o novo aparece em Começaram a rodar");
+  igual(x.nome, "Nome Do Tableau");
+  await db.query("delete from pedidos_resumo_entregador where chave = 'novotab062x'"); await db.query("delete from cadastros where id = $1", [c.id]);
 });
 
 await t("0.5.0b: combinados e citações gravados um a um (duas pessoas ao mesmo tempo); suporte lê sem valores; dia passado só leitura", async () => {
