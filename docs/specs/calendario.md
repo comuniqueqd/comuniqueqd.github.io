@@ -54,7 +54,7 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
 - **Transição para a regra nova:**
   - O dia cujo nível mudou com a regra nova ganha, no canto de cima, o ícone de histórico numa bolinha clara. Ao passar o mouse: "Antes da regra nova: alto. O tempo de entrega deixou de dar ponto."
   - A legenda ganha a linha "nível mudou com a regra nova".
-  - O ícone some depois de algumas semanas.
+  - O banco guarda o nível antigo do dia (calculado pela regra de antes) junto com o novo, só para os dias até 4 semanas depois da publicação; passado esse período, o ícone e a linha da legenda somem.
 
 ### 4. Detalhe do dia (ao clicar numa data)
 - **Cabeçalho:** "Planejar este dia", ao lado do "Fechar", abre o planejamento daquele dia. Quando o dia já tem planejamento, o botão vira "Editar o planejamento" e aparece a faixa "Planejado por Fulano · atenção … · combinados …".
@@ -128,6 +128,7 @@ Ordem: Combinar com entregadores → Missão para o dia → Avisos para a equipe
 #### 6.2 Combinar com entregadores
 - **Sugestão de quantos combinar:** é o número **a mais** do que costuma rodar.
   - Cálculo: entregadores necessários no pico do turno mais cheio pela **regra do tamanho da rota** menos a média dos que rodaram nesse horário nas últimas 4 vezes do mesmo dia da semana.
+  - **Começo do resumo por hora** (decisão do usuário): enquanto não há 4 semanas, a média usa as semanas que já existem (1 a 3), e o texto diz quantas: "nas últimas 2 quartas". Com nenhuma semana ainda, o quadro mostra "Ainda sem histórico por hora nesta cidade: aparece depois do primeiro envio de dados" e os avisos que dependem da hora (rotas grandes) não saem. O tempo até associar não depende do resumo novo e vale desde o começo.
   - **Regra do tamanho da rota** (no lugar dos "2,5 pedidos por entregador", pedido do usuário): o tamanho da rota é quantos pedidos saem juntos com o mesmo entregador (a mesma regra de "rota com vários pedidos" do Monitoramento). Com rotas de até **1,25 pedido em média** na hora, o atraso fica no normal; acima disso sobe (ver a conferência). Os horários a olhar são os que mais têm rotas grandes naquele dia da semana; neles, entregadores necessários na hora = pedidos previstos na hora ÷ 1,25 ÷ rotas que cada entregador faz por hora naquele horário (tirado do histórico da cidade). Na tela: "No pico das 19h, as rotas estão saindo com 1,4 pedido em média: faltam entregadores para baixar para 1,25".
   - Texto: "+6 entregadores · a mais do que costuma rodar: no pico da noite precisa de 24 ao mesmo tempo e, nas últimas 4 quartas, rodaram 18".
 - **"Serão convocados":** o número fica editável.
@@ -139,7 +140,7 @@ Ordem: Combinar com entregadores → Missão para o dia → Avisos para a equipe
 - **Preenchimento do combinado:** é o mesmo caminho para o "Combinar" dos quadros de cima e para o campo do ID.
   - "Combinado para qual turno?": Dia todo 10h às 23h, Manhã 10h às 14h, Tarde 14h às 18h, Noite com o horário para combinar. Vindo dos quadros de cima, o turno já vem marcado.
   - O horário "das/até".
-  - **"O combinado envolveu valor"**: valor em R$ e forma (fechado no turno, por hora, por entrega, garantia mínima no turno). **Depois do dia, o combinado com valor vira um adicional pendente no Financeiro** (decisão do usuário), registrado em nome de quem combinou, para ser lançado como os outros adicionais.
+  - **"O combinado envolveu valor"**: valor em R$ e forma (fechado no turno, por hora, por entrega, garantia mínima no turno). **O combinado com valor não vira adicional sozinho**: o adicional de hoje pede o código do pedido e a entrega, que o "por hora" e a "garantia mínima" não têm. No dia seguinte, quem combinou recebe na Minha fila o lembrete "Registrar o adicional combinado com NOME (R$ X, forma)", que abre o Registrar adicional com o ID preenchido; "Feito" ou "Não foi preciso" fecha o lembrete. Editar o valor antes do dia muda o lembrete; tirar o combinado apaga.
   - "Confirmar combinado" e "Cancelar". Cancelar tira da lista quem ainda não foi confirmado.
 - **Cartão de cada combinado:**
   - nome, ID, turno e horário;
@@ -163,7 +164,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
   - a etiqueta "encaixe ótimo" (nota ≥ 0,70), "bom" (≥ 0,45) ou "fraco";
   - o porquê: "41 entregas das 19h às 22h · 180 em 30 dias · SLA 94%";
   - o título diz o horário usado: o de atenção escolhido ou, sem escolha, o pico do dia.
-- **Fica de fora da lista:** quem já está combinado e quem tem restrição que não termina antes do horário.
+- **Fica de fora da lista:** quem já está combinado, quem tem restrição que não termina antes do horário e quem está com restrição preventiva (não tem fim). Digitar o ID de alguém assim no campo continua possível: o cartão mostra o aviso da restrição.
 
 #### 6.4 Missão para o dia
 - **Para a equipe:** botões de sugestão com o motivo escrito no próprio botão.
@@ -195,6 +196,9 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 
 #### 6.6 Salvar
 - Ao salvar, aparecem logo abaixo o **resumo do planejamento** (item 8) e **"Onde este planejamento aparece"** (item 9).
+- **Duas pessoas no mesmo dia:** cada combinado e cada citação é gravado em separado (adicionar ou tirar um não regrava os outros); atenção, convocação e observação guardam quem mudou por último e quando ("Atualizado por Fulano às HH:MM").
+- **Dia que já passou:** abre só para ler ("Planejamento de DD/MM"), sem "Planejar este dia" nem "Editar".
+- **Quem planeja:** monitorador e moderador das restrições (como o `salvar_planejamento` de hoje). Responsável e sub-responsável planejam quando têm um desses papéis.
 
 ### 7. Citar no planejamento
 - **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Começaram a rodar, Bons para combinar o dia, Tarefas agendadas, Entregadores novos e Ativos nesta semana.
@@ -269,9 +273,9 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
     - **Atenção na cidade:** o horário e, embaixo, "mensagem de convocação às 17h, no grupo".
     - **Combinados:** quantos são e o horário de cada um ("Carlos M. · 19h às 22h"), sem valor.
     - **Missão da equipe:** com "X por dia até [véspera]" quando é de aprovar.
-    - **Fique de olho em** (a faixa): um item por linha, "valor · nome · por que está fora"; só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
-      - **tempo até associar:** **2 min ou mais**, desde que esteja pelo menos 0,5 min acima do normal da cidade (decisão do usuário: limite de 2 min; a condição do normal evita marcar todo dia numa cidade que sempre demora). Nos dados: 13% dos dias marcados, 67% deles com atraso a mais. Texto: "2,2 min · Tempo até associar · 2 min ou mais · +0,8 min sobre o normal";
-      - **rotas grandes:** um horário em que 15% ou mais dos pedidos saem com entregadores levando 3 ou mais (o atraso começa a subir em 10% e fica forte a partir de 30%). Texto: "31% · Rotas grandes das 19h às 21h · dos pedidos saem com entregadores levando 3 ou mais; nessas rotas 27% atrasam (sozinho: 9%)";
+    - **Fique de olho em** (a faixa): um item por linha, "valor · nome · por que está fora"; só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores (com menos semanas, as que houver), o mesmo normal dos avisos dos itens 11 e 12.
+      - **tempo até associar:** **2 min ou mais**, desde que esteja pelo menos 0,5 min acima do normal da cidade (decisão do usuário: limite de 2 min; a condição do normal evita marcar todo dia numa cidade que sempre demora), **só em dia com 50 pedidos ou mais** (cidade pequena tem média instável). Nos dados: 8% dos dias marcados, 78% deles com atraso a mais. Texto: "2,2 min · Tempo até associar · 2 min ou mais · +0,8 min sobre o normal";
+      - **rotas grandes:** um horário com **30 pedidos ou mais** em que **25% ou mais** dos pedidos saem com entregadores levando 3 ou mais (com 15%, quase todo dia teria horário marcado). Horários seguidos viram uma faixa só ("das 19h às 21h"). Texto: "31% · Rotas grandes das 19h às 21h · dos pedidos saem com entregadores levando 3 ou mais; nessas rotas 27% atrasam (sozinho: 9%)";
       - entregadores ativos e entregas por entregador **não marcam mais** o "Fique de olho": nos dados reais não separam os dias com atraso. Continuam só como informação no detalhe do dia.
       - Sem nada fora do normal, o quadro mostra "Nada fora do normal".
   - **Trabalhado para esse dia:** etiquetas; tocar numa abre a frase dela logo abaixo, porque no celular não há "passar o mouse".
@@ -286,10 +290,14 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - nível atenção ou pior;
   - um horário com mais problema (atrasos ou cancelamentos acima do normal no mapa do dia);
   - algum item do "Fique de olho em" fora do normal.
-- **Para quem:** o responsável pela cidade e os **sub-responsáveis**. Sem responsável, vai para os moderadores.
+- **Só nas cidades da Regras de equipe**, com os mesmos limites do "Fique de olho em" (50 pedidos no dia para o tempo até associar; 30 pedidos no horário para as rotas grandes).
+- **Para quem:** o responsável pela cidade e os **sub-responsáveis**. Sem responsável, vai para os moderadores. Quem cuida de várias cidades recebe **um aviso só por rodada**, juntando as cidades ("Lagarto 19h–21h · Itabaiana 18h–20h").
 - **Quando sai:** **1 hora antes** de começar o horário com mais problema, no próprio dia. Exemplo: horário das 19h às 22h, aviso às 18h.
   - Um aviso por dia e cidade. Com dois horários, vale o primeiro.
-  - Se o planejamento for feito antes, o aviso não sai.
+  - Se o planejamento for feito antes, o aviso não sai. Planejamento só com observação conta como planejado para o responsável (ele já olhou o dia).
+  - **Só para hoje e até as 21h** (decisão do usuário): aviso que sairia depois das 21h não sai. O horário avisado fica gravado na hora em que o aviso é decidido; um envio de dados depois não muda o aviso nem manda outro.
+  - Se o aviso sai atrasado (ninguém com o Comunique aberto), ele sai enquanto o horário não acabou e o texto diz o horário, nunca "daqui a 1 hora".
+  - A marca de "já avisado" é gravada no banco antes do aviso (por dia, cidade e tipo), para várias pessoas com o app aberto não mandarem dois.
 - **O que diz:** não fala que falta planejamento. Exemplo: "Lagarto, hoje das 19h às 21h: horário com mais problema. 31% dos pedidos saem em rotas de 3 ou mais." Só entram os indicativos fora do normal.
   - O botão **"Verificar dia"** abre o detalhe do dia, para incentivar o responsável a registrar o que está verificando e no que está trabalhando.
 - **Como chega:** aviso pessoal, que não se silencia, com som de nível 3.
@@ -297,18 +305,25 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 ### 12. Aviso ao suporte nos dias fora da curva
 - **Quando avisa:** o dia não tem planejamento e tem um horário **muito** fora da curva. O limite é maior que o do responsável, para não virar aviso diário. Proposta:
   - nível alto ou pior;
-  - tempo até associar de **3 min ou mais**, pelo menos 1 min acima do normal (8% dos dias, 74% deles com atraso a mais);
+  - tempo até associar de **3 min ou mais**, pelo menos 1 min acima do normal (4% dos dias com 50 pedidos ou mais);
   - ou rotas grandes: 30% ou mais dos pedidos de um horário saindo com entregadores levando 3 ou mais.
-- **Quando sai:** junto com o aviso do responsável, 1 hora antes, uma vez por dia e cidade.
+- **Quando sai:** junto com o aviso do responsável, com as mesmas regras de horário (só hoje, até as 21h, uma vez por dia e cidade) e os mesmos mínimos de pedidos; só nas cidades da Regras de equipe. Várias cidades na mesma rodada viram um aviso só.
 - **Para quem:** todo o suporte (decisão do usuário).
 - **O que diz:** "Lagarto, hoje das 19h às 22h: fique de olho. …", com o botão "Ver o dia", que abre o quadro da semana.
 - **Como chega:** aviso da cidade, com som de nível 2. O suporte pode silenciar.
-- **Com planejamento:** o suporte não recebe esse aviso, porque o planejamento já está no quadro da semana dele.
+- **Com planejamento:** o suporte não recebe esse aviso, porque o planejamento já está no quadro da semana dele. Planejamento só com observação **não** desliga o aviso ao suporte (não diz nada do horário).
 
 ### Regra de alinhamento (vale para todas as telas desta spec)
 - Quadros lado a lado têm conteúdo de tamanho parecido: texto curto (a cidade sai do nome da missão, "convocação às 17h, no grupo" no lugar de "mensagem de convocação…").
 - O que tem tamanho variável (listas, "Fique de olho em") vai numa faixa própria na largura toda, nunca num quadro ao lado de quadros curtos.
 - Em coluna estreita, as listas quebram em duas linhas em vez de espremer (ex.: Seus registros: tipo e ID em cima; situação e hora embaixo).
+
+### Casos de borda (textos)
+- **Cidade sem responsável:** o detalhe do dia mostra "Lagarto ainda não tem responsável" com "Pedir para ser responsável"; o aviso do item 11 vai para os moderadores; a sugestão de buscar entregadores não aparece.
+- **Cidade ou dia sem dados do Tableau:** "Ainda não chegaram os pedidos deste dia" (dia passado) ou "Sem histórico suficiente para prever" (dia futuro); sem avisos.
+- **Todas as cidades:** só o calendário e o detalhe somados (como hoje); sem planejar, sem citar, sem combinar e sem "Fique de olho em": "Escolha uma cidade para planejar o dia".
+- **Feriado:** o detalhe mantém o aviso de hoje ("a comparação pode enganar") e o "Fique de olho em" diz "dia de feriado: o normal pode não valer".
+- Todos os textos montados pelo banco passam por `texto_restricao` e o teste confere que não há emoji nem a palavra "bloqueio".
 
 ## Banco (o que muda)
 
@@ -319,18 +334,21 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - devolve a previsão por turno e os entregadores que costumam rodar no pico.
 - **Resumo novo por cidade × dia × hora** (`pedidos_resumo_hora` ou equivalente), calculado no envio antes da limpeza: pedidos, rotas (saídas), entregadores distintos, pedidos por rota e atrasos. Alimenta a regra do tamanho da rota e as sugestões por horário.
 - **`planejamentos_dia`** ganha:
-  - `citados` jsonb `[{quadro, frase}]`;
-  - `combinados` jsonb (id, nome, turno, de, até, valor, forma, quem, quando);
+  - citações e combinados em tabelas próprias (`planejamento_citados`: dia, cidade, quadro, frase, quem; `planejamento_combinados`: dia, cidade, ID, nome, turno, de, até, valor, forma, quem, quando), com funções de adicionar e tirar, para duas pessoas não apagarem o trabalho uma da outra;
+  - os planejamentos já gravados passam `convocar` e `acoes` para os campos novos na migração;
   - `convocacao` (horário, quantos);
   - `atencao` (horário);
   - a marca de missão de cidade, que continua em `acoes`.
-- **Função de leitura da semana para o suporte**, `semana_cidade(p_cidade)` ou equivalente: o planejamento sem os valores, liberado para todos os papéis da ativação e das restrições.
-- **Sugestões de entregadores:** entregas por entregador × horário, por cidade, nos últimos 30 dias (`pedidos_resumo_entregador` hoje não guarda a hora). Precisa de um resumo novo por entregador × hora, calculado no envio.
+- **Função de leitura da semana para o suporte**, `semana_cidade(p_cidade)` ou equivalente: o planejamento sem os valores, liberado para todos os papéis da ativação e das restrições (só cidades da Regras de equipe).
+- **Detalhe do dia numa função própria** (`detalhe_dia_calendario` ou equivalente), chamada só no clique: o `monitor_calendario` já passou do tempo limite antes e não pode crescer. Índices por cidade, dia e hora nos resumos novos.
+- **Lembrete do adicional combinado:** gerado pela rotina de 5 min no dia seguinte ao combinado com valor.
+- **Nível antigo** guardado para os dias da transição (item 3).
+- **Sugestões de entregadores:** entregas por entregador × horário, por cidade, nos últimos 30 dias (`pedidos_resumo_entregador` hoje não guarda a hora). Precisa de um resumo novo por entregador × hora, calculado no envio: cerca de 7.400 linhas e 1 MB por semana; com a guarda de 70 dias dos resumos, uns 10 MB. O banco tem hoje 182 MB de 500 MB (o que mais pesa é o `pedidos_log`, 103 MB).
 - **Entregadores ativos nesta semana:** usa o mesmo resumo por entregador × hora (entregas da semana, dias rodando, horas de costume, entregas no horário de atenção).
 - **Parceiros que pesam:** saiu (o quadro foi trocado pelos entregadores ativos); o resumo por loja × hora não é mais necessário nesta spec.
 - **Avisos dos itens 11 e 12:**
   - função chamada pela rotina de 5 min do front;
-  - marca de "já avisado" por dia, cidade e tipo;
+  - marca de "já avisado" por dia, cidade e tipo, gravada antes de mandar (não duplica com várias pessoas com o app aberto);
   - sem cron: se ninguém estiver com o Comunique aberto na hora, o aviso sai na próxima vez que alguém abrir, enquanto o horário não acabar.
 - Todas as funções do Monitoramento usam a consulta direta de cidades, não `cidade_monitorada`, conforme a regra da 009z26.
 
@@ -347,7 +365,8 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - **banco (`test:pedidos`):** regras de ponto, sugestões, avisos dos itens 11 e 12, função do suporte;
   - **e2e:** calendário com quadrados iguais, detalhe, citar, combinar, resumo, quadro do suporte, sem nada vazando a 360 px e sem "null"/"NaN" na tela.
 - Os números de "Fique de olho em" e dos limites dos avisos foram conferidos nos dados reais antes de fechar.
-- Os dias 13 e 20 (e os outros que mudaram de nível) mostram o ícone de "nível mudou" durante a transição.
+- Todo dia cujo nível antigo é diferente do novo mostra o ícone de "nível mudou" nas 4 semanas da transição, e nenhum dia mostra depois disso.
+- Testes também para: duas pessoas adicionando combinados ao mesmo tempo (nenhum some), aviso que não duplica com duas chamadas seguidas, aviso que não sai depois das 21h, `semana_cidade` sem valores para o suporte, casos de borda (sem responsável, sem dados, Todas as cidades, feriado) e o detalhe do dia com o volume de hoje abaixo de 1 s no Postgres local.
 
 ## Conferência nos dados reais (13/12/2026)
 
@@ -363,7 +382,7 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 | Regra antiga do suporte (20% e 3 min) | 20,5% | 26% |
 | Regra intermediária do suporte (associar > 5 ou +3; ou ativos −20% / entregas +20% com associar +1), substituída | 3,2% | 79% |
 
-- **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar, e por horário, o tamanho das rotas. **As regras de agora** (ver "onde começa a afetar" e "Rotas grandes" abaixo): "Fique de olho" e aviso ao responsável = associar 2 min ou mais (e 0,5 acima do normal) ou rotas grandes em 15% dos pedidos do horário; aviso ao suporte = associar 3 min ou mais (e 1 acima do normal) ou rotas grandes em 30%.
+- **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar, e por horário, o tamanho das rotas. **As regras de agora** (ver "onde começa a afetar" e "Rotas grandes" abaixo): "Fique de olho" e aviso ao responsável = associar 2 min ou mais (e 0,5 acima do normal) ou rotas grandes em 25% dos pedidos do horário (horários com 30 pedidos ou mais); aviso ao suporte = associar 3 min ou mais (e 1 acima do normal) ou rotas grandes em 30%. Os dois limites do tempo até associar valem só em dias com 50 pedidos ou mais: na revisão de 13/12 (428 dias com 50+ pedidos) o do responsável marcou 8% dos dias (78% ruins) e o do suporte 4%; sem esse mínimo, cidades pequenas marcavam um dia em cada quatro.
 - **Sugestões de entregadores:** puxar o SLA de quem fez poucas entregas para a média melhora a previsão do SLA da semana seguinte (correlação 0,59 → 0,65; erro médio 4,9 → 4,6 pontos). Quem fez menos de 10 entregas teve 94% no período e 89% na semana seguinte: o número bruto engana. A média certa hoje é 94%, não 90%. O peso do horário (50%) e da parte das entregas no horário (20%) só podem ser conferidos depois do resumo por entregador × hora.
 - **Tamanho da rota (no lugar dos 2,5):** nos últimos 9 dias (todos os pedidos ainda estão no banco), por cidade × hora:
 
@@ -378,10 +397,10 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 
   Na média, as rotas saem com 1,2 pedido (pico de 1,31 às 12h). Até 1,25 o atraso não muda; daí para cima ele sobe a cada faixa. Por isso o limite é **1,25** e "2,5 por entregador" sai da spec. Precisa de um resumo novo por cidade × hora (pedidos, rotas, entregadores, atraso), calculado no envio dos dados, porque os pedidos sem sinal são apagados depois de 7 dias.
 - **Tempo até associar, onde começa a afetar** (diferença para o normal → % de dias ruins): menos de 0,25 min 12% (331 dias); 0,25 a 0,5 min 28% (43); 0,5 a 1 min 35% (37); 1 a 1,6 min 75% (12); 1,6 min ou mais 73% (15). O atraso começa a subir em +0,25 e fica claro em +1. **Pelo valor do dia** (622 dias de cidade, mediana 1,0 min): menos de 1 min 10% de dias ruins; 1 a 1,5 min 21%; 1,5 a 2 min 29%; 2 a 3 min 35%; 3 a 5 min 62%; 5 min ou mais 71%. Regras testadas: "2 min ou mais" sozinho marca 21% dos dias com 51% de acerto (pega cidades que sempre demoram); **"2 min ou mais e 0,5 acima do normal" marca 13% com 67%** (a escolhida); "3 min e 1 acima do normal" marca 8% com 74% (a do suporte). Entregadores ativos abaixo do normal e entregas por entregador acima do normal não mudam a % de dias ruins em nenhuma faixa (16% a 29%): saem como gatilho.
-- **Rotas grandes, por pedido** (últimos 9 dias): sozinho 9,0% acima de 30 min; rota de 2 pedidos 17,2%; de 3, 26,8%; de 4 ou mais, 42,9%. **Por cidade × hora**, conforme a % dos pedidos em rotas de 3 ou mais: até 10% → 8,2%; 10 a 15% → 10,7%; 15 a 20% → 13,1%; 20 a 30% → 13,6%; 30% ou mais → 21,9%. Por isso **15% no "Fique de olho"** e **30% no suporte**. Exemplo de Lagarto: sábado 12h (1,82 pedido por rota, 40% em rotas de 3+, 24% de atraso), domingo 19h (1,69; 31%; 35%).
+- **Rotas grandes, por pedido** (o `pedidos_log` guarda 35 dias; esta conta usou os 9 dias que havia na primeira conferência): sozinho 9,0% acima de 30 min; rota de 2 pedidos 17,2%; de 3, 26,8%; de 4 ou mais, 42,9%. **Por cidade × hora**, conforme a % dos pedidos em rotas de 3 ou mais: até 10% → 8,2%; 10 a 15% → 10,7%; 15 a 20% → 13,1%; 20 a 30% → 13,6%; 30% ou mais → 21,9%. **Revisão de 13/12 (horários com 30 pedidos ou mais, 06/11 a 10/12, 63 dias de cidade):** 15% marcaria 55 dos 63 dias (4,3 horas por dia, 19% de atraso nesses horários); 20%, 51 dias (3,4 h, 22%); **25%, 42 dias (2,4 h, 27%)**; 30%, 30 dias (2,0 h, 35%). Por isso **25% no "Fique de olho"** e **30% no suporte**; as horas seguidas viram uma faixa, então na prática é um item por dia. Exemplo de Lagarto: sábado 12h (1,82 pedido por rota, 40% em rotas de 3+, 24% de atraso), domingo 19h (1,69; 31%; 35%).
 - **Conversão dos aprovados** (todos os aprovados até 10/12, sem os que já entregavam antes; recentes contados pela parte que costuma começar até a idade deles):
 
-  | Cidade | Aprovados | Começaram em 14 dias | Bruta | Usada (puxada para o estado, peso 5) |
+  | Cidade | Aprovados até 10/12 (sem quem já entregava; recentes pela parte que costuma começar) | Começaram em 14 dias | Bruta | Usada (puxada para o estado, peso 5) |
   |---|---|---|---|---|
   | Itabaiana - SE | 23 | 15 | 66% | 63% |
   | Alagoinhas - BA | 10 | 7 | 71% | 70% |
@@ -392,14 +411,16 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
   | Gravatá - PE | 5 | 0 | 0% | 8% |
   | Vitória de Santo Antão - PE | 5 | 0 | 0% | 8% |
 
-  Média dos estados: Sergipe 51%, Bahia 68%, Pernambuco 15%; geral 41%. O peso 5 saiu da diferença entre as cidades (método dos momentos): quanto mais as cidades diferem de verdade, menor o peso da média. Ainda são poucos aprovados (97 no total): por isso fica provisória.
+  Média dos estados: Sergipe 51%, Bahia 68%, Pernambuco 15%; geral 41%. O peso 5 saiu da diferença entre as cidades (método dos momentos): quanto mais as cidades diferem de verdade, menor o peso da média. Ainda são poucos aprovados (97 no total): por isso fica provisória. Na revisão, a Claudenice contou 113 aprovados até 13/12, contando inteiros os recentes e quem já entregava; os "começaram em 14 dias" bateram nas 8 cidades. A função refaz a conta todo dia com o mesmo método desta tabela (mesma data de corte que a tela mostra).
 
 ## Decisões do usuário (13/12/2026)
 
-- Limites: tempo até associar de **2 min** no "Fique de olho" e no aviso ao responsável (com pelo menos 0,5 min acima do normal) e de 3 min no aviso ao suporte (com pelo menos 1 min acima do normal); rotas grandes em 15% (Fique de olho e responsável) e 30% (suporte).
+- Limites: tempo até associar de **2 min** no "Fique de olho" e no aviso ao responsável (com pelo menos 0,5 min acima do normal) e de 3 min no aviso ao suporte (com pelo menos 1 min acima do normal), só em dias com 50 pedidos ou mais; rotas grandes em 25% (Fique de olho e responsável) e 30% (suporte), só em horários com 30 pedidos ou mais (revisão da Claudenice e do Claudão, 13/12).
+- Avisos automáticos: **só até as 21h**, só para hoje.
+- Começo do resumo por hora: **média com as semanas que houver** até ter 4.
 - Conversão por cidade: **provisória, o mais precisa possível com os dados de hoje** (método acima).
 - Missão de cidade: **sem** o estado "Acionada pela gestão".
-- Valor combinado: **vira adicional pendente no Financeiro** depois do dia.
+- Valor combinado: **vira lembrete na Minha fila** de quem combinou, no dia seguinte, para registrar o adicional (o adicional de hoje não cabe em "por hora" e "garantia mínima").
 - Tempo de entrega: ponto só com a piora de mais de 6 min; a meta já tem o ponto dela.
 - Aviso ao suporte: **todo o suporte** recebe.
 - Suporte: **só o quadro da semana** na tela inicial, por enquanto, num quadro separado do ID.
@@ -408,5 +429,5 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 
 ## Dúvidas abertas
 
-Nenhuma. A spec está fechada para a revisão.
+Nenhuma. Revisada pela Claudenice (a10, dados) e pelo Claudão (a9, do contra) em 13/12; as correções aprovadas pelo usuário estão aplicadas.
 
