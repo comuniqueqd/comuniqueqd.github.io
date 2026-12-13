@@ -128,3 +128,10 @@ Dois blocos:
 - **Valor como ícone (13/12):** no resumo, no lugar do valor em reais, um ícone de moeda ao lado do nome do entregador ("Combinado com valor" ao passar o mouse). O valor continua só na lista de combinados do planejamento.
 - **Combinados × mensagem de convocação (13/12, correção do usuário):** são coisas diferentes. **Combinados** = entregadores já acionados antes, um a um, por combinado. **Mensagem de convocação** = mensagem no grupo de WhatsApp dos entregadores (e comunicações parecidas), pedindo gente para o horário de atenção. No resumo: o número "Mensagem de convocação" ("17h, no grupo · pedindo N para 19h às 22h" ou "não vai sair") e, separado, o bloco "Entregadores combinados". **A missão de cidade sugerida à gestão não aparece no resumo** (decisão do usuário; a bandeira continua no calendário e para a gestão).
 - **Entregadores combinados, jeitos de mostrar (13/12, em escolha):** 1 por turno (Manhã, Tarde, Noite e Dia todo com os nomes, a caixa da atenção destacada); 2 hora a hora na atenção (uma caixa por hora do horário de atenção, "N combinados" e os nomes; quem não pega a atenção fica numa linha "Fora da atenção"); 3 lista (nome, horário e "cobre a atenção / cobre parte / fora da atenção"). O gráfico de barras saiu (confuso, disse o usuário). Ícone de moeda em quem tem valor. O quadro do suporte usa por turno até a escolha.
+- **Planejamento no quadro do suporte (13/12, pedido do usuário: estava simples demais):** ao abrir um dia com planejamento, o suporte vê "Planejamento do dia · por [quem]" e:
+  - 4 números: atenção na cidade, combinados, mensagem de convocação ("17h, no grupo" ou "não vai sair") e missão da equipe;
+  - **Em trabalho**, de volta, em etiquetas com o nome dos quadros citados; tocar numa abre a frase dela logo abaixo (no celular não há "passar o mouse");
+  - combinados por turno;
+  - avisos que vão sair em cartões (hora em destaque e o texto);
+  - observação em destaque;
+  - "Dúvidas sobre o dia: fale com [nome]".
