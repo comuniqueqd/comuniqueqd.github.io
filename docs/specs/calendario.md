@@ -185,11 +185,11 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 
 ### 8. Resumo do planejamento
 - **Cabeçalho:** "Resumo do planejamento · [dia]", o nível numa pílula colorida e "salvo por Fulano às HH:MM".
-- **Números (5 quadros):**
+- **Números (4 quadros de altura parecida + a faixa "Fique de olho em"):**
   - **Combinados:** o número e "N com valor".
   - **Atenção na cidade:** o horário e, embaixo, a mensagem de convocação ("mensagem de convocação às 17h, no grupo · pedindo N", ou "sem mensagem de convocação").
   - **Missão da equipe:** "Aprovar N entregadores" e, embaixo, "X por dia até [véspera do dia]" (N dividido pelos dias que faltam).
-  - **Fique de olho em:** a mesma regra do quadro do suporte (item 10): só o que está fora do normal, ou "Nada fora do normal".
+  - **Fique de olho em:** sai dos quadros e vira uma faixa na largura toda, logo abaixo deles, com a mesma regra do quadro do suporte (item 10): só o que está fora do normal, ou "Nada fora do normal · …" numa linha.
   - **Avisos que vão sair.**
   - Sem "faltam" e sem missão de cidade.
 - **Entregadores combinados** ("já acionados por você ou pela equipe"), **em lista** (decisão do usuário): uma linha por entregador com o nome, o horário combinado e "cobre a atenção", "cobre parte" ou "fora da atenção". O **ícone de moeda** fica ao lado do nome de quem tem valor combinado, no lugar do valor em reais.
@@ -208,7 +208,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Gestão:** a bandeira da missão de cidade, quando sugerida.
 
 ### 10. Tela inicial do suporte: a semana da cidade
-- **Onde e para quem:** no Atendimento, num **quadro separado**, logo abaixo do quadro do ID (decisão do usuário). É só leitura: o suporte não edita nada.
+- **Onde e para quem:** no Atendimento, num **quadro separado** (decisão do usuário). Ordem da coluna da esquerda: quadro do ID → **Avisos gerais** → **A semana em [cidade]** → **Valor do bairro** (hoje os Avisos gerais ficam depois do Valor do bairro; passam para cima). É só leitura: o suporte não edita nada.
 - **Por enquanto o suporte só vê este quadro da semana** na tela inicial; o Calendário inteiro fica para depois (decisão do usuário). "Ver o calendário" sai do quadro até lá.
 - **Quadro do ID mais fino** (pedido do usuário, vale para o Atendimento de hoje): o rótulo pequeno "ID do entregador" no lugar do título numerado "1 Qual o ID do entregador?", o campo com borda de 1 px e letra de tamanho normal (hoje é 22 px com borda grossa), o botão "Com restrição agora" do mesmo tamanho do campo e, embaixo, a frase "Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.". Comportamento igual ao de hoje.
 - **"Seus registros" mais achatado** (pedido do usuário, para o quadro da semana caber sem empurrar o resto da tela):
@@ -225,11 +225,11 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - o clima;
   - no dia de hoje, aparece "hoje" no lugar de "previsão".
 - **Com planejamento**, "Planejamento do dia · por [quem]" mostra:
-  - **4 quadros:**
+  - **3 quadros lado a lado e, embaixo, a faixa "Fique de olho em" na largura toda** (pedido do usuário: nada de quadro alto ao lado de quadros curtos com espaço em branco; o que tem tamanho variável vai para uma faixa própria):
     - **Atenção na cidade:** o horário e, embaixo, "mensagem de convocação às 17h, no grupo".
     - **Combinados:** quantos são e o horário de cada um ("Carlos M. · 19h às 22h"), sem valor.
     - **Missão da equipe:** com "X por dia até [véspera]" quando é de aprovar.
-    - **Fique de olho em:** só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
+    - **Fique de olho em** (a faixa): um item por linha, "valor · nome · por que está fora"; só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
       - tempo até associar: acima de 5 min, ou 1,6 min ou mais acima do normal;
       - entregadores ativos 10% ou mais abaixo do normal, **ou** entregas por entregador (pedidos previstos ÷ entregadores) 15% ou mais acima do normal, **só quando o tempo até associar também subiu 0,5 min ou mais** (sozinhos, esses dois não indicam atraso nos dados reais; ver "Conferência nos dados reais"). Quando entram, o tempo até associar aparece junto.
       - Sem nada fora do normal, o quadro mostra "Nada fora do normal".
@@ -263,6 +263,11 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **O que diz:** "Lagarto, hoje das 19h às 22h: fique de olho. …", com o botão "Ver o dia", que abre o quadro da semana.
 - **Como chega:** aviso da cidade, com som de nível 2. O suporte pode silenciar.
 - **Com planejamento:** o suporte não recebe esse aviso, porque o planejamento já está no quadro da semana dele.
+
+### Regra de alinhamento (vale para todas as telas desta spec)
+- Quadros lado a lado têm conteúdo de tamanho parecido: texto curto (a cidade sai do nome da missão, "convocação às 17h, no grupo" no lugar de "mensagem de convocação…").
+- O que tem tamanho variável (listas, "Fique de olho em") vai numa faixa própria na largura toda, nunca num quadro ao lado de quadros curtos.
+- Em coluna estreita, as listas quebram em duas linhas em vez de espremer (ex.: Seus registros: tipo e ID em cima; situação e hora embaixo).
 
 ## Banco (o que muda)
 
