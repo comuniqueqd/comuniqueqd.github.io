@@ -75,3 +75,7 @@ Dois blocos:
 - Sem as descrições embaixo de "Mensagem de convocação" e "Atenção na cidade".
 - "Mensagem de convocação" ganha um horário sugerido (das / até), tirado do mapa de calor da cidade para aquele dia da semana; o aviso geral leva esse horário.
 - Bloco separado **Combinar com entregadores**: quantos a sugestão indica, quantos serão convocados (editável), horário sugerido para combinar (mapa de calor) e a lista de quem já está combinado ou será convidado (situação "combinado" / "a convidar"; adicionar pelo ID e tirar).
+
+### Quadros novos pedidos em 13/12 (2ª prévia)
+- **Oferta e procura por hora** (largura toda): média das últimas 4 vezes daquele dia da semana; por hora: pedidos, entregadores diferentes que entregaram, barras procura × oferta, pedidos por entregador, tempo até associar; marca "falta entregador" (proposta: mais de 2,5 pedidos por entregador ou mais de 2 min até associar) e diz quantos combinar nessas horas. Precisa calcular entregadores distintos por dia × hora no envio (ver `guardado/oferta-por-horario/`).
+- **Entregadores novos começando**: quantos começaram a entregar em 14 dias (contra os 14 antes), quantos pararam, saldo de ativos, variação da demanda e do tempo até associar; veredito "bom" (saldo acompanha a demanda e o tempo até associar fica estável ou cai) ou "ainda é pouco: continue aprovando" com a sugestão de aprovações por semana; botões "Criar missão: aprovar N entregadores" e "Ver cadastros aguardando". Dúvidas: limites do veredito e a taxa de aprovados que começam a rodar.
