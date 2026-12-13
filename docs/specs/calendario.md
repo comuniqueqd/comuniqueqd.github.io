@@ -130,7 +130,7 @@ Dois blocos:
 - **Entregadores combinados, jeitos de mostrar (13/12, em escolha):** 1 por turno (Manhã, Tarde, Noite e Dia todo com os nomes, a caixa da atenção destacada); 2 hora a hora na atenção (uma caixa por hora do horário de atenção, "N combinados" e os nomes; quem não pega a atenção fica numa linha "Fora da atenção"); 3 lista (nome, horário e "cobre a atenção / cobre parte / fora da atenção"). O gráfico de barras saiu (confuso, disse o usuário). Ícone de moeda em quem tem valor. O quadro do suporte usa por turno até a escolha.
 - **Planejamento no quadro do suporte (13/12, pedido do usuário: estava simples demais):** ao abrir um dia com planejamento, o suporte vê "Planejamento do dia · por [quem]" e:
   - 4 números: atenção na cidade, combinados, mensagem de convocação ("17h, no grupo" ou "não vai sair") e missão da equipe;
-  - **Em trabalho**, de volta, em etiquetas com o nome dos quadros citados; tocar numa abre a frase dela logo abaixo (no celular não há "passar o mouse");
+  - **"Trabalhado para esse dia"** (antes "Em trabalho"; mesmo nome no resumo), de volta, em etiquetas com o nome dos quadros citados; tocar numa abre a frase dela logo abaixo (no celular não há "passar o mouse");
   - combinados por turno;
   - avisos que vão sair em cartões (hora em destaque e o texto);
   - observação em destaque;
