@@ -250,8 +250,8 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - a cidade é a escolhida da última vez, guardada no navegador; na 1ª vez, é a cidade em que o suporte mais registrou;
 - **Ao clicar num dia, ou usar as setas:**
   - o nível, os pontos e o porquê;
-  - pedidos previstos, entregadores no dia, horário mais cheio e tempo até associar;
-  - o clima;
+  - pedidos previstos, entregadores no dia, horário mais cheio e tempo até associar, em 4 quadrinhos com os valores na mesma altura;
+  - **o clima fica dentro do quadrinho "Horário mais cheio"** (pedido do usuário), embaixo do horário, com o ícone (sol, nuvem ou chuva) e o texto ("Chuva fraca à tarde"); não tem linha própria;
   - no dia de hoje, aparece "hoje" no lugar de "previsão".
 - **Com planejamento**, "Planejamento do dia · por [quem]" mostra:
   - **3 quadros lado a lado e, embaixo, a faixa "Fique de olho em" na largura toda** (pedido do usuário: nada de quadro alto ao lado de quadros curtos com espaço em branco; o que tem tamanho variável vai para uma faixa própria):
