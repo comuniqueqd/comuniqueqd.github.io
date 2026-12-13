@@ -118,10 +118,14 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.5.0";
+  const VERSAO = "0.6.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.6.0", tema: "Detalhes de um entregador", itens: [
+      ["Veja os detalhes de um entregador", "Em Tarefas para hoje, digite o nome ou o ID em Detalhes de um entregador: SLA, tempo médio por dia, lojas em que mais entrega, dias da semana em que roda e os horários em que a cidade tem pedidos e ele quase nunca está.", "nav.modulos a.item-inicio"],
+      ["Planejamento com os quadros alinhados", "No Calendário, os quadros para planejar o dia ficam da mesma altura e o título do Planejamento do dia voltou ao padrão das outras telas."],
+    ] },
     { versao: "0.5.0", tema: "Calendário que planeja", itens: [
       ["Planeje o dia pelo Calendário", "No Monitoramento, abra um dia no Calendário: veja a previsão, os entregadores para chamar e monte o planejamento com horário de atenção, convocação e combinados. Gerar planejamento abre direto o dia de atenção que vem pela frente.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Receba o aviso do dia de risco", "Em dia de risco sem planejamento, o responsável pela cidade recebe um aviso com o horário de mais problema. A convocação e o horário de atenção viram avisos gerais na hora certa."],

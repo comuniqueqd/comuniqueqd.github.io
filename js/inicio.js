@@ -525,7 +525,7 @@
       el("div", { class: "hoje-blocos" }, ...[
         H.ent || parcs.length ? null
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
-        ...linha1, parceiros, como, risco, tempoLoja()].filter(Boolean)));
+        ...linha1, parceiros, como, risco, tempoLoja(), detalhesEntregador()].filter(Boolean)));
   }
   // 0.1.8 (prévia aprovada pelo usuário): o tempo médio de um estabelecimento num dia escolhido (Tableau, 1 dia de atraso).
   // Fechado = uma linha com o campo; aberto = os números do dia contra o mesmo dia da semana nas 4 semanas antes e a cidade.
@@ -619,6 +619,118 @@
         btnH("Criar tarefa de contato", () => App.parceiroAcoes?.tarefaContato(d.loja, d.cidade, resumo), true),
         btnH("Registrar acordo", () => App.parceiroAcoes?.registrarAcordo(d.loja, d.cidade)),
         btnH("Ver no Monitoramento", () => App.monitoramento?.abrirCidade ? App.monitoramento.abrirCidade(d.cidade) : (location.hash = "#monitoramento/cidade"))));
+  }
+  // 0.6.0 (pedido do usuário): os detalhes de um entregador, no mesmo formato do "Tempo de um estabelecimento":
+  // SLA, tempo médio (no período e por dia), lojas em que mais entrega, dias da semana e horários em que roda e
+  // os horários em que a cidade tem pedidos e ele quase nunca está. Tableau, 7 ou 30 dias até o último dia enviado.
+  const DE = { vista: undefined, cidade: undefined, pedindo: null, mapa: new Map(), escolha: null, dados: null, dias: 30, carregando: false, erro: null };
+  const rotEnt = (x, todas) => `${x.nome || "Sem nome"}${x.id ? " · " + x.id : ""}${todas ? " · " + nomeCidade(x.cidade) : ""}`;
+  function entregadoresDE() {
+    if (DE.cidade === H.cidade && DE.pedindo) return DE.pedindo;
+    const cid = DE.cidade = H.cidade;
+    DE.pedindo = App.u.rpc("lista_entregadores_tableau", { p_cidade: cid }).then((l) => {
+      if (DE.cidade !== cid) return;
+      DE.mapa = new Map(l.map((x) => [rotEnt(x, cid === "*"), x]));
+      const dl = $("#de-entregadores");
+      if (dl) dl.replaceChildren(...[...DE.mapa.keys()].map((v) => el("option", { value: v })));
+    }).catch(() => { if (DE.cidade === cid) DE.pedindo = null; });
+    return DE.pedindo;
+  }
+  async function abrirDE(texto, dias) {
+    await entregadoresDE();
+    const t = String(texto || "").trim().toLowerCase();
+    const x = DE.mapa.get(String(texto || "").trim())
+      || [...DE.mapa.entries()].find(([k, v]) => k.toLowerCase() === t || (v.id && v.id.toLowerCase() === t))?.[1]
+      || (t.length >= 3 ? [...DE.mapa.entries()].filter(([k]) => k.toLowerCase().includes(t)) : []).reduce((m, [, v], i, a) => (a.length === 1 ? v : m), null);
+    if (!x) { DE.erro = "Escolha um entregador da lista (nome ou ID)."; DE.dados = null; App.render(); return; }
+    if (dias) DE.dias = dias;
+    DE.escolha = x; DE.carregando = true; DE.erro = null; App.render();
+    try { DE.dados = await App.u.rpc("detalhes_entregador", { p_cidade: x.cidade, p_chave: x.chave, p_dias: DE.dias }); }
+    catch (e) { DE.erro = App.u.msgErro(e); DE.dados = null; }
+    DE.carregando = false; App.render();
+  }
+  // junta horas seguidas: [19, 20, 21, 23] → "19h às 21h e 23h"
+  function faixasHoras(hs) {
+    const f = [];
+    for (const h of [...hs].sort((a, b) => a - b)) { const u = f[f.length - 1]; if (u && h === u[1] + 1) u[1] = h; else f.push([h, h]); }
+    const t = f.map(([a, b]) => (a === b ? `${a}h` : `${a}h às ${b}h`));
+    return t.length > 1 ? `${t.slice(0, -1).join(", ")} e ${t[t.length - 1]}` : t[0] || "";
+  }
+  const CLS_DE = "hoje-bloco larga hoje-de protege-foco";
+  function detalhesEntregador() {
+    if (DE.vista !== H.cidade) { DE.vista = H.cidade; DE.dados = null; DE.escolha = null; DE.erro = null; }
+    const titulo = el("h4", {}, "Detalhes de um entregador");
+    const campo = el("input", { type: "search", class: "tl-busca", list: "de-entregadores", "aria-label": "Entregador",
+      placeholder: "Digite o nome ou o ID do entregador", value: DE.escolha ? rotEnt(DE.escolha, H.cidade === "*") : "",
+      onfocus: () => entregadoresDE(), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); abrirDE(e.target.value); } },
+      onchange: (e) => { if (DE.mapa.has(e.target.value)) abrirDE(e.target.value); } });
+    const lista = el("datalist", { id: "de-entregadores" }, ...[...DE.mapa.keys()].map((v) => el("option", { value: v })));
+    const erro = DE.erro ? el("p", { class: "warn-msg", role: "alert", text: DE.erro }) : null;
+    const d = DE.dados;
+    if (!d && !DE.carregando) return el("section", { class: CLS_DE },
+      el("div", { class: "tl-fechado" },
+        el("div", {}, titulo, el("p", { class: "meta hoje-sub", text: "SLA, lojas, dias e horários em que um entregador roda" })),
+        el("div", { class: "tl-linha" }, campo, lista, btnH("Ver", () => abrirDE(campo.value), true))), erro);
+    const fechar = btnH("Fechar", () => { DE.dados = null; DE.escolha = null; DE.erro = null; App.render(); });
+    if (DE.carregando || !d) return el("section", { class: CLS_DE }, titulo,
+      el("div", { class: "tl-linha" }, campo, lista, fechar), App.u.esqueleto(3));
+    const ddmm = (x) => `${x.slice(8, 10)}/${x.slice(5, 7)}`;
+    const cab = [titulo, el("p", { class: "meta hoje-sub", text: `${d.nome || "Sem nome"}${d.id ? " · ID " + d.id : ""} · ${nomeCidade(d.cidade)}${d.de ? ` · de ${ddmm(d.de)} a ${ddmm(d.ate)}` : ""} · os dados chegam com 1 dia de atraso` })];
+    const seg = el("div", { class: "seg tl-dias", role: "group", "aria-label": "Período" },
+      ...[[7, "7 dias"], [30, "30 dias"]].map(([n, t]) => el("button", { type: "button", "aria-pressed": String(DE.dias === n), onclick: () => abrirDE(campo.value, n) }, t)));
+    if (d.vazio || !d.pedidos) return el("section", { class: CLS_DE }, ...cab,
+      el("div", { class: "tl-linha" }, campo, lista, seg, fechar), erro,
+      el("p", { class: "meta", text: `Sem entregas deste entregador nos últimos ${DE.dias} dias dos dados enviados.` }));
+    const lim = d.limite || 30, min = (v) => (v == null ? "—" : `${n1h(v, 0)} min`);
+    const sla = (p, a) => (p ? Math.round(1000 - (a * 1000) / p) / 10 : null);
+    const s = sla(d.pedidos, d.atraso), sCid = sla(d.cidade_periodo?.pedidos, d.cidade_periodo?.atraso), sAnt = sla(d.antes?.pedidos, d.antes?.atraso);
+    const pct = (v) => (v == null ? "—" : `${n1h(v, 1)}%`);
+    const num = (rot, v, sub, alto) => el("div", { class: "tl-n" + (alto ? " alto" : "") }, el("span", { class: "tl-r", text: rot }), el("b", { text: v }), el("span", { class: "tl-c", text: sub }));
+    const mediaDia = d.dias ? Math.round(d.pedidos / d.dias) : 0;
+    const nums = el("div", { class: "tl-nums" },
+      num("SLA", pct(s), `entregas em até ${lim} min · cidade: ${pct(sCid)}${sAnt != null ? ` · antes: ${pct(sAnt)}` : ""}`, sCid != null && s < sCid),
+      num("Tempo médio", min(d.total), `chamado até a entrega · cidade: ${min(d.cidade_periodo?.total)}`, Number(d.total) > lim),
+      num("Entregas", String(d.pedidos), `em ${App.u.plural(d.dias, "dia", "dias")} · cerca de ${mediaDia} por dia que rodou`),
+      num("Atrasos por culpa dele", String(d.at_entregador), `${d.pedidos ? Math.round((d.at_entregador * 100) / d.pedidos) : 0}% das entregas · ${d.atraso} acima de ${lim} min no total`, d.pedidos && d.at_entregador / d.pedidos > 0.2));
+    // Horários: as horas em que a cidade tem pedidos; "quase nunca" = hora com 4% ou mais dos pedidos da cidade em que ele rodou
+    // em menos de 1 a cada 10 dias que trabalhou
+    const H2 = d.horas || [], maxP = Math.max(1, ...H2.map((h) => h.pedidos));
+    const forte = H2.filter((h) => h.pedidos >= maxP * 0.5).map((h) => h.hora);
+    const ausente = H2.filter((h) => Number(h.cidade_pct) >= 4 && h.dias < Math.max(1, d.dias * 0.1)).map((h) => h.hora);
+    const horas = el("div", { class: "tl-horas" }, el("h5", { text: "Entregas por hora" }),
+      ...H2.map((h) => { const aus = ausente.includes(h.hora);
+        return el("div", { class: "tl-bar" + (aus ? " de-aus" : "") }, el("span", { class: "tl-h", text: `${h.hora}h` }),
+          el("span", { class: "tl-t", style: `width:${h.pedidos ? Math.max(2, Math.round((h.pedidos * 100) / maxP)) : 0}%` }),
+          el("span", { class: "tl-v", text: h.pedidos ? `${App.u.plural(h.pedidos, "entrega", "entregas")} · ${App.u.plural(h.dias, "dia", "dias")}` : (aus ? `não roda · cidade ${n1h(h.cidade_pct, 0)}%` : "—") })); }),
+      el("p", { class: "meta", text: "Marcado: hora em que a cidade tem pedidos (4% ou mais do dia) e ele quase nunca está." }));
+    const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+    const sem = d.semana || [], fds = sem.filter((x) => x.dow === 0 || x.dow === 6);
+    const fdsRod = fds.reduce((a, x) => a + x.rodou, 0), fdsPos = fds.reduce((a, x) => a + x.possiveis, 0);
+    const fdsTxt = !fdsPos ? null : fdsRod === 0 ? "Não roda no fim de semana" : fdsRod >= fdsPos * 0.6 ? "Roda no fim de semana" : "Roda às vezes no fim de semana";
+    const dl = (k, v, cls) => [el("dt", { text: k }), el("dd", { class: cls || null, text: v })];
+    const dias = el("div", { class: "de-col" }, el("h5", { text: "Dias da semana" }),
+      el("dl", { class: "tl-comp" }, ...sem.flatMap((x) => dl(SEMANA[x.dow], x.possiveis ? `${x.rodou} de ${x.possiveis}${x.pedidos ? ` · ${x.pedidos} entr.` : ""}` : "—", x.rodou ? null : "de-zero"))),
+      el("dl", { class: "tl-comp" },
+        ...(fdsTxt ? dl("Fim de semana", fdsTxt) : []),
+        ...(forte.length ? dl("Mais entrega", faixasHoras(forte)) : []),
+        ...dl("Quase nunca está", ausente.length ? faixasHoras(ausente) : "nenhum horário forte da cidade", ausente.length ? "tl-pior" : null)));
+    const lojas = el("div", { class: "de-col" }, el("h5", { text: "Lojas em que mais entrega" }),
+      (d.lojas || []).length ? el("dl", { class: "tl-comp" }, ...d.lojas.flatMap((l) => dl(l.loja, `${l.pedidos} · ${min(l.total)}`, Number(l.total) > lim ? "tl-pior" : null)))
+        : el("p", { class: "meta", text: "As lojas aparecem a partir dos próximos envios do Tableau." }));
+    const pd = (d.por_dia || []).slice(0, 14), maxT = Math.max(lim, ...pd.map((x) => Number(x.total) || 0));
+    const porDia = el("div", { class: "tl-horas" }, el("h5", { text: "Tempo médio por dia" }),
+      ...pd.map((x) => { const alto = Number(x.total) > lim, dd = new Date(x.dia + "T12:00:00");
+        return el("div", { class: "tl-bar de-dia" + (alto ? " alto" : "") }, el("span", { class: "tl-h", text: `${SEMANA[dd.getDay()]} ${ddmm(x.dia)}` }),
+          el("span", { class: "tl-t", style: `width:${Math.max(2, Math.round(((Number(x.total) || 0) * 100) / maxT))}%` }),
+          el("span", { class: "tl-v", text: `${min(x.total)} · ${App.u.plural(x.pedidos, "entrega", "entregas")}` })); }),
+      el("p", { class: "meta", text: `Em vermelho: dia com o tempo médio acima de ${lim} min.` }));
+    return el("section", { class: CLS_DE + " aberto" }, ...cab,
+      el("div", { class: "tl-linha" }, campo, lista, seg, fechar), erro, nums,
+      el("div", { class: "de-grade" }, horas, dias, porDia, lojas),
+      el("div", { class: "tl-acoes" },
+        d.id ? btnH("Ver a ficha", () => App.abrirFicha?.(d.id), true) : null,
+        copiarId(d.id),
+        btnH("Ver no Monitoramento", () => { location.hash = "#monitoramento/entregadores"; })));
   }
   // 009z43 (pedido do usuário): restrições em andamento na cidade (Todas = todas), até 5; primeiro as com tratativa pendente,
   // depois as que terminam antes. Gerar mensagem e Copiar ID em todas; Resolver só com tratativa pendente
