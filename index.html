@@ -438,13 +438,14 @@
       <p>Cada dia soma pontos:</p>
       <ul>
         <li>Clima: 1 ponto com chance de chuva de 40% ou mais (ou 1 mm), 2 pontos com 70% ou mais (ou 5 mm).</li>
-        <li>Tempo de entrega: 1 ponto se ficou mais de 10% acima do mesmo dia da semana passada e 1 se ficou acima do mesmo dia do mês passado.</li>
-        <li>Cancelamentos: o mesmo, 1 ponto contra a semana passada e 1 contra o mês passado (1 ponto percentual acima).</li>
+        <li>Tempo de entrega: 1 ponto se ficou mais de 6 min pior que o mesmo dia da semana passada e 1 contra o mesmo dia do mês passado.</li>
+        <li>Cancelamentos: 1 ponto se ficou 1 ponto percentual acima da semana passada e 1 acima do mês passado.</li>
+        <li>Tempo até associar: 1 ponto se passou de 5 min no dia e 1 se ficou 1,6 min acima da referência.</li>
         <li>Meta do mês: 1 ponto se as entregas em até 30 min ficaram abaixo da meta e 1 se os cancelamentos passaram da meta.</li>
         <li>Feriado: 1 ponto (nacional, do estado ou da cidade).</li>
       </ul>
       <p>Dia que já aconteceu: conta pelos números do próprio dia. Dia que ainda vai acontecer (ou que ainda não chegou inteiro): conta pelo mesmo dia da semana mais recente com dados.</p>
-      <p>0 ou 1 ponto = tranquilo, 2 = atenção, 3 = alto, 4 = crítico, 5 ou mais = extremo.</p>
+      <p>0 ou 1 ponto = tranquilo, 2 = atenção, 3 = alto, 4 = crítico, 5 ou mais = extremo. O ícone de relógio no canto do dia avisa que o nível mudou com a regra nova.</p>
     </details>
     <div id="mk-corpo" class="protege-foco"></div>
   </section>
@@ -917,6 +918,7 @@
 <script src="js/bloqueios.js?v=0.4.0"></script>
 <script src="js/pedidos.js?v=0.4.0"></script>
 <script src="js/monitoramento.js?v=0.4.0"></script>
+<script src="js/calendario-dia.js?v=0.4.0"></script>
 <script src="js/entregadores.js?v=0.4.0"></script>
 <script src="js/atividades.js?v=0.4.0"></script>
 <script src="js/painel.js?v=0.4.0"></script>
