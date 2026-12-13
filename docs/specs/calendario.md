@@ -84,9 +84,10 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
 
 ### 5. Para planejar o dia (quadros abaixo do detalhe, dois a dois)
 Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada par, o último elemento fica no fim do quadro, alinhado com o quadro vizinho. Os títulos são curtos, para o botão caber na mesma linha.
-- **Ativados rodando nesta semana:**
-  - aprovados nos últimos 30 dias que fizeram a primeira entrega nesta semana;
-  - cada um com "Combinar" e "Criar contato".
+- **Começaram a rodar** (antes "Ativados rodando nesta semana"):
+  - aprovados nos últimos 30 dias que fizeram a primeira entrega nesta semana, cada um com as entregas, a 1ª entrega, "Combinar" e "Criar contato";
+  - aviso com quantos aprovados nos últimos 30 dias ainda não fizeram a 1ª entrega ("um contato agora ajuda a não perder o cadastro");
+  - ao citar, entra como **"Engajamento dos novos entregadores"**: quem começou a rodar e quantos aprovados ainda não entregaram, com a sugestão de chamar para o horário de atenção e acompanhar a 2ª semana.
 - **Bons para combinar o dia:**
   - cada entregador com os turnos (Dia todo, Manhã, Tarde, Noite) e **"Combinar"**;
   - a ordem segue o item 6.3.
@@ -99,14 +100,14 @@ Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada p
   - **as aprovações levam em conta a conversão da cidade** (pergunta do usuário): aprovações = entregadores ativos que faltam ÷ a parte dos aprovados da cidade que começa a entregar em até 14 dias. Cidade com poucos aprovados puxa a conversão para a média de todas as cidades (41%), com peso 10, como no SLA. Texto: "Em Lagarto, cerca de 1 em cada 2 aprovados começa a entregar em até 14 dias: umas 8 aprovações, 4 por semana." A missão "Aprovar N entregadores" usa o mesmo número;
   - botões "Criar missão: aprovar N entregadores" e "Ver cadastros aguardando";
   - o critério fica em "Como é medido", ao passar o mouse.
-- **Entregadores ativos nesta semana** (no lugar de "Parceiros que pesam", pedido do usuário; na largura toda, **com o "Citar"**):
+- **Ativos nesta semana** (no lugar de "Parceiros que pesam", pedido do usuário), **em blocos como "Bons para combinar o dia"**:
   - quem fez pelo menos uma entrega na semana (terça a segunda) na cidade;
-  - colunas: entregador e ID, entregas na semana, dias rodando (de 7), costuma rodar (turno e horas), **encaixe** e SLA, com "Combinar" (some para quem não roda no horário de atenção);
-  - **encaixe** = parte das entregas da semana que caiu no horário de atenção do dia: "encaixa" (50% ou mais), "parcial" (menos de 50%) ou "fora do horário" (0%), com "N entregas nesse horário"; acompanha a faixa escolhida no mapa;
-  - ordem: **Mais entregas** (padrão; empate pelo encaixe) ou **Encaixe no horário** (empate pelas entregas);
+  - cada bloco: nome e ID; "N entregas na semana · X de 7 dias · roda [turno] (horas)"; a linha do **encaixe** ("60% no horário de atenção · encaixa (31 entregas nesse horário)"); os turnos (Dia todo, Manhã, Tarde, Noite) e **"Combinar"**, que somem para quem fica fora do horário;
+  - **encaixe** = parte das entregas da semana que caiu no horário de atenção do dia: "encaixa" (50% ou mais), "parcial" ou "fora do horário" (0%); acompanha a faixa escolhida no mapa;
+  - ordem: **Mais entregas** (padrão; empate pelo encaixe) ou **Encaixe no horário**; mostra 4 e "Ver todos (N)";
   - no topo: "N entregadores rodaram nesta semana; M costumam entregar no horário de atenção";
-  - no celular, cada entregador vira um bloco (nome e entregas na primeira linha; turno; encaixe; Combinar);
   - precisa do resumo por entregador × hora (o mesmo das sugestões, ver Banco).
+- **Ordem dos quadros (dois a dois, alturas parecidas):** Ativos nesta semana | Entregadores novos; Bons para combinar | Começaram a rodar; Tarefas agendadas na largura toda. A Probabilidade não tem quadro próprio: os atrasos previstos e a comparação com ontem e com a semana passada ficam dentro da Previsão para o dia.
 - **Guardado para depois:** oferta × procura por hora (`guardado/oferta-por-horario/`).
 
 ### 6. Planejamento do dia (um quadro só, na largura toda)
@@ -184,17 +185,17 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 - Ao salvar, aparecem logo abaixo o **resumo do planejamento** (item 8) e **"Onde este planejamento aparece"** (item 9).
 
 ### 7. Citar no planejamento
-- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Tarefas agendadas, Entregadores novos e Entregadores ativos nesta semana.
+- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Começaram a rodar, Bons para combinar o dia, Tarefas agendadas, Entregadores novos e Ativos nesta semana.
 - **Como funciona:** o botão liga e desliga, e o texto muda para "Citado no planejamento".
 - **O que grava:** cada quadro citado entra em **"Trabalhado para esse dia"** com uma frase gerada dos números do quadro naquele momento. A frase fica gravada e não muda depois.
 - **O que aparece ao tocar na etiqueta** (no resumo e no quadro da semana do suporte): a frase e, embaixo, os números do quadro gravados naquele momento, um por linha ("rótulo · valor"):
   - **Movimento da cidade** (o mesmo dia da semana passada): pedidos, entregues em até 30 min, pior horário com a % de atraso, de onde veio o atraso, tempo até associar.
   - **Previsão para o dia** (com a probabilidade dentro): pedidos previstos, pico, entregadores ao mesmo tempo no pico (e quantos costumam rodar), atrasos e cancelamentos previstos, com qual dia se parece.
-  - **Ativados rodando nesta semana:** cada entregador com a 1ª entrega e há quantos dias foi aprovado, e a sugestão ("chamar para a noite").
+  - **Começaram a rodar** (citado como "Engajamento dos novos entregadores"): cada entregador com as entregas e a 1ª entrega, quantos aprovados ainda não entregaram e a sugestão de engajamento.
   - **Bons para combinar o dia:** cada entregador com o turno, o SLA e as entregas em 30 dias.
   - **Tarefas agendadas para o dia:** cada tarefa com o motivo, com quem está e a situação; a missão da equipe com o andamento ("2 de 5 aprovados").
   - **Entregadores novos:** começaram a entregar (e antes), pararam, saldo, demanda, conversão da cidade e as aprovações sugeridas.
-  - **Entregadores ativos nesta semana:** os primeiros da ordem escolhida com as entregas e a % no horário, e quantos costumam entregar no horário de atenção.
+  - **Ativos nesta semana:** os primeiros da ordem escolhida com as entregas e a % no horário, e quantos costumam entregar no horário de atenção.
 - No celular, rótulo e valor ficam um embaixo do outro.
 
 ### 8. Resumo do planejamento
