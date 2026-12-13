@@ -133,7 +133,11 @@ Dois blocos:
     - **Atenção na cidade**, com o horário da atenção e, embaixo, a hora de envio da mensagem de convocação ("mensagem de convocação às 17h, no grupo"); os dois ficam num quadro só.
     - **Combinados**: quantos são e o horário de cada um ("Carlos M. · 19h às 22h").
     - **Missão da equipe**.
-    - **Fique de olho em**: tempo até associar, entregadores ativos e entregas por entregador (pedidos previstos ÷ entregadores) do dia.
+    - **Fique de olho em**: só o que está fora do normal, com o motivo embaixo (normal = média do mesmo dia da semana nas 4 semanas anteriores):
+      - tempo até associar: acima de 5 min, ou 1,6 min ou mais acima do normal (a mesma regra do ponto da associação);
+      - entregadores ativos: 10% ou mais abaixo do normal;
+      - entregas por entregador (pedidos previstos ÷ entregadores): 10% ou mais acima do normal.
+      Sem nada fora do normal, o quadro diz "Nada fora do normal". Os limites de 10% são proposta e estão em aberto.
   - **"Trabalhado para esse dia"** (antes "Em trabalho"; mesmo nome no resumo), de volta, em etiquetas com o nome dos quadros citados; tocar numa abre a frase dela logo abaixo (no celular não há "passar o mouse");
   - combinados por turno;
   - avisos que vão sair em cartões (hora em destaque e o texto);
