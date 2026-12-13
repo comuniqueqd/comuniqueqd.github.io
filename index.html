@@ -98,19 +98,20 @@
     <div id="atd-agora"></div>
     <div class="atd-grade">
       <div class="atd-col">
-        <section class="atd-q" aria-labelledby="atd-id-t">
-          <h3 id="atd-id-t"><span class="atd-num" aria-hidden="true">1</span>Qual o ID do entregador?</h3>
-          <p class="sub">Só o ID basta. O Comunique completa o resto.</p>
+        <section class="atd-q atd-idq" aria-label="ID do entregador">
+          <label class="atd-rot" for="atd-id" id="atd-id-t">ID do entregador</label>
           <div class="atd-idbox">
-            <input id="atd-id" class="mono" type="search" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Cole o ID aqui" aria-describedby="atd-id-t">
+            <input id="atd-id" class="mono atd-campo" type="search" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Cole o ID aqui" aria-describedby="atd-id-ajuda">
             <button type="button" class="btn" id="atd-b-rest" aria-expanded="false" aria-controls="atd-rest">Com restrição agora</button>
           </div>
+          <span class="meta" id="atd-id-ajuda">Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.</span>
           <div id="atd-rest" class="protege-foco" hidden></div>
           <div id="atd-entregador" aria-live="polite"></div>
         </section>
         <div id="atd-form" class="atd-q atd-form" hidden></div>
+        <section class="atd-q atd-mural" aria-label="Avisos gerais"><div id="atd-mural" class="protege-foco"></div></section>
+        <section class="atd-q atd-semana" id="atd-semana" aria-label="A semana da cidade" hidden></section>
         <section class="atd-q" aria-labelledby="atd-bairro-t"><h3 id="atd-bairro-t">Valor do bairro</h3><div id="atd-bairro"></div></section>
-        <section class="atd-q atd-mural" aria-labelledby="atd-mural-t"><h3 id="atd-mural-t">Avisos gerais</h3><div id="atd-mural" class="protege-foco"></div></section>
       </div>
       <div class="atd-col">
         <section class="atd-q" aria-labelledby="atd-reg-t"><h3 id="atd-reg-t">Seus registros</h3><div id="atd-registros"></div></section>
@@ -910,6 +911,7 @@
 <script src="js/base.js?v=0.4.0"></script>
 <script src="js/icones.js?v=0.4.0"></script>
 <script src="js/inicio.js?v=0.4.0"></script>
+<script src="js/semana.js?v=0.4.0"></script>
 <script src="js/atendimento.js?v=0.4.0"></script>
 <script src="js/ativacao.js?v=0.4.0"></script>
 <script src="js/bloqueios.js?v=0.4.0"></script>

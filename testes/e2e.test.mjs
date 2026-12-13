@@ -115,6 +115,9 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.8-tempo-estabelecimento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.2.0-tarefas-pessoais.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.3.0-atendimento-e-parceiros.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.4.1-aviso-cadastro.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0-calendario.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0b-planejamento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -2310,10 +2313,10 @@ try {
       await esperar(t, "#atd-bairro select option[value='LAGARTO - SE']"); await t.selectOption("#atd-bairro select", "LAGARTO - SE");
       const nomes = await t.$$eval("#atd-bairros option", (l) => l.map((o) => o.value).slice(0, 2));
       ok(!(await t.isVisible("#atd-bairro .fe-comparar-campo")), "0.1.2: o 2º bairro só aparece ao marcar a caixinha");
-      await t.fill("#atd-bairro input[type=search] >> nth=0", nomes[0]); await t.check("#atd-bairro .fe-comparar input[type=checkbox]");
+      await t.fill("#atd-bairro input[type=search] >> nth=0", nomes[0]); await t.click("#atd-bairro .vb-cmp:has-text('Comparar com o bairro do pedido')");
       await t.fill("#atd-bairro .fe-comparar-campo input", nomes[1]);
       ok(nomes.length === 2 && await esperar(t, "#atd-bairro .fe-comparar-campo .fe-dif"), "0.1.2: marcar a caixinha e digitar outro bairro mostra o ajuste");
-      await t.uncheck("#atd-bairro .fe-comparar input[type=checkbox]"); await t.fill("#atd-bairro input[type=search] >> nth=0", ""); }
+      await t.click("#atd-bairro .vb-cmp:has-text('Tirar a comparação')"); await t.fill("#atd-bairro input[type=search] >> nth=0", ""); }
     ok(await esperar(t, "#atd-entregador button.verde:text-is('Enviar cadastro')"), "0.1.2: ID novo pode enviar cadastro (0.3.0: verde)");
     { const b = await t.$$eval("#atd-entregador .actions button", (l) => l.map((x) => x.textContent.trim()));
       const ord = ["Enviar cadastro", "Nova restrição", "Registrar adicional", "Resolução com parceiro"].map((x) => b.indexOf(x));
@@ -2362,15 +2365,34 @@ try {
       ok(await esperar(t6, "#atd-entregador button.verde:text-is('Reenviou')") && !(await t6.$("#atd-entregador button:text-is('Encerrar a tentativa')")), "0.3.0: o suporte tem Reenviou e não encerra");
       await t6.click("#atd-entregador button:text-is('Reenviou')");
       ok(await esperar(t6, "#atd-mudou"), "0.3.0: Reenviou abre a pergunta com o que mudou");
-      ok(await esperar(t6, "#atd-mural .atd-mural-vazio:has-text('Aproveita que tá vazio')"), "0.3.0: mural vazio convida a fazer um aviso");
-      await t6.click("#atd-mural button:text-is('Fazer um aviso')");
-      ok(await esperar(t6, "#atd-mural .chip:text-is('24 h')"), "0.3.0: o aviso pode ficar 24 h");
-      await t6.fill("#atd-mural-texto", "Aviso do mural e2e"); await t6.click("#atd-mural .chip:text-is('24 h')");
+      ok(await esperar(t6, "#atd-mural .atd-mural-vazio:has-text('Nenhum aviso agora.')"), "0.3.0/0.5.0: mural vazio diz que não há aviso");
+      await t6.click("#atd-mural-novo");
+      ok(await esperar(t6, "#atd-mural .mu-c:text-is('24 h')"), "0.3.0: o aviso pode ficar 24 h");
+      await t6.fill("#atd-mural-texto", "Aviso do mural e2e"); await t6.click("#atd-mural .mu-c:text-is('24 h')");
       await t6.screenshot({ path: path.join(AQUI, "prints", "p5-atendimento-mural.png"), fullPage: true });
       await t6.click("#atd-mural button:text-is('Publicar aviso')");
       ok(await esperar(t6, "#atd-mural :text('Aviso do mural e2e')", 10000), "0.3.0: o aviso publicado aparece no mural");
       ok(!(await t6.$("#atd-agora :text('Aviso do mural e2e')")), "0.3.0: e não repete no Acontecendo agora");
       await t6.close();
+      // 0.5.0 (spec do Calendário, item 10): "A semana em [cidade]" na tela do suporte
+      { await dq3.query(`insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, por_nome, observacao) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 18, 21, true, 'Responsável Teste', 'Chuva forte no fim da tarde') on conflict (cidade, dia) do update set atencao_de = 18, atencao_ate = 21, convocacao = true`);
+        await dq3.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500a', 'Combinado Com Valor', 'noite', 18, 21, 17.5, 'turno'), ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500b', 'Combinado Sem Valor', 'noite', 18, 21, null, null) on conflict do nothing`);
+        const w = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(w, "#atd-id");
+        ok(await esperar(w, "#atd-semana:not([hidden]) .wk-d", 10000), "0.5.0: a tela do suporte tem A semana em [cidade]");
+        ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
+        const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.id));
+        const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /atd-semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
+        ok(iid >= 0 && iid < iav && iav < ise && ise < ibr, "0.5.0: ordem ID, Avisos gerais, A semana, Valor do bairro (" + ordem.join(" | ") + ")");
+        const dias = await w.$$("#atd-semana .wk-d"); await dias[1].click();
+        ok(await esperar(w, "#atd-semana .wk-det :text('Combinados')", 10000), "0.5.0: o dia com planejamento mostra Combinados");
+        const tx = await w.$eval("#atd-semana", (n) => n.innerText);
+        ok(tx.includes("Combinado Com Valor") && tx.includes("Combinado Sem Valor") && !/R\$/.test(tx), "0.5.0: Combinados sem valores em R$");
+        await w.screenshot({ path: path.join(AQUI, "prints", "p6-semana-suporte.png"), fullPage: true });
+        await w.click("#atd-semana .wk-min");
+        ok(await esperar(w, "#atd-semana .wk-min:has-text('Ver detalhes')"), "0.5.0: Reduzir esconde os detalhes e vira Ver detalhes");
+        await w.setViewportSize({ width: 360, height: 800 });
+        ok(await w.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "0.5.0: a tela do suporte não rola para o lado a 360 px");
+        await w.close(); }
       const a6 = await abrir(admin, "#inicio");
       ok(await a6.$eval("nav.modulos a[data-mod=atendimento]", (n) => n.hidden), "0.3.0: Atendimento não aparece na barra para o moderador");
       await esperar(a6, "button.hoje-atd"); await a6.click("button.hoje-atd");
