@@ -168,3 +168,14 @@ Dois blocos:
 - **Categoria:** aviso da cidade, nível de som 2. O suporte pode silenciar nas preferências.
 - **Se houver planejamento:** o suporte não recebe este aviso; o planejamento já aparece no quadro da semana dele.
 - **Dúvidas abertas:** os limites de "muito fora da curva"; quem do suporte recebe (quem segue ou registra na cidade × todo o suporte).
+
+## Sugestões de entregadores para combinar: horário, quantidade e SLA (13/12, pedido do usuário)
+
+- **Regra:** toda sugestão de entregador para combinado (o campo do ID com os "Mais indicados" e o quadro "Bons entregadores para combinar o dia") leva em conta os três juntos e mostra os melhores primeiro:
+  - **horário**: quantas entregas ele fez, nos últimos 30 dias, dentro do horário que o dia precisa (o horário de atenção escolhido; sem horário escolhido, o pico do dia), e que parte das entregas dele cai nesse horário;
+  - **quantidade**: o número de entregas nesse horário;
+  - **SLA**: % das entregas em até 30 min.
+- **Nota de encaixe (proposta):** 50% quantidade no horário (comparada com quem mais fez), 30% SLA (de 80% a 100%) e 20% parte das entregas dele no horário. O SLA de quem fez poucas entregas puxa para a média (90%), para um novo com 3 entregas e 100% não passar na frente de quem fez 40 com 94%.
+- **Na tela:** cada sugestão diz "encaixe ótimo / bom / fraco" e o porquê: "41 entregas das 19h às 22h · 180 em 30 dias · SLA 94%". O título diz o horário usado ("Mais indicados para qua 16/12, das 19h às 22h").
+- **Fica de fora:** quem já está combinado; quem está com restrição que não termina antes do horário.
+- **Dúvidas abertas:** os pesos (50/30/20) e os cortes de ótimo (0,70) e bom (0,45); conferir com os dados reais antes de fechar.
