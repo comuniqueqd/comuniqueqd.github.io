@@ -70,3 +70,8 @@ Dois blocos:
 - **Oferta × procura por hora** no dia (já guardada em `guardado/oferta-por-horario/`): mostra onde faltam entregadores e casa com a convocação.
 - **Como foi o dia planejado**: depois que o dia passa, o resultado ao lado do planejado (combinados que rodaram, convocação feita, SLA do dia).
 - **Parceiros que costumam pesar naquele dia da semana** (lojas com mais atraso nas últimas 4 semanas, no mesmo dia).
+
+### Ajuste no planejamento (13/12, depois da 1ª prévia)
+- Sem as descrições embaixo de "Mensagem de convocação" e "Atenção na cidade".
+- "Mensagem de convocação" ganha um horário sugerido (das / até), tirado do mapa de calor da cidade para aquele dia da semana; o aviso geral leva esse horário.
+- Bloco separado **Combinar com entregadores**: quantos a sugestão indica, quantos serão convocados (editável), horário sugerido para combinar (mapa de calor) e a lista de quem já está combinado ou será convidado (situação "combinado" / "a convidar"; adicionar pelo ID e tirar).
