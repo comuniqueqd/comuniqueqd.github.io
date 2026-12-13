@@ -474,6 +474,12 @@
       if (m === "ficha") App.abrirFicha?.(alvo); else App.abrirCadastro?.(alvo);
       return;
     }
+    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>)
+    const resto = location.hash.split("/");
+    if (m === "monitoramento" && a === "calendario" && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
+      App.monitoramento.abrirCalendario(decodeURIComponent(resto[2]), decodeURIComponent(resto[3]));
+      history.replaceState(null, "", "#monitoramento/calendario");
+    }
     // 008c: telas que foram juntadas a outras continuam abrindo (links antigos, favoritos)
     const ap = APELIDOS[`${m}/${a}`] ?? (a ? null : APELIDOS[m]);
     let alvo = null;
@@ -588,6 +594,7 @@
         enviarUso();
         rpc("verificar_tarefas").catch((e) => console.error("verificar_tarefas", e));
         rpc("verificar_novas_tentativas").catch((e) => console.error("verificar_novas_tentativas", e));  // 0.3.0: reprovado há 7 dias
+        if (papelBloq()) rpc("verificar_avisos_calendario").catch((e) => console.error("verificar_avisos_calendario", e));  // 0.5.0: avisos do calendário (itens 11 e 12)
         rpc("verificar_primeiros_pedidos").catch((e) => console.error("verificar_primeiros_pedidos", e));  // 0.3.0: primeiro pedido do parceiro
         rpc("gerar_recorrentes").catch((e) => console.error("gerar_recorrentes", e));  // 009d3: tarefas que se repetem  // 009d2: sem dono na metade do prazo / atrasadas  // 008d: só olha as previsões de quem chamou
         rpc("pessoas").then((d) => (S.pessoas = d)).catch(() => {});
