@@ -211,11 +211,10 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Onde e para quem:** no Atendimento, num **quadro separado** (decisão do usuário). Ordem da coluna da esquerda: quadro do ID → **Avisos gerais** → **A semana em [cidade]** → **Valor do bairro** (hoje os Avisos gerais ficam depois do Valor do bairro; passam para cima). É só leitura: o suporte não edita nada.
 - **Por enquanto o suporte só vê este quadro da semana** na tela inicial; o Calendário inteiro fica para depois (decisão do usuário). "Ver o calendário" sai do quadro até lá.
 - **Quadro do ID mais fino** (pedido do usuário, vale para o Atendimento de hoje): o rótulo pequeno "ID do entregador" no lugar do título numerado "1 Qual o ID do entregador?", o campo com borda de 1 px e letra de tamanho normal (hoje é 22 px com borda grossa), o botão "Com restrição agora" do mesmo tamanho do campo e, embaixo, a frase "Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.". Comportamento igual ao de hoje.
-- **"Seus registros" mais achatado** (pedido do usuário, para o quadro da semana caber sem empurrar o resto da tela):
-  - os três números viram uma linha fina de pílulas: "0 hoje · 20 nesta semana · 0 esperando os dados de amanhã";
-  - cada registro em **uma linha só**: tipo, ID encurtado (começo…fim, com Copiar), situação em etiqueta pequena e a hora à direita ("hoje 17:47", "ontem 16:28", ou a data);
-  - mostra os 3 mais recentes e "Ver todos (N)" abre o resto ali mesmo;
-  - no celular a linha quebra em duas (tipo e ID em cima; situação e hora embaixo).
+- **"Seus registros" mais enxuto, continua na coluna da direita** (pedido do usuário):
+  - os três números numa linha de texto: "0 hoje · 20 na semana · 0 esperando dados" (o "esperando" explica ao passar o mouse);
+  - cada registro em **uma linha só**, cabendo na coluna lateral: tipo, ID encurtado (4 primeiros…4 últimos) com o ícone de copiar, situação curta em etiqueta ("Aprovado", "Novo contato"; a situação inteira ao passar o mouse) e a hora ("ontem 17:47");
+  - mostra os 3 mais recentes e "Ver todos (N)" abre o resto ali mesmo.
 - **"A semana em [cidade]":**
   - 7 dias (hoje e os 6 seguintes), com a cor do nível e até 3 ícones; o dia com planejamento mostra o ícone de planejado;
   - a cidade é a escolhida da última vez, guardada no navegador; na 1ª vez, é a cidade em que o suporte mais registrou;
