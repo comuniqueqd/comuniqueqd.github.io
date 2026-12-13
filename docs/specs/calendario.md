@@ -73,7 +73,7 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
   - pedidos previstos, em faixa;
   - entregadores no dia (o texto diz quantos costumam rodar);
   - tempo até associar previsto;
-  - por turno: pedidos, entregadores necessários ao mesmo tempo (até 2,5 pedidos por entregador na hora mais cheia, número provisório até termos as entregas por entregador e hora; ver "Conferência nos dados reais") e o turno em que falta gente.
+  - por turno: pedidos, entregadores necessários (pela **regra do tamanho da rota**, abaixo) e o turno em que falta gente.
   - **A Probabilidade para o dia entra aqui** (decisão do usuário): pedidos e atrasos olhando o dia anterior e o mesmo dia da semana passada viram uma linha da Previsão.
 - **Correções de dados:**
   - os pedidos do mês passado e a média de 4 semanas passam a vir do banco (`monitor_calendario`);
@@ -115,7 +115,8 @@ Ordem: Combinar com entregadores → Missão para o dia → Avisos para a equipe
 
 #### 6.2 Combinar com entregadores
 - **Sugestão de quantos combinar:** é o número **a mais** do que costuma rodar.
-  - Cálculo: entregadores necessários ao mesmo tempo no pico do turno mais cheio (até 2,5 pedidos por entregador) menos a média dos que rodaram nesse horário nas últimas 4 vezes do mesmo dia da semana.
+  - Cálculo: entregadores necessários no pico do turno mais cheio pela **regra do tamanho da rota** menos a média dos que rodaram nesse horário nas últimas 4 vezes do mesmo dia da semana.
+  - **Regra do tamanho da rota** (no lugar dos "2,5 pedidos por entregador", pedido do usuário): o tamanho da rota é quantos pedidos saem juntos com o mesmo entregador (a mesma regra de "rota com vários pedidos" do Monitoramento). Com rotas de até **1,25 pedido em média** na hora, o atraso fica no normal; acima disso sobe (ver a conferência). Entregadores necessários na hora = pedidos previstos na hora ÷ 1,25 ÷ rotas que cada entregador faz por hora naquele horário (tirado do histórico da cidade). Na tela: "No pico das 19h, as rotas estão saindo com 1,4 pedido em média: faltam entregadores para baixar para 1,25".
   - Texto: "+6 entregadores · a mais do que costuma rodar: no pico da noite precisa de 24 ao mesmo tempo e, nas últimas 4 quartas, rodaram 18".
 - **"Serão convocados":** o número fica editável.
 - **Horário sugerido para combinar:** vem do mapa de calor do item 6.5.
@@ -288,6 +289,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - passa a devolver a média e a referência do tempo até associar, por dia e por turno;
   - aplica as regras novas do tempo de entrega e da associação (até 2 pontos);
   - devolve a previsão por turno e os entregadores que costumam rodar no pico.
+- **Resumo novo por cidade × dia × hora** (`pedidos_resumo_hora` ou equivalente), calculado no envio antes da limpeza: pedidos, rotas (saídas), entregadores distintos, pedidos por rota e atrasos. Alimenta a regra do tamanho da rota e as sugestões por horário.
 - **`planejamentos_dia`** ganha:
   - `citados` jsonb `[{quadro, frase}]`;
   - `combinados` jsonb (id, nome, turno, de, até, valor, forma, quem, quando);
@@ -334,7 +336,18 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 
 - **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar. As regras novas avisam bem menos e acertam bem mais. Elas valem para o "Fique de olho", para o aviso ao responsável (item 11) e para o aviso ao suporte (item 12).
 - **Sugestões de entregadores:** puxar o SLA de quem fez poucas entregas para a média melhora a previsão do SLA da semana seguinte (correlação 0,59 → 0,65; erro médio 4,9 → 4,6 pontos). Quem fez menos de 10 entregas teve 94% no período e 89% na semana seguinte: o número bruto engana. A média certa hoje é 94%, não 90%. O peso do horário (50%) e da parte das entregas no horário (20%) só podem ser conferidos depois do resumo por entregador × hora.
-- **Entregadores necessários (2,5 por entregador):** sem as entregas por entregador e hora, não dá para conferir. Por dia, o atraso sobe quando passa de 12 entregas por entregador ativo (12% → 16%). Fica como número provisório e é conferido quando o resumo por hora existir.
+- **Tamanho da rota (no lugar dos 2,5):** nos últimos 9 dias (todos os pedidos ainda estão no banco), por cidade × hora:
+
+  | Pedidos por rota na hora | Horas | % acima de 30 min |
+  |---|---|---|
+  | 1,0 a 1,1 | 131 | 8,2% |
+  | 1,1 a 1,25 | 151 | 8,2% |
+  | 1,25 a 1,4 | 127 | 11,9% |
+  | 1,4 a 1,6 | 54 | 16,1% |
+  | 1,6 a 2,0 | 25 | 22,7% |
+  | 2,0 ou mais | 9 | 35,8% |
+
+  Na média, as rotas saem com 1,2 pedido (pico de 1,31 às 12h). Até 1,25 o atraso não muda; daí para cima ele sobe a cada faixa. Por isso o limite é **1,25** e "2,5 por entregador" sai da spec. Precisa de um resumo novo por cidade × hora (pedidos, rotas, entregadores, atraso), calculado no envio dos dados, porque os pedidos sem sinal são apagados depois de 7 dias.
 - **Entregadores novos:** não conferido (precisa de mais semanas de aprovações com o Tableau).
 
 ## Decisões do usuário (13/12/2026)
@@ -350,4 +363,5 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 ## Dúvidas abertas
 
 1. Os limites novos do "Fique de olho" e do aviso ao suporte (tabela acima) ficam assim?
-2. O critério dos entregadores novos e os 2,5 pedidos por entregador ficam provisórios até o resumo por entregador × hora existir?
+2. O critério dos entregadores novos fica provisório até termos mais semanas de dados?
+3. O limite do tamanho da rota fica em 1,25 pedido por rota?
