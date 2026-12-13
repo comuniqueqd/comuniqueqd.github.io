@@ -2333,7 +2333,7 @@ try {
     await x.evaluate(() => { location.hash = "#preencher/cadastro?id=ext99887&nome=Ciclano+Ext&cidade=Lagarto+-+SE"; });
     await x.waitForFunction(() => document.querySelector("#f-idapp")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     const c = await x.evaluate(() => ({ h: location.hash, id: document.querySelector("#f-idapp").value, cid: document.querySelector("#f-cidade").value }));
-    ok(c.h === "#ativacao/pendentes" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
+    ok(c.h === "#ativacao/novo" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
     await x.evaluate(() => { location.hash = "#preencher/adicional?id=ext99887&nome=Ciclano+Ext"; });
     await x.waitForFunction(() => document.querySelector("#fi-id")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     ok(await x.evaluate(() => location.hash === "#financeiro/adicional" && document.querySelector("#fi-id").value === "ext99887"), "009t: e o Registrar adicional");
@@ -2478,8 +2478,8 @@ try {
         const w = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(w, "#atd-id");
         ok(await esperar(w, "#atd-semana:not([hidden]) .wk-d", 10000), "0.5.0: a tela do suporte tem A semana em [cidade]");
         ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
-        const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.id));
-        const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /atd-semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
+        const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.querySelector("h3")?.textContent || n.id));
+        const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /A semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
         ok(iid >= 0 && iid < iav && iav < ise && ise < ibr, "0.5.0: ordem ID, Avisos gerais, A semana, Valor do bairro (" + ordem.join(" | ") + ")");
         const dias = await w.$$("#atd-semana .wk-d"); await dias[1].click();
         ok(await esperar(w, "#atd-semana .wk-det :text('Combinados')", 10000), "0.5.0: o dia com planejamento mostra Combinados");

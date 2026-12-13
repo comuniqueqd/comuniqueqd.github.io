@@ -411,7 +411,7 @@
       avisos.length ? el("ul", { class: "mu-lista" }, avisos.map((a) => el("li", {}, el("span", { class: "mu-h", text: `até ${ateHora(a.expira_em)}` }),
         el("span", { class: "mu-t" }, a.texto, el("small", {}, `${a.meu ? "você" : a.criado_por_nome || "—"} · ${quando(a.criado_em)}`, ...encerrar(a))))))
         : el("p", { class: "mu-vazio atd-mural-vazio", text: "Nenhum aviso agora." }),
-      M.aberto ? form() : null);
+      ...(M.aberto ? [form()] : []));
   }
 
   function render() {
