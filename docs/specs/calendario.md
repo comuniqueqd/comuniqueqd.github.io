@@ -143,3 +143,18 @@ Dois blocos:
   - avisos que vão sair em cartões (hora em destaque e o texto);
   - observação em destaque;
   - "Dúvidas sobre o dia: fale com [nome]".
+
+## Aviso automático quando não há planejamento (13/12, pedido do usuário)
+
+- **Pedido:** quando um dia tem horário com mais problema e ninguém fez o planejamento, o responsável pela cidade recebe um aviso para dar uma olhada nos indicativos.
+- **Quando avisa:** o dia não tem planejamento e tem pelo menos uma destas coisas:
+  - nível atenção ou pior no calendário;
+  - um horário marcado como de mais problema (atrasos ou cancelamentos acima do normal no mapa do dia);
+  - algum item do "Fique de olho em" fora do normal (tempo até associar, entregadores ativos, entregas por entregador).
+- **Para quem:** o responsável pela cidade (`responsavel_cidade_email`); sem responsável, os moderadores. Os sub-responsáveis também recebem.
+- **Quando:** na véspera, às 14h (Brasília), uma vez por dia e cidade. Se o dia chegar ainda sem planejamento, um 2º aviso às 9h do próprio dia. Fazer o planejamento cancela os avisos que ainda não saíram.
+- **O que diz:** "Quarta 16/12 em Lagarto ainda sem planejamento: horário com mais problema das 19h às 22h; entregadores ativos 11% abaixo do normal." (só os indicativos fora do normal), com o botão "Planejar este dia" (abre o Calendário no dia).
+- **Categoria:** aviso pessoal do responsável (não se silencia), nível de som 3.
+- **Sem cron:** a rotina de 5 min do front (`verificar_*`) chama a função que confere e grava o aviso, como `verificar_previsoes()`; a marca de "já avisado" fica no dia e cidade.
+- **Na tela do suporte:** o dia de risco sem planejamento continua dizendo "Sem planejamento para este dia. O responsável pela cidade já foi avisado."
+- **Dúvidas abertas:** horários do aviso (véspera 14h e dia 9h são proposta); avisar também os sub-responsáveis ou só o responsável.
