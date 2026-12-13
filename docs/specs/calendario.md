@@ -179,3 +179,4 @@ Dois blocos:
 - **Na tela:** cada sugestão diz "encaixe ótimo / bom / fraco" e o porquê: "41 entregas das 19h às 22h · 180 em 30 dias · SLA 94%". O título diz o horário usado ("Mais indicados para qua 16/12, das 19h às 22h").
 - **Fica de fora:** quem já está combinado; quem está com restrição que não termina antes do horário.
 - **Dúvidas abertas:** os pesos (50/30/20) e os cortes de ótimo (0,70) e bom (0,45); conferir com os dados reais antes de fechar.
+- **Títulos curtos (13/12, pedido do usuário):** para o "Citar no planejamento" caber na linha do título: "Ativados rodando nesta semana" (antes "Ativados há pouco que começaram a rodar nesta semana"), "Bons para combinar o dia" (antes "Bons entregadores para combinar o dia") e "Entregadores novos" (antes "Entregadores novos começando").
