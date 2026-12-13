@@ -123,9 +123,9 @@ begin
       'por_dia', (select coalesce(jsonb_agg(jsonb_build_object('dia', dia, 'pedidos', pedidos, 'atraso', atraso,
                     'total', round(soma_total / nullif(n_total, 0), 1)) order by dia desc), '[]') from e),
       'semana', (select coalesce(jsonb_agg(jsonb_build_object('dow', dow, 'possiveis', possiveis, 'rodou', rodou, 'pedidos', pedidos) order by dow), '[]') from sem),
-      'horas', (select coalesce(jsonb_agg(jsonb_build_object('hora', ch.hora, 'pedidos', coalesce(eh.pedidos, 0), 'atraso', coalesce(eh.atraso, 0),
-                    'dias', coalesce(eh.dias, 0), 'cidade_pct', round(ch.pedidos * 100.0 / ctot.n, 1)) order by ch.hora), '[]')
-                  from ch cross join ctot left join eh on eh.hora = ch.hora),
+      'horas', (select coalesce(jsonb_agg(jsonb_build_object('hora', coalesce(ch.hora, eh.hora), 'pedidos', coalesce(eh.pedidos, 0), 'atraso', coalesce(eh.atraso, 0),
+                    'dias', coalesce(eh.dias, 0), 'cidade_pct', coalesce(round(ch.pedidos * 100.0 / ctot.n, 1), 0)) order by coalesce(ch.hora, eh.hora)), '[]')
+                  from ch full join eh on eh.hora = ch.hora cross join ctot),
       'lojas', (select coalesce(jsonb_agg(jsonb_build_object('loja', loja, 'pedidos', pedidos, 'atraso', atraso, 'total', round(total, 1))
                     order by pedidos desc), '[]') from lj))
     from tot, cid, ant);

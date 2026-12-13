@@ -2049,7 +2049,8 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .de-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .de-col h5 { margin: 0; }
 .tl-bar.de-aus .tl-h, .tl-bar.de-aus .tl-v { color: var(--bad); font-weight: 600; }
-.tl-bar.de-dia { grid-template-columns: 64px minmax(0, 1fr) 140px; }
+.hoje-de .tl-bar { grid-template-columns: 36px minmax(0, 1fr) 160px; }
+.tl-bar.de-dia { grid-template-columns: 64px minmax(0, 1fr) 160px; }
 .tl-comp dd.de-zero { color: var(--muted); font-weight: 400; }
 @media (max-width: 760px) { .de-grade { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
