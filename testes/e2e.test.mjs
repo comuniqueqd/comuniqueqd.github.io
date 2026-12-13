@@ -246,10 +246,12 @@ try {
   const s = await abrir(sup, "#novo");
   await esperar(s, "#v-novo:not([hidden])");
   const abas = await s.$$eval("nav.tabs a:not([hidden])", (as) => as.map((x) => x.dataset.view));
-  ok(JSON.stringify(abas) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("#v-pendentes #v-novo #form"), "0.4.0: suporte vê Cadastros (Novo cadastro em cima, Pendentes embaixo) e Histórico: " + abas);
+  ok(JSON.stringify(abas) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("#v-novo #form"), "0.4.1: o Novo cadastro é tela própria (abas Pendentes e Histórico): " + abas);
   await s.fill("#f-idapp", "1a2b3c4d5e6f"); await s.fill("#f-cidade", "LAGARTO - SE"); await s.fill("#f-obs", "Documentos pelo WhatsApp");
   await s.click("#b-enviar");
-  ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "após enviar, vai para Pendentes com o cadastro destacado");
+  ok(await esperar(s, "#v-novo:not([hidden]) #cad-hoje .topo-lista li:has-text('1a2b3c4d5e6f')"), "0.4.1: depois de enviar, continua no Novo cadastro e o enviado aparece em Seus últimos envios");
+  await ir(s, "#ativacao/pendentes");
+  ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "em Pendentes, o cadastro enviado aparece destacado");
   ok((await texto(s, ".card.destaque")).includes("Aguardando análise"), "card mostra a situação Aguardando análise");
   { const tx = await texto(s, ".card.destaque .linha-cad-info"); ok(/esperando há /.test(tx), "card mostra há quanto tempo espera: " + tx); }
   { const dest = await texto(s, ".card.destaque"); ok(/ID|1a2b3c4d5e6f/i.test(dest) && !dest.includes("Sem nome") && !dest.includes("revisar"), "0.1.0: o cadastro mostra o ID, sem nome e sem a marca revisar: " + dest.slice(0, 80)); }
@@ -262,13 +264,13 @@ try {
   ok(await esperar(s, "#form-erro:not([hidden])"), "ID repetido é com restrição: " + (await texto(s, "#form-erro")));
   ok((await texto(s, "#form-erro")).includes("já está cadastrado") && !(await texto(s, "#form-erro")).includes("CPF") && !(await s.isVisible("dialog.janela")), "009s: ID repetido só é recusado, sem citar CPF");
   await s.fill("#f-idapp", "abc12345"); await s.click("#b-enviar");
-  await esperar(s, "#v-pendentes:not([hidden]) .card.destaque");
-  await s.fill("#f-idapp", "x").catch(() => {});
-  await ir(s, "#novo"); await s.fill("#f-idapp", "zzz99881"); await s.fill("#f-cidade", "ITABAIANA - SE"); await s.click("#b-enviar");
-  await esperar(s, "#v-pendentes:not([hidden]) .card.destaque");
+  await esperar(s, "#cad-hoje .topo-lista li:has-text('abc12345')");
+  await s.fill("#f-idapp", "zzz99881"); await s.fill("#f-cidade", "ITABAIANA - SE"); await s.click("#b-enviar");
+  await esperar(s, "#cad-hoje .topo-lista li:has-text('zzz99881')");
+  ok((await s.$$("#cad-hoje .topo-lista li")).length === 3, "0.4.1: Seus últimos envios mostra os 3 cadastros");
+  await ir(s, "#ativacao/pendentes");
   await s.waitForFunction(() => document.querySelectorAll("#queue .card").length === 3, null, { timeout: 8000 }).catch(() => {});
   ok((await s.$$("#queue .card")).length === 3, "suporte vê os 3 cadastros que enviou");
-  ok(await esperar(s, "#cad-hoje .topo-lista li") && (await s.$$("#cad-hoje .topo-lista li")).length === 3, "0.4.0: 'Você enviou hoje' mostra os 3 cadastros do dia");
   ok(!(await s.isVisible("#queue >> text=Aprovar")), "suporte não tem botão Aprovar");
 
   // 4. monitorador decide
@@ -503,7 +505,7 @@ try {
   const abasB = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
   { await ir(s, "#ativacao"); await esperar(s, "#v-novo:not([hidden])");
     const abasA = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
-    ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Cadastros"), "0.4.0: Ativação abre em Cadastros, com o número dos pendentes: " + abasA);
+    ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Pendentes"), "0.4.1: Ativação abre em Pendentes, com o número dos pendentes: " + abasA);
     await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])"); }
   ok(JSON.stringify(abasB) === JSON.stringify(["novo", "tratativas", "historico"]), "0.4.0: Restrições, Tratativas e Histórico (sem Atenção e sem Consultar nas abas): " + abasB);
   ok(await s.isVisible("#v-bq-novo #v-bq-ativos") && await s.isVisible("nav.tabs form.consulta-abas input"), "0.4.0: Com restrição agora embaixo da Nova restrição, e o campo Consultar na linha das abas");
@@ -1417,7 +1419,7 @@ try {
       await dc.end();
       const total = (await m.$("#inicio-hoje .hoje-cads.vazio")) ? 0 : Number(await texto(m, "#inicio-hoje .hoje-cads-n > b"));
       ok(!(await m.$("#inicio-hoje .hoje-cads-cid .btn.zero")), "0.3.0: o quadro de cadastros não mostra cidades com 0");
-      await (await m.$("#inicio-hoje .hoje-equipe"))?.screenshot({ path: path.join(AQUI, "prints", "e13-da-equipe.png") });
+      await m.locator("#inicio-hoje .hoje-equipe").first().screenshot({ path: path.join(AQUI, "prints", "e13-da-equipe.png") }).catch(() => {});
       ok(total === esperado, `0.1.4: quadro de cadastros aguardando aprovação com o total das cidades dele (${total} × ${esperado}, ${minhas})`);
       await m.click("#inicio-hoje .hoje-cads > button:is(:text-is('Ir para a fila'), :text-is('Ver a fila'))");
       ok(await esperar(m, "#v-pendentes:not([hidden]) #pend-tiles .ativo:has-text('Aguardando análise')"), "0.1.4: Ir para a fila abre Pendentes filtrado em Aguardando análise");
