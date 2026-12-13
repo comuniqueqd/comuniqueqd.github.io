@@ -211,6 +211,12 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Onde e para quem:** no Atendimento, num **quadro separado** (decisão do usuário). Ordem da coluna da esquerda: quadro do ID → **Avisos gerais** → **A semana em [cidade]** → **Valor do bairro** (hoje os Avisos gerais ficam depois do Valor do bairro; passam para cima). É só leitura: o suporte não edita nada.
 - **Por enquanto o suporte só vê este quadro da semana** na tela inicial; o Calendário inteiro fica para depois (decisão do usuário). "Ver o calendário" sai do quadro até lá.
 - **Quadro do ID mais fino** (pedido do usuário, vale para o Atendimento de hoje): o rótulo pequeno "ID do entregador" no lugar do título numerado "1 Qual o ID do entregador?", o campo com borda de 1 px e letra de tamanho normal (hoje é 22 px com borda grossa), o botão "Com restrição agora" do mesmo tamanho do campo e, embaixo, a frase "Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.". Comportamento igual ao de hoje.
+- **"Valor do bairro" mais fino** (pedido do usuário, mesmo jeito do quadro do ID; comportamento igual ao de hoje):
+  - sem a caixa tracejada dentro do quadro: Cidade e Bairro lado a lado, rótulos pequenos, campos com borda de 1 px e letra normal;
+  - o resultado numa linha: "Povoado Alto · R$ 12,99 para o entregador", com "valor R$ 14,99 − taxa do log R$ 2,00" pequeno embaixo;
+  - a caixinha "Comparar com o bairro do pedido" vira um link "+ Comparar com o bairro do pedido" ("− Tirar a comparação" quando aberto); aberto, o 1º campo passa a se chamar "Bairro onde entregou" e aparece "Bairro que o cliente colocou no pedido" na largura toda;
+  - o ajuste numa faixa verde clara: "Ajuste: R$ 5,50 a mais para o entregador" (ou "Mesmo valor: sem ajuste." / "O bairro do pedido paga mais: sem ajuste.");
+  - no celular, Cidade e Bairro um embaixo do outro.
 - **"Seus registros" mais enxuto, continua na coluna da direita** (pedido do usuário):
   - os três números numa linha de texto: "0 hoje · 20 na semana · 0 esperando dados" (o "esperando" explica ao passar o mouse);
   - cada registro em **uma linha só**, cabendo na coluna lateral: tipo, ID encurtado (4 primeiros…4 últimos) com o ícone de copiar, situação curta em etiqueta ("Aprovado", "Novo contato"; a situação inteira ao passar o mouse) e a hora ("ontem 17:47");
