@@ -96,6 +96,7 @@ Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada p
   - demanda e tempo até associar;
   - o gráfico "Começaram e pararam por semana" (8 semanas);
   - o veredito "bom" ou "ainda é pouco: continue aprovando", com as aprovações por semana sugeridas;
+  - **as aprovações levam em conta a conversão da cidade** (pergunta do usuário): aprovações = entregadores ativos que faltam ÷ a parte dos aprovados da cidade que começa a entregar em até 14 dias. Cidade com poucos aprovados puxa a conversão para a média de todas as cidades (41%), com peso 10, como no SLA. Texto: "Em Lagarto, cerca de 1 em cada 2 aprovados começa a entregar em até 14 dias: umas 8 aprovações, 4 por semana." A missão "Aprovar N entregadores" usa o mesmo número;
   - botões "Criar missão: aprovar N entregadores" e "Ver cadastros aguardando";
   - o critério fica em "Como é medido", ao passar o mouse.
 - **Parceiros que pesam no dia da semana**, em teste e **sem o "Citar"**:
@@ -244,8 +245,9 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
     - **Combinados:** quantos são e o horário de cada um ("Carlos M. · 19h às 22h"), sem valor.
     - **Missão da equipe:** com "X por dia até [véspera]" quando é de aprovar.
     - **Fique de olho em** (a faixa): um item por linha, "valor · nome · por que está fora"; só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
-      - tempo até associar: acima de 5 min, ou 1,6 min ou mais acima do normal;
-      - entregadores ativos 10% ou mais abaixo do normal, **ou** entregas por entregador (pedidos previstos ÷ entregadores) 15% ou mais acima do normal, **só quando o tempo até associar também subiu 0,5 min ou mais** (sozinhos, esses dois não indicam atraso nos dados reais; ver "Conferência nos dados reais"). Quando entram, o tempo até associar aparece junto.
+      - **tempo até associar:** acima de 5 min, ou 0,5 min ou mais acima do normal (é onde o atraso começa a subir; ver "Conferência nos dados reais");
+      - **rotas grandes:** um horário em que 15% ou mais dos pedidos saem com entregadores levando 3 ou mais (o atraso começa a subir em 10% e fica forte a partir de 30%). Texto: "31% · Rotas grandes das 19h às 21h · dos pedidos saem com entregadores levando 3 ou mais; nessas rotas 27% atrasam (sozinho: 9%)";
+      - entregadores ativos e entregas por entregador **não marcam mais** o "Fique de olho": nos dados reais não separam os dias com atraso. Continuam só como informação no detalhe do dia.
       - Sem nada fora do normal, o quadro mostra "Nada fora do normal".
   - **Trabalhado para esse dia:** etiquetas; tocar numa abre a frase dela logo abaixo, porque no celular não há "passar o mouse".
   - **Combinados por turno:** Manhã, Tarde, Noite e Dia todo, com a caixa da atenção destacada. Quem pega dois turnos aparece nos dois.
@@ -263,15 +265,15 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Quando sai:** **1 hora antes** de começar o horário com mais problema, no próprio dia. Exemplo: horário das 19h às 22h, aviso às 18h.
   - Um aviso por dia e cidade. Com dois horários, vale o primeiro.
   - Se o planejamento for feito antes, o aviso não sai.
-- **O que diz:** não fala que falta planejamento. Exemplo: "Lagarto, hoje das 19h às 22h: horário com mais problema. Entregadores ativos 11% abaixo do normal." Só entram os indicativos fora do normal.
+- **O que diz:** não fala que falta planejamento. Exemplo: "Lagarto, hoje das 19h às 21h: horário com mais problema. 31% dos pedidos saem em rotas de 3 ou mais." Só entram os indicativos fora do normal.
   - O botão **"Verificar dia"** abre o detalhe do dia, para incentivar o responsável a registrar o que está verificando e no que está trabalhando.
 - **Como chega:** aviso pessoal, que não se silencia, com som de nível 3.
 
 ### 12. Aviso ao suporte nos dias fora da curva
 - **Quando avisa:** o dia não tem planejamento e tem um horário **muito** fora da curva. O limite é maior que o do responsável, para não virar aviso diário. Proposta:
   - nível alto ou pior;
-  - tempo até associar acima de 5 min, ou 3 min acima do normal;
-  - entregadores ativos 20% ou mais abaixo do normal, ou entregas por entregador 20% ou mais acima do normal, só quando o tempo até associar também subiu 1 min ou mais.
+  - tempo até associar acima de 5 min, ou 1 min ou mais acima do normal (75% desses dias tiveram atraso a mais);
+  - ou rotas grandes: 30% ou mais dos pedidos de um horário saindo com entregadores levando 3 ou mais.
 - **Quando sai:** junto com o aviso do responsável, 1 hora antes, uma vez por dia e cidade.
 - **Para quem:** todo o suporte (decisão do usuário).
 - **O que diz:** "Lagarto, hoje das 19h às 22h: fique de olho. …", com o botão "Ver o dia", que abre o quadro da semana.
@@ -333,6 +335,7 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 | Regra antiga do "Fique de olho" (as três com 10%) | 38,8% | 25% |
 | **Regra nova do "Fique de olho"** (associar > 5 ou +1,6; ou ativos −10% / entregas +15% com associar +0,5) | **7,3%** | **63%** |
 | Regra antiga do suporte (20% e 3 min) | 20,5% | 26% |
+| **Regras de agora** (associar +0,5 ou rotas grandes 15%; suporte: associar +1 ou rotas 30%) | ver as tabelas abaixo | |
 | **Regra nova do suporte** (associar > 5 ou +3; ou ativos −20% / entregas +20% com associar +1) | **3,2%** | **79%** |
 
 - **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar. As regras novas avisam bem menos e acertam bem mais. Elas valem para o "Fique de olho", para o aviso ao responsável (item 11) e para o aviso ao suporte (item 12).
@@ -349,7 +352,9 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
   | 2,0 ou mais | 9 | 35,8% |
 
   Na média, as rotas saem com 1,2 pedido (pico de 1,31 às 12h). Até 1,25 o atraso não muda; daí para cima ele sobe a cada faixa. Por isso o limite é **1,25** e "2,5 por entregador" sai da spec. Precisa de um resumo novo por cidade × hora (pedidos, rotas, entregadores, atraso), calculado no envio dos dados, porque os pedidos sem sinal são apagados depois de 7 dias.
-- **Entregadores novos:** não conferido (precisa de mais semanas de aprovações com o Tableau).
+- **Tempo até associar, onde começa a afetar** (diferença para o normal → % de dias ruins): menos de 0,25 min 12% (331 dias); 0,25 a 0,5 min 28% (43); 0,5 a 1 min 35% (37); 1 a 1,6 min 75% (12); 1,6 min ou mais 73% (15). O atraso começa a subir em +0,25 e fica claro em +1: por isso **+0,5 no "Fique de olho"** e **+1 no suporte**. Entregadores ativos abaixo do normal e entregas por entregador acima do normal não mudam a % de dias ruins em nenhuma faixa (16% a 29%): saem como gatilho.
+- **Rotas grandes, por pedido** (últimos 9 dias): sozinho 9,0% acima de 30 min; rota de 2 pedidos 17,2%; de 3, 26,8%; de 4 ou mais, 42,9%. **Por cidade × hora**, conforme a % dos pedidos em rotas de 3 ou mais: até 10% → 8,2%; 10 a 15% → 10,7%; 15 a 20% → 13,1%; 20 a 30% → 13,6%; 30% ou mais → 21,9%. Por isso **15% no "Fique de olho"** e **30% no suporte**. Exemplo de Lagarto: sábado 12h (1,82 pedido por rota, 40% em rotas de 3+, 24% de atraso), domingo 19h (1,69; 31%; 35%).
+- **Conversão dos aprovados** (aprovados de 01/10 até 14 dias atrás que começaram a entregar em até 14 dias): Itabaiana 12 de 19; Lagarto 6 de 9; Alagoinhas 6 de 9; Tobias Barreto 2 de 9; Santa Cruz do Capibaribe 2 de 14; Carpina 2 de 5; Gravatá 0 de 4. Todas juntas: 31 de 75 (41%). Varia muito de cidade para cidade, então a cidade entra no cálculo; com poucos aprovados, puxada para a média. Fica provisório até termos mais semanas.
 
 ## Decisões do usuário (13/12/2026)
 
@@ -363,6 +368,5 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 
 ## Dúvidas abertas
 
-1. Os limites novos do "Fique de olho" e do aviso ao suporte (tabela acima) ficam assim?
-2. O critério dos entregadores novos fica provisório até termos mais semanas de dados?
-3. O limite do tamanho da rota fica em 1,25 pedido por rota?
+1. Os limites ficam assim? "Fique de olho": associar +0,5 min (ou acima de 5) ou rotas grandes em 15% dos pedidos do horário. Suporte: associar +1 min (ou acima de 5) ou rotas grandes em 30%.
+2. A conversão por cidade (com a média de 41% para cidades com poucos aprovados) fica provisória até termos mais semanas de dados?
