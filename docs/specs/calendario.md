@@ -211,6 +211,11 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Onde e para quem:** no Atendimento, num **quadro separado** (decisão do usuário). Ordem da coluna da esquerda: quadro do ID → **Avisos gerais** → **A semana em [cidade]** → **Valor do bairro** (hoje os Avisos gerais ficam depois do Valor do bairro; passam para cima). É só leitura: o suporte não edita nada.
 - **Por enquanto o suporte só vê este quadro da semana** na tela inicial; o Calendário inteiro fica para depois (decisão do usuário). "Ver o calendário" sai do quadro até lá.
 - **Quadro do ID mais fino** (pedido do usuário, vale para o Atendimento de hoje): o rótulo pequeno "ID do entregador" no lugar do título numerado "1 Qual o ID do entregador?", o campo com borda de 1 px e letra de tamanho normal (hoje é 22 px com borda grossa), o botão "Com restrição agora" do mesmo tamanho do campo e, embaixo, a frase "Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.". Comportamento igual ao de hoje.
+- **"Avisos gerais" mais fino** (pedido do usuário, mesmo jeito do ID e do Valor do bairro; comportamento igual ao de hoje):
+  - título "Avisos gerais" com o link "+ Fazer um aviso" à direita (no lugar do botão grande embaixo);
+  - cada aviso numa linha: à esquerda até quando fica ("até 19h", em âmbar); à direita o texto e, pequeno embaixo, quem fez e quando ("Ana · há 20 min"); linhas separadas por um fio, sem cartões;
+  - sem aviso: uma linha discreta "Nenhum aviso agora." (sai o "Quer fazer um aviso agora? Aproveita que tá vazio.");
+  - ao clicar em "+ Fazer um aviso", o formulário abre no próprio quadro, abaixo dos avisos: campo "Aviso" com borda de 1 px (cresce com o texto), "Fica na tela por" com as durações de hoje em pílulas pequenas (15 min, 30 min, 1 h, 2 h, 4 h, 8 h, 12 h, 24 h; 2 h marcado), "Publicar aviso" e o link "Cancelar".
 - **"Valor do bairro" mais fino** (pedido do usuário, mesmo jeito do quadro do ID; comportamento igual ao de hoje):
   - sem a caixa tracejada dentro do quadro: Cidade e Bairro lado a lado, rótulos pequenos, campos com borda de 1 px e letra normal;
   - o resultado numa linha: "Povoado Alto · R$ 12,99 para o entregador", com "valor R$ 14,99 − taxa do log R$ 2,00" pequeno embaixo;
