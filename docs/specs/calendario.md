@@ -114,3 +114,9 @@ Dois blocos:
 - **Fica de fora:** editar o planejamento, valores combinados, telefones.
 - **Banco:** função de leitura para todos os papéis da ativação/restrições (`semana_cidade(p_cidade)` ou o `monitor_calendario` liberado só com os campos acima); o planejamento sem os valores.
 - **Dúvidas abertas:** o suporte vê o Calendário inteiro do Monitoramento (só leitura) ou só este quadro?
+
+## Resumo do planejamento e "Citar no planejamento" (13/12)
+
+- **Resumo ao salvar:** quando o planejamento é salvo, aparece logo abaixo o "Resumo do planejamento" do dia: nível e pontos, atenção na cidade, combinados (nome, turno e valor para a equipe; sem valor para o suporte), quantos faltam, missão para a equipe, missão de cidade, avisos que vão sair, "O que está sendo trabalhado", observações, quem salvou e quando, "Aparece também em" (calendário, detalhe do dia, tela inicial do suporte, Tarefas para hoje no dia, Minha fila quando há missão, avisos da equipe na hora marcada), "Editar o planejamento" e "Copiar resumo". Esse resumo é o mesmo que o detalhe do dia e o quadro do suporte mostram.
+- **Citar no planejamento:** botão no título de Movimento da cidade, Previsão para o dia, Ativados há pouco, Bons entregadores, Probabilidade, Tarefas agendadas e Entregadores novos (**Parceiros que pesam fica sem o botão por enquanto**, decisão do usuário). Liga e desliga ("Citado no planejamento"). Cada quadro citado entra em "O que está sendo trabalhado" com uma frase gerada dos números do quadro naquele momento (fica gravada, não muda depois), e aparece para o suporte como "Em trabalho".
+- **Banco:** `planejamentos_dia` ganha `citados` jsonb (`[{quadro, frase}]`).
