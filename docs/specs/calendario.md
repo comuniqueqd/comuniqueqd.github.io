@@ -185,17 +185,15 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 
 ### 8. Resumo do planejamento
 - **Cabeçalho:** "Resumo do planejamento · [dia]", o nível numa pílula colorida e "salvo por Fulano às HH:MM".
-- **Números:**
-  - Combinados: o número e "N com valor";
-  - Atenção na cidade;
-  - Missão da equipe;
-  - Mensagem de convocação: "17h, no grupo · pedindo N para Xh às Yh", ou "não vai sair";
-  - Avisos que vão sair.
+- **Números (5 quadros):**
+  - **Combinados:** o número e "N com valor".
+  - **Atenção na cidade:** o horário e, embaixo, a mensagem de convocação ("mensagem de convocação às 17h, no grupo · pedindo N", ou "sem mensagem de convocação").
+  - **Missão da equipe:** "Aprovar N entregadores" e, embaixo, "X por dia até [véspera do dia]" (N dividido pelos dias que faltam).
+  - **Fique de olho em:** a mesma regra do quadro do suporte (item 10): só o que está fora do normal, ou "Nada fora do normal".
+  - **Avisos que vão sair.**
   - Sem "faltam" e sem missão de cidade.
-- **Entregadores combinados** ("já acionados por você ou pela equipe"):
-  - mostrados por um dos 3 jeitos que estão em escolha (ver as dúvidas abertas);
-  - **ícone de moeda** ao lado do nome de quem tem valor combinado, no lugar do valor em reais.
-- **Trabalhado para esse dia:** etiquetas com o nome dos quadros citados. A frase aparece ao passar o mouse ou ao tocar.
+- **Entregadores combinados** ("já acionados por você ou pela equipe"), **em lista** (decisão do usuário): uma linha por entregador com o nome, o horário combinado e "cobre a atenção", "cobre parte" ou "fora da atenção". O **ícone de moeda** fica ao lado do nome de quem tem valor combinado, no lugar do valor em reais.
+- **Trabalhado para esse dia:** aparece sempre. Etiquetas com o nome dos quadros citados; clicar numa abre a frase logo abaixo. Sem nenhum citado: "Nenhum quadro citado ainda. Use “Citar no planejamento” nos quadros acima para registrar no que você está trabalhando."
 - **Observação.**
 - **Botões:** "Editar o planejamento" e "Copiar resumo".
 
@@ -224,7 +222,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - **4 quadros:**
     - **Atenção na cidade:** o horário e, embaixo, "mensagem de convocação às 17h, no grupo".
     - **Combinados:** quantos são e o horário de cada um ("Carlos M. · 19h às 22h"), sem valor.
-    - **Missão da equipe.**
+    - **Missão da equipe:** com "X por dia até [véspera]" quando é de aprovar.
     - **Fique de olho em:** só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
       - tempo até associar: acima de 5 min, ou 1,6 min ou mais acima do normal;
       - entregadores ativos: 10% ou mais abaixo do normal;
@@ -302,16 +300,15 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 
 ## Dúvidas abertas
 
-1. **Jeito de mostrar os combinados no resumo:** por turno, hora a hora na atenção ou lista? O suporte fica com "por turno" até a escolha.
-2. **Missão de cidade:** ganha o 3º estado "Acionada pela gestão", só como marca?
-3. **Valor combinado:** vira um lançamento pendente no Financeiro (adicional) depois do dia, ou fica só no planejamento?
-4. **Regra do tempo de entrega:** basta uma das duas condições (passar de 6 min ou estourar a meta)?
-5. **Limites a conferir nos dados reais:**
+1. **Missão de cidade:** ganha o 3º estado "Acionada pela gestão", só como marca?
+2. **Valor combinado:** vira um lançamento pendente no Financeiro (adicional) depois do dia, ou fica só no planejamento?
+3. **Regra do tempo de entrega:** basta uma das duas condições (passar de 6 min ou estourar a meta)?
+4. **Limites a conferir nos dados reais:**
    - "Fique de olho" (10%);
    - aviso ao suporte (20% e 3 min);
    - pesos e cortes da nota de encaixe;
    - veredito de entregadores novos;
    - "falta entregador" (2,5 pedidos por entregador).
-6. **Quem do suporte recebe o aviso:** quem segue ou registra na cidade, ou todo o suporte?
-7. **Acesso do suporte:** vê o Calendário inteiro (só leitura) ou só o quadro da semana?
-8. **Probabilidade × Previsão para o dia:** a Probabilidade some dentro da Previsão?
+5. **Quem do suporte recebe o aviso:** quem segue ou registra na cidade, ou todo o suporte?
+6. **Acesso do suporte:** vê o Calendário inteiro (só leitura) ou só o quadro da semana?
+7. **Probabilidade × Previsão para o dia:** a Probabilidade some dentro da Previsão?
