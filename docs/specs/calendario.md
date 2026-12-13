@@ -37,7 +37,7 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
 - Quando houver um dia de atenção ou pior à frente, o primeiro quadrinho passa a ser **"Próximo dia de atenção"**. Hoje ele é "Próximo dia crítico". Embaixo dele aparece o botão **"Gerar planejamento"** para esse dia.
 
 ### 2. Regras de ponto
-- **Tempo de entrega:** quando o tempo de entrega piorar, o dia só ganha ponto se a piora passar de **6 min** ou se fizer o tempo **passar da meta da cidade**. Basta uma das duas (proposta).
+- **Tempo de entrega:** quando o tempo de entrega piorar, o dia só ganha ponto se a piora passar de **6 min** (decisão do usuário). Estar fora da meta não entra aqui, porque o fator "meta do mês" já dá o ponto dele.
 - **Tempo até associar:** ganha até **2 pontos**, um por regra, com o ícone da **ampulheta** e a legenda "demora para associar":
   - +1 quando a média do dia passa de **5 min**;
   - +1 quando a média passa **1,6 min** acima da referência, que é o mesmo dia da semana usado nos outros fatores.
@@ -73,7 +73,8 @@ Transformar o Calendário do Monitoramento na ferramenta de planejar o dia da ci
   - pedidos previstos, em faixa;
   - entregadores no dia (o texto diz quantos costumam rodar);
   - tempo até associar previsto;
-  - por turno: pedidos, entregadores necessários ao mesmo tempo (até 2,5 pedidos por entregador na hora mais cheia) e o turno em que falta gente.
+  - por turno: pedidos, entregadores necessários ao mesmo tempo (até 2,5 pedidos por entregador na hora mais cheia, número provisório até termos as entregas por entregador e hora; ver "Conferência nos dados reais") e o turno em que falta gente.
+  - **A Probabilidade para o dia entra aqui** (decisão do usuário): pedidos e atrasos olhando o dia anterior e o mesmo dia da semana passada viram uma linha da Previsão.
 - **Correções de dados:**
   - os pedidos do mês passado e a média de 4 semanas passam a vir do banco (`monitor_calendario`);
   - a coluna "Este dia" some no dia futuro;
@@ -89,7 +90,6 @@ Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada p
 - **Bons para combinar o dia:**
   - cada entregador com os turnos (Dia todo, Manhã, Tarde, Noite) e **"Combinar"**;
   - a ordem segue o item 6.3.
-- **Probabilidade para o dia:** pedidos e atrasos, olhando o dia anterior e o mesmo dia da semana passada. Pode virar parte da Previsão (ver as dúvidas abertas).
 - **Tarefas agendadas para o dia:** as tarefas com previsão para o dia e as missões da equipe com o andamento.
 - **Entregadores novos:**
   - começaram a entregar em 14 dias (contra os 14 anteriores), pararam e saldo de ativos;
@@ -126,7 +126,7 @@ Ordem: Combinar com entregadores → Missão para o dia → Avisos para a equipe
 - **Preenchimento do combinado:** é o mesmo caminho para o "Combinar" dos quadros de cima e para o campo do ID.
   - "Combinado para qual turno?": Dia todo 10h às 23h, Manhã 10h às 14h, Tarde 14h às 18h, Noite com o horário para combinar. Vindo dos quadros de cima, o turno já vem marcado.
   - O horário "das/até".
-  - **"O combinado envolveu valor"**: valor em R$ e forma (fechado no turno, por hora, por entrega, garantia mínima no turno).
+  - **"O combinado envolveu valor"**: valor em R$ e forma (fechado no turno, por hora, por entrega, garantia mínima no turno). **Depois do dia, o combinado com valor vira um adicional pendente no Financeiro** (decisão do usuário), registrado em nome de quem combinou, para ser lançado como os outros adicionais.
   - "Confirmar combinado" e "Cancelar". Cancelar tira da lista quem ainda não foi confirmado.
 - **Cartão de cada combinado:**
   - nome, ID, turno e horário;
@@ -145,7 +145,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
   - 50% = entregas no horário que o dia precisa, nos últimos 30 dias, comparadas com quem mais fez;
   - 30% = SLA, de 80% a 100%;
   - 20% = parte das entregas dele que cai nesse horário.
-- O SLA de quem fez poucas entregas é **puxado para a média (90%)**. Assim, um novo com 3 entregas e 100% não passa na frente de quem fez 41 com 94%.
+- O SLA de quem fez poucas entregas é **puxado para a média das cidades (hoje 94%)**, com peso de 20 entregas. Assim, um novo com 3 entregas e 100% não passa na frente de quem fez 41 com 94%.
 - **Na tela:**
   - a etiqueta "encaixe ótimo" (nota ≥ 0,70), "bom" (≥ 0,45) ou "fraco";
   - o porquê: "41 entregas das 19h às 22h · 180 em 30 dias · SLA 94%";
@@ -179,7 +179,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 - Ao salvar, aparecem logo abaixo o **resumo do planejamento** (item 8) e **"Onde este planejamento aparece"** (item 9).
 
 ### 7. Citar no planejamento
-- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Probabilidade, Tarefas agendadas e Entregadores novos. **Parceiros que pesam não tem o botão.**
+- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Tarefas agendadas e Entregadores novos. **Parceiros que pesam não tem o botão.**
 - **Como funciona:** o botão liga e desliga, e o texto muda para "Citado no planejamento".
 - **O que grava:** cada quadro citado entra em **"Trabalhado para esse dia"** com uma frase gerada dos números do quadro naquele momento. A frase fica gravada e não muda depois.
 
@@ -208,11 +208,17 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Gestão:** a bandeira da missão de cidade, quando sugerida.
 
 ### 10. Tela inicial do suporte: a semana da cidade
-- **Onde e para quem:** no Atendimento, abaixo do campo do ID. É só leitura: o suporte não edita nada.
+- **Onde e para quem:** no Atendimento, num **quadro separado**, logo abaixo do quadro do ID (decisão do usuário). É só leitura: o suporte não edita nada.
+- **Por enquanto o suporte só vê este quadro da semana** na tela inicial; o Calendário inteiro fica para depois (decisão do usuário). "Ver o calendário" sai do quadro até lá.
+- **Quadro do ID mais fino** (pedido do usuário, vale para o Atendimento de hoje): o rótulo pequeno "ID do entregador" no lugar do título numerado "1 Qual o ID do entregador?", o campo com borda de 1 px e letra de tamanho normal (hoje é 22 px com borda grossa), o botão "Com restrição agora" do mesmo tamanho do campo e, embaixo, a frase "Mostra o cadastro, a restrição e o que dá para fazer com esse entregador.". Comportamento igual ao de hoje.
+- **"Seus registros" mais achatado** (pedido do usuário, para o quadro da semana caber sem empurrar o resto da tela):
+  - os três números viram uma linha fina de pílulas: "0 hoje · 20 nesta semana · 0 esperando os dados de amanhã";
+  - cada registro em **uma linha só**: tipo, ID encurtado (começo…fim, com Copiar), situação em etiqueta pequena e a hora à direita ("hoje 17:47", "ontem 16:28", ou a data);
+  - mostra os 3 mais recentes e "Ver todos (N)" abre o resto ali mesmo;
+  - no celular a linha quebra em duas (tipo e ID em cima; situação e hora embaixo).
 - **"A semana em [cidade]":**
   - 7 dias (hoje e os 6 seguintes), com a cor do nível e até 3 ícones; o dia com planejamento mostra o ícone de planejado;
   - a cidade é a escolhida da última vez, guardada no navegador; na 1ª vez, é a cidade em que o suporte mais registrou;
-  - "Ver o calendário" fica ao lado.
 - **Ao clicar num dia, ou usar as setas:**
   - o nível, os pontos e o porquê;
   - pedidos previstos, entregadores no dia, horário mais cheio e tempo até associar;
@@ -225,8 +231,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
     - **Missão da equipe:** com "X por dia até [véspera]" quando é de aprovar.
     - **Fique de olho em:** só o que está fora do normal, com o motivo. O normal é a média do mesmo dia da semana nas 4 semanas anteriores.
       - tempo até associar: acima de 5 min, ou 1,6 min ou mais acima do normal;
-      - entregadores ativos: 10% ou mais abaixo do normal;
-      - entregas por entregador (pedidos previstos ÷ entregadores): 10% ou mais acima do normal.
+      - entregadores ativos 10% ou mais abaixo do normal, **ou** entregas por entregador (pedidos previstos ÷ entregadores) 15% ou mais acima do normal, **só quando o tempo até associar também subiu 0,5 min ou mais** (sozinhos, esses dois não indicam atraso nos dados reais; ver "Conferência nos dados reais"). Quando entram, o tempo até associar aparece junto.
       - Sem nada fora do normal, o quadro mostra "Nada fora do normal".
   - **Trabalhado para esse dia:** etiquetas; tocar numa abre a frase dela logo abaixo, porque no celular não há "passar o mouse".
   - **Combinados por turno:** Manhã, Tarde, Noite e Dia todo, com a caixa da atenção destacada. Quem pega dois turnos aparece nos dois.
@@ -252,10 +257,9 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - **Quando avisa:** o dia não tem planejamento e tem um horário **muito** fora da curva. O limite é maior que o do responsável, para não virar aviso diário. Proposta:
   - nível alto ou pior;
   - tempo até associar acima de 5 min, ou 3 min acima do normal;
-  - entregadores ativos 20% ou mais abaixo do normal;
-  - entregas por entregador 20% ou mais acima do normal.
+  - entregadores ativos 20% ou mais abaixo do normal, ou entregas por entregador 20% ou mais acima do normal, só quando o tempo até associar também subiu 1 min ou mais.
 - **Quando sai:** junto com o aviso do responsável, 1 hora antes, uma vez por dia e cidade.
-- **Para quem (proposta):** o suporte que segue a cidade ou que mais registrou nela nos últimos 30 dias.
+- **Para quem:** todo o suporte (decisão do usuário).
 - **O que diz:** "Lagarto, hoje das 19h às 22h: fique de olho. …", com o botão "Ver o dia", que abre o quadro da semana.
 - **Como chega:** aviso da cidade, com som de nível 2. O suporte pode silenciar.
 - **Com planejamento:** o suporte não recebe esse aviso, porque o planejamento já está no quadro da semana dele.
@@ -288,7 +292,6 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - Telefone de entregador em qualquer lugar.
 - Criar ou controlar missão no aplicativo do entregador: a missão de cidade é só uma marca.
 - O suporte editar o planejamento.
-- Lançar o valor combinado no Financeiro (em aberto).
 
 ## Pronto quando
 
@@ -298,17 +301,36 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
 - Os números de "Fique de olho em" e dos limites dos avisos foram conferidos nos dados reais antes de fechar.
 - Os dias 13 e 20 (e os outros que mudaram de nível) mostram o ícone de "nível mudou" durante a transição.
 
+## Conferência nos dados reais (13/12/2026)
+
+Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras de equipe, 30/10 a 09/12), cada dia comparado com o mesmo dia da semana nas 4 semanas antes. "Dia ruim" = % de entregas acima de 30 min pelo menos 3 pontos pior que o normal; no geral, 19% dos dias são ruins.
+
+| Regra | Dias marcados | Desses, dias ruins |
+|---|---|---|
+| Tempo até associar > 5 min ou +1,6 min | 3,9% | 71% |
+| Entregadores ativos −10% (sozinho) | 18,9% | 25% |
+| Entregas por entregador +10% (sozinho) | 27,6% | 21% |
+| Regra antiga do "Fique de olho" (as três com 10%) | 38,8% | 25% |
+| **Regra nova do "Fique de olho"** (associar > 5 ou +1,6; ou ativos −10% / entregas +15% com associar +0,5) | **7,3%** | **63%** |
+| Regra antiga do suporte (20% e 3 min) | 20,5% | 26% |
+| **Regra nova do suporte** (associar > 5 ou +3; ou ativos −20% / entregas +20% com associar +1) | **3,2%** | **79%** |
+
+- **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar. As regras novas avisam bem menos e acertam bem mais. Elas valem para o "Fique de olho", para o aviso ao responsável (item 11) e para o aviso ao suporte (item 12).
+- **Sugestões de entregadores:** puxar o SLA de quem fez poucas entregas para a média melhora a previsão do SLA da semana seguinte (correlação 0,59 → 0,65; erro médio 4,9 → 4,6 pontos). Quem fez menos de 10 entregas teve 94% no período e 89% na semana seguinte: o número bruto engana. A média certa hoje é 94%, não 90%. O peso do horário (50%) e da parte das entregas no horário (20%) só podem ser conferidos depois do resumo por entregador × hora.
+- **Entregadores necessários (2,5 por entregador):** sem as entregas por entregador e hora, não dá para conferir. Por dia, o atraso sobe quando passa de 12 entregas por entregador ativo (12% → 16%). Fica como número provisório e é conferido quando o resumo por hora existir.
+- **Entregadores novos:** não conferido (precisa de mais semanas de aprovações com o Tableau).
+
+## Decisões do usuário (13/12/2026)
+
+- Missão de cidade: **sem** o estado "Acionada pela gestão".
+- Valor combinado: **vira adicional pendente no Financeiro** depois do dia.
+- Tempo de entrega: ponto só com a piora de mais de 6 min; a meta já tem o ponto dela.
+- Aviso ao suporte: **todo o suporte** recebe.
+- Suporte: **só o quadro da semana** na tela inicial, por enquanto, num quadro separado do ID.
+- Probabilidade: **entra na Previsão para o dia**.
+- Combinados no resumo: **em lista**.
+
 ## Dúvidas abertas
 
-1. **Missão de cidade:** ganha o 3º estado "Acionada pela gestão", só como marca?
-2. **Valor combinado:** vira um lançamento pendente no Financeiro (adicional) depois do dia, ou fica só no planejamento?
-3. **Regra do tempo de entrega:** basta uma das duas condições (passar de 6 min ou estourar a meta)?
-4. **Limites a conferir nos dados reais:**
-   - "Fique de olho" (10%);
-   - aviso ao suporte (20% e 3 min);
-   - pesos e cortes da nota de encaixe;
-   - veredito de entregadores novos;
-   - "falta entregador" (2,5 pedidos por entregador).
-5. **Quem do suporte recebe o aviso:** quem segue ou registra na cidade, ou todo o suporte?
-6. **Acesso do suporte:** vê o Calendário inteiro (só leitura) ou só o quadro da semana?
-7. **Probabilidade × Previsão para o dia:** a Probabilidade some dentro da Previsão?
+1. Os limites novos do "Fique de olho" e do aviso ao suporte (tabela acima) ficam assim?
+2. O critério dos entregadores novos e os 2,5 pedidos por entregador ficam provisórios até o resumo por entregador × hora existir?
