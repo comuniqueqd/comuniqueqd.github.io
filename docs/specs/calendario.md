@@ -279,7 +279,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
       - entregadores ativos e entregas por entregador **não marcam mais** o "Fique de olho": nos dados reais não separam os dias com atraso. Continuam só como informação no detalhe do dia.
       - Sem nada fora do normal, o quadro mostra "Nada fora do normal".
   - **Trabalhado para esse dia:** etiquetas; tocar numa abre a frase dela logo abaixo, porque no celular não há "passar o mouse".
-  - **Combinados por turno:** Manhã, Tarde, Noite e Dia todo, com a caixa da atenção destacada. Quem pega dois turnos aparece nos dois.
+  - **Combinados:** em lista, como no resumo (pedido do usuário): uma linha por entregador com o nome, o horário ("19h às 22h") e se "cobre a atenção", "cobre parte" ou está "fora da atenção"; sem valor. Sem combinados: "Nenhum entregador combinado ainda."
   - **Avisos que vão sair**, em cartões com a hora em destaque.
   - **Observação**, em destaque.
   - "Dúvidas sobre o dia: fale com [nome]".
