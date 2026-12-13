@@ -99,12 +99,14 @@ Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada p
   - **as aprovações levam em conta a conversão da cidade** (pergunta do usuário): aprovações = entregadores ativos que faltam ÷ a parte dos aprovados da cidade que começa a entregar em até 14 dias. Cidade com poucos aprovados puxa a conversão para a média de todas as cidades (41%), com peso 10, como no SLA. Texto: "Em Lagarto, cerca de 1 em cada 2 aprovados começa a entregar em até 14 dias: umas 8 aprovações, 4 por semana." A missão "Aprovar N entregadores" usa o mesmo número;
   - botões "Criar missão: aprovar N entregadores" e "Ver cadastros aguardando";
   - o critério fica em "Como é medido", ao passar o mouse.
-- **Parceiros que pesam no dia da semana**, em teste e **sem o "Citar"**:
-  - lojas com mais pedidos nas últimas 4 vezes daquele dia da semana;
-  - quantos pedidos a loja chama de uma vez em até 10 min, na faixa escolhida;
-  - a % que sai com o mesmo entregador, a % acima de 30 min e a espera na loja;
-  - "Criar contato" nas lojas que passam do limite;
-  - precisa de um resumo novo, calculado no envio dos dados.
+- **Entregadores ativos nesta semana** (no lugar de "Parceiros que pesam", pedido do usuário; na largura toda, **com o "Citar"**):
+  - quem fez pelo menos uma entrega na semana (terça a segunda) na cidade;
+  - colunas: entregador e ID, entregas na semana, dias rodando (de 7), costuma rodar (turno e horas), **encaixe** e SLA, com "Combinar" (some para quem não roda no horário de atenção);
+  - **encaixe** = parte das entregas da semana que caiu no horário de atenção do dia: "encaixa" (50% ou mais), "parcial" (menos de 50%) ou "fora do horário" (0%), com "N entregas nesse horário"; acompanha a faixa escolhida no mapa;
+  - ordem: **Mais entregas** (padrão; empate pelo encaixe) ou **Encaixe no horário** (empate pelas entregas);
+  - no topo: "N entregadores rodaram nesta semana; M costumam entregar no horário de atenção";
+  - no celular, cada entregador vira um bloco (nome e entregas na primeira linha; turno; encaixe; Combinar);
+  - precisa do resumo por entregador × hora (o mesmo das sugestões, ver Banco).
 - **Guardado para depois:** oferta × procura por hora (`guardado/oferta-por-horario/`).
 
 ### 6. Planejamento do dia (um quadro só, na largura toda)
@@ -182,7 +184,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 - Ao salvar, aparecem logo abaixo o **resumo do planejamento** (item 8) e **"Onde este planejamento aparece"** (item 9).
 
 ### 7. Citar no planejamento
-- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Tarefas agendadas e Entregadores novos. **Parceiros que pesam não tem o botão.**
+- **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Tarefas agendadas, Entregadores novos e Entregadores ativos nesta semana.
 - **Como funciona:** o botão liga e desliga, e o texto muda para "Citado no planejamento".
 - **O que grava:** cada quadro citado entra em **"Trabalhado para esse dia"** com uma frase gerada dos números do quadro naquele momento. A frase fica gravada e não muda depois.
 - **O que aparece ao tocar na etiqueta** (no resumo e no quadro da semana do suporte): a frase e, embaixo, os números do quadro gravados naquele momento, um por linha ("rótulo · valor"):
@@ -192,6 +194,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
   - **Bons para combinar o dia:** cada entregador com o turno, o SLA e as entregas em 30 dias.
   - **Tarefas agendadas para o dia:** cada tarefa com o motivo, com quem está e a situação; a missão da equipe com o andamento ("2 de 5 aprovados").
   - **Entregadores novos:** começaram a entregar (e antes), pararam, saldo, demanda, conversão da cidade e as aprovações sugeridas.
+  - **Entregadores ativos nesta semana:** os primeiros da ordem escolhida com as entregas e a % no horário, e quantos costumam entregar no horário de atenção.
 - No celular, rótulo e valor ficam um embaixo do outro.
 
 ### 8. Resumo do planejamento
@@ -309,7 +312,8 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - a marca de missão de cidade, que continua em `acoes`.
 - **Função de leitura da semana para o suporte**, `semana_cidade(p_cidade)` ou equivalente: o planejamento sem os valores, liberado para todos os papéis da ativação e das restrições.
 - **Sugestões de entregadores:** entregas por entregador × horário, por cidade, nos últimos 30 dias (`pedidos_resumo_entregador` hoje não guarda a hora). Precisa de um resumo novo por entregador × hora, calculado no envio.
-- **Parceiros que pesam:** resumo novo por loja × dia da semana × hora (chamados em até 10 min, mesma rota), calculado no envio.
+- **Entregadores ativos nesta semana:** usa o mesmo resumo por entregador × hora (entregas da semana, dias rodando, horas de costume, entregas no horário de atenção).
+- **Parceiros que pesam:** saiu (o quadro foi trocado pelos entregadores ativos); o resumo por loja × hora não é mais necessário nesta spec.
 - **Avisos dos itens 11 e 12:**
   - função chamada pela rotina de 5 min do front;
   - marca de "já avisado" por dia, cidade e tipo;
