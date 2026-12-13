@@ -97,7 +97,13 @@ Cada quadro tem **"Citar no planejamento"** no título (ver o item 7). Em cada p
   - demanda e tempo até associar;
   - o gráfico "Começaram e pararam por semana" (8 semanas);
   - o veredito "bom" ou "ainda é pouco: continue aprovando", com as aprovações por semana sugeridas;
-  - **as aprovações levam em conta a conversão da cidade** (pergunta do usuário): aprovações = entregadores ativos que faltam ÷ a parte dos aprovados da cidade que começa a entregar em até 14 dias. Cidade com poucos aprovados puxa a conversão para a média de todas as cidades (41%), com peso 10, como no SLA. Texto: "Em Lagarto, cerca de 1 em cada 2 aprovados começa a entregar em até 14 dias: umas 8 aprovações, 4 por semana." A missão "Aprovar N entregadores" usa o mesmo número;
+  - **as aprovações levam em conta a conversão da cidade** (pergunta do usuário; provisória, mas o mais precisa possível com os dados de hoje): aprovações = entregadores ativos que faltam ÷ conversão da cidade. A conversão é calculada assim:
+    - **começou a entregar** = 1ª entrega no Tableau em até **14 dias** depois da aprovação (dos aprovados que um dia começam, 94% começam nesse prazo: 20 em até 3 dias, 25 em até 7, 29 em até 14, 30 em até 21, de 31);
+    - **fica de fora** quem já entregava antes da aprovação (não é entregador novo);
+    - **aprovados recentes também contam**, pela parte que costuma começar até a idade deles: quem foi aprovado há menos de 3 dias e ainda não entregou conta 0,65; de 3 a 6 dias, 0,81; de 7 a 13, 0,94 (quem já começou conta 1). Assim a conta usa todos os aprovados, não só os de mais de 14 dias;
+    - **cidade com poucos aprovados é puxada para a média do estado** (e o estado para a média geral), com **peso 5**, que foi o peso que os dados mostraram: as cidades diferem muito entre si (Pernambuco converte bem menos que Sergipe e Bahia). Conta: (começaram + 5 × média do estado) ÷ (aprovados + 5);
+    - recalculada a cada envio dos dados; a tela mostra "provisório" e com quantos aprovados foi calculada.
+  - Texto: "Em Lagarto, cerca de 6 em cada 10 aprovados começam a entregar em até 14 dias: umas 7 aprovações, 4 por semana." A missão "Aprovar N entregadores" usa o mesmo número;
   - botões "Criar missão: aprovar N entregadores" e "Ver cadastros aguardando";
   - o critério fica em "Como é medido", ao passar o mouse.
 - **Ativos nesta semana** (no lugar de "Parceiros que pesam", pedido do usuário), **em blocos como "Bons para combinar o dia"**:
@@ -369,10 +375,24 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
   Na média, as rotas saem com 1,2 pedido (pico de 1,31 às 12h). Até 1,25 o atraso não muda; daí para cima ele sobe a cada faixa. Por isso o limite é **1,25** e "2,5 por entregador" sai da spec. Precisa de um resumo novo por cidade × hora (pedidos, rotas, entregadores, atraso), calculado no envio dos dados, porque os pedidos sem sinal são apagados depois de 7 dias.
 - **Tempo até associar, onde começa a afetar** (diferença para o normal → % de dias ruins): menos de 0,25 min 12% (331 dias); 0,25 a 0,5 min 28% (43); 0,5 a 1 min 35% (37); 1 a 1,6 min 75% (12); 1,6 min ou mais 73% (15). O atraso começa a subir em +0,25 e fica claro em +1: por isso **+0,5 no "Fique de olho"** e **+1 no suporte**. Entregadores ativos abaixo do normal e entregas por entregador acima do normal não mudam a % de dias ruins em nenhuma faixa (16% a 29%): saem como gatilho.
 - **Rotas grandes, por pedido** (últimos 9 dias): sozinho 9,0% acima de 30 min; rota de 2 pedidos 17,2%; de 3, 26,8%; de 4 ou mais, 42,9%. **Por cidade × hora**, conforme a % dos pedidos em rotas de 3 ou mais: até 10% → 8,2%; 10 a 15% → 10,7%; 15 a 20% → 13,1%; 20 a 30% → 13,6%; 30% ou mais → 21,9%. Por isso **15% no "Fique de olho"** e **30% no suporte**. Exemplo de Lagarto: sábado 12h (1,82 pedido por rota, 40% em rotas de 3+, 24% de atraso), domingo 19h (1,69; 31%; 35%).
-- **Conversão dos aprovados** (aprovados de 01/10 até 14 dias atrás que começaram a entregar em até 14 dias): Itabaiana 12 de 19; Lagarto 6 de 9; Alagoinhas 6 de 9; Tobias Barreto 2 de 9; Santa Cruz do Capibaribe 2 de 14; Carpina 2 de 5; Gravatá 0 de 4. Todas juntas: 31 de 75 (41%). Varia muito de cidade para cidade, então a cidade entra no cálculo; com poucos aprovados, puxada para a média. Fica provisório até termos mais semanas.
+- **Conversão dos aprovados** (todos os aprovados até 10/12, sem os que já entregavam antes; recentes contados pela parte que costuma começar até a idade deles):
+
+  | Cidade | Aprovados | Começaram em 14 dias | Bruta | Usada (puxada para o estado, peso 5) |
+  |---|---|---|---|---|
+  | Itabaiana - SE | 23 | 15 | 66% | 63% |
+  | Alagoinhas - BA | 10 | 7 | 71% | 70% |
+  | Lagarto - SE | 10 | 6 | 61% | 57% |
+  | Tobias Barreto - SE | 15 | 3 | 22% | 30% |
+  | Carpina - PE | 7 | 2 | 30% | 24% |
+  | Santa Cruz do Capibaribe - PE | 18 | 3 | 17% | 17% |
+  | Gravatá - PE | 5 | 0 | 0% | 8% |
+  | Vitória de Santo Antão - PE | 5 | 0 | 0% | 8% |
+
+  Média dos estados: Sergipe 51%, Bahia 68%, Pernambuco 15%; geral 41%. O peso 5 saiu da diferença entre as cidades (método dos momentos): quanto mais as cidades diferem de verdade, menor o peso da média. Ainda são poucos aprovados (97 no total): por isso fica provisória.
 
 ## Decisões do usuário (13/12/2026)
 
+- Conversão por cidade: **provisória, o mais precisa possível com os dados de hoje** (método acima).
 - Missão de cidade: **sem** o estado "Acionada pela gestão".
 - Valor combinado: **vira adicional pendente no Financeiro** depois do dia.
 - Tempo de entrega: ponto só com a piora de mais de 6 min; a meta já tem o ponto dela.
@@ -384,4 +404,4 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 ## Dúvidas abertas
 
 1. Os limites ficam assim? "Fique de olho": associar +0,5 min (ou acima de 5) ou rotas grandes em 15% dos pedidos do horário. Suporte: associar +1 min (ou acima de 5) ou rotas grandes em 30%.
-2. A conversão por cidade (com a média de 41% para cidades com poucos aprovados) fica provisória até termos mais semanas de dados?
+
