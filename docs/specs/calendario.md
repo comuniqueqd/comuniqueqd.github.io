@@ -168,9 +168,13 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 #### 6.4 Missão para o dia
 - **Para a equipe:** botões de sugestão com o motivo escrito no próprio botão.
   - "Sugerir missão: aprovar N entregadores em CIDADE · Motivo: faltam N dos M sugeridos (X já combinados)"
-  - "Sugerir missão: buscar entregadores para as Xh às Yh · Motivo: horário com mais atrasos (N% dos atrasos do dia)"
   - Com todos combinados, a sugestão vira "confirmar os combinados no dia".
   - Clicar cria a missão da equipe, sem prazo e com o motivo na descrição. Ela aparece em Tarefas para hoje e na Minha fila. "Desfazer" fica disponível logo depois.
+- **Buscar entregadores (tarefa para o responsável):** "Sugerir tarefa: buscar entregadores para as Xh às Yh · Motivo: é o horário com mais atrasos nas [dia da semana] (N% dos atrasos do dia)".
+  - **Só aparece quando há horários marcados** no mapa de "Avisos para a equipe"; o horário e a % são os marcados. Sem horário marcado, o botão não aparece.
+  - Clicar cria a tarefa **Buscar novos entregadores** (cidade e os horários marcados, motivo na descrição) **pedida ao responsável pela cidade**, como tarefa pessoal (regra de 24 horas da 0.2.0): aparece só na Minha fila dele, em "Esperando seu aceite"; sem aceite em 24 horas, vai para a equipe. Se quem planeja é o próprio responsável, já nasce aceita. Não é missão da equipe.
+  - Texto embaixo do botão: "Vai para NOME, responsável por CIDADE, como tarefa pessoal de Buscar novos entregadores: tem 24 horas para aceitar; sem aceite, a tarefa vai para a equipe." Depois de clicar: "Tarefa pedida a NOME: Buscar novos entregadores · CIDADE · Xh às Yh", com "Desfazer".
+  - Cidade sem responsável: o botão não aparece (fica o aviso de cidade sem responsável que a tela já mostra).
 - **Para a gestão:** "Sugerir missão de cidade para a gestão", com o motivo (nível, previsão de pedidos, horário com falta de entregadores).
   - **Não cria tarefa:** o Comunique não controla as missões do aplicativo. Só marca o dia com a **bandeira** no calendário e no detalhe. "Desfazer" tira a marca.
   - Usa o mesmo `missao` de `planejamentos_dia.acoes`, que já existe.
