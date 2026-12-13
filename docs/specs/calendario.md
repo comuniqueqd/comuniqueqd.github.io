@@ -253,6 +253,7 @@ Logo abaixo do resumo, uma miniatura de cada tela que muda, mostrando como muda:
   - pedidos previstos, entregadores no dia, horário mais cheio e tempo até associar, em 4 quadrinhos com os valores na mesma altura;
   - **o clima fica dentro do quadrinho "Horário mais cheio"** (pedido do usuário), embaixo do horário, com o ícone (sol, nuvem ou chuva) e o texto ("Chuva fraca à tarde"); não tem linha própria;
   - no dia de hoje, aparece "hoje" no lugar de "previsão".
+  - **botão "Reduzir"** no título do dia (pedido do usuário): deixa só o título, o nível e a linha dos pontos (com "· com planejamento" quando houver); vira "Ver detalhes" para abrir de novo. Trocar de dia mantém reduzido. A escolha fica guardada no navegador de cada pessoa.
 - **Com planejamento**, "Planejamento do dia · por [quem]" mostra:
   - **3 quadros lado a lado e, embaixo, a faixa "Fique de olho em" na largura toda** (pedido do usuário: nada de quadro alto ao lado de quadros curtos com espaço em branco; o que tem tamanho variável vai para uma faixa própria):
     - **Atenção na cidade:** o horário e, embaixo, "mensagem de convocação às 17h, no grupo".
