@@ -158,3 +158,14 @@ Dois blocos:
 - **Sem cron:** a rotina de 5 min do front (`verificar_*`) chama a função que confere e grava o aviso, como `verificar_previsoes()`; a marca de "já avisado" fica no dia e cidade. Se ninguém estiver com o Comunique aberto naquela hora, o aviso sai na próxima vez que alguém abrir, enquanto o horário não tiver acabado.
 - **Na tela do suporte:** o dia de risco sem planejamento diz "Sem planejamento para este dia." e, depois do aviso, "O responsável pela cidade foi avisado."
 - **Dúvidas abertas:** avisar também os sub-responsáveis ou só o responsável.
+
+## Aviso ao suporte nos dias fora da curva (13/12, pedido do usuário)
+
+- **Pedido:** nos dias sem planejamento que têm um horário muito fora da curva, o suporte também recebe um aviso antes, para ficar de olho no atendimento naquele horário.
+- **Quando avisa:** o dia não tem planejamento e tem um horário **muito** fora da curva. Proposta: nível alto ou pior no calendário, ou algum indicativo do "Fique de olho em" bem acima do limite do responsável (tempo até associar acima de 5 min, ou 3 min acima do normal; entregadores ativos 20% ou mais abaixo do normal; entregas por entregador 20% ou mais acima do normal). O limite é maior que o do responsável para o suporte não receber aviso todo dia.
+- **Quando sai:** junto com o do responsável, 1 hora antes do horário começar, uma vez por dia e cidade.
+- **Para quem:** o suporte que segue a cidade (Avisos → seguir cidade) ou que mais registrou nela nos últimos 30 dias. Proposta em aberto: ou todo o suporte.
+- **O que diz:** "Lagarto, hoje das 19h às 22h: fique de olho. Tempo até associar acima do normal (3,4 min) e menos entregadores que o normal." Botão "Ver o dia", que abre o dia no quadro "A semana em [cidade]" da tela dele, só leitura.
+- **Categoria:** aviso da cidade, nível de som 2. O suporte pode silenciar nas preferências.
+- **Se houver planejamento:** o suporte não recebe este aviso; o planejamento já aparece no quadro da semana dele.
+- **Dúvidas abertas:** os limites de "muito fora da curva"; quem do suporte recebe (quem segue ou registra na cidade × todo o suporte).
