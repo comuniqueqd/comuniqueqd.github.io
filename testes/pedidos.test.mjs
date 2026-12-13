@@ -46,6 +46,8 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z39-meta-entregas.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z40-todas-no-inicio.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/009z42-numeros-entregadores.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.5.0-calendario.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.5.0b-planejamento.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -538,7 +540,7 @@ await t("009z18: Calendário soma clima, tempo e cancelamentos (semana e mês pa
   const c = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: amanha });
   const d = c.dias.find((x) => x.dia === amanha);
   igual([d.p_clima, d.planejado, d.plano.acoes, d.plano.convocar, d.futuro], [2, true, ["mensagem"], 6, true], "amanhã: chuva forte e planejado");
-  verdade(d.nivel >= 1 && d.nivel <= 4 && d.pontos === d.p_clima + d.p_tempo + d.p_canc + d.p_meta_tempo + d.p_meta_canc, "nível pelos pontos");
+  verdade(d.nivel >= 1 && d.nivel <= 4 && d.pontos === d.p_clima + d.p_tempo + d.p_assoc + d.p_canc + d.p_meta_tempo + d.p_meta_canc + d.p_feriado, "nível pelos pontos");
   const ontem2 = c.dias.find((x) => x.pedidos > 0);
   if (ontem2) verdade(!ontem2.futuro, "dia com dados já aconteceu");
   await rpc(mod, "salvar_chave_clima", { p_chave: "abc123abc123abc123" });
@@ -559,7 +561,7 @@ await t("009z24: Calendário ganha +1 ponto quando o dia fica abaixo da meta de 
   const c = await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes });
   const x = c.dias.find((y) => y.dia === dia);
   igual([x.p_meta_tempo, x.p_meta_canc], [1, Number(x.canc_pct) > 0 ? 1 : 0], "abaixo da meta de tempo: +1; cancelamento acima: +1");
-  igual(x.pontos, x.p_clima + x.p_tempo + x.p_canc + x.p_meta_tempo + x.p_meta_canc, "pontos somam as metas");
+  igual(x.pontos, x.p_clima + x.p_tempo + x.p_assoc + x.p_canc + x.p_meta_tempo + x.p_meta_canc + x.p_feriado, "pontos somam as metas");
   igual(x.nivel, x.pontos >= 5 ? 4 : Math.max(0, x.pontos - 1), "níveis como antes");
   await rpc(mod, "salvar_meta_mes", { p_mes: mes, p_tempo_pct: Math.max(0, Number(sem.sla) - 1), p_canc_pct: 100 });
   const y = (await rpc(sup, "monitor_calendario", { p_cidade: "ITABAIANA - SE", p_mes: mes })).dias.find((z) => z.dia === dia);
@@ -972,8 +974,153 @@ await t("Não guarda CPF escrito no motivo", async () => {
   verdade(!(await um("select motivo from pedidos_log where entrega_id = 'pedido000002'")).motivo.includes("123.456"), "CPF ficou");
 });
 
+await t("0.5.0: resumo por hora e por entregador × hora somam o mesmo que os resumos do dia", async () => {
+  const r = await db.query(`select h.cidade, h.dia, h.p, (select sum(pedidos) from pedidos_resumo x where x.cidade = h.cidade and x.dia = h.dia) d,
+      (select sum(pedidos) from pedidos_resumo_entregador_hora x where x.cidade = h.cidade and x.dia = h.dia) e,
+      (select sum(pedidos) from pedidos_resumo_entregador x where x.cidade = h.cidade and x.dia = h.dia) ed
+    from (select cidade, dia, sum(pedidos) p from pedidos_resumo_hora group by 1, 2) h`);
+  verdade(r.rows.length > 0, "resumo por hora preenchido");
+  for (const x of r.rows) igual([+x.p, +x.e], [+x.d, +x.ed], `${x.cidade} ${x.dia}`);
+  const bad = await um(`select count(*)::int n from pedidos_resumo_hora where saidas > pedidos or entregadores > pedidos or rota3 > pedidos`);
+  igual(bad.n, 0, "saídas, entregadores e rotas de 3+ nunca passam dos pedidos");
+});
+
+await t("0.5.0: calendário com as regras novas (tempo +6 min, associar) e o nível antigo só na transição", async () => {
+  const cal = async () => (await rpc(sup, "monitor_calendario", { p_cidade: "LAGARTO - SE" })).dias;
+  let d = await cal();
+  verdade(d.every((x) => x.pontos === x.p_clima + x.p_tempo + x.p_assoc + x.p_canc + x.p_meta_tempo + x.p_meta_canc + x.p_feriado), "pontos somam o associar");
+  await db.query("update parametros_monitor set tempo_piora_min = 999, assoc_ponto_min = 999, assoc_ponto_acima = 999 where true");
+  d = await cal();
+  verdade(d.every((x) => x.p_tempo === 0 && x.p_assoc === 0), "sem piora de 999 min, nenhum ponto de tempo ou associar");
+  await db.query("update parametros_monitor set assoc_ponto_min = 0 where true");
+  d = await cal();
+  verdade(d.some((x) => !x.futuro && x.assoc > 0 && x.p_assoc >= 1), "associar acima do limite dá ponto");
+  await db.query("update parametros_monitor set regra_calendario_em = hoje_brasilia() - 60 where true");
+  d = await cal();
+  verdade(d.every((x) => x.nivel_antigo == null), "depois de 4 semanas, sem o nível antigo");
+  await db.query("update parametros_monitor set tempo_piora_min = 6, assoc_ponto_min = 5, assoc_ponto_acima = 1.6, regra_calendario_em = hoje_brasilia() where true");
+  d = await cal();
+  verdade(d.every((x) => x.nivel_antigo == null || x.nivel_antigo !== x.nivel), "nível antigo só quando muda");
+  verdade(d.every((x) => "q_semanas" in x && "canc" in x), "média das 4 semanas e cancelados no dia");
+});
+
+await t("0.5.0: detalhe do dia (horas, referência, fique de olho, turnos) para o monitoramento e o suporte", async () => {
+  const dia = (await um("select to_char(dia, 'YYYY-MM-DD') d from pedidos_resumo_hora where cidade = 'LAGARTO - SE' group by dia order by sum(pedidos) desc limit 1")).d;
+  igual((await rpc(sup, "detalhe_dia_calendario", { p_cidade: "*", p_dia: dia })).vazio, true, "Todas as cidades não tem detalhe");
+  const x = await rpc(sup, "detalhe_dia_calendario", { p_cidade: "LAGARTO - SE", p_dia: dia });
+  const tot = (await um("select sum(pedidos)::int n from pedidos_resumo where cidade = 'LAGARTO - SE' and dia = $1", [dia])).n;
+  igual(x.horas.reduce((a, h) => a + h.pedidos, 0), tot, "as horas somam o dia");
+  verdade(x.semanas >= 1 && x.semanas <= 4 && Array.isArray(x.horas_ref), "referência com até 4 semanas");
+  igual(x.turnos.map((t) => t.turno), ["manha", "tarde", "noite"], "três turnos");
+  igual(x.olho.length, 0, "com menos de 50 pedidos no dia, nada no fique de olho");
+  await db.query("update parametros_monitor set olho_pedidos_dia = 1, olho_assoc_min = 0, olho_assoc_acima = -99, olho_rota_pedidos = 1, olho_rota_pct = 0 where true");
+  const y = await rpc(mon, "detalhe_dia_calendario", { p_cidade: "LAGARTO - SE", p_dia: dia });
+  verdade(y.olho.some((o) => o.tipo === "associar"), "associar entra no fique de olho");
+  const rotas = y.olho.filter((o) => o.tipo === "rotas");
+  verdade(rotas.length >= 1 && rotas.length <= x.horas.length, "rotas em faixas");
+  for (let i = 1; i < rotas.length; i++) verdade(rotas[i].de > rotas[i - 1].ate, "faixas seguidas viram uma só");
+  await db.query("update parametros_monitor set olho_pedidos_dia = 50, olho_assoc_min = 2, olho_assoc_acima = 0.5, olho_rota_pedidos = 30, olho_rota_pct = 25 where true");
+});
+
+await t("0.5.0: entregadores do dia (ativos da semana, bons, novos) sem telefone", async () => {
+  const dia = (await um("select to_char(max(dia), 'YYYY-MM-DD') d from pedidos_resumo_entregador_hora where cidade = 'LAGARTO - SE'")).d;
+  const e = await rpc(sup, "entregadores_do_dia", { p_cidade: "LAGARTO - SE", p_dia: dia });
+  verdade(Array.isArray(e.ativos) && Array.isArray(e.bons) && e.novos && Array.isArray(e.novos.semanas), "listas montadas");
+  verdade(!JSON.stringify(e).toLowerCase().includes("telefone"), "sem telefone");
+  for (const a of e.ativos) igual(Object.values(a.horas).reduce((s, n) => s + n, 0), a.entregas, `horas de ${a.id} somam as entregas`);
+  igual((await rpc(sup, "entregadores_do_dia", { p_cidade: "*", p_dia: dia })).vazio, true, "Todas as cidades não tem lista");
+});
+
+await t("0.5.0b: combinados e citações gravados um a um (duas pessoas ao mesmo tempo); suporte lê sem valores; dia passado só leitura", async () => {
+  const cid = "LAGARTO - SE";
+  const dia = (await um("select to_char(hoje_brasilia() + 2, 'YYYY-MM-DD') d")).d;
+  await erro(rpc(sup, "combinar_entregador", { p_cidade: cid, p_dia: dia, p_id_app: "ana0001", p_turno: "noite", p_de: 19, p_ate: 22 }), "");
+  await erro(rpc(mon, "combinar_entregador", { p_cidade: "*", p_dia: dia, p_id_app: "ana0001", p_turno: "noite", p_de: 19, p_ate: 22 }), "Escolha uma cidade");
+  // duas pessoas no mesmo dia: cada uma grava só o que mexeu
+  await rpc(mon, "combinar_entregador", { p_cidade: cid, p_dia: dia, p_id_app: "ANA0001", p_turno: "noite", p_de: 19, p_ate: 22, p_valor: 30, p_forma: "turno" });
+  await rpc(mod, "combinar_entregador", { p_cidade: cid, p_dia: dia, p_id_app: "bia0002", p_turno: "tarde", p_de: 14, p_ate: 18 });
+  await rpc(mod, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "previsao", p_frase: "Previsão de 120 pedidos.", p_numeros: [["Pedidos", "120"]], p_citar: true });
+  await rpc(mod, "salvar_planejamento_dia", { p_cidade: cid, p_dia: dia, p_atencao_de: 19, p_atencao_ate: 22, p_convocar: 4, p_convocacao: true,
+    p_convocacao_hora: null, p_convocacao_qtd: null, p_aviso_atencao: false, p_missao_cidade: true, p_observacao: "Promoção à noite" });
+  const p = await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia });
+  igual(p.plano.combinados.map((c) => [c.id_app, c.cobre, c.valor]), [["bia0002", "fora", null], ["ana0001", "atencao", 30]], "salvar não apagou os combinados");
+  igual([p.plano.convocacao_hora, p.plano.convocacao_qtd, p.plano.missao_cidade, p.plano.citados.length, p.pode_planejar], [17, 4, true, 1, true], "convocação 2 h antes, missão de cidade e citação");
+  verdade(p.combinados_info.ana0001 && "sla" in p.combinados_info.ana0001, "cartão do combinado com SLA e entregas");
+  const s = await rpc(sup, "planejamento_do_dia", { p_cidade: cid, p_dia: dia });
+  verdade(s.plano.combinados.every((c) => c.valor == null && c.forma == null) && s.plano.combinados.some((c) => c.com_valor) && s.combinados_info == null && !s.pode_planejar, "suporte sem valores");
+  await rpc(mon, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "previsao", p_frase: null, p_numeros: null, p_citar: false });
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia })).plano.citados.length, 0, "citar desliga");
+  const sem = await rpc(sup, "semana_cidade", { p_cidade: cid });
+  igual(sem.dias.length, 7, "sete dias");
+  const d2 = sem.dias.find((x) => x.dia === dia);
+  verdade(d2.plano && d2.plano.combinados.every((c) => c.valor == null), "semana sem valores");
+  verdade(!JSON.stringify(sem).includes("telefone"), "sem telefone");
+  // dia que já passou: só leitura
+  await db.query("update planejamento_combinados set dia = hoje_brasilia() - 1 where id_app = 'ana0001' and cidade = $1", [cid]);
+  const id = (await um("select id from planejamento_combinados where id_app = 'ana0001' and cidade = $1", [cid])).id;
+  await erro(rpc(mon, "tirar_combinado", { p_id: id }), "já passou");
+  await erro(rpc(mon, "salvar_planejamento_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() - 1, 'YYYY-MM-DD') d")).d, p_atencao_de: null, p_atencao_ate: null,
+    p_convocar: null, p_convocacao: false, p_convocacao_hora: null, p_convocacao_qtd: null, p_aviso_atencao: false, p_missao_cidade: false, p_observacao: null }), "hoje ou um dia");
+  // lembrete do adicional combinado no dia seguinte, só para quem combinou
+  const l = await rpc(mon, "lembretes_combinados");
+  igual(l.map((x) => [x.id_app, x.valor, x.forma]), [["ana0001", 30, "turno"]], "lembrete do adicional");
+  igual((await rpc(mod, "lembretes_combinados")).length, 0, "só de quem combinou");
+  await erro(rpc(mod, "concluir_lembrete_combinado", { p_id: id, p_resultado: "feito" }), "não é seu");
+  await rpc(mon, "concluir_lembrete_combinado", { p_id: id, p_resultado: "nao_precisou" });
+  igual((await rpc(mon, "lembretes_combinados")).length, 0, "fechado");
+  await db.query("delete from planejamento_combinados where true; delete from planejamento_citados where true; delete from planejamentos_dia where cidade = 'LAGARTO - SE'");
+});
+
+await t("0.5.0b: avisos do calendário (responsável e suporte) uma vez por dia e cidade, só até as 21h, sem planejamento", async () => {
+  const h = +(await um("select extract(hour from now() at time zone 'America/Sao_Paulo')::int h")).h;
+  await db.query("delete from avisos_calendario where true; delete from notificacoes where chave like 'calendario%'");
+  await db.query("update cidades set responsavel_email = $1 where nome in ('LAGARTO - SE', 'ITABAIANA - SE')", [mon.email]);
+  const ins = "insert into avisos_calendario (dia, cidade, tipo, de, ate, nivel, precisa_resp, precisa_sup, texto_resp, texto_sup) values (hoje_brasilia(), $1, 'decisao', $2, $3, 2, true, true, $4, $5)";
+  for (const c of ["LAGARTO - SE", "ITABAIANA - SE", "BOQUIM - SE", "ESTANCIA - SE"]) await db.query("insert into avisos_calendario (dia, cidade, tipo) values (hoje_brasilia(), $1, 'decisao') on conflict do nothing", [c]);
+  await db.query("delete from avisos_calendario where cidade in ('LAGARTO - SE', 'ITABAIANA - SE')");
+  await db.query(ins, ["LAGARTO - SE", h + 1, h + 3, "Lagarto, hoje: horário com mais problema.", "Lagarto, hoje: fique de olho."]);
+  await db.query(ins, ["ITABAIANA - SE", h + 1, h + 3, "Itabaiana, hoje: horário com mais problema.", "Itabaiana, hoje: fique de olho."]);
+  // Itabaiana com planejamento só com observação: o responsável não recebe; o suporte recebe
+  await db.query("delete from planejamentos_dia where cidade in ('LAGARTO - SE', 'ITABAIANA - SE'); delete from planejamento_combinados where true");
+  await db.query("insert into planejamentos_dia (cidade, dia, observacao, por_nome, migrado) values ('ITABAIANA - SE', hoje_brasilia(), 'olhei', 'Mon', true)");
+  const libera = () => db.query("update controle_rotinas set em = now() - interval '2 minutes' where nome = 'avisos_calendario'");
+  await rpc(sup, "verificar_avisos_calendario"); await libera();
+  await rpc(mod, "verificar_avisos_calendario");
+  const resp = (await db.query("select n.texto from notificacoes n join membros m on m.user_id = n.para where n.chave like 'calendario:%' and m.email = $1", [mon.email])).rows;
+  const supa = (await db.query("select n.texto from notificacoes n join membros m on m.user_id = n.para where n.chave like 'calendario_sup:%' and m.email = $1", [sup.email])).rows;
+  if (h + 1 - 1 < 21) {
+    igual(resp.map((r) => r.texto), ["Lagarto, hoje: horário com mais problema."], "um aviso ao responsável, sem a cidade planejada");
+    igual(supa.map((r) => r.texto), ["Itabaiana, hoje: fique de olho. · Lagarto, hoje: fique de olho."], "suporte: um aviso juntando as cidades");
+  } else {
+    igual([resp.length, supa.length], [0, 0], "depois das 21h nada sai");
+  }
+  igual((await rpc(sup, "verificar_avisos_calendario")).pulou, true, "uma rodada por minuto");
+  await db.query("delete from avisos_calendario where true; delete from planejamentos_dia where cidade = 'ITABAIANA - SE'");
+});
+
+await t("0.5.0b: decisão do dia roda nas cidades com dados e os avisos gerais do planejamento saem uma vez", async () => {
+  // decide como superusuário com as claims do monitorador (a função é interna)
+  await db.query("begin");
+  await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: mon.sub, email: mon.email, role: "authenticated" })]);
+  await db.query("select public.decidir_aviso_calendario('LAGARTO - SE', hoje_brasilia())");
+  await db.query("commit");
+  const d = await um("select * from avisos_calendario where cidade = 'LAGARTO - SE' and tipo = 'decisao'");
+  verdade(d && (d.texto_resp == null || !/bloqueio/i.test(d.texto_resp)), "decisão gravada");
+  const h = +(await um("select extract(hour from now() at time zone 'America/Sao_Paulo')::int h")).h;
+  await db.query("delete from avisos_calendario where true");
+  if (h < 22) {
+    await db.query("delete from planejamentos_dia where cidade = 'LAGARTO - SE'");
+    await db.query("insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, convocacao_hora, convocacao_qtd, aviso_atencao, por_nome, migrado) values ('LAGARTO - SE', hoje_brasilia(), $1, $2, true, $3, 5, true, 'Mon', true)", [Math.min(h, 22), Math.min(h, 22) + 2, h]);
+    for (let i = 0; i < 2; i++) { await db.query("update controle_rotinas set em = now() - interval '2 minutes' where nome = 'avisos_calendario'"); await rpc(sup, "verificar_avisos_calendario"); }
+    const av = (await db.query("select texto from avisos_rapidos where cidade = 'LAGARTO - SE' and tipo = 'aviso' and criado_em > now() - interval '1 minute' order by id")).rows.map((r) => r.texto);
+    igual(av.length, 2, "convocação e atenção, uma vez cada");
+    verdade(av[0].includes("mensagem de convocação") && av[1].startsWith("Atenção em Lagarto"), "textos");
+    await db.query("delete from planejamentos_dia where cidade = 'LAGARTO - SE'");
+  }
+});
+
 await t("Funções internas não são chamáveis pela API", async () => {
-  for (const f of ["classificar_pedidos", "json_pedido", "minutos_entre"]) {
+  for (const f of ["classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);
     igual(r.pode, false, f);
   }

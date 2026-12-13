@@ -389,7 +389,7 @@
                      "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros",
                      // 0.4.0: o Novo cadastro entrou em Cadastros (com os Pendentes embaixo); a Nova restrição e o
                      // Com restrição agora viraram a aba Restrições; a lista Atenção saiu da tela
-                     "ativacao/novo": "ativacao/pendentes", "bloqueios/ativos": "bloqueios/novo/ativos", "bloqueios/atencao": "bloqueios/novo" };
+                     "bloqueios/ativos": "bloqueios/novo/ativos", "bloqueios/atencao": "bloqueios/novo" };
   const abasPermitidas = (m) => m.abas.filter((a) => !a.pode || a.pode());
   App.atual = { mod: null, aba: null };
   // Grupos: módulos que aparecem juntos sob um item só do menu, com uma segunda barra para escolher entre eles.
@@ -412,7 +412,7 @@
   // 009t: a extensão do Comunique (e qualquer link) abre um formulário com o ID e o nome já preenchidos.
   // Só preenche: nada é salvo sem a pessoa conferir e clicar no botão do formulário.
   const PREENCHER = {
-    cadastro: { rota: "#ativacao/pendentes", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
+    cadastro: { rota: "#ativacao/novo", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
     bloqueio: { rota: "#bloqueios/novo", campos: { id: "#bq-id", nome: "#bq-nome", cidade: "#bq-cidade" }, foco: "#bq-infracao" },
     entregador: { rota: "#bloqueios/consultar", janela: (id) => App.cadastrarEntregador?.(id), campos: { id: "#en-id", nome: "#en-nome", cidade: "#en-cidade" }, foco: "#en-comentario" },
     adicional: { rota: "#financeiro/adicional", campos: { id: "#fi-id", nome: "#fi-nome", cidade: "#fi-cidade" }, foco: "#fi-entrega" },
@@ -473,6 +473,12 @@
       route();
       if (m === "ficha") App.abrirFicha?.(alvo); else App.abrirCadastro?.(alvo);
       return;
+    }
+    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>)
+    const resto = location.hash.split("/");
+    if (m === "monitoramento" && a === "calendario" && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
+      App.monitoramento.abrirCalendario(decodeURIComponent(resto[2]), decodeURIComponent(resto[3]));
+      history.replaceState(null, "", "#monitoramento/calendario");
     }
     // 008c: telas que foram juntadas a outras continuam abrindo (links antigos, favoritos)
     const ap = APELIDOS[`${m}/${a}`] ?? (a ? null : APELIDOS[m]);
@@ -588,6 +594,7 @@
         enviarUso();
         rpc("verificar_tarefas").catch((e) => console.error("verificar_tarefas", e));
         rpc("verificar_novas_tentativas").catch((e) => console.error("verificar_novas_tentativas", e));  // 0.3.0: reprovado há 7 dias
+        if (papelBloq()) rpc("verificar_avisos_calendario").catch((e) => console.error("verificar_avisos_calendario", e));  // 0.5.0: avisos do calendário (itens 11 e 12)
         rpc("verificar_primeiros_pedidos").catch((e) => console.error("verificar_primeiros_pedidos", e));  // 0.3.0: primeiro pedido do parceiro
         rpc("gerar_recorrentes").catch((e) => console.error("gerar_recorrentes", e));  // 009d3: tarefas que se repetem  // 009d2: sem dono na metade do prazo / atrasadas  // 008d: só olha as previsões de quem chamou
         rpc("pessoas").then((d) => (S.pessoas = d)).catch(() => {});
@@ -630,7 +637,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.4.0";
+  const VERSAO_APP = "0.5.0";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

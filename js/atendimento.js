@@ -287,30 +287,51 @@
 
   // ---------- coluna da direita ----------
   const TIPO = { restricao: "Restrição", leve: "Infração leve", cadastro: "Cadastro", adicional: "Adicional", ajuste_bairro: "Bairro cobrado errado", resolucao: "Resolução com parceiro" };
+  // 0.5.0 (spec do Calendário, item 10; pedido do usuário): Seus registros mais enxuto: os números numa linha de texto e uma linha por
+  // registro (tipo, ID encurtado com copiar, situação em etiqueta, hora); os 3 mais recentes e "Ver todos (N)" abre o resto ali mesmo
+  const SIT_CURTA = [[/aprov/i, "Aprovado"], [/novo contato/i, "Novo contato"], [/reprov/i, "Reprovado"], [/encerr/i, "Encerrado"], [/aguardando an/i, "Em análise"], [/an[áa]lise/i, "Em análise"]];
+  const idCurto = (id) => { const t = String(id || ""); return t.length > 9 ? `${t.slice(0, 4)}…${t.slice(-4)}` : t; };
+  const horaCurta = (iso) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: u.FUSO });
+  const quandoCurto = (iso) => {
+    const d = u.diaChave(new Date(iso)), hoje = u.diaChave(new Date()), ontem = u.diaChave(new Date(Date.now() - 86400000));
+    return `${d === hoje ? "hoje" : d === ontem ? "ontem" : u.dia(d)} ${horaCurta(iso)}`;
+  };
+  const iconeCopiar = () => { const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+    for (const [k, v] of [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "1.8"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"]]) s.setAttribute(k, v);
+    const r = document.createElementNS(NS, "rect"); for (const [k, v] of [["x", "8"], ["y", "8"], ["width", "12"], ["height", "12"], ["rx", "2"]]) r.setAttribute(k, v);
+    const pth = document.createElementNS(NS, "path"); pth.setAttribute("d", "M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2");
+    s.append(r, pth); return s; };
   function renderRegistros() {
     const box = $("#atd-registros"); if (!box) return;
     if (!A.meus) return box.replaceChildren(u.carregandoEl());
-    const quadro = (v, txt, cls = "") => el("div", { class: "atd-n " + cls }, el("b", { text: String(v) }), el("span", { text: txt }));
-    // 0.1.0 (pedido do usuário, como no desenho): hoje · nesta semana (terça a segunda) · esperando os dados de amanhã
     const hojeK = u.diaChave(new Date()), d0 = new Date(hojeK + "T12:00:00");
     d0.setDate(d0.getDate() - ((d0.getDay() + 5) % 7));
-    const semanaK = u.diaChave(d0);
+    const semanaK = u.diaChave(d0);   // terça a segunda
     const daSemana = A.meus.filter((r) => u.diaChave(new Date(r.em)) >= semanaK);
+    const hoje = daSemana.filter((r) => u.diaChave(new Date(r.em)) === hojeK).length;
     const esp = A.meus.filter((r) => r.esperando_tableau).length;
     const etiqueta = (r) => {
-      if (r.esperando_tableau) return ["a", "nome e cidade amanhã"];
-      if (r.tipo === "cadastro") return [/reprov/i.test(r.detalhe || "") ? "r" : /aguard/i.test(r.detalhe || "") ? "a" : "", (r.detalhe || "").toLowerCase()];
-      if (r.tipo === "resolucao") return r.situacao === "concluida" ? ["", "concluída"] : r.situacao === "aceita" ? ["a", "com o responsável"] : ["a", "esperando o responsável"];
-      return ["", r.detalhe || ""];
+      if (r.esperando_tableau) return ["esp", "nome e cidade amanhã", "Esperando"];
+      if (r.tipo === "cadastro") { const t = r.detalhe || "", c = SIT_CURTA.find(([re]) => re.test(t));
+        return [/aprov/i.test(t) ? "ok" : /reprov|novo contato|aguard/i.test(t) ? "esp" : "", t, c ? c[1] : t]; }
+      if (r.tipo === "resolucao") return r.situacao === "concluida" ? ["ok", "concluída", "Concluída"] : r.situacao === "aceita" ? ["esp", "com o responsável", "Com o responsável"] : ["esp", "esperando o responsável", "Esperando"];
+      return ["", r.detalhe || "", r.detalhe || ""];
     };
+    const linha = (r) => { const [c, t, curta] = etiqueta(r), id = r.id_app || "";
+      return el("li", {},
+        el("span", { class: "reg-t", text: TIPO[r.tipo] || "Registro" }),
+        el("span", { class: "reg-id" }, el("span", { class: "mono", title: id || null, text: id ? idCurto(id) : r.nome ? String(r.nome).slice(0, 14) : "—" }),
+          id ? el("button", { class: "reg-cp", type: "button", "aria-label": `Copiar o ID ${id}`, title: "Copiar o ID", "data-copiar-id": id, onclick: async (e) => {
+            const b = e.currentTarget; try { await navigator.clipboard.writeText(id); toast("ID copiado."); } catch (_) { toast("Não deu para copiar."); } b.blur(); } }, iconeCopiar()) : null),
+        curta ? el("span", { class: "reg-st " + c, title: t || null, text: curta }) : el("span"),
+        el("span", { class: "reg-h", text: quandoCurto(r.em) })); };
+    const lista = A.regTodos ? A.meus : A.meus.slice(0, 3);
     box.replaceChildren(
-      el("div", { class: "atd-ns" }, quadro(daSemana.filter((r) => u.diaChave(new Date(r.em)) === hojeK).length, "hoje"), quadro(daSemana.length, "nesta semana"), quadro(esp, "esperando os dados de amanhã", "espera")),
-      A.meus.length ? el("ul", { class: "atd-lista atd-regs" }, ...A.meus.slice(0, 5).map((r) => { const [c, t] = etiqueta(r);
-        return el("li", {}, el("div", {},
-          el("div", { class: "atd-reg-l" }, el("span", { text: `${TIPO[r.tipo] || "Registro"} · ${r.nome || (r.id_app ? "ID " + r.id_app : "")}` }),
-            t ? el("span", { class: "tag " + c, title: t, text: t }) : null),
-          el("div", { class: "meta", text: quando(r.em) }))); }))
-        : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }));
+      el("p", { class: "reg-nums", title: "esperando = registros que só se completam com os dados do Tableau de amanhã" },
+        el("b", { text: String(hoje) }), " hoje · ", el("b", { text: String(daSemana.length) }), " na semana · ", el("b", { class: "esp", text: String(esp) }), " esperando dados"),
+      A.meus.length ? el("ul", { class: "reg-lista" }, lista.map(linha)) : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }),
+      A.meus.length > 3 ? el("button", { class: "btn small reg-mais", type: "button", "aria-expanded": String(!!A.regTodos), onclick: () => { A.regTodos = !A.regTodos; renderRegistros(); } },
+        A.regTodos ? "Mostrar só os 3 mais recentes" : `Ver todos (${A.meus.length})`) : null);
   }
   function textoAconteceu(x) {
     const nome = x.nome || (x.id_app ? "ID " + x.id_app : "");
@@ -354,36 +375,47 @@
       : el("p", { class: "meta", text: "Nenhum cadastro seu esperando." }));
   }
 
-  // ---------- Avisos gerais (0.3.0, pedido do usuário) ----------
+  // ---------- Avisos gerais (0.3.0, pedido do usuário; 0.5.0: mais fino, item 10 da spec do Calendário) ----------
   const DUR = [[0.25, "15 min"], [0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"], [24, "24 h"]];
+  const ateHora = (iso) => { const t = new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: u.FUSO }), [hh, mm] = t.split(":");
+    return mm === "00" ? `${+hh}h` : `${+hh}h${mm}`; };
+  const souModeradorQualquer = () => S.me?.papel === "moderador" || S.me?.papel_bloqueios === "moderador";
   function renderMural() {
     const box = $("#atd-mural"); if (!box) return;
     if (A.mural?.aberto && document.activeElement?.closest?.(".atd-mural-form")) return;   // não apaga o que a pessoa está escrevendo
     const M = (A.mural ||= { aberto: false, horas: 2, texto: "" });
-    const avisos = App.agora?.cartoes().avisos || [];
+    const avisos = (S.resumo?.avisos_rapidos || []).filter((a) => a.tipo === "aviso" && new Date(a.expira_em) > Date.now());
     const form = () => {
-      const txt = el("textarea", { id: "atd-mural-texto", rows: 3, maxlength: 500, "aria-label": "Aviso", placeholder: "Ex.: o app dos entregadores está fora do ar em Lagarto",
+      const txt = el("textarea", { id: "atd-mural-texto", class: "atd-campo", rows: 2, maxlength: 500, placeholder: "Ex.: o app dos entregadores está fora do ar em Lagarto",
         oninput: (e) => (M.texto = e.target.value) }, M.texto);
       txt.value = M.texto;
-      const chips = el("div", { class: "chips-linha", role: "group", "aria-label": "Fica na tela por" }, ...DUR.map(([h, t]) => el("button", { type: "button", class: "chip", "aria-pressed": String(h === M.horas),
-        onclick: (e) => { M.horas = h; chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, t)));
-      return el("div", { class: "atd-mural-form" }, txt, el("span", { class: "meta", text: "Fica na tela de todos por:" }), chips,
-        el("div", { class: "actions" },
+      const chips = el("div", { class: "mu-dur", role: "group", "aria-label": "Fica na tela por" }, el("span", { class: "atd-rot", text: "Fica na tela por" }),
+        ...DUR.map(([h, t]) => el("button", { type: "button", class: "mu-c", "aria-pressed": String(h === M.horas),
+          onclick: (e) => { M.horas = h; chips.querySelectorAll(".mu-c").forEach((c) => c.setAttribute("aria-pressed", String(c === e.currentTarget))); } }, t)));
+      return el("div", { class: "mu-form atd-mural-form" }, el("label", {}, el("span", { class: "atd-rot", text: "Aviso" }), txt), chips,
+        el("div", { class: "mu-acoes" },
           btn("Publicar aviso", async (e) => {
             if (!M.texto.trim()) return toast("Escreva o aviso.");
             e.currentTarget.disabled = true;
             try { await rpc("criar_aviso_geral", { p_texto: M.texto.trim(), p_horas: M.horas }); toast("Aviso publicado para a equipe."); A.mural = null; App.carregar(); }
             catch (err) { toast(msgErro(err)); e.currentTarget.disabled = false; }
           }, "btn small primary"),
-          btn("Cancelar", () => { M.aberto = false; M.texto = ""; renderMural(); }, "btn small link")));
+          btn("Cancelar", () => { M.aberto = false; M.texto = ""; renderMural(); }, "vb-cmp")));
     };
+    const encerrar = (a) => (a.meu || souModeradorQualquer())
+      ? [" · ", el("button", { type: "button", class: "vb-cmp", onclick: async (e) => { e.currentTarget.disabled = true;
+          try { await rpc("encerrar_aviso_rapido", { p_id: a.id }); toast("Aviso encerrado."); App.carregar(); } catch (err) { toast(msgErro(err)); e.currentTarget.disabled = false; } } }, "Encerrar")] : [];
     box.replaceChildren(
-      ...(avisos.length ? [el("div", { class: "rapidos-lista atd-mural-lista" }, avisos)] : M.aberto ? [] : [el("p", { class: "atd-mural-vazio", text: "Quer fazer um aviso agora? Aproveita que tá vazio." })]),
-      M.aberto ? form() : btn(avisos.length ? "Fazer outro aviso" : "Fazer um aviso", () => { M.aberto = true; renderMural(); $("#atd-mural-texto")?.focus(); }, avisos.length ? "btn small" : "btn small primary"));
+      el("div", { class: "mu-cab" }, el("h3", { id: "atd-mural-t", text: "Avisos gerais" }),
+        el("button", { type: "button", class: "vb-cmp", id: "atd-mural-novo", "aria-expanded": String(M.aberto), onclick: () => { M.aberto = true; renderMural(); $("#atd-mural-texto")?.focus(); } }, "+ Fazer um aviso")),
+      avisos.length ? el("ul", { class: "mu-lista" }, avisos.map((a) => el("li", {}, el("span", { class: "mu-h", text: `até ${ateHora(a.expira_em)}` }),
+        el("span", { class: "mu-t" }, a.texto, el("small", {}, `${a.meu ? "você" : a.criado_por_nome || "—"} · ${quando(a.criado_em)}`, ...encerrar(a))))))
+        : el("p", { class: "mu-vazio atd-mural-vazio", text: "Nenhum aviso agora." }),
+      ...(M.aberto ? [form()] : []));
   }
 
   function render() {
-    renderMural();
+    renderMural(); App.semana?.render();
     if (!$("#atd-bairro").childElementCount && App.ferramentas?.consultaRapida) $("#atd-bairro").replaceChildren(App.ferramentas.consultaRapida());   // 0.1.0
     const volta = $("#atd-voltar"); if (volta) volta.hidden = App.inicioAtendimento?.() !== false;
     renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();
@@ -391,6 +423,11 @@
     if (ag) { const quer = !u.telaLarga?.(); if (quer && !ag.childElementCount) ag.replaceChildren(...(App.agora?.botoes() || [])); if (!quer) ag.replaceChildren(); }
     App.inicioRapidos?.($("#atd-agora"));
     if (A.id.length >= 4 && !$("#atd-entregador").childElementCount) renderEntregador();
+  }
+  // a cidade em que a pessoa mais registrou nos últimos 7 dias (para a semana da cidade, na 1ª vez)
+  function cidadeMaisRegistrada() {
+    const n = {}; for (const r of A.meus || []) if (r.cidade) n[r.cidade] = (n[r.cidade] || 0) + 1;
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
   }
   async function carregar() {
     if (Date.now() - A.em < 60000) return;
@@ -404,6 +441,7 @@
     if (S.me?.papel_bloqueios) t.push(rpc("listar_bloqueios", { p_escopo: "ativos" }).then((l) => (A.ativos = (l || []).filter((b) => b.situacao === "bloqueado" && !b.leve)
       .sort((a, b) => String(a.fim || "9").localeCompare(String(b.fim || "9"))))));
     const r = await Promise.allSettled(t);
+    App.semana?.iniciar(cidadeMaisRegistrada); App.semana?.render();   // 0.5.0: a semana da cidade (a que a pessoa mais registrou, na 1ª vez)
     if (A.id.length >= 4 && A.quem) renderEntregador();
     if (r.some((x) => x.status === "rejected")) { A.em = 0; console.error(r.filter((x) => x.status === "rejected").map((x) => x.reason)); }
   }

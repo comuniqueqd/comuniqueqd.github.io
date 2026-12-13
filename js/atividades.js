@@ -121,6 +121,19 @@
       li.dataset.lembrete = l.id;
       outros.push(tipar("retornos", li));
     }
+    // 0.5.0: combinado com valor no planejamento do dia vira, no dia seguinte, o lembrete de registrar o adicional
+    const brl = (v) => "R$ " + Number(v).toFixed(2).replace(".", ",");
+    const FORMA = { turno: "fechado no turno", hora: "por hora", entrega: "por entrega", garantia: "garantia mínima no turno" };
+    for (const l of A.combinados || []) {
+      const quem = l.nome || "ID " + l.id_app;
+      const li = item({ modulo: "Adicional", titulo: `Registrar o adicional combinado com ${quem}`, estado: "pendente",
+        detalhe: `${brl(l.valor)}, ${FORMA[l.forma] || l.forma} · combinado para ${App.u.dia(l.dia)} em ${l.cidade}`,
+        acoes: [el("button", { class: "btn small primary", type: "button", onclick: () => App.financeiro?.abrirAdicional("adicional", { id: l.id_app, cidade: l.cidade }) }, "Registrar adicional"),
+          el("button", { class: "btn small", type: "button", onclick: (e) => acaoAtividade("concluir_lembrete_combinado", { p_id: l.id, p_resultado: "feito" }, e.currentTarget, "Lembrete fechado.") }, "Feito"),
+          el("button", { class: "btn link", type: "button", onclick: (e) => acaoAtividade("concluir_lembrete_combinado", { p_id: l.id, p_resultado: "nao_precisou" }, e.currentTarget, "Lembrete fechado.") }, "Não foi preciso")] });
+      li.dataset.combinado = l.id;
+      outros.push(tipar("retornos", li));
+    }
     // 009y2: "porta-cartões": o botão abre logo abaixo os cartões curtos (os mesmos da tela inicial)
     const porta = (chave, txt, href, rotulo) => {
       const aberta = App.previa?.aberta("fila") === chave;
@@ -617,6 +630,7 @@
       await Promise.all([
         aba === "nova" ? App.painel.carregarRecorrentes() : null,
         aba === "pendencias" && !A.hist && S.me.papel_bloqueios ? rpc("listar_tarefas", { p_status: "pendente", p_minhas: staffBloq() }).then((d) => (A.tarefas = d)) : null,  // 009z5 (A2-20): p_minhas só para quem trata; o suporte acompanha as que registrou
+        aba === "pendencias" && S.me.papel_bloqueios ? rpc("lembretes_combinados").then((d) => (A.combinados = d)).catch(() => (A.combinados = [])) : null,  // 0.5.0
         aba === "pendencias" && S.me.papel_bloqueios ? rpc("meus_lembretes").then((d) => (A.lembretes = d)).catch(() => (A.lembretes = [])) : null,  // 009z4 (NF-9)
         listarAtividades(aba === "pendencias" && A.hist ? (A.concLimite || 50) + 1 : aba === "nova" ? 20 : 0).then((d) => (A.atividades = d)),
         aba === "nova" && !A.tipos ? rpc("tipos_tarefa").then((d) => (A.tipos = d)) : null,

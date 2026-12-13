@@ -115,6 +115,9 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.7-preventiva-para-
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.1.8-tempo-estabelecimento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.2.0-tarefas-pessoais.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.3.0-atendimento-e-parceiros.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.4.1-aviso-cadastro.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0-calendario.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0b-planejamento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -243,10 +246,12 @@ try {
   const s = await abrir(sup, "#novo");
   await esperar(s, "#v-novo:not([hidden])");
   const abas = await s.$$eval("nav.tabs a:not([hidden])", (as) => as.map((x) => x.dataset.view));
-  ok(JSON.stringify(abas) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("#v-pendentes #v-novo #form"), "0.4.0: suporte vê Cadastros (Novo cadastro em cima, Pendentes embaixo) e Histórico: " + abas);
+  ok(JSON.stringify(abas) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("#v-novo #form"), "0.4.1: o Novo cadastro é tela própria (abas Pendentes e Histórico): " + abas);
   await s.fill("#f-idapp", "1a2b3c4d5e6f"); await s.fill("#f-cidade", "LAGARTO - SE"); await s.fill("#f-obs", "Documentos pelo WhatsApp");
   await s.click("#b-enviar");
-  ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "após enviar, vai para Pendentes com o cadastro destacado");
+  ok(await esperar(s, "#v-novo:not([hidden]) #cad-hoje .topo-lista li:has-text('1a2b3c4d5e6f')"), "0.4.1: depois de enviar, continua no Novo cadastro e o enviado aparece em Seus últimos envios");
+  await ir(s, "#ativacao/pendentes");
+  ok(await esperar(s, "#v-pendentes:not([hidden]) .card.destaque"), "em Pendentes, o cadastro enviado aparece destacado");
   ok((await texto(s, ".card.destaque")).includes("Aguardando análise"), "card mostra a situação Aguardando análise");
   { const tx = await texto(s, ".card.destaque .linha-cad-info"); ok(/esperando há /.test(tx), "card mostra há quanto tempo espera: " + tx); }
   { const dest = await texto(s, ".card.destaque"); ok(/ID|1a2b3c4d5e6f/i.test(dest) && !dest.includes("Sem nome") && !dest.includes("revisar"), "0.1.0: o cadastro mostra o ID, sem nome e sem a marca revisar: " + dest.slice(0, 80)); }
@@ -259,13 +264,13 @@ try {
   ok(await esperar(s, "#form-erro:not([hidden])"), "ID repetido é com restrição: " + (await texto(s, "#form-erro")));
   ok((await texto(s, "#form-erro")).includes("já está cadastrado") && !(await texto(s, "#form-erro")).includes("CPF") && !(await s.isVisible("dialog.janela")), "009s: ID repetido só é recusado, sem citar CPF");
   await s.fill("#f-idapp", "abc12345"); await s.click("#b-enviar");
-  await esperar(s, "#v-pendentes:not([hidden]) .card.destaque");
-  await s.fill("#f-idapp", "x").catch(() => {});
-  await ir(s, "#novo"); await s.fill("#f-idapp", "zzz99881"); await s.fill("#f-cidade", "ITABAIANA - SE"); await s.click("#b-enviar");
-  await esperar(s, "#v-pendentes:not([hidden]) .card.destaque");
+  await esperar(s, "#cad-hoje .topo-lista li:has-text('abc12345')");
+  await s.fill("#f-idapp", "zzz99881"); await s.fill("#f-cidade", "ITABAIANA - SE"); await s.click("#b-enviar");
+  await esperar(s, "#cad-hoje .topo-lista li:has-text('zzz99881')");
+  ok((await s.$$("#cad-hoje .topo-lista li")).length === 3, "0.4.1: Seus últimos envios mostra os 3 cadastros");
+  await ir(s, "#ativacao/pendentes");
   await s.waitForFunction(() => document.querySelectorAll("#queue .card").length === 3, null, { timeout: 8000 }).catch(() => {});
   ok((await s.$$("#queue .card")).length === 3, "suporte vê os 3 cadastros que enviou");
-  ok(await esperar(s, "#cad-hoje .topo-lista li") && (await s.$$("#cad-hoje .topo-lista li")).length === 3, "0.4.0: 'Você enviou hoje' mostra os 3 cadastros do dia");
   ok(!(await s.isVisible("#queue >> text=Aprovar")), "suporte não tem botão Aprovar");
 
   // 4. monitorador decide
@@ -499,8 +504,8 @@ try {
   ok(await esperar(s, "#v-bq-novo:not([hidden])"), "Restrições abre em Nova restrição (008c)");
   const abasB = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
   { await ir(s, "#ativacao"); await esperar(s, "#v-novo:not([hidden])");
-    const abasA = await s.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view));
-    ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Cadastros"), "0.4.0: Ativação abre em Cadastros, com o número dos pendentes: " + abasA);
+    const abasA = await s.$$eval("nav.tabs a[data-view]", (as) => as.map((x) => x.dataset.view));
+    ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Pendentes"), "0.4.1: Ativação abre em Pendentes, com o número dos pendentes: " + abasA);
     await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])"); }
   ok(JSON.stringify(abasB) === JSON.stringify(["novo", "tratativas", "historico"]), "0.4.0: Restrições, Tratativas e Histórico (sem Atenção e sem Consultar nas abas): " + abasB);
   ok(await s.isVisible("#v-bq-novo #v-bq-ativos") && await s.isVisible("nav.tabs form.consulta-abas input"), "0.4.0: Com restrição agora embaixo da Nova restrição, e o campo Consultar na linha das abas");
@@ -925,6 +930,7 @@ try {
   await m.fill("#at-lista .tarefa-card:has-text('Sabor') textarea", "Entregue, confirmado");
   await m.click("#at-lista .tarefa-card:has-text('Sabor') >> text=Confirmar conclusão");
   await esperar(m, "#toast:has-text('Tarefa concluída')");
+  await m.waitForSelector("#at-lista .fila-card:has-text('Sabor')", { state: "detached", timeout: 6000 }).catch(() => {});
   ok(!(await m.isVisible("#at-lista .fila-card:has-text('Sabor')")), "009z37: concluída sai da fila");
   await m.click("#at-hist");
   ok(await esperar(m, "#at-historico li:has-text('Sabor')") && !(await m.isVisible("#at-g-comvoce")), "009z37: o filtro Histórico mostra só as concluídas");
@@ -1414,7 +1420,7 @@ try {
       await dc.end();
       const total = (await m.$("#inicio-hoje .hoje-cads.vazio")) ? 0 : Number(await texto(m, "#inicio-hoje .hoje-cads-n > b"));
       ok(!(await m.$("#inicio-hoje .hoje-cads-cid .btn.zero")), "0.3.0: o quadro de cadastros não mostra cidades com 0");
-      await (await m.$("#inicio-hoje .hoje-equipe"))?.screenshot({ path: path.join(AQUI, "prints", "e13-da-equipe.png") });
+      await m.locator("#inicio-hoje .hoje-equipe").first().screenshot({ path: path.join(AQUI, "prints", "e13-da-equipe.png") }).catch(() => {});
       ok(total === esperado, `0.1.4: quadro de cadastros aguardando aprovação com o total das cidades dele (${total} × ${esperado}, ${minhas})`);
       await m.click("#inicio-hoje .hoje-cads > button:is(:text-is('Ir para a fila'), :text-is('Ver a fila'))");
       ok(await esperar(m, "#v-pendentes:not([hidden]) #pend-tiles .ativo:has-text('Aguardando análise')"), "0.1.4: Ir para a fila abre Pendentes filtrado em Aguardando análise");
@@ -1540,9 +1546,8 @@ try {
     ok(await s.$$eval("#mk-corpo button.mon-dia .marcas svg", (l) => l.every((x) => getComputedStyle(x).color === getComputedStyle(x.closest("button")).color)),
       "009z25c: os ícones de ponto têm a cor do texto do dia (não ficam apagados)");
     { const d0 = await s.$$("#mk-corpo button.mon-dia"); if (d0.length) { await d0[d0.length - 1].click();
-      ok(await esperar(s, "#mk-corpo .mon-dia-det") && await s.$$eval("#mk-corpo .mon-dia-det .mon-pts", (l) => l.every((x) => x.querySelector("svg[data-ic]") && /^[+][1-9]/.test(x.textContent.trim())))
-        && !(await texto(s, "#mk-corpo .mon-dia-det")).includes("+0 ponto"),
-        "009z25c: no detalhe do dia, cada bloco que pontua mostra o ícone + '+N pontos'; sem ponto, sem etiqueta");
+      ok(await esperar(s, "#mk-corpo .mon-dia-det") && await s.$$eval("#mk-corpo .mon-dia-det .cd-pt", (l) => l.length > 0 && l.every((x) => x.querySelector("svg[data-ic]") && /^[+]?[0-9]/.test(x.textContent.trim()) && (x.classList.contains("sim") ? /^[+][1-9]/.test(x.textContent.trim()) : x.textContent.trim() === "0"))),
+        "0.5.0: no detalhe do dia, cada quadro mostra o ícone do ponto: apagado com 0 ou colorido com +N");
       if (await s.isVisible("#mk-corpo .mon-dia-det >> text=Meta do mês")) ok(/meta (geral|da cidade):/.test(await texto(s, "#mk-corpo .mon-dia-det")), "009z30: o detalhe diz se a meta é da cidade ou a geral");
       await s.click("#mk-corpo .mon-dia-det button:text-is('Fechar')"); } }
     if (await s.$("#mk-metas")) ok(/^Metas de .+ em /.test((await texto(s, "#mk-metas > summary")).trim()) && (await s.$eval("#mk-metas", (x) => x.textContent)).includes("não tem meta própria"),
@@ -1560,6 +1565,102 @@ try {
     await s.screenshot({ path: path.join(PRINTS, "e10-mon-calendario.png"), fullPage: true });
     await s.screenshot({ path: path.join(PRINTS, "e6-analises-pedidos.png"), fullPage: true });
     await s.click("#ap-cards .ped-lojas button:has-text('Loja do Teste')").catch(() => {});
+  }
+
+  // 0.5.0 Calendário que planeja: detalhe do dia, "Para planejar o dia", combinar, citar, salvar e resumo (cidade própria, apagada no fim)
+  { const CAL = "CALTESTE - SE";
+    const dc = new pg.Client({ connectionString: DB }); await dc.connect();
+    const hojeBr = (await dc.query("select public.hoje_brasilia()::text h")).rows[0].h;
+    await dc.query("insert into membros (email, nome, papel) values ($1, $2, 'suporte') on conflict (email) do nothing", [monitor.email, monitor.nome]).catch(() => {});
+    await dc.query("insert into cidades (nome, responsavel_email) values ($1, $2) on conflict (nome) do update set responsavel_email = $2", [CAL, monitor.email]);
+    const ini = "(public.hoje_brasilia() - 45)", fim = "(public.hoje_brasilia() - 1)";
+    await dc.query(`insert into pedidos_dia (dia, cidade, pedidos, cancelados) select d, $1, 180 + extract(dow from d)::int * 12, 6 + extract(dow from d)::int from generate_series(${ini}, ${fim}, '1 day') d on conflict do nothing`, [CAL]);
+    await dc.query(`insert into pedidos_resumo (dia, hora, cidade, loja, pedidos, atraso, at_entregador, at_rota, at_loja, at_aceite, at_outras, at_em_rota, at_sozinho, n_associar, soma_associar, n_preparo, soma_preparo, n_espera, soma_espera)
+      select d, h, $1, 'Loja Fixa', 10 + case when h between 18 and 21 then 14 else 0 end, case when h between 19 and 21 then 5 else 1 end, 1, 2, 1, 1, 0, 3, 2, 10, 22 + (h % 5) * 3, 10, 120, 10, 60
+      from generate_series(${ini}, ${fim}, '1 day') d, generate_series(10, 23) h on conflict do nothing`, [CAL]);
+    await dc.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, atraso, rota3, rota3_atraso, sozinho, sozinho_atraso, saidas, entregadores, n_associar, soma_associar)
+      select d, h, $1, 10 + case when h between 18 and 21 then 14 else 0 end, case when h between 19 and 21 then 5 else 1 end, case when h between 19 and 21 then 8 else 1 end, case when h between 19 and 21 then 3 else 0 end, 5, 1, 9, 6 + case when h between 18 and 21 then 6 else 0 end, 10, 22 + (h % 5) * 3
+      from generate_series(${ini}, ${fim}, '1 day') d, generate_series(10, 23) h on conflict do nothing`, [CAL]);
+    await dc.query(`insert into pedidos_resumo_cancel (dia, hora, cidade, loja, bairro, etapa, n) select d, 20, $1, 'Loja Fixa', 'CENTRO', 'sem_entregador', 3 from generate_series(${ini}, ${fim}, '1 day') d on conflict do nothing`, [CAL]);
+    await dc.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
+      select d, $1, e.id, e.id, e.nome, 20, 2, 1, 20, 560 from generate_series(${ini}, ${fim}, '1 day') d,
+      (values ('ent0001','Ana Silva'),('ent0002','Bruno Costa'),('ent0003','Carla Dias'),('ent0004','Davi Lima'),('ent0005','Eva Rocha'),('ent0006','Fabio Melo')) e(id, nome)
+      where (extract(day from d)::int + length(e.id)) % 2 = 0 or e.id in ('ent0001','ent0002') on conflict do nothing`, [CAL]);
+    await dc.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
+      select d, $1, h, e.id, e.id, e.nome, case when h between 18 and 22 then 4 else 1 end, 0 from generate_series(${ini}, ${fim}, '1 day') d, generate_series(10, 23) h,
+      (values ('ent0001','Ana Silva'),('ent0002','Bruno Costa'),('ent0003','Carla Dias'),('ent0004','Davi Lima'),('ent0005','Eva Rocha'),('ent0006','Fabio Melo')) e(id, nome)
+      where (e.id in ('ent0001','ent0002') or (extract(day from d)::int + length(e.id)) % 2 = 0) and (e.id <> 'ent0006' or h < 14) on conflict do nothing`, [CAL]);
+    const amanha = (await dc.query("select (public.hoje_brasilia() + 1)::text d")).rows[0].d;
+    const ontem = (await dc.query("select (public.hoje_brasilia() - 1)::text d")).rows[0].d;
+    const rotDia = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}:`;
+    const ABRIR = (cx, dia) => `#mk-corpo button.mon-dia[aria-label^="${rotDia(dia)}"]`;
+    await ir(m, "#monitoramento/calendario");
+    await esperar(m, "#mk-cidade");
+    await m.selectOption("#mk-cidade", CAL);
+    ok(await esperar(m, "#mk-corpo .mon-cal-grade button.mon-dia"), "0.5.0: o Calendário abre com a cidade de teste");
+    { const caixas = await m.$$eval("#mk-corpo .mon-cal-grade button.mon-dia", (l) => l.map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }));
+      const w0 = caixas[0][0], h0 = caixas[0][1];
+      ok(caixas.length >= 28 && caixas.every(([w, h]) => Math.abs(w - w0) <= 1 && Math.abs(h - h0) <= 1), "0.5.0: todos os quadrados do mês têm o mesmo tamanho: " + [...new Set(caixas.map((c) => c.join("x")))].join(", ")); }
+    ok(/próximo dia de atenção/.test(await texto(m, "#mk-corpo .mon-numeros")), "0.5.0: o primeiro quadro do topo é o próximo dia de atenção");
+    if (await m.$("#mk-corpo .mon-numeros button:text-is('Gerar planejamento')")) {
+      await m.click("#mk-corpo .mon-numeros button:text-is('Gerar planejamento')");
+      ok(await esperar(m, "#cd-plano .cd-sec"), "0.5.0: Gerar planejamento abre o dia e mostra o planejamento");
+      await m.click("#cd-dia button:text-is('Fechar')");
+    } else ok(true, "0.5.0: (nenhum dia futuro de atenção neste mês de teste)");
+    // dia de amanhã: pode estar no mês seguinte
+    if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
+    await m.click(ABRIR(m, amanha));
+    ok(await esperar(m, "#cd-dia .cd-prob, #cd-dia .cd-trio.quatro", 15000), "0.5.0: o dia aberto mostra a Previsão com os 4 quadros");
+    ok(await m.$$eval("#cd-dia .cd-trio.quatro > div", (l) => l.length) === 4 && /Pedidos/.test(await texto(m, "#cd-dia .cd-trio.quatro")) && /Entregadores/.test(await texto(m, "#cd-dia .cd-trio.quatro")), "0.5.0: Previsão: pedidos, entregadores, até associar e atrasos");
+    ok(await esperar(m, "#cd-dia h4:text-is('O que já temos')") && await esperar(m, "#cd-dia h4:has-text('Movimento da cidade')"), "0.5.0: as duas colunas do detalhe");
+    ok(!(await m.isVisible("#cd-dia th:text-is('Este dia')")), "0.5.0: dia futuro sem a coluna Este dia");
+    ok(await esperar(m, "#cd-dia .cd-grade .cd-bloco[data-quadro=ativos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=comecaram]")
+      && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");
+    ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
+    // citar o quadro Previsão
+    await m.click("#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar");
+    ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado no planejamento')"), "0.5.0: Citar vira Citado no planejamento");
+    // combinar um entregador pelo campo do ID
+    await m.click("#cd-id");
+    ok(await esperar(m, "#cd-sug:not([hidden]) li[role=option]"), "0.5.0: o campo do ID mostra os mais indicados");
+    await m.click("#cd-sug li[role=option] >> nth=0");
+    ok(await esperar(m, "#cd-comb-form"), "0.5.0: escolher um indicado abre o preenchimento do combinado");
+    await m.click("#cd-comb-form button:has-text('Noite')");
+    await m.check("#cd-comb-form .cd-chk input");
+    await m.fill("#cd-comb-form input.cd-valor", "60");
+    await m.click("#cd-comb-form button:text-is('Confirmar combinado')");
+    ok(await esperar(m, ".cd-comb .cd-item .tag:text-is('combinado')"), "0.5.0: o combinado aparece na lista");
+    ok(!/\bR\$/.test(await texto(m, "#cd-resumo .cd-conv")), "0.5.0: no resumo, o valor do combinado é só o ícone (sem R$)");
+    // salvar
+    await m.click("#cd-plano button:text-is('Salvar planejamento')");
+    ok(await esperar(m, "#cd-resumo .cd-rs-nums") && /Combinados/.test(await texto(m, "#cd-resumo .cd-rs-nums")), "0.5.0: Salvar mostra o resumo do planejamento");
+    ok(await esperar(m, "#cd-resumo .cd-chip:has-text('Previsão para o dia')"), "0.5.0: o quadro citado aparece em Trabalhado para esse dia");
+    await m.click("#cd-resumo .cd-chip:has-text('Previsão para o dia')");
+    ok(await esperar(m, "#cd-resumo .cd-cita dl dt"), "0.5.0: clicar no quadro citado mostra a frase e os números");
+    ok(await esperar(m, "#cd-resumo .cd-onde .cd-onde-c"), "0.5.0: Onde este planejamento aparece");
+    ok(await m.$("#mk-corpo button.mon-dia svg[data-ic='tarefa']") != null, "0.5.0: o dia planejado ganha o ícone no calendário");
+    await m.screenshot({ path: path.join(PRINTS, "n1-calendario-dia.png"), fullPage: true });
+    await (await m.$("#cd-plano"))?.screenshot({ path: path.join(PRINTS, "n2-planejamento.png") });
+    // dia que passou: só leitura
+    if (!(await esperar(m, ABRIR(m, ontem), 3000))) { await m.click('#mk-corpo button[aria-label="Mês anterior"]'); await esperar(m, ABRIR(m, ontem)); }
+    await m.click(ABRIR(m, ontem));
+    ok(await esperar(m, "#cd-dia .cd-cab") && !(await m.isVisible("#cd-dia button:text-is('Planejar este dia')")) && !(await m.isVisible("#cd-plano")), "0.5.0: dia que passou é só leitura (sem Planejar)");
+    // 360 px sem rolar para o lado
+    await m.setViewportSize({ width: 360, height: 800 });
+    if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
+    await m.click(ABRIR(m, amanha));
+    await esperar(m, "#cd-resumo");
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.5.0: sem rolagem lateral a 360 px: " + await m.evaluate(() => document.documentElement.scrollWidth));
+    await m.setViewportSize({ width: 1200, height: 900 });
+    // limpeza: tira a cidade de teste (e tudo o que ficou com ela)
+    await dc.query(`do $$ declare r record; begin
+      for r in select table_name t from information_schema.columns where table_schema = 'public' and column_name = 'cidade' and table_name <> 'cidades'
+        and table_name in (select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE') loop
+        begin execute format('delete from public.%I where cidade = %L', r.t, '${CAL}'); exception when others then null; end;
+      end loop; end $$`);
+    await dc.query("delete from cidades where nome = $1", [CAL]).catch(() => {});
+    await dc.end();
+    await ir(m, "#inicio");
   }
 
   // 16. migração 007 · "pão quentinho": novidades, nome, revisar, tarefa opcional, aviso da decisão, histórico do ID, busca
@@ -2232,7 +2333,7 @@ try {
     await x.evaluate(() => { location.hash = "#preencher/cadastro?id=ext99887&nome=Ciclano+Ext&cidade=Lagarto+-+SE"; });
     await x.waitForFunction(() => document.querySelector("#f-idapp")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     const c = await x.evaluate(() => ({ h: location.hash, id: document.querySelector("#f-idapp").value, cid: document.querySelector("#f-cidade").value }));
-    ok(c.h === "#ativacao/pendentes" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
+    ok(c.h === "#ativacao/novo" && c.id === "ext99887" && c.cid === "LAGARTO - SE", "009t: e o Novo cadastro da ativação também: " + JSON.stringify(c));
     await x.evaluate(() => { location.hash = "#preencher/adicional?id=ext99887&nome=Ciclano+Ext"; });
     await x.waitForFunction(() => document.querySelector("#fi-id")?.value === "ext99887", null, { timeout: 5000 }).catch(() => {});
     ok(await x.evaluate(() => location.hash === "#financeiro/adicional" && document.querySelector("#fi-id").value === "ext99887"), "009t: e o Registrar adicional");
@@ -2310,10 +2411,10 @@ try {
       await esperar(t, "#atd-bairro select option[value='LAGARTO - SE']"); await t.selectOption("#atd-bairro select", "LAGARTO - SE");
       const nomes = await t.$$eval("#atd-bairros option", (l) => l.map((o) => o.value).slice(0, 2));
       ok(!(await t.isVisible("#atd-bairro .fe-comparar-campo")), "0.1.2: o 2º bairro só aparece ao marcar a caixinha");
-      await t.fill("#atd-bairro input[type=search] >> nth=0", nomes[0]); await t.check("#atd-bairro .fe-comparar input[type=checkbox]");
+      await t.fill("#atd-bairro input[type=search] >> nth=0", nomes[0]); await t.click("#atd-bairro .vb-cmp:has-text('Comparar com o bairro do pedido')");
       await t.fill("#atd-bairro .fe-comparar-campo input", nomes[1]);
       ok(nomes.length === 2 && await esperar(t, "#atd-bairro .fe-comparar-campo .fe-dif"), "0.1.2: marcar a caixinha e digitar outro bairro mostra o ajuste");
-      await t.uncheck("#atd-bairro .fe-comparar input[type=checkbox]"); await t.fill("#atd-bairro input[type=search] >> nth=0", ""); }
+      await t.click("#atd-bairro .vb-cmp:has-text('Tirar a comparação')"); await t.fill("#atd-bairro input[type=search] >> nth=0", ""); }
     ok(await esperar(t, "#atd-entregador button.verde:text-is('Enviar cadastro')"), "0.1.2: ID novo pode enviar cadastro (0.3.0: verde)");
     { const b = await t.$$eval("#atd-entregador .actions button", (l) => l.map((x) => x.textContent.trim()));
       const ord = ["Enviar cadastro", "Nova restrição", "Registrar adicional", "Resolução com parceiro"].map((x) => b.indexOf(x));
@@ -2362,15 +2463,34 @@ try {
       ok(await esperar(t6, "#atd-entregador button.verde:text-is('Reenviou')") && !(await t6.$("#atd-entregador button:text-is('Encerrar a tentativa')")), "0.3.0: o suporte tem Reenviou e não encerra");
       await t6.click("#atd-entregador button:text-is('Reenviou')");
       ok(await esperar(t6, "#atd-mudou"), "0.3.0: Reenviou abre a pergunta com o que mudou");
-      ok(await esperar(t6, "#atd-mural .atd-mural-vazio:has-text('Aproveita que tá vazio')"), "0.3.0: mural vazio convida a fazer um aviso");
-      await t6.click("#atd-mural button:text-is('Fazer um aviso')");
-      ok(await esperar(t6, "#atd-mural .chip:text-is('24 h')"), "0.3.0: o aviso pode ficar 24 h");
-      await t6.fill("#atd-mural-texto", "Aviso do mural e2e"); await t6.click("#atd-mural .chip:text-is('24 h')");
+      ok(await esperar(t6, "#atd-mural .atd-mural-vazio:has-text('Nenhum aviso agora.')"), "0.3.0/0.5.0: mural vazio diz que não há aviso");
+      await t6.click("#atd-mural-novo");
+      ok(await esperar(t6, "#atd-mural .mu-c:text-is('24 h')"), "0.3.0: o aviso pode ficar 24 h");
+      await t6.fill("#atd-mural-texto", "Aviso do mural e2e"); await t6.click("#atd-mural .mu-c:text-is('24 h')");
       await t6.screenshot({ path: path.join(AQUI, "prints", "p5-atendimento-mural.png"), fullPage: true });
       await t6.click("#atd-mural button:text-is('Publicar aviso')");
       ok(await esperar(t6, "#atd-mural :text('Aviso do mural e2e')", 10000), "0.3.0: o aviso publicado aparece no mural");
       ok(!(await t6.$("#atd-agora :text('Aviso do mural e2e')")), "0.3.0: e não repete no Acontecendo agora");
       await t6.close();
+      // 0.5.0 (spec do Calendário, item 10): "A semana em [cidade]" na tela do suporte
+      { await dq3.query(`insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, por_nome, observacao) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 18, 21, true, 'Responsável Teste', 'Chuva forte no fim da tarde') on conflict (cidade, dia) do update set atencao_de = 18, atencao_ate = 21, convocacao = true`);
+        await dq3.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500a', 'Combinado Com Valor', 'noite', 18, 21, 17.5, 'turno'), ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500b', 'Combinado Sem Valor', 'noite', 18, 21, null, null) on conflict do nothing`);
+        const w = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(w, "#atd-id");
+        ok(await esperar(w, "#atd-semana:not([hidden]) .wk-d", 10000), "0.5.0: a tela do suporte tem A semana em [cidade]");
+        ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
+        const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.querySelector("h3")?.textContent || n.id));
+        const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /A semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
+        ok(iid >= 0 && iid < iav && iav < ise && ise < ibr, "0.5.0: ordem ID, Avisos gerais, A semana, Valor do bairro (" + ordem.join(" | ") + ")");
+        const dias = await w.$$("#atd-semana .wk-d"); await dias[1].click();
+        ok(await esperar(w, "#atd-semana .wk-det :text('Combinados')", 10000), "0.5.0: o dia com planejamento mostra Combinados");
+        const tx = await w.$eval("#atd-semana", (n) => n.innerText);
+        ok(tx.includes("Combinado Com Valor") && tx.includes("Combinado Sem Valor") && !/R\$/.test(tx), "0.5.0: Combinados sem valores em R$");
+        await w.screenshot({ path: path.join(AQUI, "prints", "p6-semana-suporte.png"), fullPage: true });
+        await w.click("#atd-semana .wk-min");
+        ok(await esperar(w, "#atd-semana .wk-min:has-text('Ver detalhes')"), "0.5.0: Reduzir esconde os detalhes e vira Ver detalhes");
+        await w.setViewportSize({ width: 360, height: 800 });
+        ok(await w.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "0.5.0: a tela do suporte não rola para o lado a 360 px");
+        await w.close(); }
       const a6 = await abrir(admin, "#inicio");
       ok(await a6.$eval("nav.modulos a[data-mod=atendimento]", (n) => n.hidden), "0.3.0: Atendimento não aparece na barra para o moderador");
       await esperar(a6, "button.hoje-atd"); await a6.click("button.hoje-atd");

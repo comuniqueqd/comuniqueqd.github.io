@@ -2,6 +2,19 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.5.0 "Calendário que planeja" (13/12/2026)
+
+Banco, nesta ordem: `supabase/v0.4.1-aviso-cadastro.sql`, `supabase/v0.5.0-calendario.sql` e `supabase/v0.5.0b-planejamento.sql` (cada um pode rodar de novo). Spec: `docs/specs/calendario.md`. Inclui a 0.4.1, que não chegou a ser publicada.
+
+- **Ativação (0.4.1):** Pendentes é a primeira aba. O Novo cadastro abre numa tela própria pelo botão "+ Novo cadastro" e, depois de enviar, a pessoa continua nele, com **Seus últimos envios** ao lado. O aviso de cadastro novo diz "Cadastro novo em Tobias Barreto, agora são N aguardando análise. Enviado por Fulana." (sem o "sem nome").
+- **Calendário, regras de ponto:** o tempo de entrega só pontua quando piora mais de 6 min; o **tempo até associar** dá até 2 pontos (média acima de 5 min; 1,6 min acima da referência), com o ícone da ampulheta. Os dias cujo nível mudou com a regra nova ganham o ícone de histórico por 4 semanas.
+- **Calendário, tela:** quadrados do mesmo tamanho; o primeiro quadro do topo é o **Próximo dia de atenção**, com "Gerar planejamento". O detalhe do dia mostra O que já temos, o Movimento da cidade e a Previsão (pedidos, entregadores, até associar e atrasos) e, embaixo, os quadros para planejar o dia (entregadores ativos, bons, que começaram a rodar, novos, tarefas).
+- **Planejamento do dia:** horário de atenção, convocação no grupo (com a hora), aviso de atenção, missão, observação e **combinados** com entregadores (ID, turno, horário, valor e forma). Os quadros podem ser **citados** no planejamento. O resumo mostra o que foi planejado e onde aparece. Dia que já passou fica só para leitura.
+- **Avisos do calendário:** em dia de risco sem planejamento, o responsável pela cidade (e os sub-responsáveis) recebe um aviso com o horário de mais problema, uma vez por dia; o suporte é avisado nos dias fora da curva. A convocação e o horário de atenção viram avisos gerais na hora certa.
+- **Lembrete do adicional combinado:** no dia seguinte, quem combinou vê na Minha fila "Registrar o adicional combinado com Fulano", com Registrar adicional, Feito e Não foi preciso.
+- **Tarefas para hoje:** a faixa "Hoje tem planejamento em X" com o resumo e "Ver o planejamento".
+- **Atendimento do suporte:** o quadro **A semana em [cidade]** (os 7 dias com a cor do nível, atenção de hoje e o que foi planejado, sem valores) e os quadros do ID, Avisos gerais, Valor do bairro e Seus registros mais finos.
+
 ## 0.4.0 "Entregadores mais perto" (12/12/2026, só front)
 
 Sem mudança no banco. Prévia aprovada pelo usuário (Cláudia a4, com partes do Claudinei a3).

@@ -365,8 +365,6 @@
   // dia, e guardada no banco (salvar_clima): quem abrir depois só lê.
   const K = { dados: null, cidade: "", mes: null, sel: null, buscandoClima: {} };
   const NIVEIS = ["Tranquilo", "Atenção", "Alto", "Crítico", "Extremo"];
-  const ACOES = [["mensagem", "Mensagem de convocação aos entregadores"], ["missao", "Sugerir missão para os entregadores"],
-    ["aviso_geral", "Aviso geral para a equipe"], ["avisar_parceiros", "Avisar os parceiros com mais atraso sobre possível demora"]];
   const isoDia = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const UFS = { AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",
     GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná",
@@ -427,11 +425,15 @@
     selK.closest("label").hidden = d.cidades.length <= 1;
     $("#mk-dados").textContent = `Dados do Tableau até ${d.ultimo_dado ? App.u.dia(d.ultimo_dado) : "—"}${d.clima_em ? ` · previsão do tempo de ${App.u.dt(d.clima_em)}` : d.tem_chave ? "" : " · sem previsão do tempo"}`;
     const hoje = d.hoje, futuros = d.dias.filter((x) => x.futuro), mesNome = new Date(d.mes + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-    const prox = futuros.find((x) => x.nivel >= 3);
+    // 0.5.0: o primeiro quadro é o próximo dia de atenção (de hoje em diante), com o atalho para gerar o planejamento
+    const prox = d.dias.find((x) => x.dia >= hoje && x.nivel >= 1);
+    const planeja = !d.todas && ["moderador", "monitorador"].includes(papel());
     const card = (v, t) => el("div", { class: "mon-num" }, el("span", { class: "mon-num-val", text: v }), el("span", { class: "meta", text: t }));
     const risco = futuros.filter((x) => x.nivel >= 1);
     const numeros = el("div", { class: "mon-numeros cinco" },
-      card(prox ? App.u.dia(prox.dia).slice(0, 5) : "—", "próximo dia crítico"),
+      el("div", { class: "mon-num" }, el("span", { class: "mon-num-val", text: prox ? App.u.dia(prox.dia).slice(0, 5) : "—" }),
+        el("span", { class: "meta", text: prox ? `próximo dia de atenção · ${NIVEIS[prox.nivel].toLowerCase()}` : "próximo dia de atenção" }),
+        prox && planeja ? el("button", { class: "btn small", type: "button", onclick: () => { K.sel = prox.dia; App.calDia.pedirPlano(); renderCalendario(); } }, "Gerar planejamento") : null),
       card(d.dias.filter((x) => x.nivel >= 1).length, "dias de atenção ou mais no mês"),
       card(d.dias.filter((x) => x.nivel >= 3).length, "dias críticos ou extremos no mês"),
       card(futuros.filter((x) => x.planejado).length, "próximos dias com planejamento"),
@@ -459,16 +461,18 @@
           const res = futuro ? null : resultado(x);
           return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " hoje" : ""}${K.sel === x.dia ? " on" : ""}`,
             "aria-pressed": String(K.sel === x.dia),
-            title: [res, ...marcas.map((m) => m[1])].filter(Boolean).join(" · ") || null,
+            title: [res, ...marcas.map((m) => m[1]), x.nivel_antigo != null ? `Antes da regra nova: ${NIVEIS[x.nivel_antigo].toLowerCase()}. O nível mudou com a regra nova.` : null].filter(Boolean).join(" · ") || null,
             "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? (x.dia < hoje ? "dados ainda incompletos, previsão" : "previsão") : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,
             onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
             res && RES[res] ? el("span", { class: "res " + RES[res], "aria-hidden": "true" }, App.ic(RES[res], { classe: "mon-marca" })) : null,
-            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca" }))) : null);
+            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca" }))) : null,
+            x.nivel_antigo != null ? el("span", { class: "antigo", "aria-hidden": "true" }, App.ic("historico", { classe: "mon-marca" })) : null);
         })),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
         el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
-      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca" }), t))),
+      el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca" }), t)),
+        d.dias.some((x) => x.nivel_antigo != null) ? el("span", {}, el("i", { class: "antigo-leg" }, App.ic("historico", { classe: "mon-marca" })), "nível mudou com a regra nova") : null),
       el("div", { class: "mon-cal-leg icones" }, el("b", { text: "Dias que já passaram:" }),
         Object.entries(RES).map(([t, ic]) => el("span", { class: "res " + ic }, App.ic(ic, { classe: "mon-marca" }), t.replace(" que a semana passada", "").replace(" à semana passada", ""))),
         el("span", { class: "meta", text: "(contra o mesmo dia da semana passada)" })));
@@ -496,11 +500,12 @@
   const RES = { "Melhor que a semana passada": "melhor", "Pior que a semana passada": "pior", "Igual à semana passada": "igual", "Misto": "misto" };
   // ícones do dia: [ícone, texto]
   const MARCAS = [["alerta", "crítico ou extremo"], ["chuva", "chuva"], ["tempo", "tempo de entrega pior"], ["cancelado", "mais cancelamentos"],
-    ["meta", "fora da meta do mês"], ["feriado", "feriado"], ["tarefa", "planejado"]];
+    ["meta", "fora da meta do mês"], ["feriado", "feriado"], ["aguardando", "demora para associar"], ["tarefa", "planejado"], ["bandeira", "missão de cidade"]];
   function marcasDia(x) {
     const t = Object.fromEntries(MARCAS);
     return [x.nivel >= 3 ? "alerta" : null, x.p_clima > 0 ? "chuva" : null, x.p_tempo > 0 ? "tempo" : null, x.p_canc > 0 ? "cancelado" : null,
-      x.p_meta_tempo || x.p_meta_canc ? "meta" : null, x.feriado ? "feriado" : null, x.planejado ? "tarefa" : null].filter(Boolean).map((k) => [k, t[k]]);
+      x.p_meta_tempo || x.p_meta_canc ? "meta" : null, x.feriado ? "feriado" : null, x.p_assoc > 0 ? "aguardando" : null,
+      x.planejado ? "tarefa" : null, (x.plano?.acoes || []).includes("missao") ? "bandeira" : null].filter(Boolean).map((k) => [k, t[k]]);
   }
   // 009z24: feriados municipais da cidade (os nacionais o banco calcula; os estaduais vêm prontos)
   function feriadosCidade(d) {
@@ -561,80 +566,14 @@
         el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar metas"),
           daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null)));
   }
+  // 0.5.0: o detalhe do dia, os quadros de planejar e o resumo moram em js/calendario-dia.js (App.calDia)
   function detalheDia(d, x) {
-    const futuro = x.futuro, incompleto = futuro && x.dia < d.hoje, sem = DIAS[new Date(x.dia + "T12:00:00").getDay()];
-    // 29/11 (pedido do usuário): o ícone que vai para o calendário + "+N pontos"; sem ponto, sem etiqueta
-    const pts = (p, ic) => (p ? el("span", { class: "mon-pts p" + Math.min(p, 2) }, App.ic(ic), `+${p} ${p === 1 ? "ponto" : "pontos"}`) : null);
-    const refSem = x.s_dia ? `${sem.toLowerCase()} ${App.u.dia(x.s_dia).slice(0, 5)}` : "semana passada";
-    const minT = (v) => (v == null ? "—" : `${Math.round(v)} min`), pctT = (v) => (v == null ? "—" : `${n1(v)}%`);
-    const clima = x.chance == null ? ["Sem previsão", d.tem_chave ? "a previsão sai até 5 dias antes" : "falta a chave do OpenWeatherMap"]
-      : [x.descricao ? x.descricao[0].toUpperCase() + x.descricao.slice(1) : x.p_clima ? "Chuva" : "Sem chuva",
-         `${x.chance}% de chance${x.chuva_mm ? `, ${n1(x.chuva_mm)} mm` : ""}${x.das ? `, das ${x.das} às ${x.ate}` : ""}`];
-    const fator = (rot, v, sub, p, ic) => el("div", { class: "mon-fator" }, el("span", { class: "mon-det-rot", text: rot }), el("b", { class: "v", text: v }), el("span", { class: "meta", text: sub }), pts(p, ic));
-    const comp = el("div", { class: "tablewrap" }, el("table", {},
-      el("thead", {}, el("tr", {}, ["Indicador", futuro ? "—" : "Este dia", `Mesmo dia da semana passada`, "Mesmo dia do mês passado", "Média de 4 semanas", ...(futuro ? [] : ["Resultado"])].map((h) => el("th", { scope: "col", text: h })))),
-      el("tbody", {},
-        el("tr", {}, el("td", { text: "Tempo de entrega" }), el("td", { text: futuro ? "—" : minT(x.tempo) }), el("td", { text: minT(x.s_tempo) }), el("td", { text: minT(x.m_tempo) }), el("td", { text: minT(d.media?.tempo) }),
-          futuro ? null : celRes(x.tempo == null ? null : `${difTxt(x.tempo - (x.s_tempo ?? x.tempo), " min")} na semana · ${difTxt(x.tempo - (x.m_tempo ?? x.tempo), " min")} no mês`, comparar(x.tempo, x.s_tempo, (x.s_tempo || 0) * 0.05))),
-        el("tr", {}, el("td", { text: "Cancelamentos" }), el("td", { text: futuro ? "—" : pctT(x.canc_pct) }), el("td", { text: pctT(x.s_canc) }), el("td", { text: pctT(x.m_canc) }), el("td", { text: pctT(d.media?.canc_pct) }),
-          futuro ? null : celRes(x.canc_pct == null ? null : `${difTxt(x.canc_pct - (x.s_canc ?? x.canc_pct), " p.p.")} na semana · ${difTxt(x.canc_pct - (x.m_canc ?? x.canc_pct), " p.p.")} no mês`, comparar(x.canc_pct, x.s_canc, 0.5))),
-        el("tr", {}, el("td", { text: "Pedidos" }), el("td", { text: futuro ? "—" : x.pedidos ?? "—" }), el("td", { text: x.s_pedidos ?? "—" }), el("td", { text: "—" }), el("td", { text: "—" }),
-          futuro ? null : el("td", { text: x.pedidos != null && x.s_pedidos ? difTxt(x.pedidos - x.s_pedidos, "") + " na semana" : "—" })))));
-    return el("section", { class: "panel mon-dia-det", "aria-label": "Dia escolhido" },
-      el("div", { class: "mon-lista-cab", style: "padding:0;border:0" },
-        el("h3", { text: `${sem}, ${App.u.dia(x.dia)}` }),
-        el("span", { class: `pill ${x.nivel >= 3 ? "bad" : x.nivel >= 1 ? "warn" : "ok"}`, text: `${NIVEIS[x.nivel]} ${futuro ? "(previsão)" : "(aconteceu)"} · ${plural(x.pontos, "ponto", "pontos")}` }),
-        el("button", { class: "btn link", type: "button", onclick: () => { K.sel = null; renderCalendario(); } }, "Fechar")),
-      el("div", { class: "mon-fatores" },
-        fator("Clima", clima[0], clima[1], x.p_clima, "chuva"),
-        fator("Tempo de entrega", futuro ? `${minT(x.s_tempo)} · ${minT(x.m_tempo)}` : minT(x.tempo), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${minT(x.s_tempo)} · mês passado ${minT(x.m_tempo)}`, x.p_tempo, "tempo"),
-        fator("Cancelamentos", futuro ? `${pctT(x.s_canc)} · ${pctT(x.m_canc)}` : pctT(x.canc_pct), futuro ? `${refSem} · mês passado, contra a média` : `semana passada ${pctT(x.s_canc)} · mês passado ${pctT(x.m_canc)}`, x.p_canc, "cancelado"),
-        x.feriado ? fator("Feriado", x.feriado, "dia de feriado", x.p_feriado, "feriado") : null,
-        x.meta_tempo != null || x.meta_canc != null
-          ? fator("Meta do mês", `${pctT(futuro ? x.s_sla : x.sla)} em até 30 min · ${pctT(futuro ? x.s_canc : x.canc_pct)} cancelados`,
-              `${x.meta_cidade ? "meta da cidade" : "meta geral"}: ${x.meta_tempo != null ? pctT(x.meta_tempo) + " em até 30 min" : "—"} · ${x.meta_canc != null ? "até " + pctT(x.meta_canc) + " cancelados" : "—"}${futuro ? ` (contando pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}, o mesmo dia da semana mais recente com dados)` : ""}`,
-              (x.p_meta_tempo || 0) + (x.p_meta_canc || 0), "meta")
-          : null),
-      el("h4", { text: "Comparativo" }),
-      incompleto ? el("p", { class: "warn-msg", text: `Os pedidos deste dia ainda não chegaram inteiros${x.pedidos ? ` (${x.pedidos} até agora)` : ""}. Até o próximo envio, ele conta como previsão, pelo dia ${x.s_dia ? App.u.dia(x.s_dia).slice(0, 5) : "—"}.` }) : null,
-      x.s_feriado || x.m_feriado ? el("p", { class: "warn-msg mon-aviso-feriado", text: [x.s_feriado ? `O mesmo dia da semana passada foi feriado (${x.s_feriado})` : null,
-        x.m_feriado ? `o mesmo dia do mês passado foi feriado (${x.m_feriado})` : null].filter(Boolean).join("; ").replace(/^o/, "O") + ": a comparação pode enganar." }) : null,
-      comp,
-      x.pior_hora != null ? el("p", { class: "meta", text: `Horário que mais pesou: ${x.pior_hora}h às ${x.pior_hora + 1}h.` }) : null,
-      d.todas ? el("p", { class: "meta", text: "Para planejar, escolha uma cidade." }) : planejamento(d, x, futuro && !incompleto));
+    return App.calDia.detalhe({ K, rpc, papel, mod, n1, DIAS, NIVEIS, comparar, difTxt, celRes, recarregar: recarregarCalendario, render: renderCalendario,
+      fechar: () => { K.sel = null; renderCalendario(); } }, d, x);
   }
   const difTxt = (v, un) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${n1(Math.abs(v), Math.abs(v) >= 10 || un === "" ? 0 : 1)}${un}`);
   const celRes = (txt, r) => el("td", {}, r ? el("b", { class: r === "pior" ? "mon-cor-bad" : r === "melhor" ? "mon-cor-ok" : "", text: r[0].toUpperCase() + r.slice(1) }) : null,
     txt ? el("span", { class: "meta mon-sub", text: txt }) : null);
-  function planejamento(d, x, futuro) {
-    const pl = x.plano;
-    if (!futuro) return pl ? el("div", { class: "mon-plano" }, el("h4", { text: "O que foi planejado" }),
-      el("p", { text: [pl.convocar ? `${pl.convocar} entregadores a convocar` : null, pl.reforco_de ? `reforço das ${pl.reforco_de} às ${pl.reforco_ate}` : null].filter(Boolean).join(" · ") || "Sem números" }),
-      (pl.acoes || []).length ? el("p", { class: "meta", text: (pl.acoes || []).map((a) => ACOES.find((y) => y[0] === a)?.[1]).filter(Boolean).join(" · ") }) : null,
-      pl.observacao ? el("p", { text: pl.observacao }) : null) : null;
-    const pode = ["moderador", "monitorador"].includes(papel());
-    if (!pode) return pl ? el("div", { class: "mon-plano" }, el("h4", { text: "Planejamento do dia" }), el("p", { class: "meta", text: `Planejado por ${pl.por || "alguém"}.` })) : null;
-    const conv = el("input", { type: "number", min: 0, max: 500, value: pl?.convocar ?? "" });
-    const de = el("input", { type: "time", value: pl?.reforco_de || "" }), ate = el("input", { type: "time", value: pl?.reforco_ate || "" });
-    const caixas = ACOES.map(([k, t]) => el("label", {}, el("input", { type: "checkbox", value: k, checked: (pl?.acoes || []).includes(k) }), " ", t));
-    const obs = el("textarea", { rows: 2, maxlength: 600 }); obs.value = pl?.observacao || "";
-    const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
-    return el("form", { class: "mon-plano", onsubmit: async (e) => {
-      e.preventDefault(); const bt = e.submitter; if (bt) bt.disabled = true; erro.hidden = true;
-      try {
-        await rpc("salvar_planejamento", { p_cidade: d.cidade, p_dia: x.dia, p_convocar: conv.value === "" ? null : Number(conv.value),
-          p_reforco_de: de.value || null, p_reforco_ate: ate.value || null,
-          p_acoes: caixas.map((c) => c.querySelector("input")).filter((c) => c.checked).map((c) => c.value), p_observacao: obs.value });
-        toast("Planejamento salvo."); await recarregarCalendario();
-      } catch (err) { erro.textContent = msgErro(err); erro.hidden = false; if (bt) bt.disabled = false; }
-    } },
-      el("h4", { text: "Planejamento do dia" }),
-      el("div", { class: "linha" }, el("label", {}, "Entregadores a convocar", conv), el("label", {}, "Reforço das", de), el("label", {}, "até", ate)),
-      el("fieldset", {}, el("legend", { text: "O que fazer antes" }), caixas),
-      el("label", {}, "Observações", obs), erro,
-      el("div", { class: "actions" }, el("button", { class: "btn primary", type: "submit" }, "Salvar planejamento"),
-        el("span", { class: "meta", text: "Depois do dia, o planejado aparece ao lado do que aconteceu." })));
-  }
   function chaveClima() {
     const inp = el("input", { class: "mono", autocomplete: "off", spellcheck: "false", placeholder: "Chave da API" });
     return el("form", { class: "panel mon-dia-det", onsubmit: async (e) => {

@@ -58,7 +58,7 @@
   function nivelDe(n) {
     let v;
     if (n.categoria === "ajuda") v = 4;
-    else if (!n.categoria && /atrasada|passou a previs/i.test(n.texto || "")) v = 3;
+    else if (!n.categoria && (/atrasada|passou a previs/i.test(n.texto || "") || String(n.chave || "").startsWith("calendario:"))) v = 3;  // 0.5.0: aviso do calendário ao responsável
     else if (!n.categoria || n.categoria === "aviso_geral" || n.categoria === "turno") v = 2;
     else v = 1;
     if (n.motivo === "de_olho") v = Math.min(4, v + 1);

@@ -343,6 +343,8 @@
         App.u.rpc("listar_bloqueios", { p_escopo: "ativos" }),
         // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa
         staffAtiv() ? App.u.rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 1000, p_status: "aguardando_analise" }) : Promise.resolve(null)]);
+      // 0.5.0 (spec do calendário, item 9): "Hoje tem planejamento em [cidade]"
+      H.plano = d.cidade === "*" ? null : await App.u.rpc("planejamento_do_dia", { p_cidade: d.cidade, p_dia: hoje }).then((x) => x?.plano || null).catch(() => null);
       const v = (r) => (r.status === "fulfilled" ? r.value : null);
       // 009z39: perto do fim do mês, o mês seguinte também (009z41: o quadro mostra esta semana e resume a próxima)
       const dHoje = new Date(hoje + "T12:00:00"), fimMes = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 0).getDate();
@@ -1017,11 +1019,27 @@
         el("button", { type: "button", class: "btn small hoje-atd", onclick: () => { location.hash = "#atendimento"; } }, "Visão de atendimento")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",
       metaMes() || "",
+      planoHoje() || "",
       // 009z41 (pedido do usuário): os números na largura toda e Da equipe no fim da tela
       el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
       // 009z35: Pedir ajuda e Aviso geral logo abaixo das tarefas; 009z36c: no computador sobem para o topo, antes da busca (App.tituloTopo)
       App.u.telaLarga() ? "" : el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
     App.tituloTopo?.();
+  }
+  // 0.5.0: a faixa do planejamento de hoje (sem o "faltam", que é só de quem planeja)
+  function planoHoje() {
+    const p = H.plano;
+    if (!p || p.cidade !== H.cidade) return null;
+    const n = p.combinados?.length || 0;
+    const partes = [p.atencao_de != null ? `atenção das ${p.atencao_de}h às ${p.atencao_ate}h` : null,
+      n ? App.u.plural(n, "entregador combinado", "entregadores combinados") : null,
+      p.convocacao ? `convocação às ${p.convocacao_hora}h, no grupo` : null].filter(Boolean);
+    return el("section", { class: "hoje-plano", "aria-label": "Planejamento de hoje" },
+      App.ic("tarefa"),
+      el("span", {}, el("b", { text: `Hoje tem planejamento em ${nomeCidade(p.cidade)}` }),
+        partes.length ? ` · ${partes.join(" · ")}` : "",
+        el("span", { class: "meta", text: ` · por ${p.por_nome || "alguém"}` })),
+      el("button", { type: "button", class: "btn small link", onclick: () => App.monitoramento?.abrirCalendario(p.cidade, p.dia) }, "Ver o planejamento"));
   }
   async function trocarCidade(c) {
     if (c === H.cidade) return;
