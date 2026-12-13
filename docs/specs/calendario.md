@@ -151,13 +151,12 @@ Dois blocos:
   - nível atenção ou pior no calendário;
   - um horário marcado como de mais problema (atrasos ou cancelamentos acima do normal no mapa do dia);
   - algum item do "Fique de olho em" fora do normal (tempo até associar, entregadores ativos, entregas por entregador).
-- **Para quem:** o responsável pela cidade (`responsavel_cidade_email`); sem responsável, os moderadores.
+- **Para quem:** o responsável pela cidade (`responsavel_cidade_email`) e os sub-responsáveis (`cidades_sub`) (decisão do usuário, 13/12); sem responsável, os moderadores.
 - **Quando (13/12, decisão do usuário):** **1 hora antes** de começar o horário com mais problema, no próprio dia (ex.: horário das 19h às 22h → aviso às 18h). Um aviso por dia e cidade; se houver dois horários, vale o primeiro. Se o planejamento for feito antes, o aviso não sai.
 - **O que diz (sem "ainda não há planejamento"):** "Lagarto, hoje das 19h às 22h: horário com mais problema. Entregadores ativos 11% abaixo do normal." (só os indicativos fora do normal), com o botão **"Verificar dia"**, que abre o detalhe do dia no Calendário. A ideia é incentivar o responsável a registrar o que está verificando e em que está trabalhando naqueles horários (o planejamento, o "Trabalhado para esse dia"), mesmo que seja pouco.
 - **Categoria:** aviso pessoal do responsável (não se silencia), nível de som 3.
 - **Sem cron:** a rotina de 5 min do front (`verificar_*`) chama a função que confere e grava o aviso, como `verificar_previsoes()`; a marca de "já avisado" fica no dia e cidade. Se ninguém estiver com o Comunique aberto naquela hora, o aviso sai na próxima vez que alguém abrir, enquanto o horário não tiver acabado.
 - **Na tela do suporte:** o dia de risco sem planejamento diz "Sem planejamento para este dia." e, depois do aviso, "O responsável pela cidade foi avisado."
-- **Dúvidas abertas:** avisar também os sub-responsáveis ou só o responsável.
 
 ## Aviso ao suporte nos dias fora da curva (13/12, pedido do usuário)
 
