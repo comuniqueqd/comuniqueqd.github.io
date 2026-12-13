@@ -349,12 +349,11 @@ Consultas só de leitura no Supabase: 438 dias de cidade (14 cidades da Regras d
 | Entregadores ativos −10% (sozinho) | 18,9% | 25% |
 | Entregas por entregador +10% (sozinho) | 27,6% | 21% |
 | Regra antiga do "Fique de olho" (as três com 10%) | 38,8% | 25% |
-| **Regra nova do "Fique de olho"** (associar > 5 ou +1,6; ou ativos −10% / entregas +15% com associar +0,5) | **7,3%** | **63%** |
+| Regra intermediária do "Fique de olho" (associar > 5 ou +1,6; ou ativos −10% / entregas +15% com associar +0,5), substituída | 7,3% | 63% |
 | Regra antiga do suporte (20% e 3 min) | 20,5% | 26% |
-| **Regras de agora** (associar +0,5 ou rotas grandes 15%; suporte: associar +1 ou rotas 30%) | ver as tabelas abaixo | |
-| **Regra nova do suporte** (associar > 5 ou +3; ou ativos −20% / entregas +20% com associar +1) | **3,2%** | **79%** |
+| Regra intermediária do suporte (associar > 5 ou +3; ou ativos −20% / entregas +20% com associar +1), substituída | 3,2% | 79% |
 
-- **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar. As regras novas avisam bem menos e acertam bem mais. Elas valem para o "Fique de olho", para o aviso ao responsável (item 11) e para o aviso ao suporte (item 12).
+- **Conclusão:** entregadores ativos e entregas por entregador, sozinhos, marcavam muitos dias (quase 4 em 10) sem atraso a mais; o que separa os dias ruins é o tempo até associar, e por horário, o tamanho das rotas. **As regras de agora** (ver "onde começa a afetar" e "Rotas grandes" abaixo): "Fique de olho" e aviso ao responsável = associar +0,5 min (ou acima de 5) ou rotas grandes em 15% dos pedidos do horário; aviso ao suporte = associar +1 min (ou acima de 5) ou rotas grandes em 30%.
 - **Sugestões de entregadores:** puxar o SLA de quem fez poucas entregas para a média melhora a previsão do SLA da semana seguinte (correlação 0,59 → 0,65; erro médio 4,9 → 4,6 pontos). Quem fez menos de 10 entregas teve 94% no período e 89% na semana seguinte: o número bruto engana. A média certa hoje é 94%, não 90%. O peso do horário (50%) e da parte das entregas no horário (20%) só podem ser conferidos depois do resumo por entregador × hora.
 - **Tamanho da rota (no lugar dos 2,5):** nos últimos 9 dias (todos os pedidos ainda estão no banco), por cidade × hora:
 
