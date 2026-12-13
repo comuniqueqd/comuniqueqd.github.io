@@ -2,6 +2,13 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.6.0 "Detalhes de um entregador" (13/12/2026)
+
+Banco: `supabase/v0.6.0-detalhes-entregador.sql` (pode rodar de novo). Teste: `npm run test:entregador`.
+
+- **Tarefas para hoje:** o quadro **Detalhes de um entregador**, no formato do Tempo de um estabelecimento: busca por nome ou ID (`lista_entregadores_tableau`), 7 ou 30 dias até o último dia enviado (`detalhes_entregador`): SLA contra a cidade e o período anterior, tempo médio, entregas, atrasos por culpa dele, entregas por hora (marcando os horários com 4% ou mais dos pedidos da cidade em que ele roda em menos de 1 a cada 10 dias), dias da semana (rodou X de Y; fim de semana), tempo médio por dia e lojas em que mais entrega. As lojas vêm do resumo novo `pedidos_resumo_entregador_loja`, preenchido no envio (os últimos 7 dias já entram; os mais antigos, no reenvio).
+- **Calendário:** os quadros para planejar o dia ficam da mesma altura; o cabeçalho do Planejamento do dia sem o fundo verde e os títulos de dentro do dia sem as iniciais maiúsculas.
+
 ## 0.5.0 "Calendário que planeja" (13/12/2026)
 
 Banco, nesta ordem: `supabase/v0.4.1-aviso-cadastro.sql`, `supabase/v0.5.0-calendario.sql` e `supabase/v0.5.0b-planejamento.sql` (cada um pode rodar de novo). Spec: `docs/specs/calendario.md`. Inclui a 0.4.1, que não chegou a ser publicada.
