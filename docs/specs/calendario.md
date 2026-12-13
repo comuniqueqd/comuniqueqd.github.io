@@ -116,10 +116,10 @@ Ordem: Combinar com entregadores → Missão para o dia → Avisos para a equipe
 #### 6.2 Combinar com entregadores
 - **Sugestão de quantos combinar:** é o número **a mais** do que costuma rodar.
   - Cálculo: entregadores necessários no pico do turno mais cheio pela **regra do tamanho da rota** menos a média dos que rodaram nesse horário nas últimas 4 vezes do mesmo dia da semana.
-  - **Regra do tamanho da rota** (no lugar dos "2,5 pedidos por entregador", pedido do usuário): o tamanho da rota é quantos pedidos saem juntos com o mesmo entregador (a mesma regra de "rota com vários pedidos" do Monitoramento). Com rotas de até **1,25 pedido em média** na hora, o atraso fica no normal; acima disso sobe (ver a conferência). Entregadores necessários na hora = pedidos previstos na hora ÷ 1,25 ÷ rotas que cada entregador faz por hora naquele horário (tirado do histórico da cidade). Na tela: "No pico das 19h, as rotas estão saindo com 1,4 pedido em média: faltam entregadores para baixar para 1,25".
+  - **Regra do tamanho da rota** (no lugar dos "2,5 pedidos por entregador", pedido do usuário): o tamanho da rota é quantos pedidos saem juntos com o mesmo entregador (a mesma regra de "rota com vários pedidos" do Monitoramento). Com rotas de até **1,25 pedido em média** na hora, o atraso fica no normal; acima disso sobe (ver a conferência). Os horários a olhar são os que mais têm rotas grandes naquele dia da semana; neles, entregadores necessários na hora = pedidos previstos na hora ÷ 1,25 ÷ rotas que cada entregador faz por hora naquele horário (tirado do histórico da cidade). Na tela: "No pico das 19h, as rotas estão saindo com 1,4 pedido em média: faltam entregadores para baixar para 1,25".
   - Texto: "+6 entregadores · a mais do que costuma rodar: no pico da noite precisa de 24 ao mesmo tempo e, nas últimas 4 quartas, rodaram 18".
 - **"Serão convocados":** o número fica editável.
-- **Horário sugerido para combinar:** vem do mapa de calor do item 6.5.
+- **Horário sugerido para combinar:** os horários daquele dia da semana em que **mais saem rotas com vários pedidos** (pedidos por rota acima de 1,25 nas últimas 4 vezes), porque é ali que falta entregador (pedido do usuário). Ex. (Lagarto, dados de dez/2026): domingo às 19h as rotas saem com 1,69 pedido e 35% das entregas passam de 30 min. Se nenhum horário passa de 1,25, vale o horário com mais atrasos do item 6.5.
 - **Lista "Combinados com entregadores":** mostra **só os combinados**.
   - O contador diz "N combinados · N com valor · faltam N".
   - **O "faltam" só aparece aqui, para quem planeja.**
@@ -167,6 +167,7 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 #### 6.5 Avisos para a equipe
 - **Faixa clicável com as horas do dia da semana:**
   - mostra a % de atrasos das últimas 4 vezes, com as cores do mapa da Cidade;
+  - embaixo de cada hora, o tamanho médio das rotas ("1,7"), em destaque quando passa de 1,25: são os horários de rotas grandes, os primeiros a escolher;
   - clicar nas horas escolhe o período, da menor à maior hora clicada;
   - aparece "Das Xh às Yh · N% dos atrasos".
 - **Opções:**
