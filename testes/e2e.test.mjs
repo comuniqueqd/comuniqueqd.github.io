@@ -1592,7 +1592,7 @@ try {
       where (e.id in ('ent0001','ent0002') or (extract(day from d)::int + length(e.id)) % 2 = 0) and (e.id <> 'ent0006' or h < 14) on conflict do nothing`, [CAL]);
     const amanha = (await dc.query("select (public.hoje_brasilia() + 1)::text d")).rows[0].d;
     const ontem = (await dc.query("select (public.hoje_brasilia() - 1)::text d")).rows[0].d;
-    const rotDia = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+    const rotDia = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}:`;
     const ABRIR = (cx, dia) => `#mk-corpo button.mon-dia[aria-label^="${rotDia(dia)}"]`;
     await ir(m, "#monitoramento/calendario");
     await esperar(m, "#mk-cidade");
