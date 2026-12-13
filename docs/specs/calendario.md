@@ -100,3 +100,17 @@ Dois blocos:
 - **Combinados só com quem topou (13/12):** a lista "Combinados com entregadores" mostra só os combinados (as sugestões já estão nos quadros de cima). Ao clicar no campo do ID, abre a lista dos **mais indicados** para o dia (bons entregadores + ativados há pouco que começaram a rodar, sem os já combinados; SLA, entregas em 30 dias, turno em que roda, "novo", "com restrição"), filtrada pelo que se digita; escolher um (ou digitar um ID e Adicionar/Enter) abre direto o "Combinado para qual turno?" com o valor; Cancelar tira da lista. O contador fica "N combinados · N com valor · faltam N".
 - **Combinado pelos quadros de cima (13/12):** "Combinado" em "Bons entregadores para combinar o dia" e "Registrar no planejamento" em "Ativados há pouco" não marcam mais na hora: levam ao preenchimento do combinado na lista de baixo (turno, horário e valor), com o turno escolhido nos botões já marcado e o horário dele preenchido (manhã 10h às 14h, tarde 14h às 18h, noite = horário para combinar, dia todo 10h às 23h). O mesmo vale para quem é escolhido pelo campo do ID.
 - **"Antes: alto" vira ícone (13/12):** o dia cujo nível mudou com a regra nova ganha, no canto de cima, o ícone de histórico (relógio com seta voltando) numa bolinha clara, na mesma posição do melhor/pior dos dias que passaram; ao passar o mouse: "Antes da regra nova: alto. O tempo de entrega deixou de dar ponto." Entra na legenda como "nível mudou com a regra nova". É só da transição: some depois de algumas semanas.
+
+## Suporte: a semana na tela inicial (13/12)
+
+- **Pedido:** o suporte também precisa ver o planejamento. Na tela inicial dele (Atendimento), um quadro pequeno com o resumo da semana; clicar num dia mostra o planejamento e como o dia está.
+- **Onde:** abaixo do campo do ID, no Atendimento. Só leitura: o suporte não edita nada do planejamento.
+- **O que deve acontecer:**
+  - Quando o suporte abre o Atendimento, então vê "A semana em [cidade]" com 7 dias (hoje e os 6 seguintes), cada um com a cor do nível e até 3 ícones do calendário (o ícone "planejado" quando há planejamento). Cidade: a escolhida da última vez (guardada no navegador); a 1ª vez, a cidade em que ele mais registrou.
+  - Quando clica num dia (ou usa as setas), então aparece abaixo: o nível com os pontos e o porquê; pedidos previstos, entregadores no dia, horário mais cheio, tempo até associar previsto; clima. Hoje mostra "hoje" em vez de "previsão".
+  - Quando o dia tem planejamento, então mostra: atenção na cidade (horário), combinados (nome e turno, **sem valor**), quantos faltam, missão, avisos que vão sair, observação e quem planejou ("Dúvidas sobre o dia: fale com quem planejou").
+  - Quando o dia é de atenção ou pior e não tem planejamento, então diz "Sem planejamento para este dia. A responsável pela cidade já foi avisada de que é um dia de atenção."
+  - "Ver o calendário" abre o Calendário do Monitoramento (só leitura para o suporte).
+- **Fica de fora:** editar o planejamento, valores combinados, telefones.
+- **Banco:** função de leitura para todos os papéis da ativação/restrições (`semana_cidade(p_cidade)` ou o `monitor_calendario` liberado só com os campos acima); o planejamento sem os valores.
+- **Dúvidas abertas:** o suporte vê o Calendário inteiro do Monitoramento (só leitura) ou só este quadro?
