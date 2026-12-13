@@ -126,7 +126,7 @@
       ["Planeje o dia pelo Calendário", "No Monitoramento, abra um dia no Calendário: veja a previsão, os entregadores para chamar e monte o planejamento com horário de atenção, convocação e combinados. Gerar planejamento leva direto ao próximo dia de atenção.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Receba o aviso do dia de risco", "Em dia de risco sem planejamento, o responsável pela cidade recebe um aviso com o horário de mais problema. A convocação e o horário de atenção viram avisos gerais na hora certa."],
       ["Registre o adicional combinado", "No dia seguinte ao combinado, a Minha fila lembra de registrar o adicional, com Feito e Não foi preciso."],
-      ["Veja a semana da cidade no Atendimento", "O suporte vê A semana em [cidade], com o nível de cada dia e o que foi planejado, e quadros mais finos para o ID, os Avisos gerais e o Valor do bairro.", 'nav.modulos a.item-inicio'],
+      ["Veja a semana da cidade no Atendimento", "O suporte vê A semana em [cidade], com o nível de cada dia e o que foi planejado, e quadros mais finos para o ID, os Avisos gerais e o Valor do bairro."],
       ["Comece pelos Pendentes", "Na Ativação, Pendentes é a primeira aba. O Novo cadastro abre pelo botão + Novo cadastro, com os seus últimos envios ao lado."],
     ] },
     { versao: "0.4.0", tema: "Entregadores mais perto", itens: [
