@@ -1641,6 +1641,7 @@ try {
     ok(await esperar(m, "#cd-dia .cd-prob, #cd-dia .cd-trio.quatro", 15000), "0.5.0: o dia aberto mostra a Previsão com os 4 quadros");
     ok(await m.$$eval("#cd-dia .cd-trio.quatro > div", (l) => l.length) === 4 && /Pedidos/.test(await texto(m, "#cd-dia .cd-trio.quatro")) && /Entregadores/.test(await texto(m, "#cd-dia .cd-trio.quatro")), "0.5.0: Previsão: pedidos, entregadores, até associar e atrasos");
     ok(await esperar(m, "#cd-dia h4:text-is('O que já temos')") && await esperar(m, "#cd-dia h4:has-text('Movimento da cidade')"), "0.5.0: as duas colunas do detalhe");
+    ok(await m.$eval("#cd-dia", (r) => ![...r.childNodes].some((n) => n.nodeType === 3 && /^\s*(null|undefined)\s*$/.test(n.textContent))), "0.6.1: o detalhe do dia sem \"null\" solto");
     ok(!(await m.isVisible("#cd-dia th:text-is('Este dia')")), "0.5.0: dia futuro sem a coluna Este dia");
     ok(await esperar(m, "#cd-dia .cd-grade .cd-bloco[data-quadro=ativos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=comecaram]")
       && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");

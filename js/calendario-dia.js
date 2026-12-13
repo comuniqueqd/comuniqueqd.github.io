@@ -76,7 +76,7 @@
     const [pl, tar] = await Promise.all([rpc("planejamento_do_dia", { p_cidade: c, p_dia: dia }), listarTarefas()]);
     if (S.dados) { S.dados.pl = pl; S.dados.tar = Array.isArray(tar) ? tar : []; }
   }
-  const pintar = () => { if (S.raiz) { S.raiz.replaceChildren(...conteudo()); if (S.irPlano && S.dados && !S.dados.todas) rolarPlano(); } };
+  const pintar = () => { if (S.raiz) { S.raiz.replaceChildren(...conteudo().filter(Boolean)); if (S.irPlano && S.dados && !S.dados.todas) rolarPlano(); } };
   async function escrever(fn, ok) {
     try { await fn(); if (ok) toast(ok); await atualizarPlano(); }
     catch (e) { toast(msgErro(e)); }
