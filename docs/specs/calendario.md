@@ -185,6 +185,14 @@ Vale para os "Mais indicados" do campo do ID e para o quadro "Bons para combinar
 - **Onde fica o botão:** no título de Movimento da cidade, Previsão para o dia, Ativados rodando nesta semana, Bons para combinar o dia, Tarefas agendadas e Entregadores novos. **Parceiros que pesam não tem o botão.**
 - **Como funciona:** o botão liga e desliga, e o texto muda para "Citado no planejamento".
 - **O que grava:** cada quadro citado entra em **"Trabalhado para esse dia"** com uma frase gerada dos números do quadro naquele momento. A frase fica gravada e não muda depois.
+- **O que aparece ao tocar na etiqueta** (no resumo e no quadro da semana do suporte): a frase e, embaixo, os números do quadro gravados naquele momento, um por linha ("rótulo · valor"):
+  - **Movimento da cidade** (o mesmo dia da semana passada): pedidos, entregues em até 30 min, pior horário com a % de atraso, de onde veio o atraso, tempo até associar.
+  - **Previsão para o dia** (com a probabilidade dentro): pedidos previstos, pico, entregadores ao mesmo tempo no pico (e quantos costumam rodar), atrasos e cancelamentos previstos, com qual dia se parece.
+  - **Ativados rodando nesta semana:** cada entregador com a 1ª entrega e há quantos dias foi aprovado, e a sugestão ("chamar para a noite").
+  - **Bons para combinar o dia:** cada entregador com o turno, o SLA e as entregas em 30 dias.
+  - **Tarefas agendadas para o dia:** cada tarefa com o motivo, com quem está e a situação; a missão da equipe com o andamento ("2 de 5 aprovados").
+  - **Entregadores novos:** começaram a entregar (e antes), pararam, saldo, demanda, conversão da cidade e as aprovações sugeridas.
+- No celular, rótulo e valor ficam um embaixo do outro.
 
 ### 8. Resumo do planejamento
 - **Cabeçalho:** "Resumo do planejamento · [dia]", o nível numa pílula colorida e "salvo por Fulano às HH:MM".
