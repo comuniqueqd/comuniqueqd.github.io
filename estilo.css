@@ -1859,6 +1859,11 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .hoje-ind { background: var(--surface); }
 .hoje-acoes .hoje-feito { margin-left: auto; }
 .hoje-meta.dois { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+/* 0.5.0: faixa "Hoje tem planejamento em …" em Tarefas para hoje */
+.hoje-plano { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; margin: var(--s3) 0; padding: var(--s2) var(--s3);
+  background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--r-lista); font-size: 14px; }
+.hoje-plano > svg { flex: none; color: var(--accent); }
+.hoje-plano > span { flex: 1 1 220px; min-width: 0; }
 .hoje-risco { display: flex; flex-direction: column; }
 .hoje-risco .pd-pe { margin-top: auto; padding-top: var(--s3); }
 .pd { min-height: 104px; padding: 8px 2px; gap: 2px; overflow: hidden; }
