@@ -2590,6 +2590,11 @@ try {
           ok(hc.length === 2 && hc[0] === "crítico" && hc[1] === "atenção", "0.7.1: sem horário grave, as cidades em atenção pelo nível, da maior prioridade: " + hc.join(", ")); }
         await dq3.query("delete from avisos_calendario where dia = public.hoje_brasilia() and tipo = 'decisao'");
         ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
+        await esperar(w, "#atd-registros .reg-nums", 10000);
+        ok(await w.$eval("#atd-registros", (n) => { const l = n.querySelector(".reg-lista"); if (!l) return true;
+          const tipos = new Set([...l.querySelectorAll(".reg-t")].map((x) => x.textContent));
+          return l.classList.contains("um-tipo") ? !l.querySelector(".reg-t") && !!n.querySelector(".reg-tipo") : tipos.size > 1 && !n.querySelector(".reg-tipo"); }),
+          "0.7.1: Seus registros: um tipo só = o tipo em cima e sem a coluna; tipos misturados = a coluna");
         const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.querySelector("h3")?.textContent || n.id));
         const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /A semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
         ok(iid >= 0 && iid < iav && iav < ise && ise < ibr, "0.5.0: ordem ID, Avisos gerais, A semana, Valor do bairro (" + ordem.join(" | ") + ")");

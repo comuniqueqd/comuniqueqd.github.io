@@ -2505,3 +2505,7 @@ tr.falta td { background: var(--warn-soft); }
 .wk-hoje.vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .wk-vazio-l, .cd-vazio-l { margin: 0; padding-left: 20px; list-style: disc; color: var(--muted); font-size: 13px; }
 #wk-det > h4, .wk-det > h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+/* 0.7.1: Seus registros com um tipo só: sem a coluna do tipo */
+.reg-lista.um-tipo > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.reg-tipo { margin: 0 0 var(--s1); font-size: 13px; }
+@media (max-width: 560px) { .reg-lista.um-tipo > li > :nth-child(3) { grid-column: auto; } }
