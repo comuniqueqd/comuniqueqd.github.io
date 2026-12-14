@@ -884,14 +884,14 @@
     };
     const planeja = pode();
     return el("section", { class: "panel cd-resumo", id: "cd-resumo", tabindex: "-1", "aria-label": "Resumo do planejamento" },
-      el("div", { class: "cd-cab" }, el("h3", { text: `${planeja || !pl().passou ? "Resumo do planejamento" : "Planejamento"} · ${diaCurto(S.x.dia)}` }),
+      el("div", { class: "cd-cab" }, el("h3", { text: `${planeja || !pl().passou ? "Resumo do planejamento" : "Planejamento"} · ${diaCurto(S.x.dia).replace(/^./, (c) => c.toUpperCase())}` }),
         el("span", { class: `pill ${S.x.nivel >= 3 ? "bad" : S.x.nivel >= 1 ? "warn" : "ok"}`, text: `${nivelTxt(S.x.nivel)} · ${plural(S.x.pontos, "ponto", "pontos")}` }),
         el("span", { class: "meta cd-salvo", text: `salvo por ${p.por_nome || "alguém"} às ${horaMin(p.em)}` })),
       pl().passou ? el("p", { class: "meta", text: `Planejamento de ${ddmm(S.x.dia)} (o dia já passou: só para ler).` }) : null,
       el("div", { class: "cd-rs-nums" },
         num("Combinados", String(cs.length), tv ? `${tv} com valor` : null),
         num("Atenção na cidade", at || "—", GC.length ? `convocação às ${GC.map((g) => hh(Math.max(0, g.de - 1))).join(" e ")}, no grupo` : "sem convocação"),
-        num("Missão da equipe", mis ? mis.titulo.split(" · ")[0] : "nenhuma", mis && restam ? `${Math.ceil(restam / dias)} por dia até ${diaCurto(vesp)}` : null),
+        num("Missão da equipe", mis ? mis.titulo.split(" · ")[0] : "nenhuma", mis && restam && vesp >= S.d.hoje ? `${Math.ceil(restam / dias)} por dia até ${diaCurto(vesp)}` : null),
         num("Avisos que vão sair", String(nAvisos))),
       pl().passou ? null : el("div", { class: "cd-olho" }, el("span", { class: "cd-olho-rot" }, App.ic("alerta"), " Fique de olho em"),
         lis.length ? el("ul", { class: "cd-olho-l" }, lis.map(([n, v, q]) => el("li", {}, el("span", {}, n, el("small", { text: q })), el("b", { text: v }))))
@@ -900,40 +900,26 @@
         cs.length ? el("ul", { class: "cd-conv-l" }, cs.map((c) => el("li", {},
           el("span", {}, el("b", { text: c.nome || c.id_app }), c.com_valor ? el("span", { class: "cd-moeda", title: "Combinado com valor" }, App.ic("moeda", { rotulo: "combinado com valor" })) : null),
           el("span", { class: "meta", text: faixa(c.de, c.ate) }),
-          el("span", { class: "cd-cobre " + (COBRE[c.cobre]?.[1] || ""), text: p.atencao_de != null ? COBRE[c.cobre]?.[0] || "" : "" })))) : el("span", { class: "meta", text: "Nenhum entregador combinado ainda." })),
+          el("span", { class: "cd-cobre " + (COBRE[c.cobre]?.[1] || ""), text: p.atencao_de != null ? COBRE[c.cobre]?.[0] || "" : "" })))) : el("ul", { class: "cd-vazio-l" }, el("li", { text: "Nenhum entregador combinado ainda." }))),
       el("div", { class: "cd-trab" }, el("span", { class: "cd-trab-rot", text: "Trabalhado para esse dia" }),
         cit.length ? [el("div", { class: "cd-chips" }, cit.map((c, i) => el("button", { type: "button", class: "cd-chip", "aria-expanded": String(i === S.ui.trab), onclick: () => { S.ui.trab = S.ui.trab === i ? -1 : i; pintar(); } },
           App.ic("citar"), QUADROS[c.quadro] || c.quadro))),
           aberta ? el("div", { class: "cd-cita" }, el("p", { text: aberta.frase }),
             el("dl", {}, (aberta.numeros || []).map(([r, v]) => el("div", {}, el("dt", { text: r }), el("dd", { text: v }))))) : sub("Clique num quadro para ver o que está sendo trabalhado.")]
-          : sub("Nenhum quadro citado ainda. Use “Citar no planejamento” nos quadros acima para registrar no que você está trabalhando.")),
+          : el("ul", { class: "cd-vazio-l" }, el("li", { text: "Nenhum quadro citado ainda. Use “Citar no planejamento” nos quadros acima para registrar no que você está trabalhando." }))),
       p.observacao ? el("div", { class: "cd-obs-r" }, el("span", { class: "meta", text: "Observação" }), el("span", { text: p.observacao })) : null,
       el("div", { class: "acs" },
         planeja ? el("button", { class: "btn small", type: "button", onclick: () => { S.irPlano = true; rolarPlano(); } }, "Editar o planejamento") : null,
-        el("button", { class: "btn small", type: "button", onclick: copiar }, "Copiar resumo")),
-      planeja ? ondeAparece(p, mis) : null);
-  }
-
-  // ---------- "Onde este planejamento aparece" ----------
-  function ondeAparece(p, mis) {
-    const x = S.x, GA = grupos(p.faixas, "atencao"), GC = grupos(p.faixas, "convocacao"), at = GA.length ? GA.map((g) => faixa(g.de, g.ate)).join(", ") : "—", cs = p.combinados || [];
-    const band = (p.acoes || []).includes?.("missao") || !!p.missao_cidade;
-    const card = (titulo, como, ...corpo) => el("div", { class: "cd-onde-c" }, el("div", { class: "cd-onde-t" }, el("b", { text: titulo }), sub(como)), el("div", { class: "cd-onde-m" }, corpo));
-    const mini = el("span", { class: `mon-dia f${x.nivel} cd-mini`, "aria-hidden": "true" }, el("span", { class: "num", text: Number(x.dia.slice(8)) }),
-      el("span", { class: "marcas" }, App.ic("tarefa", { classe: "mon-marca" }), band ? App.ic("bandeira", { classe: "mon-marca" }) : null));
-    const faixaMini = (...c) => el("div", { class: "cd-faixa" }, c);
-    const cards = [
-      card("Calendário do Monitoramento", `O dia ${Number(x.dia.slice(8))} ganha o ícone de planejado${band ? " e a bandeira da missão de cidade" : ""}.`, mini),
-      card("Detalhe do dia", "Abaixo do título, a faixa do planejamento; o botão vira Editar.",
-        faixaMini(App.ic("tarefa"), el("span", {}, el("b", { text: "Planejado por você" }), ` · atenção ${at} · ${plural(cs.length, "combinado", "combinados")}`), el("span", { class: "btn small", text: "Editar o planejamento" }))),
-      card("Tarefas para hoje (no dia)", "Para quem é da cidade: um cartão no topo, no próprio dia.",
-        faixaMini(App.ic("tarefa"), el("span", {}, el("b", { text: `Hoje tem planejamento em ${cidadeNome()}` }), el("br"), `Atenção ${at} · combinados: ${cs.map((c) => c.nome || c.id_app).join(", ") || "ninguém"}`))),
-      card("Tela do suporte", "No quadro da semana: ícone no dia e o planejamento, sem valores.", faixaMini(App.ic("tarefa"), el("span", { text: `${diaCurto(x.dia)} com planejamento` }))),
-      mis ? card("Minha fila e Tarefas para hoje", "A missão entra para a equipe, com a origem.", faixaMini(el("span", {}, el("b", { text: mis.titulo.split(" · ")[0] }), ` · ${cidadeNome()}`, el("br"), el("span", { class: "tag", text: "missão da equipe" }), " ", sub(`do planejamento de ${diaCurto(x.dia)}`)))) : null,
-      GC.length ? card("Avisos da equipe", "O aviso geral sai sozinho 1 hora antes de cada convocação.",
-        faixaMini(el("span", {}, el("b", { text: `Aviso geral · ${diaCurto(x.dia)} às ${GC.map((g) => hh(Math.max(0, g.de - 1))).join(" e ")}` }), el("br"), `${cidadeNome()}: mensagem de convocação no grupo dos entregadores para as ${GC.map((g) => faixa(g.de, g.ate)).join(" e ")}.`))) : null,
-      band ? card("Gestão (missão de cidade)", "Quem é da gestão vê a bandeira no calendário e o motivo no detalhe.", faixaMini(App.ic("bandeira"), el("span", {}, el("b", { text: "Missão de cidade sugerida" })))) : null];
-    return el("div", { class: "cd-onde" }, el("h3", { text: "Onde este planejamento aparece" }), sub("Como cada tela muda depois de salvar."), el("div", { class: "cd-onde-g" }, cards));
+        el("button", { class: "btn small", type: "button", onclick: copiar }, "Copiar resumo"),
+        planeja && !pl().passou && !S.ui.apagar ? el("button", { class: "btn small danger", type: "button", onclick: () => { S.ui.apagar = true; pintar(); } }, "Apagar o planejamento") : null),
+      planeja && !pl().passou && S.ui.apagar ? el("div", { class: "cd-esc cd-apagar", role: "group", "aria-label": "Apagar o planejamento" },
+        el("b", { text: `Apagar o planejamento de ${diaCurto(S.x.dia)}?` }),
+        sub("Saem os avisos deste dia (os que se repetem ficam só pulados neste dia), os entregadores combinados, os quadros citados e a observação. A missão da equipe continua."),
+        el("div", { class: "acs" },
+          el("button", { class: "btn small danger", type: "button", onclick: (e) => { e.currentTarget.disabled = true; S.ui.apagar = false;
+            escrever(() => rpc("apagar_planejamento_dia", { p_cidade: S.d.cidade, p_dia: S.x.dia }), "Planejamento apagado.").then(() => S.ctx.recarregar?.()); } }, "Apagar"),
+          el("button", { class: "btn small", type: "button", onclick: () => { S.ui.apagar = false; pintar(); } }, "Cancelar"))) : null,
+      null);
   }
 
   // ---------- montagem ----------

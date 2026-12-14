@@ -121,6 +121,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0b-planejamento.sq
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.0-detalhes-entregador.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.2-nome-do-tableau.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.0-semana.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.1-apagar-planejamento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1571,8 +1572,13 @@ try {
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
     ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
       "009z24: os dias não escrevem o nível (a cor já diz)");
-    ok(await s.$$eval("#mk-corpo button.mon-dia:not(.vazio)", (l) => { const r = l.map((b) => b.getBoundingClientRect()); return r.length > 0 && r.every((x) => Math.abs(x.height - r[0].height) < 1 && Math.abs(x.width - r[0].width) < 1) && l.every((b) => { const g = b.parentElement.getBoundingClientRect(); const ir = Array.from(b.parentElement.children).filter((o) => o !== b && Math.abs(o.getBoundingClientRect().top - b.getBoundingClientRect().top) < 40); return ir.every((o) => o.classList.contains("mon-semana") || Math.abs(o.getBoundingClientRect().top - b.getBoundingClientRect().top) < 1); }); }),
-      "0.7.1: todos os dias do Calendário com o mesmo tamanho e alinhados (o dia de hoje não desce)");
+    { const tam = await s.$$eval("#mk-corpo button.mon-dia:not(.vazio)", (l) => {
+        const r = l.map((b) => b.getBoundingClientRect()), ruins = [];
+        r.forEach((x, k) => { if (Math.abs(x.height - r[0].height) > 1 || Math.abs(x.width - r[0].width) > 1) ruins.push(`${l[k].textContent.trim().slice(0, 6)} ${Math.round(x.width)}x${Math.round(x.height)}`); });
+        const linhas = new Map(); r.forEach((x) => { const k = Math.round(x.top / 50); linhas.set(k, [...(linhas.get(k) || []), x.top]); });
+        for (const t of linhas.values()) if (Math.max(...t) - Math.min(...t) > 1) ruins.push(`linha desalinhada ${Math.round(Math.min(...t))}–${Math.round(Math.max(...t))}`);
+        return { n: r.length, base: r.length ? `${Math.round(r[0].width)}x${Math.round(r[0].height)}` : "", ruins }; });
+      ok(tam.n > 0 && !tam.ruins.length, "0.7.1: todos os dias do Calendário com o mesmo tamanho e alinhados (o dia de hoje não desce): " + tam.base + " " + tam.ruins.slice(0, 4).join("; ")); }
     ok(await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='alerta']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='chuva']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='feriado']"),
       "009z24: legenda dos ícones (crítico, chuva, tempo, cancelamentos, meta, planejado)");
     const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
@@ -1672,7 +1678,7 @@ try {
     ok(await esperar(m, "#cd-resumo .cd-chip:has-text('Previsão para o dia')"), "0.5.0: o quadro citado aparece em Trabalhado para esse dia");
     await m.click("#cd-resumo .cd-chip:has-text('Previsão para o dia')");
     ok(await esperar(m, "#cd-resumo .cd-cita dl dt"), "0.5.0: clicar no quadro citado mostra a frase e os números");
-    ok(await esperar(m, "#cd-resumo .cd-onde .cd-onde-c"), "0.5.0: Onde este planejamento aparece");
+    ok(!(await m.$("#cd-resumo .cd-onde")), "0.7.1: o resumo não mostra mais Onde este planejamento aparece");
     ok(await m.$("#mk-corpo button.mon-dia svg[data-ic='tarefa']") != null, "0.5.0: o dia planejado ganha o ícone no calendário");
     await m.screenshot({ path: path.join(PRINTS, "n1-calendario-dia.png"), fullPage: true });
     await (await m.$("#cd-plano"))?.screenshot({ path: path.join(PRINTS, "n2-planejamento.png") });
@@ -1736,6 +1742,17 @@ try {
     await esperar(m, "#cd-resumo");
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.5.0: sem rolagem lateral a 360 px: " + await m.evaluate(() => document.documentElement.scrollWidth));
     await m.setViewportSize({ width: 1200, height: 900 });
+    // 0.7.1: apagar o planejamento do dia
+    ok(/^Resumo do planejamento · [A-Z]/.test(await texto(m, "#cd-resumo .cd-cab h3")) && await m.$eval("#cd-resumo .cd-cab h3", (h) => getComputedStyle(h).textTransform) === "none",
+      "0.7.1: título do resumo sem maiúscula em cada palavra");
+    await m.click("#cd-resumo button:text-is('Apagar o planejamento')");
+    ok(await esperar(m, "#cd-resumo .cd-apagar:has-text('Apagar o planejamento de')"), "0.7.1: Apagar o planejamento pede confirmação");
+    await m.click("#cd-resumo .cd-apagar button:text-is('Cancelar')");
+    ok(await sumir(m, "#cd-resumo .cd-apagar") && (await dc.query("select count(*)::int n from planejamentos_dia where cidade = $1 and dia = $2", [CAL, amanha])).rows[0].n === 1, "0.7.1: Cancelar não apaga");
+    await m.click("#cd-resumo button:text-is('Apagar o planejamento')");
+    await m.click("#cd-resumo .cd-apagar button:text-is('Apagar')");
+    ok(await esperar(m, "#toast:has-text('Planejamento apagado')") && await sumir(m, "#cd-resumo", 5000)
+      && (await dc.query("select count(*)::int n from planejamentos_dia where cidade = $1 and dia = $2", [CAL, amanha])).rows[0].n === 0, "0.7.1: Apagar tira o planejamento do dia");
     // limpeza: tira a cidade de teste (e tudo o que ficou com ela)
     await dc.query(`do $$ declare r record; begin
       for r in select table_name t from information_schema.columns where table_schema = 'public' and column_name = 'cidade' and table_name <> 'cidades'
@@ -2563,8 +2580,15 @@ try {
         await dq3.query(`insert into planejamento_faixas (cidade, dia, hora, tipo, por_nome) values ('LAGARTO - SE', public.hoje_brasilia() + 1, 19, 'convocacao', 'Responsável Teste'), ('LAGARTO - SE', public.hoje_brasilia() + 1, 20, 'convocacao', 'Responsável Teste') on conflict do nothing`);
         await dq3.query(`insert into planejamento_citados (cidade, dia, quadro, frase, numeros, por_nome, semana, da_semana) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'movimento', 'Frase da semana e2e', '[]', 'Responsável Teste', public.semana_de(public.hoje_brasilia() + 1), true) on conflict do nothing`);
         await dq3.query(`insert into planejamento_semana (cidade, semana, observacao, por_nome) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'Observação da semana e2e', 'Responsável Teste') on conflict (cidade, semana) do update set observacao = excluded.observacao`);
+        // 0.7.1: sem horário grave hoje, as cidades em atenção aparecem pelo nível
+        await dq3.query("delete from avisos_calendario where dia = public.hoje_brasilia() and tipo = 'decisao'");
+        await dq3.query(`insert into avisos_calendario (dia, cidade, tipo, nivel, graves) select public.hoje_brasilia(), c.nome, 'decisao', x.n, '[]'
+          from (select nome, row_number() over (order by nome) k from cidades) c join (values (1, 1), (2, 3), (3, 0)) x(k, n) on x.k = c.k`);
         const w = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(w, "#atd-id");
         ok(await esperar(w, "#atd-semana:not([hidden]) .wk-d", 10000), "0.5.0: a tela do suporte tem A semana em [cidade]");
+        { const hc = await w.$$eval("#atd-semana .wk-hoje .wk-hc small", (l) => l.map((x) => x.textContent));
+          ok(hc.length === 2 && hc[0] === "crítico" && hc[1] === "atenção", "0.7.1: sem horário grave, as cidades em atenção pelo nível, da maior prioridade: " + hc.join(", ")); }
+        await dq3.query("delete from avisos_calendario where dia = public.hoje_brasilia() and tipo = 'decisao'");
         ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
         const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.querySelector("h3")?.textContent || n.id));
         const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /A semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));

@@ -2282,7 +2282,11 @@ nav.tabs a.btn.tabs-extra, nav.tabs a.btn.tabs-extra:hover { flex: 0 0 auto; min
 .wk-olho, .wk-ok { background: var(--warn-soft); border-radius: 10px; padding: var(--s3); display: grid; gap: var(--s1); font-size: 14px; }
 .wk-ok { background: var(--accent-soft); }
 .wk-olho-rot, .wk-pl-cab { font-weight: 600; font-size: 13px; margin: 0; }
-.wk-olho-l { margin: 0; overflow-wrap: anywhere; }
+.wk-olho-l { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; }
+.wk-olho-l li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.wk-olho-l li > span { min-width: 0; }
+.wk-olho-l small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.wk-olho-l li > b { white-space: nowrap; }
 .wk-rot { font-size: 12px; color: var(--muted); }
 .wk-chips { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .wk-chip, .wk-cita { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
@@ -2491,3 +2495,13 @@ tr.falta td { background: var(--warn-soft); }
 .wk-hoje { margin: var(--s3) 0 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
 .wk-pl-marca { font-size: 11px; font-weight: 600; color: var(--ok); }
 .wk-mais-cid { font-size: 12px; text-decoration: underline; }
+/* 0.7.1: resumo do planejamento: rótulo em cima do conteúdo; título sem capitalizar cada palavra */
+.cd-resumo .cd-cab h3 { text-transform: none; }
+.cd-resumo .cd-conv, .cd-resumo .cd-trab { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cd-apagar { border-color: var(--bad); }
+/* 0.7.1: "Fique de olho em" e "Cidades em atenção hoje" do suporte, sem texto amassado */
+.wk-olho.ok { background: var(--accent-soft); }
+.wk-hoje-rot { font-weight: 600; font-size: 13px; }
+.wk-hoje.vazio { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.wk-vazio-l, .cd-vazio-l { margin: 0; padding-left: 20px; list-style: disc; color: var(--muted); font-size: 13px; }
+#wk-det > h4, .wk-det > h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }

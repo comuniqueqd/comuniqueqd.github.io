@@ -51,6 +51,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.0-detalhes-entregador.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.2-nome-do-tableau.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.0-semana.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.1-apagar-planejamento.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1210,6 +1211,28 @@ await t("0.7.0: horários graves, Atenção hoje só com eles; piores horários 
   const det = await rpc(mon, "detalhe_dia_calendario", { p_cidade: "LAGARTO - SE", p_dia: dia });
   verdade(Array.isArray(det.movimento.piores) && det.movimento.piores.length <= 3, "piores horários no Movimento");
   verdade(Array.isArray(det.graves), "graves no detalhe");
+});
+
+await t("0.7.1: apagar o planejamento do dia (avisos, repetidos pulados, combinados, citações); a repetição não traz o dia de volta", async () => {
+  const cid = "LAGARTO - SE";
+  await db.query("delete from planejamento_faixas where true; delete from planejamento_repeticoes where true; delete from planejamento_citados where true; delete from planejamento_combinados where true"); await db.query("delete from planejamentos_dia where cidade = $1", [cid]);
+  const dia = (await um("select to_char(hoje_brasilia() + 7, 'YYYY-MM-DD') d")).d;
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 12, tipo: "atencao" }], p_marcar: true, p_repetir: 0 });
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 20, tipo: "convocacao" }], p_marcar: true, p_repetir: 2 });
+  await rpc(mon, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "jatemos", p_frase: "Chuva prevista.", p_numeros: [], p_citar: true });
+  await db.query("insert into planejamento_combinados (cidade, dia, id_app, turno, de, ate) values ($1, $2, 'apaga1', 'noite', 18, 22)", [cid, dia]);
+  await erro(rpc(sup, "apagar_planejamento_dia", { p_cidade: cid, p_dia: dia }), "");
+  await erro(rpc(mon, "apagar_planejamento_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() - 1, 'YYYY-MM-DD') d")).d }), "já passou");
+  const r = await rpc(mon, "apagar_planejamento_dia", { p_cidade: cid, p_dia: dia });
+  igual([r.avisos, r.combinados, r.citacoes], [2, 1, 1], "o que saiu");
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia })).plano, null, "o dia fica sem planejamento");
+  igual(+(await um("select count(*) n from planejamento_faixas where cidade = $1 and dia = $2 and pulado", [cid, dia])).n, 1, "o repetido fica pulado só neste dia");
+  await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: mon.sub, email: mon.email, role: "authenticated" })]);
+  await db.query("select public.estender_repeticoes()");
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia })).plano, null, "estender não traz o dia apagado de volta");
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() + 14, 'YYYY-MM-DD') d")).d })).plano.faixas.map((f) => f.hora), [20], "a repetição continua nas outras semanas");
+  await erro(rpc(mon, "apagar_planejamento_dia", { p_cidade: cid, p_dia: dia }), "não tem planejamento");
+  await db.query("delete from planejamento_faixas where true; delete from planejamento_repeticoes where true; delete from planejamento_citados where true; delete from planejamento_combinados where true"); await db.query("delete from planejamentos_dia where cidade = $1", [cid]);
 });
 
 await t("Funções internas não são chamáveis pela API", async () => {
