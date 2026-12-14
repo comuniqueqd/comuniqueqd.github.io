@@ -2359,6 +2359,7 @@ button.wk-chip[aria-expanded="true"] { background: var(--accent-soft); border-co
 .cd-aviso.ok, .cd-aviso.bom { background: var(--ok-soft); }
 .cd-logica { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .cd-verifique { display: block; margin-top: 6px; }
+#cd-dia .btn { white-space: normal; max-width: 100%; }
 .cd-destaque { outline: 2px solid var(--ambar); outline-offset: 4px; border-radius: 12px; }
 .cd-aviso.ruim { background: var(--warn-soft); }
 .cd-aviso .q { font-weight: 600; font-size: 13px; }
