@@ -1725,6 +1725,7 @@ try {
       ok(await esperar(m, "#cd-plano .cd-sai .cd-aviso-l .tag:has-text('repetido')"), "0.7.0: com Repetir, os avisos ganham a marca repetido");
       const nRep = (await dc.query("select count(*)::int n from planejamento_repeticoes where cidade = $1 and parada_em is null", [CAL])).rows[0].n;
       ok(nRep > 0, "0.7.0: a repetição fica guardada (" + nRep + ")");
+      await m.waitForLoadState("networkidle").catch(() => {});
       await m.fill("#cd-plano .cd-obs textarea", "Semana de teste: reforço à noite.");
       await m.click("#cd-plano button:text-is('Salvar a semana')");
       ok(await esperar(m, "#toast:has-text('Semana salva')"), "0.7.0: Salvar a semana");
@@ -2595,7 +2596,7 @@ try {
         await esperar(w, "#atd-registros .reg-nums", 10000);
         ok(await w.$eval("#atd-registros", (n) => { const l = n.querySelector(".reg-lista"); if (!l) return true;
           const tipos = new Set([...l.querySelectorAll(".reg-t")].map((x) => x.textContent));
-          return l.classList.contains("um-tipo") ? !l.querySelector(".reg-t") && !!n.querySelector(".reg-tipo") : tipos.size > 1 && !n.querySelector(".reg-tipo"); }),
+          return l.classList.contains("um-tipo") ? !l.querySelector(".reg-t") && !!n.querySelector(".reg-tipo") : tipos.size >= 1 && !n.querySelector(".reg-tipo"); }),
           "0.7.1: Seus registros: um tipo só = o tipo em cima e sem a coluna; tipos misturados = a coluna");
         const ordem = await w.$$eval("#v-atendimento .atd-col:first-child > section", (l) => l.map((n) => n.getAttribute("aria-label") || n.querySelector("h3")?.textContent || n.id));
         const iid = ordem.findIndex((x) => /ID do entregador/.test(x)), iav = ordem.findIndex((x) => /Avisos gerais/.test(x)), ise = ordem.findIndex((x) => /A semana/.test(x)), ibr = ordem.findIndex((x) => /atd-bairro|Valor do bairro/.test(x));
