@@ -1771,7 +1771,7 @@ try {
     if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
     await m.click(ABRIR(m, amanha));
     await esperar(m, "#cd-resumo");
-    ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.5.0: sem rolagem lateral a 360 px: " + await m.evaluate(() => document.documentElement.scrollWidth));
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.5.0: sem rolagem lateral a 360 px: " + await m.evaluate(() => { const rola = (e) => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true; } return false; }; return document.documentElement.scrollWidth + " " + [...document.querySelectorAll("body *")].filter(e => e.getBoundingClientRect().right > window.innerWidth + 1 && !rola(e) && e.getClientRects().length).slice(0, 4).map(e => e.tagName + "." + [...e.classList].join(".") + ":" + Math.round(e.getBoundingClientRect().right) + ":" + (e.textContent || "").slice(0, 50)).join(" | "); }));
     await m.setViewportSize({ width: 1200, height: 900 });
     // 0.7.1: apagar o planejamento do dia
     ok(/^Resumo do planejamento · [A-Z]/.test(await texto(m, "#cd-resumo .cd-cab h3")) && await m.$eval("#cd-resumo .cd-cab h3", (h) => getComputedStyle(h).textTransform) === "none",
