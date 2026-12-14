@@ -122,6 +122,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.0-detalhes-entrega
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.2-nome-do-tableau.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.0-semana.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.1-apagar-planejamento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.2-aumentar-missao.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1651,8 +1652,13 @@ try {
     } else ok(true, "0.5.0: (nenhum dia futuro de atenção neste mês de teste)");
     // dia de amanhã: pode estar no mês seguinte
     if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
+    // 0.7.2: missão da equipe aberta com meta pequena, para o cruzamento com a estimativa de aprovações
+    const missaoId = (await dc.query(`insert into atividades (titulo, criada_por, criada_por_nome, sugeridas_para, tipo, campos, cidade, modo, meta, automatica, descricao, escalada_em)
+      values ($2, $3, 'Teste', '{}', 'ativar_entregadores', jsonb_build_object('cidade', $1::text, 'quantidade', 1), $1, 'solicitacao', 1, true, 'Criada sozinha ao ativar o parceiro Teste.', now()) returning id`,
+      [CAL, "Aprovar 1 entregador · " + CAL, monitor.sub])).rows[0].id;
     await m.click(ABRIR(m, amanha));
     ok(await esperar(m, "#cd-dia .cd-prob, #cd-dia .cd-trio.quatro", 15000), "0.5.0: o dia aberto mostra a Previsão com os 4 quadros");
+    ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] tr.falta .cd-sinal:has-text('associar em')"), "0.7.2: com o associar acima de 1,5 min, o turno mostra a falta de entregadores e o porquê");
     ok(await m.$$eval("#cd-dia .cd-trio.quatro > div", (l) => l.length) === 4 && /Pedidos/.test(await texto(m, "#cd-dia .cd-trio.quatro")) && /Entregadores/.test(await texto(m, "#cd-dia .cd-trio.quatro")), "0.5.0: Previsão: pedidos, entregadores, até associar e atrasos");
     ok(await esperar(m, "#cd-dia h4:text-is('O que já temos')") && await esperar(m, "#cd-dia h4:has-text('Movimento da cidade')"), "0.5.0: as duas colunas do detalhe");
     ok(await m.$eval("#cd-dia", (r) => ![...r.childNodes].some((n) => n.nodeType === 3 && /^\s*(null|undefined)\s*$/.test(n.textContent))), "0.6.1: o detalhe do dia sem \"null\" solto");
@@ -1660,6 +1666,18 @@ try {
     ok(await esperar(m, "#cd-dia .cd-grade .cd-bloco[data-quadro=ativos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=comecaram]")
       && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
+    { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
+      const aprov = +((novos.match(/umas (\d+) aprovações/) || novos.match(/Faltam cerca de (\d+)/) || [])[1] || 0);
+      if (aprov > 1) {
+        ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Aumentar a missão para')") && !(await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Criar missão')")),
+          "0.7.2: com missão aberta e estimativa maior, Entregadores novos oferece aumentar (não criar outra)");
+        await m.click("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Aumentar a missão para')");
+        ok(await esperar(m, "#toast:has-text('Missão aumentada')"), "0.7.2: aumentar a missão avisa");
+        const r = (await dc.query("select meta, descricao from atividades where id = $1", [missaoId])).rows[0];
+        ok(r.meta === aprov && /Aumentada de 1 para/.test(r.descricao), "0.7.2: a meta da missão sobe para a estimativa: " + r.meta + " × " + aprov);
+      } else ok(true, "0.7.2: (estimativa de aprovações baixa neste banco de teste)");
+    }
+    await dc.query("delete from atividades where id = $1", [missaoId]);
     // citar o quadro Previsão
     await m.click("#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar");
     ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado no planejamento')"), "0.5.0: Citar vira Citado no planejamento");

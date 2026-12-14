@@ -292,6 +292,10 @@
     if (x.s_sla != null && x.s_dia) prob2.push(`${diaCurto(x.s_dia)} ${pct(100 - x.s_sla)}`);
     const tur = dt.turnos || [];
     const falta = (z) => z.precisa != null && z.costumam != null && z.precisa > z.costumam;
+    const aAlvo = dt.regras?.assoc_alvo ?? 1.5, rAlvo = S.d.regras?.rota_alvo ?? dt.regras?.rota_alvo ?? 1.25;
+    // sinais de falta de entregador no turno: o pedido demora a ser aceito ou cada um leva muitos pedidos de uma vez
+    const sinais = (z) => [(z.assoc_ref ?? z.assoc) > aAlvo ? `associar em ${min(z.assoc_ref ?? z.assoc)}` : null,
+      z.rota_turno > rAlvo ? `${fmt(z.rota_turno, 2)} pedidos por rota` : null].filter(Boolean);
     const tabela = el("div", { class: "tablewrap" }, el("table", {},
       el("thead", {}, el("tr", {}, ["Turno", "Pedidos", "Entregadores ao mesmo tempo", "Até associar"].map((h) => el("th", { scope: "col", text: h })))),
       el("tbody", {}, tur.map((z) => {
@@ -299,7 +303,8 @@
         return el("tr", { class: falta(z) ? "falta" : "" },
           el("td", {}, falta(z) ? el("b", { text: `${t[1]} (${faixa(z.de, z.ate)})` }) : `${t[1]} (${faixa(z.de, z.ate)})`),
           el("td", { text: inteiro(z.pedidos) }),
-          el("td", {}, falta(z) ? el("b", { text: inteiro(z.precisa) }) : inteiro(z.precisa), z.costumam != null ? el("span", { class: "meta", text: ` (costumam rodar ${inteiro(z.costumam)})` }) : ""),
+          el("td", {}, falta(z) ? el("b", { text: inteiro(z.precisa) }) : inteiro(z.precisa), z.costumam != null ? el("span", { class: "meta", text: ` (costumam rodar ${inteiro(z.costumam)})` }) : "",
+            falta(z) && sinais(z).length ? el("span", { class: "meta cd-sinal" }, `poucos entregadores: ${sinais(z).join(" e ")}`) : ""),
           el("td", { text: min(z.assoc_ref ?? z.assoc) }));
       }))));
     return el("div", { class: "cd-bloco cd-cheio", "data-quadro": "previsao" },
@@ -309,7 +314,7 @@
           caixa("Até associar", min(assoc)), caixa("Atrasos", pv.atraso_de != null ? `${intervalo(pv.atraso_de, pv.atraso_ate)}%` : "—", "Entregas acima de 30 min")),
         prob.length || prob2.length ? sub(`Probabilidade: ${[prob.join(" · "), prob2.join(" · ")].filter(Boolean).join("; ")}.`) : null,
         tabela,
-        sub(`Entregadores = quantos precisam estar rodando ao mesmo tempo para as rotas saírem com até ${fmt(S.d.regras?.rota_alvo ?? dt.regras?.rota_alvo ?? 1.25, 2)} pedido na hora mais cheia do turno. ${semana() ? "Soma dos 7 dias, cada um pelo mesmo dia da semana nas semanas anteriores; entregadores e pico = o dia mais cheio." : `Previsão pelo mesmo dia da semana nas últimas ${dt.semanas || 0} semanas.`}`)]);
+        sub(`Entregadores = quantos precisam estar rodando ao mesmo tempo na hora mais cheia do turno. Quando o turno mostra falta de entregador (tempo até associar acima de ${min(aAlvo)} ou mais de ${fmt(rAlvo, 2)} pedido por rota), conta quantos entregadores costumam deixar os dois dentro do alvo com esse movimento, em todas as cidades nas últimas 4 semanas. ${semana() ? "Soma dos 7 dias, cada um pelo mesmo dia da semana nas semanas anteriores; entregadores e pico = o dia mais cheio." : `Previsão pelo mesmo dia da semana nas últimas ${dt.semanas || 0} semanas.`}`)]);
   }
   function frasePrevisao(assoc) {
     const dt = det(), pv = dt.previsao || {}, p = sugestaoN();
@@ -484,7 +489,8 @@
       el("div", { class: "cd-aviso" + (faltam > 0 ? " ruim" : " bom") }, el("b", { text: veredito }), el("br"), texto),
       grafico,
       el("div", { class: "acs" },
-        pode() && qtdMissao > 0 ? el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${veredito} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`) : null,
+        pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)
+          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${veredito} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
         el("button", { class: "btn small", type: "button", onclick: () => App.irFilaCadastros?.(S.d.cidade) }, S.ui.cadAguardando != null ? `Ver cadastros aguardando (${S.ui.cadAguardando})` : "Ver cadastros aguardando")));
   }
   async function contarCadastros() {
@@ -499,6 +505,26 @@
     escrever(async () => {
       await rpc("criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: S.d.cidade, quantidade: qtd, motivo }, p_descricao: motivo });
     }, "Missão criada para a equipe. Aparece em Tarefas.");
+  }
+
+  // Cruzamento: a estimativa de aprovações ("Entregadores novos") contra o que ainda falta na missão aberta da cidade.
+  // Quando a estimativa é maior, a tela oferece aumentar a meta da missão que já existe (não cria outra).
+  const missaoAberta = () => { const m = acharMissao(); return m && ehMissao(m) && m.meta != null ? m : null; };
+  function cruzaMissao() {
+    const m = missaoAberta(), n = dd().ent?.novos;
+    if (!m || !n) return null;
+    const sug = Number(n.aprovacoes || 0) || Number(n.faltam || 0), feitos = Number(m.progresso || 0), resta = Math.max(0, m.meta - feitos);
+    if (sug <= resta) return null;
+    return { m, sug, feitos, resta, nova: Math.min(500, feitos + sug) };
+  }
+  function botaoAumentar(c, pequeno) {
+    const ent = (q) => `${q} ${q === 1 ? "entregador" : "entregadores"}`;
+    const motivo = `a estimativa é de umas ${c.sug} aprovações em ${cidadeNome()} e a missão pedia mais ${c.resta}`;
+    const ir = () => escrever(async () => { await rpc("aumentar_missao", { p_id: c.m.id, p_meta: c.nova, p_motivo: cap(motivo) }); S.ui.missao = null; }, `Missão aumentada para ${ent(c.nova)}.`);
+    if (pequeno) return el("button", { class: "btn small", type: "button", onclick: ir }, `Aumentar a missão para ${ent(c.nova)}`);
+    return el("button", { class: "btn cd-missao-b cd-aumentar", type: "button", onclick: ir },
+      el("b", { text: `Aumentar a missão para ${ent(c.nova)}` }),
+      sub(`Ainda precisa aprovar: ${motivo} (${c.feitos} de ${c.m.meta} já aprovados).`));
   }
 
   // ---------- Tarefas agendadas ----------
@@ -668,7 +694,11 @@
     const dia = diaExt(S.x.dia), cid = cidadeNome();
     let equipe;
     if (feita) {
-      equipe = el("div", { class: "cd-feito" }, el("div", { class: "cd-aviso ok" }, el("b", { text: `Missão sugerida: ${feita.titulo}` }), feita.motivo ? el("div", { class: "q", text: `Motivo: ${feita.motivo}. Já aparece para a equipe em Tarefas para hoje.` }) : null),
+      const mo = (feita.motivo || "").split("\n")[0].replace(/^Motivo:\s*/, "").replace(/\.+$/, ""), cz = pode() ? cruzaMissao() : null, ma = missaoAberta();
+      equipe = el("div", { class: "cd-feito" }, el("div", { class: "cd-aviso ok" }, el("b", { text: `Missão sugerida: ${feita.titulo}` }),
+          mo ? el("div", { class: "q", text: `Motivo: ${mo}. Já aparece para a equipe em Tarefas para hoje.` }) : null,
+          ma ? el("div", { class: "q", text: `${Number(ma.progresso || 0)} de ${ma.meta} já aprovados.` }) : null),
+        cz ? botaoAumentar(cz) : null,
         el("button", { class: "btn small", type: "button", onclick: () => escrever(async () => { await rpc("excluir_atividade", { p_id: feita.id }); S.ui.missao = null; }, "Missão desfeita.") }, "Desfazer"));
     } else if (falta > 0 || (f.convocar > 0 && fe > 0)) {
       const aprovar = falta > 0;
