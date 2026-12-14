@@ -15,7 +15,9 @@
   const lerLS = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   const gravarLS = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* sem armazenamento: segue sem lembrar */ } };
 
-  const W = { cid: null, cidades: [], dados: null, cal: {}, pior: {}, sel: 0, det: {}, reduzido: lerLS(LS_REDUZIDA) === "1", trab: -1,
+  const QUADROS = { jatemos: "O que já temos", movimento: "Movimento da cidade", previsao: "Previsão", comecaram: "Engajamento dos novos entregadores",
+    bons: "Bons entregadores", tarefas: "Tarefas agendadas", novos: "Entregadores novos", ativos: "Entregadores ativos" };
+  const W = { cid: null, cidades: [], dados: null, cal: {}, pior: {}, sel: 0, det: {}, reduzido: lerLS(LS_REDUZIDA) === "1", trab: -1, atenTodas: false,
     em: 0, erro: false, vazio: false, carregando: false, seq: 0, iniciou: false };
 
   const n1 = (v) => Number(v).toFixed(1).replace(".", ",");
@@ -111,17 +113,21 @@
     sel.value = W.cid;
     return sel;
   }
+  // 0.7.0: no fim do quadro, só as cidades com horário grave hoje (cada uma com os horários); "planejado" discreto
   function atencaoHoje() {
-    const l = (W.dados?.atencao_hoje || []);
-    const itens = l.map((a) => {
-      const faixa = a.de != null && a.ate != null ? `${h(a.de)}–${h(a.ate)}` : "";
-      const tit = `${a.planejado ? "Com planejamento" : "Sem planejamento"}${faixa ? ` · atenção das ${h(a.de)} às ${h(a.ate)}` : ""}`;
-      return el("button", { type: "button", class: "wk-hc " + (a.planejado ? "pl" : "sem"), "aria-pressed": String(a.cidade === W.cid), title: tit, "aria-label": `${curta(a.cidade)}: ${tit}`,
+    const l = (W.dados?.atencao_hoje || []).filter((a) => (a.faixas || []).length);
+    if (!l.length) return el("div", { class: "wk-hoje", role: "group", "aria-label": "Cidades em atenção hoje" }, el("span", { class: "meta", text: "Nenhuma cidade com horário grave hoje" }));
+    const max = W.reduzido && !W.atenTodas ? 4 : l.length;
+    const itens = l.slice(0, max).map((a) => {
+      const fx = a.faixas.map((f) => `${h(f.de)}–${h(f.ate)}`).join(", ");
+      const tit = `horário grave hoje: ${a.faixas.map((f) => `das ${h(f.de)} às ${h(f.ate)}`).join(" e ")}${a.planejado ? " · planejado" : ""}`;
+      return el("button", { type: "button", class: "wk-hc", "aria-pressed": String(a.cidade === W.cid), title: tit, "aria-label": `${curta(a.cidade)}: ${tit}`,
         onclick: () => { gravarLS(LS_CIDADE, a.cidade); W.sel = 0; W.trab = -1; carregar(a.cidade).then(() => $("#wk-cid")?.focus()); } },
-        App.ic(a.planejado ? "tarefa" : "alerta"), curta(a.cidade), faixa ? el("small", { text: faixa }) : null);
+        App.ic("alerta"), curta(a.cidade), el("small", { text: fx }), a.planejado ? el("span", { class: "wk-pl-marca", text: "planejado" }) : null);
     });
     return el("div", { class: "wk-hoje", role: "group", "aria-label": "Cidades em atenção hoje" },
-      itens.length ? [el("span", { text: "Atenção hoje:" }), ...itens] : [el("span", { class: "meta", text: "Nenhuma cidade em atenção hoje" })]);
+      el("span", { text: "Atenção hoje:" }), ...itens,
+      l.length > max ? el("button", { type: "button", class: "btn link wk-mais-cid", onclick: () => { W.atenTodas = true; desenhar(); } }, `mais ${l.length - max}`) : null);
   }
   function botaoDia(d, i) {
     const x = W.cal[d.dia] || { nivel: 0 }, t = new Date(d.dia + "T12:00:00"), hoje = d.dia === W.dados.hoje;
@@ -135,10 +141,11 @@
 
   // ---- o dia aberto ----
   const quadrinho = (rot, valor, sub) => el("div", { class: "wk-n" }, el("span", { text: rot }), el("b", { text: valor }), sub || el("em", { class: "wk-vazio", "aria-hidden": "true" }, " "));
+  // 0.7.0: os horários mais cheios (até 3), não só o primeiro
   function horarioCheio(det) {
     const l = (det.futuro ? det.horas_ref : det.horas?.length ? det.horas : det.horas_ref) || [];
-    const m = l.slice().sort((a, b) => Number(b.pedidos) - Number(a.pedidos))[0];
-    return m ? `${h(m.hora)} às ${h(Number(m.hora) + 1)}` : det.sugerido?.hora != null ? `${h(det.sugerido.hora)} às ${h(det.sugerido.hora + 1)}` : "—";
+    const m = l.filter((z) => Number(z.pedidos) >= 5).sort((a, b) => Number(b.pedidos) - Number(a.pedidos)).slice(0, 3).map((z) => Number(z.hora)).sort((a, b) => a - b);
+    return m.length ? m.map(h).join(", ") : det.sugerido?.hora != null ? `${h(det.sugerido.hora)} às ${h(det.sugerido.hora + 1)}` : "—";
   }
   function climaEl(x) {
     if (!x || x.chance == null) return el("em", { class: "wk-clima" }, "Sem previsão do tempo");
@@ -153,7 +160,7 @@
     const ent = p?.entregadores ? `cerca de ${p.entregadores}` : "—";
     const assoc = x ? (x.futuro ? (x.s_assoc ?? x.q_assoc) : x.assoc) : null;
     return el("div", { class: "wk-nums" }, quadrinho("Pedidos previstos", ped), quadrinho("Entregadores", ent),
-      quadrinho("Horário mais cheio", horarioCheio(det), climaEl(x)), quadrinho("Até associar", assoc != null ? `${n1(assoc)} min` : "—"));
+      quadrinho("Horários mais cheios", horarioCheio(det), climaEl(x)), quadrinho("Até associar", assoc != null ? `${n1(assoc)} min` : "—"));
   }
   // "Fique de olho em": só o que está fora do normal, com o motivo (itens 10 e 11 da spec)
   function olho(det, x) {
@@ -177,27 +184,39 @@
       el("span", { class: "meta", text: c.de != null ? `${h(c.de)} às ${h(c.ate)}` : c.turno || "" }),
       c.cobre ? el("span", { class: "wk-cobre " + c.cobre, text: R[c.cobre] }) : el("span"))));
   }
+  // horas seguidas do mesmo tipo viram um aviso só
+  function grupos(fs, tipo) {
+    const L = (fs || []).filter((f) => f.tipo === tipo).map((f) => f.hora).sort((a, b) => a - b), G = [];
+    for (const x of L) { const g = G[G.length - 1]; if (g && g[1] === x) g[1] = x + 1; else G.push([x, x + 1]); }
+    return G;
+  }
   function avisosQueVaoSair(p) {
     const l = [];
-    if (p.convocacao && p.atencao_de != null) l.push([`Mensagem de convocação às ${h(p.convocacao_hora ?? Math.max(p.atencao_de - 2, 0))}`,
-      `lembrete para a equipe pedir ${p.convocacao_qtd ? p.convocacao_qtd + " " + (p.convocacao_qtd === 1 ? "entregador" : "entregadores") : "entregadores"} no grupo`]);
-    if (p.aviso_atencao && p.atencao_de != null) l.push([`Aviso geral às ${h(Math.max(Math.min(p.atencao_de - 1, 9), 0))}`, `atenção na cidade das ${h(p.atencao_de)} às ${h(p.atencao_ate)}`]);
+    for (const [de, ate] of grupos(p.faixas, "convocacao")) l.push([`Mensagem de convocação às ${h(Math.max(de - 1, 0))}`, `lembrete para a equipe mandar a mensagem no grupo dos entregadores para as ${h(de)} às ${h(ate)}`]);
+    for (const [de, ate] of grupos(p.faixas, "atencao")) l.push([`Aviso geral às ${h(Math.max(Math.min(de - 1, 9), 0))}`, `atenção na cidade das ${h(de)} às ${h(ate)}`]);
     return l.length ? el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Avisos que vão sair" }),
       el("ul", { class: "wk-avisos" }, l.map(([a, b]) => el("li", {}, App.ic("tempo"), el("span", {}, el("b", { text: a }), el("br"), b))))) : null;
   }
-  function citados(p) {
-    const l = p.citados || []; if (!l.length) return null;
+  // 0.7.0: o que está sendo trabalhado na semana do dia aberto (citações de qualquer dia da semana e a observação da semana)
+  function semanaDoDia(dia) { const ini = somaDias(dia, -new Date(dia + "T12:00:00").getDay()); return (W.dados?.semanas || []).find((w) => w.inicio === ini); }
+  function citados(dia) {
+    const w = semanaDoDia(dia), l = w?.citados || [];
+    if (!l.length && !w?.observacao) return null;
     const aberta = l[W.trab];
-    return el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Trabalhado para esse dia" }),
-      el("div", { class: "wk-chips" }, l.map((c, k) => el("button", { type: "button", class: "wk-chip", "aria-expanded": String(k === W.trab),
-        onclick: () => { W.trab = W.trab === k ? -1 : k; desenhar(); } }, App.ic("comentario"), c.quadro))),
+    const fim = w ? somaDias(w.inicio, 6) : null;
+    return el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: `Trabalhado nesta semana${w ? ` (${u.dia(w.inicio).slice(0, 5)} a ${u.dia(fim).slice(0, 5)})` : ""}` }),
+      w?.observacao ? el("div", { class: "wk-obs" }, el("span", { class: "wk-rot", text: "Observação da semana" }), w.observacao) : null,
+      l.length ? el("div", { class: "wk-chips" }, l.map((c, k) => el("button", { type: "button", class: "wk-chip", "aria-expanded": String(k === W.trab),
+        onclick: () => { W.trab = W.trab === k ? -1 : k; desenhar(); } }, App.ic("citar"), QUADROS[c.quadro] || c.quadro, c.dia ? el("small", { text: ` · ${DIAS_C[new Date(c.dia + "T12:00:00").getDay()]} ${u.dia(c.dia).slice(0, 5)}` }) : null))) : null,
+      !l.length ? null :
       aberta ? el("div", { class: "wk-frase" }, el("p", { text: aberta.frase }),
         (aberta.numeros || []).length ? el("dl", { class: "wk-cita" }, aberta.numeros.map(([a, b]) => el("div", {}, el("dt", { text: String(a) }), el("dd", { text: String(b) })))) : null)
         : el("span", { class: "meta", text: "Toque num quadro para ver o que está sendo trabalhado." }));
   }
   function planejamento(p) {
-    const cobre = p.atencao_de != null ? `${h(p.atencao_de)} às ${h(p.atencao_ate)}` : "—";
-    const conv = p.convocacao ? `convocação às ${h(p.convocacao_hora ?? Math.max((p.atencao_de ?? 2) - 2, 0))}, no grupo` : "sem convocação";
+    const GA = grupos(p.faixas, "atencao"), GC = grupos(p.faixas, "convocacao");
+    const cobre = GA.length ? GA.map(([a, b]) => `${h(a)} às ${h(b)}`).join(", ") : "—";
+    const conv = GC.length ? `convocação às ${GC.map(([a]) => h(Math.max(a - 1, 0))).join(" e ")}, no grupo` : "sem convocação";
     const comb = p.combinados || [];
     return el("div", { class: "wk-pl" },
       el("div", { class: "wk-pl-cab" }, el("b", { text: "Planejamento do dia" }), p.por_nome ? el("span", { class: "meta", text: `por ${p.por_nome}` }) : null),
@@ -206,7 +225,6 @@
         el("div", { class: "wk-n" }, el("span", { text: "Combinados" }), el("b", { text: String(comb.length) }),
           el("em", { text: comb.length ? comb.map((c) => `${(c.nome || "Entregador")} · ${c.de != null ? h(c.de) + " às " + h(c.ate) : c.turno || ""}`).join("\n") : "ninguém ainda" })),
         el("div", { class: "wk-n" }, el("span", {}, App.ic("tarefa"), "Missão de cidade"), el("b", { text: p.missao_cidade ? "Sugerida à gestão" : "nenhuma" }), el("em", { text: p.missao_cidade ? "bandeira no Calendário" : "" }))),
-      citados(p),
       el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Combinados" }), listaCombinados(p)),
       avisosQueVaoSair(p),
       p.observacao ? el("div", { class: "wk-obs" }, el("span", { class: "wk-rot", text: "Observação" }), p.observacao) : null);
@@ -228,8 +246,10 @@
       const semDados = det.vazio || !det.semanas;
       corpo = [quadrinhos(d, x, det),
         semDados ? el("span", { class: "meta", text: "Sem histórico suficiente para prever." }) : null,
-        d.plano ? [planejamento(d.plano), semDados ? null : olho(det, x)]
-          : el("span", { class: "meta", text: "Sem planejamento para este dia." + (d.aviso_responsavel ? " O responsável pela cidade foi avisado." : "") })].flat();
+        semDados ? null : olho(det, x),
+        d.plano ? planejamento(d.plano)
+          : el("span", { class: "meta", text: "Sem planejamento para este dia." + (d.aviso_responsavel ? " O responsável pela cidade foi avisado." : "") }),
+        citados(d.dia)].flat();
     }
     return [cab, linha, el("div", { class: "wk-mais", id: "wk-mais" }, ...corpo.filter(Boolean), duvida)];
   }
@@ -240,14 +260,15 @@
     if (!W.dados) { sec.replaceChildren(el("h3", { text: "A semana da cidade" }), u.carregandoEl()); return; }
     const dias = W.dados.dias || [];
     sec.replaceChildren(
-      el("div", { class: "wk-cab" }, el("h3", {}, "A semana em ", seletor()), atencaoHoje()),
+      el("div", { class: "wk-cab" }, el("h3", {}, "A semana em ", seletor())),
       !dias.length ? el("span", { class: "meta", text: "Esta cidade ainda não está nas regras de equipe." })
         : el("div", { class: "wk-dias" + (W.carregando ? " carregando" : ""), role: "tablist", "aria-label": "Dias da semana", onclick: (e) => {
             const b = e.target.closest("[data-wk]"); if (!b) return; W.sel = +b.dataset.wk; W.trab = -1; desenhar(); $(`#wk-d${W.sel}`)?.focus(); abrirDia(); },
           onkeydown: (e) => { if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return; e.preventDefault();
             W.sel = (W.sel + (e.key === "ArrowRight" ? 1 : dias.length - 1)) % dias.length; W.trab = -1; desenhar(); $(`#wk-d${W.sel}`)?.focus(); abrirDia(); } },
           dias.map(botaoDia)),
-      dias.length ? el("div", { class: "wk-det", id: "wk-det", role: "tabpanel", "aria-labelledby": `wk-d${W.sel}` }, ...detalhe()) : null);
+      dias.length ? el("div", { class: "wk-det", id: "wk-det", role: "tabpanel", "aria-labelledby": `wk-d${W.sel}` }, ...detalhe()) : null,
+      atencaoHoje());
   }
   // o Atendimento chama a cada App.render: só desenha se ainda não desenhou (o resto é por clique)
   function render() { const sec = $("#atd-semana"); if (sec && !sec.childElementCount && (W.dados || W.carregando)) desenhar(); }

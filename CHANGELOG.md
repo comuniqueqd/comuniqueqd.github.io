@@ -2,6 +2,19 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.7.0 "A semana planejada" (14/12/2026)
+
+Banco: `supabase/v0.7.0-semana.sql` (pode rodar de novo). Prévias aprovadas pelo usuário.
+
+- **Avisos para a equipe por horário:** no mapa do dia, clicar num horário (ou num dos até 3 piores horários) abre a caixa com **Gerar aviso de convocação** (a equipe é lembrada uma hora antes de mandar a mensagem no grupo dos entregadores) e **Pedir atenção na cidade**. Vários por dia, sem quantidade de entregadores. Cada hora marcada fica em `planejamento_faixas` (`marcar_faixas`); as colunas antigas do planejamento continuam em sincronia (`sincronizar_faixas`).
+- **Repetir:** os avisos podem se repetir nas próximas 2, 4 ou 8 semanas ou até tirar (`planejamento_repeticoes`, `estender_repeticoes`); "Tirar só desta semana" e "Parar de repetir" (`parar_repeticao`).
+- **Planejamento da semana:** botão de semana ao lado de cada linha do Calendário (`semanas_planejamento`, com o status); o detalhe da semana usa os mesmos quadros do dia com os números da semana (`detalhe_semana_calendario`), o mapa de 7 dias por hora (horário grave tracejado, poucos pedidos apagado), "Marcar os piores horários da semana" (atenção, depois a convocação para todos ou alguns), Avisos que vão sair na semana (o mesmo aviso em vários dias numa linha só), **Trabalhado nesta semana**, Observação da semana e **Salvar a semana** (`salvar_semana`, cada dia com algo vira planejamento). Atalho "Planejar esta semana".
+- **Citar no planejamento:** todos os quadros, inclusive O que já temos; as citações valem para a semana do dia (`planejamento_citados.semana`/`da_semana`, `citar_no_planejamento(..., p_semana)`).
+- **Horário grave:** `horas_graves()` (5+ pedidos, atraso ≥ média + 5 pontos e ≥ 1,3 × a média); `detalhe_dia_calendario` devolve `graves` e `movimento.piores` (até 3); `tarefas_hoje` devolve `piores`.
+- **Atendimento, A semana em [cidade]:** Atenção hoje no fim do quadro, só com as cidades com horário grave hoje (cada uma com os horários e a marca "planejado"); Fique de olho em sempre no detalhe; Trabalhado nesta semana e a observação da semana para o suporte; avisos pela faixa.
+- **Avisos:** `verificar_avisos_calendario` junta as faixas seguidas: convocação uma hora antes, atenção pela manhã.
+- **Testes:** `schema.sql` passa a apagar as 21 tabelas criadas da 009z18 em diante (o banco de teste guardava dados de rodadas que quebraram); o e2e esconde o `navigator.install()` do Chromium novo e usa o dia de Brasília no dado do estabelecimento.
+
 ## 0.6.2 (13/12/2026, só banco)
 
 Banco: `supabase/v0.6.2-nome-do-tableau.sql` (pode rodar de novo).

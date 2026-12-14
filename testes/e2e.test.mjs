@@ -120,6 +120,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0-calendario.sql")
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.5.0b-planejamento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.0-detalhes-entregador.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.2-nome-do-tableau.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.0-semana.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -184,6 +185,8 @@ async function abrir(p, hash = "", { googleId = null, novidades = false, atendim
   await c.addInitScript(() => { try { window.trustedTypes?.createPolicy("default", { createScript: (x) => x }); } catch (_) {} });
   // 009l: sem a transição de tela no teste (os prints saíam no meio do fade); a troca de tela em si continua testada
   await c.addInitScript(() => { try { delete Document.prototype.startViewTransition; } catch (_) {} });
+  // o Chromium novo tem navigator.install(): o teste simula o convite pelo evento, como antes
+  await c.addInitScript(() => { try { delete Navigator.prototype.install; } catch (_) {} });
   // o lembrete da passagem de turno (17h30–18h59) cobriria os botões: o relógio do app fica em 10h (o teste dele troca na hora)
   await c.addInitScript(() => addEventListener("DOMContentLoaded", () => { if (window.App) App.agora_relogio = () => 10 * 60; }));
   // 0.1.0: o Início do suporte é o Atendimento; os passos antigos da tela inicial usam a tela clássica (o Atendimento tem passo próprio)
@@ -1489,7 +1492,7 @@ try {
     // 0.1.8: Tempo de um estabelecimento (fechado = uma linha; aberto = os números do dia)
     { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
       await dt.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', 'Loja Tempo Teste',
-          'dia', current_date - 1, 'hora', 19, 'pedidos', 8, 'atraso', 3, 'n_total', 8, 'soma_total', 320, 'n_preparo', 8, 'soma_preparo', 160, 'n_espera', 8, 'soma_espera', 96)) r
+          'dia', public.hoje_brasilia() - 1, 'hora', 19, 'pedidos', 8, 'atraso', 3, 'n_total', 8, 'soma_total', 320, 'n_preparo', 8, 'soma_preparo', 160, 'n_espera', 8, 'soma_espera', 96)) r
         from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p) x`);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-tl .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-tl .tl-nums")), "0.1.8: o quadro do estabelecimento começa fechado, numa linha");
@@ -1671,6 +1674,49 @@ try {
     ok(await m.$("#mk-corpo button.mon-dia svg[data-ic='tarefa']") != null, "0.5.0: o dia planejado ganha o ícone no calendário");
     await m.screenshot({ path: path.join(PRINTS, "n1-calendario-dia.png"), fullPage: true });
     await (await m.$("#cd-plano"))?.screenshot({ path: path.join(PRINTS, "n2-planejamento.png") });
+    // 0.7.0: avisos para a equipe pelo mapa do dia (dois botões, vários no mesmo dia, sem quantidade)
+    await m.click("#cd-avisos .cd-mapa button.cd-hora[aria-label^='19h']");
+    ok(await esperar(m, "#cd-avisos .cd-esc") && await m.$$eval("#cd-avisos .cd-esc .cd-op", (l) => l.length) === 2
+      && /Às 18h/.test(await texto(m, "#cd-avisos .cd-esc")), "0.7.0: clicar num horário abre a caixa com Gerar aviso de convocação e Pedir atenção na cidade");
+    await m.click("#cd-avisos .cd-esc .cd-op:has-text('Gerar aviso de convocação')");
+    ok(await esperar(m, "#cd-avisos .cd-sai .cd-aviso-l:has-text('Aviso geral às 18h')"), "0.7.0: a convocação entra em Avisos que vão sair, uma hora antes");
+    await m.click("#cd-avisos .cd-mapa button.cd-hora[aria-label^='21h']");
+    await m.click("#cd-avisos .cd-esc .cd-op:has-text('Pedir atenção na cidade')");
+    ok(await esperar(m, "#cd-avisos .cd-sai .cd-aviso-l:has-text('Aviso geral no dia')") && await m.$$eval("#cd-avisos .cd-sai .cd-aviso-l", (l) => l.length) === 2,
+      "0.7.0: dá para marcar mais de um aviso no mesmo dia");
+    ok(!/\d+ entregadores?/.test(await texto(m, "#cd-avisos .cd-sai")), "0.7.0: a convocação não pede quantidade de entregadores");
+    ok(await m.$("#cd-avisos .cd-mapa button.cd-hora[aria-label^='19h'] .cd-hora-ics svg") != null, "0.7.0: o horário marcado ganha o ícone no mapa");
+    await m.click("#cd-avisos .cd-sai .cd-aviso-l:has-text('Aviso geral no dia') button:text-is('Tirar')");
+    ok(await m.waitForFunction(() => document.querySelectorAll("#cd-avisos .cd-sai .cd-aviso-l").length === 1, null, { timeout: 8000 }).then(() => true, () => false), "0.7.0: Tirar apaga só aquele aviso");
+    // 0.7.0: o planejamento da semana (botão da semana no calendário)
+    { const ini = (await dc.query("select public.semana_de($1::date)::text d", [amanha])).rows[0].d;
+      await m.click(`#mk-corpo button.mon-semana[aria-label^="Semana de ${ini.slice(8, 10)}/${ini.slice(5, 7)}"]`);
+      ok(await esperar(m, "#cd-dia.cd-semana .cd-cab h3:has-text('Semana de')", 15000), "0.7.0: clicar na semana abre o detalhe da semana");
+      ok(await esperar(m, "#cd-dia.cd-semana .cd-gs button.cd-gs-c") && await m.$$eval("#cd-dia.cd-semana .cd-gs .cd-gs-dia", (l) => l.length) === 7, "0.7.0: a semana tem o mapa de 7 dias × hora");
+      ok(await m.isVisible("#cd-dia.cd-semana .cd-gs-c:has(svg)"), "0.7.0: o aviso marcado no dia aparece na grade da semana");
+      ok(await m.isVisible("#cd-dia.cd-semana .cd-bloco[data-quadro=previsao] button.cd-citar") && await m.isVisible("#cd-dia.cd-semana h4:has-text('O que já temos') button.cd-citar"),
+        "0.7.0: os quadros da semana têm Citar no planejamento (inclusive O que já temos)");
+      await m.click("#cd-dia.cd-semana .cd-cab button:has-text('esta semana'), #cd-dia.cd-semana .cd-cab button:has-text('Editar a semana')");
+      ok(await m.waitForFunction(() => { const r = document.querySelector("#cd-plano")?.getBoundingClientRect(); return r && r.top < innerHeight && r.bottom > 0; }, null, { timeout: 5000 }).then(() => true, () => false),
+        "0.7.0: o atalho do topo leva ao planejamento da semana");
+      await m.click("#cd-dia.cd-semana h4:has-text('O que já temos') button.cd-citar");
+      ok(await esperar(m, "#cd-plano .cd-trab .cd-chip:has-text('O que já temos')"), "0.7.0: citar na semana entra em Trabalhado nesta semana");
+      ok(await m.isVisible("#cd-plano .cd-trab .cd-chip:has-text('Previsão')"), "0.7.0: o que foi citado num dia também aparece na semana");
+      await m.selectOption("#cd-plano .cd-rep select", "2");
+      await m.click("#cd-plano button:text-is('Marcar os piores horários da semana')");
+      ok(await esperar(m, "#cd-plano .cd-piores-sem:has-text('Gerar aviso de convocação também?')"), "0.7.0: marcar os piores oferece a convocação também");
+      await m.click("#cd-plano .cd-piores-sem button:text-is('Gerar aviso de convocação')");
+      ok(await esperar(m, "#cd-plano .cd-sai .cd-aviso-l .tag:has-text('repetido')"), "0.7.0: com Repetir, os avisos ganham a marca repetido");
+      const nRep = (await dc.query("select count(*)::int n from planejamento_repeticoes where cidade = $1 and parada_em is null", [CAL])).rows[0].n;
+      ok(nRep > 0, "0.7.0: a repetição fica guardada (" + nRep + ")");
+      await m.fill("#cd-plano .cd-obs textarea", "Semana de teste: reforço à noite.");
+      await m.click("#cd-plano button:text-is('Salvar a semana')");
+      ok(await esperar(m, "#toast:has-text('Semana salva')"), "0.7.0: Salvar a semana");
+      ok((await dc.query("select observacao from planejamento_semana where cidade = $1", [CAL])).rows[0]?.observacao === "Semana de teste: reforço à noite.", "0.7.0: a observação da semana fica gravada");
+      ok(await m.$("#mk-corpo button.mon-semana.ok") != null, "0.7.0: a semana planejada muda o status do botão");
+      ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")), "0.7.0: a semana sem null/undefined/NaN");
+      await m.screenshot({ path: path.join(PRINTS, "n3-semana.png"), fullPage: true });
+      await m.click("#cd-dia.cd-semana .cd-cab button:text-is('Fechar')"); }
     // dia que passou: só leitura
     if (!(await esperar(m, ABRIR(m, ontem), 3000))) { await m.click('#mk-corpo button[aria-label="Mês anterior"]'); await esperar(m, ABRIR(m, ontem)); }
     await m.click(ABRIR(m, ontem));
@@ -1698,16 +1744,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Veja os detalhes de um entregador"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Planeje a semana inteira"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 54 && hs[0] === "Agora: Detalhes de um entregador" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 55 && hs[0] === "Agora: A semana planejada" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja os detalhes de um entregador") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Planeje a semana inteira") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -2505,6 +2551,10 @@ try {
       // 0.5.0 (spec do Calendário, item 10): "A semana em [cidade]" na tela do suporte
       { await dq3.query(`insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, por_nome, observacao) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 18, 21, true, 'Responsável Teste', 'Chuva forte no fim da tarde') on conflict (cidade, dia) do update set atencao_de = 18, atencao_ate = 21, convocacao = true`);
         await dq3.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500a', 'Combinado Com Valor', 'noite', 18, 21, 17.5, 'turno'), ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500b', 'Combinado Sem Valor', 'noite', 18, 21, null, null) on conflict do nothing`);
+        // 0.7.0: aviso por faixa e o que está sendo trabalhado na semana
+        await dq3.query(`insert into planejamento_faixas (cidade, dia, hora, tipo, por_nome) values ('LAGARTO - SE', public.hoje_brasilia() + 1, 19, 'convocacao', 'Responsável Teste'), ('LAGARTO - SE', public.hoje_brasilia() + 1, 20, 'convocacao', 'Responsável Teste') on conflict do nothing`);
+        await dq3.query(`insert into planejamento_citados (cidade, dia, quadro, frase, numeros, por_nome, semana, da_semana) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'movimento', 'Frase da semana e2e', '[]', 'Responsável Teste', public.semana_de(public.hoje_brasilia() + 1), true) on conflict do nothing`);
+        await dq3.query(`insert into planejamento_semana (cidade, semana, observacao, por_nome) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'Observação da semana e2e', 'Responsável Teste') on conflict (cidade, semana) do update set observacao = excluded.observacao`);
         const w = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(w, "#atd-id");
         ok(await esperar(w, "#atd-semana:not([hidden]) .wk-d", 10000), "0.5.0: a tela do suporte tem A semana em [cidade]");
         ok((await w.$$("#atd-semana .wk-d")).length === 7, "0.5.0: a semana tem 7 dias");
@@ -2515,6 +2565,12 @@ try {
         ok(await esperar(w, "#atd-semana .wk-det :text('Combinados')", 10000), "0.5.0: o dia com planejamento mostra Combinados");
         const tx = await w.$eval("#atd-semana", (n) => n.innerText);
         ok(tx.includes("Combinado Com Valor") && tx.includes("Combinado Sem Valor") && !/R\$/.test(tx), "0.5.0: Combinados sem valores em R$");
+        ok(tx.includes("Trabalhado nesta semana") && tx.includes("Observação da semana e2e"), "0.7.0: o suporte vê o que está sendo trabalhado na semana");
+        await w.click("#atd-semana .wk-chip:has-text('Movimento')").catch(() => {});
+        ok(await esperar(w, "#atd-semana .wk-frase:has-text('Frase da semana e2e')"), "0.7.0: clicar no quadro citado mostra a frase");
+        ok(/19h às 21h/.test(tx) && !/\d+ entregadores? para/.test(tx), "0.7.0: o aviso de convocação aparece pela faixa, sem quantidade");
+        ok(await w.isVisible("#atd-semana .wk-olho") || /Sem histórico suficiente/.test(tx), "0.7.0: Fique de olho em aparece sempre no detalhe (quando o dia tem histórico)");
+        ok(await w.$eval("#atd-semana", (n) => { const h = n.querySelector(".wk-hoje"), d = n.querySelector(".wk-dias"); return !h || !!(d.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING); }), "0.7.0: Atenção hoje fica no fim do quadro");
         await w.screenshot({ path: path.join(AQUI, "prints", "p6-semana-suporte.png"), fullPage: true });
         await w.click("#atd-semana .wk-min");
         ok(await esperar(w, "#atd-semana .wk-min:has-text('Ver detalhes')"), "0.5.0: Reduzir esconde os detalhes e vira Ver detalhes");

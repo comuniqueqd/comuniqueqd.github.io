@@ -50,6 +50,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.5.0b-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.0-detalhes-entregador.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.2-nome-do-tableau.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.0-semana.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1058,9 +1059,10 @@ await t("0.5.0b: combinados e citações gravados um a um (duas pessoas ao mesmo
   await rpc(mod, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "previsao", p_frase: "Previsão de 120 pedidos.", p_numeros: [["Pedidos", "120"]], p_citar: true });
   await rpc(mod, "salvar_planejamento_dia", { p_cidade: cid, p_dia: dia, p_atencao_de: 19, p_atencao_ate: 22, p_convocar: 4, p_convocacao: true,
     p_convocacao_hora: null, p_convocacao_qtd: null, p_aviso_atencao: false, p_missao_cidade: true, p_observacao: "Promoção à noite" });
+  await rpc(mod, "marcar_faixas", { p_cidade: cid, p_itens: [19, 20, 21].map((hora) => ({ dia, hora, tipo: "convocacao" })), p_marcar: true, p_repetir: 0 });
   const p = await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia });
   igual(p.plano.combinados.map((c) => [c.id_app, c.cobre, c.valor]), [["bia0002", "fora", null], ["ana0001", "atencao", 30]], "salvar não apagou os combinados");
-  igual([p.plano.convocacao_hora, p.plano.convocacao_qtd, p.plano.missao_cidade, p.plano.citados.length, p.pode_planejar], [17, 4, true, 1, true], "convocação 2 h antes, missão de cidade e citação");
+  igual([p.plano.convocacao_hora, p.plano.convocacao_qtd, p.plano.missao_cidade, p.plano.citados.length, p.pode_planejar], [18, null, true, 1, true], "convocação 1 h antes, sem quantidade, missão de cidade e citação");
   verdade(p.combinados_info.ana0001 && "sla" in p.combinados_info.ana0001, "cartão do combinado com SLA e entregas");
   const s = await rpc(sup, "planejamento_do_dia", { p_cidade: cid, p_dia: dia });
   verdade(s.plano.combinados.every((c) => c.valor == null && c.forma == null) && s.plano.combinados.some((c) => c.com_valor) && s.combinados_info == null && !s.pode_planejar, "suporte sem valores");
@@ -1126,17 +1128,92 @@ await t("0.5.0b: decisão do dia roda nas cidades com dados e os avisos gerais d
   await db.query("delete from avisos_calendario where true");
   if (h < 22) {
     await db.query("delete from planejamentos_dia where cidade = 'LAGARTO - SE'");
-    await db.query("insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, convocacao_hora, convocacao_qtd, aviso_atencao, por_nome, migrado) values ('LAGARTO - SE', hoje_brasilia(), $1, $2, true, $3, 5, true, 'Mon', true)", [Math.min(h, 22), Math.min(h, 22) + 2, h]);
+    await db.query("delete from planejamento_faixas where cidade = 'LAGARTO - SE'");
+    await db.query("delete from avisos_rapidos where cidade = 'LAGARTO - SE' and tipo = 'aviso'");
+    await db.query("insert into planejamentos_dia (cidade, dia, por_nome, migrado) values ('LAGARTO - SE', hoje_brasilia(), 'Mon', true)");
+    for (const tipo of ["convocacao", "atencao"]) for (const hora of [h + 1, h + 2]) if (hora <= 23)
+      await db.query("insert into planejamento_faixas (cidade, dia, hora, tipo, por_nome) values ('LAGARTO - SE', hoje_brasilia(), $1, $2, 'Mon')", [hora, tipo]);
     for (let i = 0; i < 2; i++) { await db.query("update controle_rotinas set em = now() - interval '2 minutes' where nome = 'avisos_calendario'"); await rpc(sup, "verificar_avisos_calendario"); }
     const av = (await db.query("select texto from avisos_rapidos where cidade = 'LAGARTO - SE' and tipo = 'aviso' and criado_em > now() - interval '1 minute' order by id")).rows.map((r) => r.texto);
-    igual(av.length, 2, "convocação e atenção, uma vez cada");
-    verdade(av[0].includes("mensagem de convocação") && av[1].startsWith("Atenção em Lagarto"), "textos");
+    if (h + 1 <= 23) {
+      igual(av.length, 2, "convocação e atenção, uma vez cada (as horas seguidas viram um aviso só): " + av.join(" | "));
+      verdade(av.some((x) => x.includes("mensagem de convocação no grupo")) && !av.some((x) => /convocar \d/.test(x)) && av.some((x) => x.startsWith("Atenção em Lagarto")), "textos sem quantidade: " + av.join(" | "));
+    }
+    await db.query("delete from planejamento_faixas where cidade = 'LAGARTO - SE'");
     await db.query("delete from planejamentos_dia where cidade = 'LAGARTO - SE'");
   }
 });
 
+await t("0.7.0: várias faixas no dia, repetir nas semanas, tirar uma semana, parar; citações e observação da semana; suporte lê", async () => {
+  const cid = "LAGARTO - SE";
+  await db.query("delete from planejamento_faixas where true; delete from planejamento_repeticoes where true; delete from planejamento_citados where true; delete from planejamento_semana where true"); await db.query("delete from planejamentos_dia where cidade = $1", [cid]);
+  const dia = (await um("select to_char(hoje_brasilia() + 7, 'YYYY-MM-DD') d")).d;
+  const mais = (k) => um(`select to_char(hoje_brasilia() + ${k}, 'YYYY-MM-DD') d`).then((r) => r.d);
+  await erro(rpc(sup, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 12, tipo: "atencao" }], p_marcar: true, p_repetir: 0 }), "");
+  await erro(rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 12, tipo: "outro" }], p_marcar: true, p_repetir: 0 }), "Tipo de aviso");
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 12, tipo: "atencao" }, { dia, hora: 13, tipo: "atencao" }, { dia, hora: 19, tipo: "convocacao" }], p_marcar: true, p_repetir: 0 });
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 20, tipo: "convocacao" }], p_marcar: true, p_repetir: 2 });
+  let p = (await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia })).plano;
+  igual(p.faixas.map((f) => [f.hora, f.tipo, f.repetido]), [[12, "atencao", false], [13, "atencao", false], [19, "convocacao", false], [20, "convocacao", true]], "faixas do dia");
+  igual([p.atencao_de, p.atencao_ate, p.convocacao_hora, p.aviso_atencao], [12, 14, 18, true], "campos antigos seguem as faixas");
+  // repetiu nas 2 semanas seguintes
+  for (const k of [14, 21]) igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: await mais(k) })).plano.faixas.map((f) => f.hora), [20], `repetido +${k}`);
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: await mais(28) })).plano, null, "não passa de 2 semanas");
+  // tirar uma semana só
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia: await mais(14), hora: 20, tipo: "convocacao" }], p_marcar: false, p_repetir: 0 });
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: await mais(14) })).plano.faixas.length, 0, "pulou a semana");
+  await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: mon.sub, email: mon.email, role: "authenticated" })]);
+  await db.query("select public.estender_repeticoes()");
+  igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: await mais(14) })).plano.faixas.length, 0, "estender não traz de volta a semana pulada");
+  // até tirar: 12 semanas à frente; parar tira as de hoje em diante
+  await rpc(mon, "marcar_faixas", { p_cidade: cid, p_itens: [{ dia, hora: 10, tipo: "atencao" }], p_marcar: true, p_repetir: -1 });
+  verdade(+(await um("select count(*) n from planejamento_faixas where hora = 10")).n >= 11, "até tirar cria as próximas semanas");
+  const sem = await rpc(mon, "planejamento_da_semana", { p_cidade: cid, p_dia: dia });
+  const rep = sem.semana.repeticoes.find((r) => r.hora === 10);
+  verdade(rep && rep.ate == null, "repetição listada na semana");
+  await rpc(mon, "parar_repeticao", { p_id: rep.id });
+  igual(+(await um("select count(*) n from planejamento_faixas where hora = 10")).n, 0, "parou");
+  // citações da semana: no dia e na semana; observação; salvar a semana
+  await rpc(mon, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "jatemos", p_frase: "Chuva prevista.", p_numeros: [], p_citar: true });
+  await rpc(mon, "citar_no_planejamento", { p_cidade: cid, p_dia: await mais(8), p_quadro: "ativos", p_frase: "40 ativos.", p_numeros: [], p_citar: true, p_semana: true });
+  const sv = await rpc(mon, "salvar_semana", { p_cidade: cid, p_dia: dia, p_observacao: "Semana de promoção" });
+  igual(sv.semana.observacao, "Semana de promoção");
+  const ini = (await um("select to_char(semana_de(($1::date)), 'YYYY-MM-DD') d", [dia])).d;
+  igual(sv.semana.citados.length, (await mais(8)) <= (await um("select to_char(semana_de($1::date) + 6, 'YYYY-MM-DD') d", [dia])).d ? 2 : 1, "citação do dia e da semana na mesma semana");
+  const pd = (await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: dia })).plano;
+  igual([pd.citados.length, pd.observacao_semana, pd.semana], [1, "Semana de promoção", ini], "o dia sabe da semana");
+  await erro(rpc(mon, "citar_no_planejamento", { p_cidade: cid, p_dia: dia, p_quadro: "xis", p_frase: "a", p_numeros: [], p_citar: true }), "Quadro desconhecido");
+  await erro(rpc(sup, "salvar_semana", { p_cidade: cid, p_dia: dia, p_observacao: "x" }), "");
+  await erro(rpc(mon, "salvar_semana", { p_cidade: cid, p_dia: await mais(-10), p_observacao: "x" }), "esta semana");
+  // resumo das semanas na grade
+  const ws = await rpc(sup, "semanas_planejamento", { p_cidade: cid, p_de: await mais(0), p_ate: await mais(30) });
+  verdade(ws.some((w) => w.semana === ini && w.avisos >= 3 && w.observacao), "resumo da semana");
+  // detalhe da semana: 7 dias com os horários graves
+  const ds = await rpc(sup, "detalhe_semana_calendario", { p_cidade: cid, p_dia: dia });
+  igual(ds.dias.length, 7); verdade(ds.dias.every((d) => Array.isArray(d.graves)), "graves em cada dia");
+  igual(ds.inicio, ini);
+  await db.query("delete from planejamento_faixas where true; delete from planejamento_repeticoes where true; delete from planejamento_citados where true; delete from planejamento_semana where true"); await db.query("delete from planejamentos_dia where cidade = $1", [cid]);
+});
+
+await t("0.7.0: horários graves, Atenção hoje só com eles; piores horários no Movimento e em Tarefas para hoje", async () => {
+  const h = (hora, pedidos, atraso_pct) => ({ hora, pedidos, atraso_pct });
+  const g = (await um("select horas_graves($1::jsonb) g", [JSON.stringify([h(12, 20, 33), h(13, 20, 32), h(15, 20, 5), h(16, 3, 90), h(19, 20, 35), h(20, 20, 4)])])).g;
+  igual(g, [12, 13, 19], "graves: atraso alto, com pedidos suficientes");
+  igual((await um("select faixas_de_horas(array[12,13,19]) f")).f, [{ de: 12, ate: 14 }, { de: 19, ate: 20 }]);
+  await db.query("delete from avisos_calendario where true");
+  await db.query("insert into avisos_calendario (dia, cidade, tipo, nivel, graves) values (hoje_brasilia(), 'LAGARTO - SE', 'decisao', 0, '[12,13,19]'), (hoje_brasilia(), 'ITABAIANA - SE', 'decisao', 3, '[]')");
+  const s = await rpc(sup, "semana_cidade", { p_cidade: "LAGARTO - SE" });
+  igual(s.atencao_hoje.map((a) => [a.cidade, a.faixas, a.planejado]), [["LAGARTO - SE", [{ de: 12, ate: 14 }, { de: 19, ate: 20 }], false]], "só cidades com horário grave");
+  verdade(Array.isArray(s.semanas) && s.semanas.length >= 1, "semanas do suporte");
+  await db.query("delete from avisos_calendario where true");
+  const dia = (await um("select to_char(max(dia) + 7, 'YYYY-MM-DD') d from pedidos_resumo_hora where cidade = 'LAGARTO - SE'")).d;
+  const det = await rpc(mon, "detalhe_dia_calendario", { p_cidade: "LAGARTO - SE", p_dia: dia });
+  verdade(Array.isArray(det.movimento.piores) && det.movimento.piores.length <= 3, "piores horários no Movimento");
+  verdade(Array.isArray(det.graves), "graves no detalhe");
+});
+
 await t("Funções internas não são chamáveis pela API", async () => {
-  for (const f of ["classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
+  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);
     igual(r.pode, false, f);
   }
