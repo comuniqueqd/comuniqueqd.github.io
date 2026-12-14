@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.7.3 (14/12/2026, silenciosa)
+
+Banco: `supabase/v0.7.3-entregadores-pelo-servico.sql` (pode rodar de novo).
+
+- **Entregadores novos decide pelo serviço:** o quadro do detalhe do dia olhava só a quantidade de gente (ativos de antes × demanda). Agora olha as últimas 2 semanas nas horas da cidade: tempo até associar até 1 min (`parametros_monitor.novos_assoc_alvo`) e até 1,25 pedido por rota (`rota_alvo`). Com os dois no alvo, "Tudo ok por aqui" e nenhuma missão, mesmo com o saldo negativo. Com um deles acima, a falta vem das horas que passaram: entregadores ao mesmo tempo que faltaram (pela `associar_referencia` da 0.7.2) convertidos em ativos. O quadro mostra a lógica ("Últimas 2 semanas: associar em 0,6 min (alvo 1,0 min) · 1,25 pedido por rota…"). `servico_entregadores()` (interna) e `entregadores_do_dia().novos.servico`; cidade sem o resumo por hora continua com a conta antiga.
+- **Aprovações por dia até o dia aberto:** a sugestão "umas N aprovações, M por semana" virou "umas N aprovações até sex 19/12, cerca de X por dia" (de hoje até o dia aberto; na semana, até o fim dela; num dia que já passou, só o total).
+- **Tudo ok por aqui, verifique o indicador…:** quando o quadro está bom, aponta outro quadro do dia que pede atenção (turno com falta na Previsão, meta do mês fora no Movimento da cidade, aprovados sem a 1ª entrega em Começaram a rodar), com um botão que leva até ele; sem nenhum, aponta o que está menos bom para o tempo (pior horário e de onde veio o atraso, ou o turno que mais demora para associar).
+
 ## 0.7.2 (14/12/2026, silenciosa)
 
 Banco: `supabase/v0.7.2-aumentar-missao.sql` (pode rodar de novo).

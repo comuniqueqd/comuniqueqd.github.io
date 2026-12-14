@@ -123,6 +123,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.6.2-nome-do-tableau.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.0-semana.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.1-apagar-planejamento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.2-aumentar-missao.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.3-entregadores-pelo-servico.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1667,6 +1668,15 @@ try {
       && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
+      if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
+        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
+        if (/Tudo ok por aqui/.test(novos)) {
+          const b = "#cd-dia .cd-bloco[data-quadro=novos] .cd-verifique button";
+          if (await m.isVisible(b)) { const alvo = await texto(m, b); await m.click(b); ok(await esperar(m, "#cd-dia .cd-destaque", 3000), "0.7.3: Tudo ok por aqui aponta outro indicador (" + alvo + ") e leva até ele"); }
+          else ok(true, "0.7.3: (nenhum outro indicador para apontar neste banco de teste)");
+        }
+      } else ok(true, "0.7.3: (sem resumo por hora para a cidade de teste)");
+      if (/umas \d+ aprovações/.test(novos)) ok(/umas \d+ aprovações até \S+ \d{2}\/\d{2}, cerca de \d+ por dia/.test(novos) && !/aprovações, \d+ por semana/.test(novos), "0.7.3: a sugestão é por dia até o dia aberto (não por semana): " + (novos.match(/umas[^.]*/) || [""])[0]);
       const aprov = +((novos.match(/umas (\d+) aprovações/) || novos.match(/Faltam cerca de (\d+)/) || [])[1] || 0);
       if (aprov > 1) {
         ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Aumentar a missão para')") && !(await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Criar missão')")),
