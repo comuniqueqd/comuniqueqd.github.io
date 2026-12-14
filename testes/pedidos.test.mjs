@@ -53,6 +53,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.0-semana.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.1-apagar-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.2-aumentar-missao.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.3-entregadores-pelo-servico.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1281,8 +1282,35 @@ await t("0.7.2: entregadores ao mesmo tempo sobem quando o turno mostra falta de
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
+await t("0.7.3: Entregadores novos decide pelo serviço (associar até 1 min e rota até 1,25), não só pela quantidade", async () => {
+  const cid = "SERV - SE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  await db.query("delete from associar_referencia where true");
+  await db.query(`insert into associar_referencia (faixa, entregadores, media, rota, horas) values (2, 3, 1.7, 1.10, 99), (2, 5, 0.8, 1.00, 99)`);
+  // 30 entregadores nas 2 semanas antes e 20 nas 2 últimas, com a mesma demanda: pela conta antiga faltariam 10
+  await db.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, pedidos)
+    select hoje_brasilia() - d, $1, 'serv' || k, 'serv' || k, case when d > 14 then 2 else 3 end
+      from generate_series(1, 28) d, generate_series(1, 30) k where (d > 14) or k <= 20`, [cid]);
+  const horas = async (assoc) => {
+    await db.query("delete from pedidos_resumo_hora where cidade = $1", [cid]);
+    await db.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, atraso, rota3, rota3_atraso, sozinho, sozinho_atraso, saidas, entregadores, n_associar, soma_associar)
+      select hoje_brasilia() - d, h, $1, 5, 0, 0, 0, 5, 0, 5, 3, 5, 5 * $2::numeric from generate_series(1, 14) d, generate_series(10, 13) h`, [cid, assoc]);
+    return (await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d })).novos;
+  };
+  let n = await horas(0.6);
+  igual([n.saldo, n.servico.ok, n.faltam, n.aprovacoes, Number(n.servico.assoc), Number(n.servico.alvo)], [-10, true, 0, 0, 0.6, 1], "saldo negativo, mas associar 0,6 min e rota 1: não faltam entregadores");
+  n = await horas(2.5);
+  igual([n.servico.ok, n.servico.pct_assoc, Number(n.servico.falta_simult), n.servico.ativos, n.faltam], [false, 100, 2, 20, 14], "associar 2,5 min: faltaram 2 ao mesmo tempo (precisa 5, rodam 3) = 2 × 20 ativos ÷ 3 ao mesmo tempo = 14");
+  verdade(n.aprovacoes >= n.faltam, "as aprovações sugeridas saem da falta pelo serviço");
+  await db.query("delete from pedidos_resumo_hora where cidade = $1", [cid]);
+  n = (await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d })).novos;
+  igual([n.servico, n.faltam], [null, 10], "sem o resumo por hora, a conta antiga continua");
+  await db.query("delete from pedidos_resumo_entregador where cidade = $1", [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
 await t("Funções internas não são chamáveis pela API", async () => {
-  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
+  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "ent_suficientes_alvo", "servico_entregadores", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);
     igual(r.pode, false, f);
   }

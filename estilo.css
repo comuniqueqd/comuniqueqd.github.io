@@ -2357,6 +2357,9 @@ button.wk-chip[aria-expanded="true"] { background: var(--accent-soft); border-co
 .cd-vazio { padding: 6px 0; }
 .cd-aviso { padding: 10px 12px; background: var(--warn-soft); border-radius: 12px; font-size: 14px; }
 .cd-aviso.ok, .cd-aviso.bom { background: var(--ok-soft); }
+.cd-logica { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.cd-verifique { display: block; margin-top: 6px; }
+.cd-destaque { outline: 2px solid var(--ambar); outline-offset: 4px; border-radius: 12px; }
 .cd-aviso.ruim { background: var(--warn-soft); }
 .cd-aviso .q { font-weight: 600; font-size: 13px; }
 .cd-prob { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
