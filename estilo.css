@@ -2449,6 +2449,7 @@ button.wk-chip[aria-expanded="true"] { background: var(--accent-soft); border-co
 .cd-obs-r { display: flex; flex-direction: column; gap: 2px; }
 .cd-id-wrap { position: relative; }
 tr.falta td { background: var(--warn-soft); }
+.cd-sinal { display: block; font-size: 12px; }
 /* 0.7.0 "A semana planejada": semana no Calendário, avisos em faixas de 1 hora, grade da semana */
 .mon-cal-grade.com-semana { grid-template-columns: minmax(96px, 128px) repeat(7, minmax(0, 1fr)); }
 .mon-semana { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-forte); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }

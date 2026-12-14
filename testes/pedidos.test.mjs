@@ -1257,8 +1257,32 @@ await t("0.7.2: aumentar a missão de aprovar entregadores (só a da equipe, abe
   await db.query("delete from atividades where id = $1", [id]);
 });
 
+await t("0.7.2: entregadores ao mesmo tempo sobem quando o turno mostra falta de entregador (associar acima de 1,5 min ou rota grande)", async () => {
+  const cid = "ASSOC - SE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const dia = (await um("select to_char(hoje_brasilia() + 7, 'YYYY-MM-DD') d")).d;
+  await db.query("delete from associar_referencia where true");
+  await db.query(`insert into associar_referencia (faixa, entregadores, media, rota, horas) values
+    (1, 1, 4.6, 1.13, 99), (1, 2, 2.1, 1.01, 99), (2, 2, 2.0, 1.22, 99), (2, 3, 1.7, 1.10, 99), (2, 4, 1.3, 1.05, 99), (2, 5, 0.8, 1.01, 99)`);
+  const cenario = async (ped, saidas, ent, assoc) => {
+    await db.query("delete from pedidos_resumo_hora where cidade = $1", [cid]);
+    await db.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, atraso, rota3, rota3_atraso, sozinho, sozinho_atraso, saidas, entregadores, n_associar, soma_associar)
+      select hoje_brasilia() + 7 - 7 * k, h, $1, $2::int, 0, 0, 0, $2::int, 0, $3::numeric, $4::int, $2::int, $2::int * $5::numeric from generate_series(1, 4) k, generate_series(10, 13) h`, [cid, ped, saidas, ent, assoc]);
+    return (await rpc(mon, "detalhe_dia_calendario", { p_cidade: cid, p_dia: dia })).turnos.find((z) => z.turno === "manha");
+  };
+  let m = await cenario(2, 2, 2, 3.5);
+  igual([m.costumam, m.precisa], [2, 3], "poucos pedidos e associar em 3,5 min: nenhuma quantidade chegou a 1,5 min, então o maior visto + 1");
+  m = await cenario(2, 2, 2, 0.5);
+  igual([m.costumam, m.precisa], [2, 2], "associar rápido e rota pequena: fica a conta da rota");
+  m = await cenario(4, 2, 1, 0.5);
+  igual([m.costumam, m.precisa, m.rota_turno], [1, 4, 2], "rota de 2 pedidos com 1 entregador: o menor número com associar e rota dentro do alvo (4)");
+  igual((await rpc(mon, "detalhe_dia_calendario", { p_cidade: cid, p_dia: dia })).regras.assoc_alvo, 1.5, "alvo devolvido nas regras");
+  await db.query("delete from pedidos_resumo_hora where cidade = $1", [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
 await t("Funções internas não são chamáveis pela API", async () => {
-  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
+  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);
     igual(r.pode, false, f);
   }

@@ -292,6 +292,10 @@
     if (x.s_sla != null && x.s_dia) prob2.push(`${diaCurto(x.s_dia)} ${pct(100 - x.s_sla)}`);
     const tur = dt.turnos || [];
     const falta = (z) => z.precisa != null && z.costumam != null && z.precisa > z.costumam;
+    const aAlvo = dt.regras?.assoc_alvo ?? 1.5, rAlvo = S.d.regras?.rota_alvo ?? dt.regras?.rota_alvo ?? 1.25;
+    // sinais de falta de entregador no turno: o pedido demora a ser aceito ou cada um leva muitos pedidos de uma vez
+    const sinais = (z) => [(z.assoc_ref ?? z.assoc) > aAlvo ? `associar em ${min(z.assoc_ref ?? z.assoc)}` : null,
+      z.rota_turno > rAlvo ? `${fmt(z.rota_turno, 2)} pedidos por rota` : null].filter(Boolean);
     const tabela = el("div", { class: "tablewrap" }, el("table", {},
       el("thead", {}, el("tr", {}, ["Turno", "Pedidos", "Entregadores ao mesmo tempo", "Até associar"].map((h) => el("th", { scope: "col", text: h })))),
       el("tbody", {}, tur.map((z) => {
@@ -299,7 +303,8 @@
         return el("tr", { class: falta(z) ? "falta" : "" },
           el("td", {}, falta(z) ? el("b", { text: `${t[1]} (${faixa(z.de, z.ate)})` }) : `${t[1]} (${faixa(z.de, z.ate)})`),
           el("td", { text: inteiro(z.pedidos) }),
-          el("td", {}, falta(z) ? el("b", { text: inteiro(z.precisa) }) : inteiro(z.precisa), z.costumam != null ? el("span", { class: "meta", text: ` (costumam rodar ${inteiro(z.costumam)})` }) : ""),
+          el("td", {}, falta(z) ? el("b", { text: inteiro(z.precisa) }) : inteiro(z.precisa), z.costumam != null ? el("span", { class: "meta", text: ` (costumam rodar ${inteiro(z.costumam)})` }) : "",
+            falta(z) && sinais(z).length ? el("span", { class: "meta cd-sinal" }, `poucos entregadores: ${sinais(z).join(" e ")}`) : ""),
           el("td", { text: min(z.assoc_ref ?? z.assoc) }));
       }))));
     return el("div", { class: "cd-bloco cd-cheio", "data-quadro": "previsao" },
@@ -309,7 +314,7 @@
           caixa("Até associar", min(assoc)), caixa("Atrasos", pv.atraso_de != null ? `${intervalo(pv.atraso_de, pv.atraso_ate)}%` : "—", "Entregas acima de 30 min")),
         prob.length || prob2.length ? sub(`Probabilidade: ${[prob.join(" · "), prob2.join(" · ")].filter(Boolean).join("; ")}.`) : null,
         tabela,
-        sub(`Entregadores = quantos precisam estar rodando ao mesmo tempo para as rotas saírem com até ${fmt(S.d.regras?.rota_alvo ?? dt.regras?.rota_alvo ?? 1.25, 2)} pedido na hora mais cheia do turno. ${semana() ? "Soma dos 7 dias, cada um pelo mesmo dia da semana nas semanas anteriores; entregadores e pico = o dia mais cheio." : `Previsão pelo mesmo dia da semana nas últimas ${dt.semanas || 0} semanas.`}`)]);
+        sub(`Entregadores = quantos precisam estar rodando ao mesmo tempo na hora mais cheia do turno. Quando o turno mostra falta de entregador (tempo até associar acima de ${min(aAlvo)} ou mais de ${fmt(rAlvo, 2)} pedido por rota), conta quantos entregadores costumam deixar os dois dentro do alvo com esse movimento, em todas as cidades nas últimas 4 semanas. ${semana() ? "Soma dos 7 dias, cada um pelo mesmo dia da semana nas semanas anteriores; entregadores e pico = o dia mais cheio." : `Previsão pelo mesmo dia da semana nas últimas ${dt.semanas || 0} semanas.`}`)]);
   }
   function frasePrevisao(assoc) {
     const dt = det(), pv = dt.previsao || {}, p = sugestaoN();
