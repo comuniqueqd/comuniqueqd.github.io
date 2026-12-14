@@ -286,6 +286,7 @@
   }
 
   // ---------- coluna da direita ----------
+  const TIPO_PLURAL = { restricao: "restrições", leve: "infrações leves", cadastro: "cadastros", adicional: "adicionais", ajuste_bairro: "bairros cobrados errado", resolucao: "resoluções com parceiro" };
   const TIPO = { restricao: "Restrição", leve: "Infração leve", cadastro: "Cadastro", adicional: "Adicional", ajuste_bairro: "Bairro cobrado errado", resolucao: "Resolução com parceiro" };
   // 0.5.0 (spec do Calendário, item 10; pedido do usuário): Seus registros mais enxuto: os números numa linha de texto e uma linha por
   // registro (tipo, ID encurtado com copiar, situação em etiqueta, hora); os 3 mais recentes e "Ver todos (N)" abre o resto ali mesmo
@@ -317,9 +318,11 @@
       if (r.tipo === "resolucao") return r.situacao === "concluida" ? ["ok", "concluída", "Concluída"] : r.situacao === "aceita" ? ["esp", "com o responsável", "Com o responsável"] : ["esp", "esperando o responsável", "Esperando"];
       return ["", r.detalhe || "", r.detalhe || ""];
     };
+    // 0.7.1 (pedido do usuário): todos do mesmo tipo = o tipo uma vez só, em cima, e a lista sem a coluna
+    const umTipo = A.meus.length > 0 && A.meus.every((r) => r.tipo === A.meus[0].tipo) ? A.meus[0].tipo : null;
     const linha = (r) => { const [c, t, curta] = etiqueta(r), id = r.id_app || "";
       return el("li", {},
-        el("span", { class: "reg-t", text: TIPO[r.tipo] || "Registro" }),
+        umTipo ? null : el("span", { class: "reg-t", text: TIPO[r.tipo] || "Registro" }),
         el("span", { class: "reg-id" }, el("span", { class: "mono", title: id || null, text: id ? idCurto(id) : r.nome ? String(r.nome).slice(0, 14) : "—" }),
           id ? el("button", { class: "reg-cp", type: "button", "aria-label": `Copiar o ID ${id}`, title: "Copiar o ID", "data-copiar-id": id, onclick: async (e) => {
             const b = e.currentTarget; try { await navigator.clipboard.writeText(id); toast("ID copiado."); } catch (_) { toast("Não deu para copiar."); } b.blur(); } }, iconeCopiar()) : null),
@@ -329,7 +332,9 @@
     box.replaceChildren(
       el("p", { class: "reg-nums", title: "esperando = registros que só se completam com os dados do Tableau de amanhã" },
         el("b", { text: String(hoje) }), " hoje · ", el("b", { text: String(daSemana.length) }), " na semana · ", el("b", { class: "esp", text: String(esp) }), " esperando dados"),
-      A.meus.length ? el("ul", { class: "reg-lista" }, lista.map(linha)) : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }),
+      umTipo ? el("p", { class: "meta reg-tipo", text: `Todos são ${TIPO_PLURAL[umTipo] || "do mesmo tipo"}.` }) : "",
+      A.meus.length ? el("ul", { class: "reg-lista" + (umTipo ? " um-tipo" : ""), "aria-label": umTipo ? `Seus registros: ${TIPO_PLURAL[umTipo] || ""}` : "Seus registros" }, lista.map(linha))
+        : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }),
       A.meus.length > 3 ? el("button", { class: "btn small reg-mais", type: "button", "aria-expanded": String(!!A.regTodos), onclick: () => { A.regTodos = !A.regTodos; renderRegistros(); } },
         A.regTodos ? "Mostrar só os 3 mais recentes" : `Ver todos (${A.meus.length})`) : null);
   }

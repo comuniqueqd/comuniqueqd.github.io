@@ -525,7 +525,7 @@
       el("div", { class: "hoje-blocos" }, ...[
         H.ent || parcs.length ? null
           : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
-        ...linha1, parceiros, como, risco, tempoLoja(), detalhesEntregador()].filter(Boolean)));
+        ...linha1, parceiros, como, risco].filter(Boolean)));
   }
   // 0.1.8 (prévia aprovada pelo usuário): o tempo médio de um estabelecimento num dia escolhido (Tableau, 1 dia de atraso).
   // Fechado = uma linha com o campo; aberto = os números do dia contra o mesmo dia da semana nas 4 semanas antes e a cidade.
@@ -552,7 +552,13 @@
     TL.carregando = false; App.render();
   }
   // Destaque do quadro (pedido do usuário): borda âmbar sempre; o selo "Novo" até 22/12/2026
-  const CLS_TL = "hoje-bloco larga hoje-tl tl-destaque protege-foco" + (Date.now() < Date.parse("2026-12-22T03:00:00Z") ? " tl-novo" : "");
+  const CLS_TL = "hoje-bloco larga hoje-tl protege-foco";
+  // 0.7.1 (opção B aprovada pelo usuário): as duas buscas novas juntas num cartão próprio, solto do quadro de cima, com o selo "Novo"
+  function buscasNovas() {
+    const novo = Date.now() < Date.parse("2026-12-28T03:00:00Z");
+    return el("section", { class: "hoje-novos" + (novo ? " novo" : ""), "aria-label": "Buscas: tempo de um estabelecimento e detalhes de um entregador" },
+      tempoLoja(), detalhesEntregador());
+  }
   function tempoLoja() {
     if (TL.vista !== H.cidade) { TL.vista = H.cidade; TL.dados = null; TL.escolha = null; TL.erro = null; }
     const titulo = el("h4", {}, "Tempo de um estabelecimento");
@@ -1134,7 +1140,7 @@
       metaMes() || "",
       planoHoje() || "",
       // 009z41 (pedido do usuário): os números na largura toda e Da equipe no fim da tela
-      el("div", { class: "hoje-grade" }, pelosNumeros(), daEquipe()),
+      el("div", { class: "hoje-grade" }, pelosNumeros(), buscasNovas(), daEquipe()),
       // 009z35: Pedir ajuda e Aviso geral logo abaixo das tarefas; 009z36c: no computador sobem para o topo, antes da busca (App.tituloTopo)
       App.u.telaLarga() ? "" : el("div", { class: "acoes-agora hoje-acoes-agora" }, ...(App.agora?.botoes() || [])));
     App.tituloTopo?.();

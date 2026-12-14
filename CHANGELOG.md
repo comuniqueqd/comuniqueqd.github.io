@@ -2,6 +2,19 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.7.1 (14/12/2026, silenciosa)
+
+Banco: `supabase/v0.7.1-apagar-planejamento.sql` (pode rodar de novo).
+
+- **Apagar o planejamento:** botão no resumo do planejamento do dia (hoje ou dia que vem; pede confirmação). Saem os avisos do dia (os que se repetem ficam pulados só nesse dia), os combinados, os quadros citados e a observação; a missão da equipe continua (`apagar_planejamento_dia`). `estender_repeticoes` só cria o planejamento do dia quando acrescenta um aviso, para o dia apagado não voltar vazio.
+- **Resumo do planejamento:** sem o "Onde este planejamento aparece"; título sem maiúscula em cada palavra; "Entregadores combinados" e "Trabalhado para esse dia" com o rótulo em cima, e o vazio vira um tópico; a missão não diz mais "N por dia até" uma data que já passou.
+- **Atendimento, Seus registros:** quando todos são do mesmo tipo, o tipo aparece uma vez em cima ("Todos são cadastros.") e a coluna sai; com tipos misturados, a coluna continua.
+- **Tarefas para hoje:** "Tempo de um estabelecimento" e "Detalhes de um entregador" saem do quadro de cima e ficam juntos num cartão próprio, com borda âmbar e o selo "Novo" (até 27/12), entre os números e Da equipe (opção B da prévia, com os dois juntos).
+- **Suporte, A semana em [cidade]:** "Fique de olho em" com o nome, o motivo embaixo e o número à direita (antes tudo numa linha); "Nada fora do normal" sem caixa dentro de caixa; "Cidades em atenção hoje" com título; sem horário grave hoje, mostra as cidades pelo nível do dia, da maior prioridade para a menor.
+
+- **Calendário:** o dia de hoje ficava mais baixo que os outros (a classe `hoje` pegava a margem do bloco da tela inicial); agora é `e-hoje`, e todos os dias têm o mesmo tamanho. O e2e confere.
+- **Marcar os piores horários da semana:** não marca mais na hora; mostra os horários graves dos dias que faltam, cada um com a caixinha, e as opções "Pedir atenção na cidade" (marcada) e "Gerar aviso de convocação"; só grava no **Confirmar** (Cancelar não marca nada).
+
 ## 0.7.0 "A semana planejada" (14/12/2026)
 
 Banco: `supabase/v0.7.0-semana.sql` (pode rodar de novo). Prévias aprovadas pelo usuário.

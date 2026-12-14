@@ -116,7 +116,20 @@
   // 0.7.0: no fim do quadro, só as cidades com horário grave hoje (cada uma com os horários); "planejado" discreto
   function atencaoHoje() {
     const l = (W.dados?.atencao_hoje || []).filter((a) => (a.faixas || []).length);
-    if (!l.length) return el("div", { class: "wk-hoje", role: "group", "aria-label": "Cidades em atenção hoje" }, el("span", { class: "meta", text: "Nenhuma cidade com horário grave hoje" }));
+    if (!l.length) {
+      // sem horário grave: as cidades pelo nível do dia, da maior prioridade para a menor
+      const pn = Object.entries(W.dados?.niveis_hoje || {}).filter(([, n]) => Number(n) >= 1).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      if (!pn.length) return el("div", { class: "wk-hoje vazio", role: "group", "aria-label": "Cidades em atenção hoje" },
+        el("span", { class: "wk-hoje-rot", text: "Cidades em atenção hoje" }), el("ul", { class: "wk-vazio-l" }, el("li", { text: "Nenhuma cidade em atenção hoje." })));
+      const maxN = W.reduzido && !W.atenTodas ? 4 : pn.length;
+      return el("div", { class: "wk-hoje", role: "group", "aria-label": "Cidades em atenção hoje" },
+        el("span", { class: "wk-hoje-rot", text: "Cidades em atenção hoje:" }),
+        ...pn.slice(0, maxN).map(([c, n]) => el("button", { type: "button", class: "wk-hc", "aria-pressed": String(c === W.cid), title: `nível de hoje: ${NIVEIS[n].toLowerCase()} (sem horário grave)`,
+          "aria-label": `${curta(c)}: nível de hoje ${NIVEIS[n].toLowerCase()}, sem horário grave`,
+          onclick: () => { gravarLS(LS_CIDADE, c); W.sel = 0; W.trab = -1; carregar(c).then(() => $("#wk-cid")?.focus()); } },
+          curta(c), el("small", { text: NIVEIS[n].toLowerCase() }))),
+        pn.length > maxN ? el("button", { type: "button", class: "btn link wk-mais-cid", onclick: () => { W.atenTodas = true; desenhar(); } }, `mais ${pn.length - maxN}`) : null);
+    }
     const max = W.reduzido && !W.atenTodas ? 4 : l.length;
     const itens = l.slice(0, max).map((a) => {
       const fx = a.faixas.map((f) => `${h(f.de)}–${h(f.ate)}`).join(", ");
@@ -126,7 +139,7 @@
         App.ic("alerta"), curta(a.cidade), el("small", { text: fx }), a.planejado ? el("span", { class: "wk-pl-marca", text: "planejado" }) : null);
     });
     return el("div", { class: "wk-hoje", role: "group", "aria-label": "Cidades em atenção hoje" },
-      el("span", { text: "Atenção hoje:" }), ...itens,
+      el("span", { class: "wk-hoje-rot", text: "Cidades em atenção hoje:" }), ...itens,
       l.length > max ? el("button", { type: "button", class: "btn link wk-mais-cid", onclick: () => { W.atenTodas = true; desenhar(); } }, `mais ${l.length - max}`) : null);
   }
   function botaoDia(d, i) {
@@ -171,9 +184,9 @@
         `dos pedidos saem com entregadores levando 3 ou mais; nessas rotas ${Math.round(o.atraso_rota)}% atrasam (sozinho: ${Math.round(o.atraso_sozinho)}%)`]);
     }
     const feriado = x?.feriado ? el("span", { class: "meta", text: " dia de feriado: o normal pode não valer" }) : null;
-    return el("div", { class: "wk-olho" }, el("span", { class: "wk-olho-rot" }, App.ic("alerta"), "Fique de olho em"),
-      itens.length ? el("ul", { class: "wk-olho-l" }, itens.map(([v, n, q]) => el("li", {}, el("b", { text: v }), el("span", {}, n, el("small", { text: q })))))
-        : el("span", { class: "wk-ok" }, el("b", { text: "Nada fora do normal" }), " · tempo até associar e tamanho das rotas dentro do normal"),
+    return el("div", { class: "wk-olho" + (itens.length ? "" : " ok") }, el("span", { class: "wk-olho-rot" }, App.ic("alerta"), "Fique de olho em"),
+      itens.length ? el("ul", { class: "wk-olho-l" }, itens.map(([v, n, q]) => el("li", {}, el("span", {}, n, el("small", { text: q })), el("b", { text: v }))))
+        : el("ul", { class: "wk-olho-l" }, el("li", {}, el("span", {}, "Nada fora do normal", el("small", { text: "Tempo até associar e tamanho das rotas dentro do normal." })))),
       feriado);
   }
   function listaCombinados(p) {
