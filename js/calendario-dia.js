@@ -484,7 +484,8 @@
       el("div", { class: "cd-aviso" + (faltam > 0 ? " ruim" : " bom") }, el("b", { text: veredito }), el("br"), texto),
       grafico,
       el("div", { class: "acs" },
-        pode() && qtdMissao > 0 ? el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${veredito} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`) : null,
+        pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)
+          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${veredito} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
         el("button", { class: "btn small", type: "button", onclick: () => App.irFilaCadastros?.(S.d.cidade) }, S.ui.cadAguardando != null ? `Ver cadastros aguardando (${S.ui.cadAguardando})` : "Ver cadastros aguardando")));
   }
   async function contarCadastros() {
@@ -499,6 +500,26 @@
     escrever(async () => {
       await rpc("criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: S.d.cidade, quantidade: qtd, motivo }, p_descricao: motivo });
     }, "Missão criada para a equipe. Aparece em Tarefas.");
+  }
+
+  // Cruzamento: a estimativa de aprovações ("Entregadores novos") contra o que ainda falta na missão aberta da cidade.
+  // Quando a estimativa é maior, a tela oferece aumentar a meta da missão que já existe (não cria outra).
+  const missaoAberta = () => { const m = acharMissao(); return m && ehMissao(m) && m.meta != null ? m : null; };
+  function cruzaMissao() {
+    const m = missaoAberta(), n = dd().ent?.novos;
+    if (!m || !n) return null;
+    const sug = Number(n.aprovacoes || 0) || Number(n.faltam || 0), feitos = Number(m.progresso || 0), resta = Math.max(0, m.meta - feitos);
+    if (sug <= resta) return null;
+    return { m, sug, feitos, resta, nova: Math.min(500, feitos + sug) };
+  }
+  function botaoAumentar(c, pequeno) {
+    const ent = (q) => `${q} ${q === 1 ? "entregador" : "entregadores"}`;
+    const motivo = `a estimativa é de umas ${c.sug} aprovações em ${cidadeNome()} e a missão pedia mais ${c.resta}`;
+    const ir = () => escrever(async () => { await rpc("aumentar_missao", { p_id: c.m.id, p_meta: c.nova, p_motivo: cap(motivo) }); S.ui.missao = null; }, `Missão aumentada para ${ent(c.nova)}.`);
+    if (pequeno) return el("button", { class: "btn small", type: "button", onclick: ir }, `Aumentar a missão para ${ent(c.nova)}`);
+    return el("button", { class: "btn cd-missao-b cd-aumentar", type: "button", onclick: ir },
+      el("b", { text: `Aumentar a missão para ${ent(c.nova)}` }),
+      sub(`Ainda precisa aprovar: ${motivo} (${c.feitos} de ${c.m.meta} já aprovados).`));
   }
 
   // ---------- Tarefas agendadas ----------
@@ -668,7 +689,11 @@
     const dia = diaExt(S.x.dia), cid = cidadeNome();
     let equipe;
     if (feita) {
-      equipe = el("div", { class: "cd-feito" }, el("div", { class: "cd-aviso ok" }, el("b", { text: `Missão sugerida: ${feita.titulo}` }), feita.motivo ? el("div", { class: "q", text: `Motivo: ${feita.motivo}. Já aparece para a equipe em Tarefas para hoje.` }) : null),
+      const mo = (feita.motivo || "").split("\n")[0].replace(/^Motivo:\s*/, "").replace(/\.+$/, ""), cz = pode() ? cruzaMissao() : null, ma = missaoAberta();
+      equipe = el("div", { class: "cd-feito" }, el("div", { class: "cd-aviso ok" }, el("b", { text: `Missão sugerida: ${feita.titulo}` }),
+          mo ? el("div", { class: "q", text: `Motivo: ${mo}. Já aparece para a equipe em Tarefas para hoje.` }) : null,
+          ma ? el("div", { class: "q", text: `${Number(ma.progresso || 0)} de ${ma.meta} já aprovados.` }) : null),
+        cz ? botaoAumentar(cz) : null,
         el("button", { class: "btn small", type: "button", onclick: () => escrever(async () => { await rpc("excluir_atividade", { p_id: feita.id }); S.ui.missao = null; }, "Missão desfeita.") }, "Desfazer"));
     } else if (falta > 0 || (f.convocar > 0 && fe > 0)) {
       const aprovar = falta > 0;

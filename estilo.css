@@ -2312,7 +2312,7 @@ button.wk-chip[aria-expanded="true"] { background: var(--accent-soft); border-co
 .cd-faixa svg.ic { width: 18px; height: 18px; flex: none; }
 .cd-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); align-items: stretch; }
 @media (max-width: 900px) { .cd-2col { grid-template-columns: minmax(0, 1fr); } }
-.cd-col { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; }
+.cd-col { display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; min-width: 0; }
 .cd-col > h4, .cd-bloco > h4, .cd-sec > h4 { margin: 0; }
 .cd-fat { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
 .cd-fat .v { font-family: var(--font-titulo); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }

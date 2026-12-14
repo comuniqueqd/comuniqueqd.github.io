@@ -52,6 +52,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.6.2-nome-do-tableau.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.0-semana.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.1-apagar-planejamento.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.2-aumentar-missao.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1233,6 +1234,27 @@ await t("0.7.1: apagar o planejamento do dia (avisos, repetidos pulados, combina
   igual((await rpc(mon, "planejamento_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() + 14, 'YYYY-MM-DD') d")).d })).plano.faixas.map((f) => f.hora), [20], "a repetição continua nas outras semanas");
   await erro(rpc(mon, "apagar_planejamento_dia", { p_cidade: cid, p_dia: dia }), "não tem planejamento");
   await db.query("delete from planejamento_faixas where true; delete from planejamento_repeticoes where true; delete from planejamento_citados where true; delete from planejamento_combinados where true"); await db.query("delete from planejamentos_dia where cidade = $1", [cid]);
+});
+
+await t("0.7.2: aumentar a missão de aprovar entregadores (só a da equipe, aberta, meta maior; monitorador ou moderador)", async () => {
+  const cid = "LAGARTO - SE";
+  const nova = async (extra = "") => (await um(`insert into atividades (titulo, criada_por, criada_por_nome, sugeridas_para, tipo, campos, cidade, modo, meta, automatica, descricao)
+    values ('Aprovar 5 entregadores · LAGARTO - SE', $1, 'Mon', '{}', 'ativar_entregadores', '{"cidade":"LAGARTO - SE","quantidade":5}', $2, 'solicitacao', 5, true,
+            'Criada sozinha ao ativar o parceiro X.') ${extra} returning id`, [mon.sub, cid])).id;
+  const id = await nova();
+  await erro(rpc(sup, "aumentar_missao", { p_id: id, p_meta: 8 }), "");
+  await erro(rpc(mon, "aumentar_missao", { p_id: id, p_meta: 5 }), "maior");
+  await erro(rpc(mon, "aumentar_missao", { p_id: id, p_meta: 600 }), "500");
+  const r = await rpc(mon, "aumentar_missao", { p_id: id, p_meta: 9, p_motivo: "Faltam cerca de 9 aprovações." });
+  igual([r.antes, r.meta, r.titulo], [5, 9, "Aprovar 9 entregadores · LAGARTO - SE"], "meta e título");
+  const a = await um("select meta, campos->>'quantidade' q, descricao from atividades where id = $1", [id]);
+  igual([a.meta, a.q], [9, "9"], "meta e campos");
+  igual(a.descricao.includes("Aumentada de 5 para 9") && a.descricao.includes("Faltam cerca de 9 aprovações."), true, "anota o aumento");
+  await db.query("update atividades set automatica = false where id = $1", [id]);
+  await erro(rpc(mon, "aumentar_missao", { p_id: id, p_meta: 12 }), "equipe");
+  await db.query("update atividades set automatica = true, status = 'concluida', concluida_em = now() where id = $1", [id]);
+  await erro(rpc(mon, "aumentar_missao", { p_id: id, p_meta: 12 }), "concluída");
+  await db.query("delete from atividades where id = $1", [id]);
 });
 
 await t("Funções internas não são chamáveis pela API", async () => {
