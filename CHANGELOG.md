@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.7.2 (14/12/2026, silenciosa)
+
+Banco: `supabase/v0.7.2-aumentar-missao.sql` (pode rodar de novo).
+
+- **Entregadores ao mesmo tempo (previsão do Calendário):** a conta olha os dois sinais de falta de entregador no turno: o pedido demora a ser aceito (tempo até associar acima de 1,5 min, `parametros_monitor.assoc_alvo`) ou cada entregador leva muitos pedidos de uma vez (mais de 1,25 pedido por rota). Com um dos sinais, "precisa" = o maior entre a conta da rota, os que costumam rodar + 1 e o menor número de entregadores que costuma deixar os dois sinais dentro do alvo com esse movimento (`associar_referencia`, todas as cidades da Regras de equipe nas últimas 4 semanas, refeita a cada envio; até 20 pedidos por hora sem nenhum dentro = o maior visto + 1). A linha do turno diz o porquê ("poucos entregadores: associar em 3,5 min"). `detalhe_dia_calendario` devolve `rota_turno` e `regras.assoc_alvo`.
+- **Aumentar a missão:** com uma missão "Aprovar entregadores" da equipe aberta na cidade, quando a estimativa do quadro "Entregadores novos" passa do que ainda falta na missão, o detalhe do dia mostra "Aumentar a missão para N entregadores" (no bloco da missão e no lugar do "Criar missão", para não criar outra). `aumentar_missao(p_id, p_meta, p_motivo)`: monitorador ou moderador, só a missão da equipe aberta, meta maior (até 500); anota o aumento e avisa quem participa.
+- **Detalhe do dia:** "Movimento da cidade" sem o espaço em branco acima da tabela; o motivo da missão sem ponto duplo.
+
 ## 0.7.1 (14/12/2026, silenciosa)
 
 Banco: `supabase/v0.7.1-apagar-planejamento.sql` (pode rodar de novo).
