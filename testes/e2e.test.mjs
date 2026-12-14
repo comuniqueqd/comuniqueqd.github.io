@@ -1578,7 +1578,7 @@ try {
     ok(await s.$$eval("#mk-corpo button.mon-dia .marcas svg", (l) => l.every((x) => getComputedStyle(x).color === getComputedStyle(x.closest("button")).color)),
       "009z25c: os ícones de ponto têm a cor do texto do dia (não ficam apagados)");
     { const d0 = await s.$$("#mk-corpo button.mon-dia"); if (d0.length) { await d0[d0.length - 1].click();
-      ok(await esperar(s, "#mk-corpo .mon-dia-det") && await s.$$eval("#mk-corpo .mon-dia-det .cd-pt", (l) => l.length > 0 && l.every((x) => x.querySelector("svg[data-ic]") && /^[+]?[0-9]/.test(x.textContent.trim()) && (x.classList.contains("sim") ? /^[+][1-9]/.test(x.textContent.trim()) : x.textContent.trim() === "0"))),
+      ok(await esperar(s, "#mk-corpo .mon-dia-det .cd-pt") && await s.$$eval("#mk-corpo .mon-dia-det .cd-pt", (l) => l.length > 0 && l.every((x) => x.querySelector("svg[data-ic]") && /^[+]?[0-9]/.test(x.textContent.trim()) && (x.classList.contains("sim") ? /^[+][1-9]/.test(x.textContent.trim()) : x.textContent.trim() === "0"))),
         "0.5.0: no detalhe do dia, cada quadro mostra o ícone do ponto: apagado com 0 ou colorido com +N");
       if (await s.isVisible("#mk-corpo .mon-dia-det >> text=Meta do mês")) ok(/meta (geral|da cidade):/.test(await texto(s, "#mk-corpo .mon-dia-det")), "009z30: o detalhe diz se a meta é da cidade ou a geral");
       await s.click("#mk-corpo .mon-dia-det button:text-is('Fechar')"); } }
