@@ -2044,7 +2044,7 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 .tl-comp dt { color: var(--muted); }
 .tl-comp dd { margin: 0; font-weight: 700; text-align: right; }
 .tl-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: var(--s3); }
-.hoje-de { margin: var(--s4) var(--s4) var(--s4); }
+.hoje-de { margin: 0; }
 .de-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s5); align-items: start; }
 .de-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .de-col h5 { margin: 0; }
@@ -2060,8 +2060,11 @@ body:has(#v-atendimento:not([hidden])) #busca-topo { display: none; }
 }
 
 /* 0.1.8b: o quadro Tempo de um estabelecimento separado e em destaque (pedido do usuário) */
-.hoje-tl.tl-destaque { position: relative; border: 2px solid var(--ambar); border-radius: var(--r-lista, 12px); margin: var(--s5) var(--s4) var(--s4); }
-.hoje-tl.tl-novo::after { content: "Novo"; position: absolute; top: -11px; right: 16px; background: var(--ambar); color: var(--floresta); font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 10px; border-radius: 999px; }
+/* 0.7.1: as duas buscas num cartão próprio, solto do quadro de cima (opção B, juntas) */
+.hoje-novos { position: relative; background: var(--surface); border: 2px solid var(--ambar); border-radius: var(--r-lista, 12px); }
+.hoje-novos > .hoje-bloco { margin: 0; border-bottom: 0; }
+.hoje-novos > .hoje-bloco + .hoje-bloco { border-top: 1px solid var(--line); }
+.hoje-novos.novo::after { content: "Novo"; position: absolute; top: -11px; right: 16px; background: var(--ambar); color: var(--floresta); font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 10px; border-radius: 999px; }
 
 /* 0.1.9 (proposta A aprovada pelo usuário): entregadores e parceiros da tela inicial em tabela, com o botão Ações */
 .hoje-tabwrap { border: 0; border-radius: 0; background: transparent; margin: var(--s2) 0; }
