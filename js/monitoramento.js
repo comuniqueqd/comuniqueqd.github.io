@@ -481,7 +481,7 @@
           // 28/11 (pedido do usuário): a cor já diz o nível; no dia ficam os ícones do que deu ponto
           const marcas = marcasDia(x);
           const res = futuro ? null : resultado(x);
-          return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " hoje" : ""}${K.sel === x.dia ? " on" : ""}`,
+          return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " e-hoje" : ""}${K.sel === x.dia ? " on" : ""}`,
             "aria-pressed": String(K.sel === x.dia),
             title: [res, ...marcas.map((m) => m[1]), x.nivel_antigo != null ? `Antes da regra nova: ${NIVEIS[x.nivel_antigo].toLowerCase()}. O nível mudou com a regra nova.` : null].filter(Boolean).join(" · ") || null,
             "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? (x.dia < hoje ? "dados ainda incompletos, previsão" : "previsão") : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,

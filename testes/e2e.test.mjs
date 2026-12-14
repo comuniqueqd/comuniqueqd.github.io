@@ -1571,6 +1571,8 @@ try {
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
     ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
       "009z24: os dias não escrevem o nível (a cor já diz)");
+    ok(await s.$$eval("#mk-corpo button.mon-dia:not(.vazio)", (l) => { const r = l.map((b) => b.getBoundingClientRect()); return r.length > 0 && r.every((x) => Math.abs(x.height - r[0].height) < 1 && Math.abs(x.width - r[0].width) < 1) && l.every((b) => { const g = b.parentElement.getBoundingClientRect(); const ir = Array.from(b.parentElement.children).filter((o) => o !== b && Math.abs(o.getBoundingClientRect().top - b.getBoundingClientRect().top) < 40); return ir.every((o) => o.classList.contains("mon-semana") || Math.abs(o.getBoundingClientRect().top - b.getBoundingClientRect().top) < 1); }); }),
+      "0.7.1: todos os dias do Calendário com o mesmo tamanho e alinhados (o dia de hoje não desce)");
     ok(await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='alerta']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='chuva']") && await s.isVisible("#mk-corpo .mon-cal-leg.icones svg[data-ic='feriado']"),
       "009z24: legenda dos ícones (crítico, chuva, tempo, cancelamentos, meta, planejado)");
     const comDados = await s.$$eval("#mk-corpo button.mon-dia", (l) => l.filter((b) => b.querySelector(".res")).length);
@@ -1704,8 +1706,14 @@ try {
       ok(await m.isVisible("#cd-plano .cd-trab .cd-chip:has-text('Previsão')"), "0.7.0: o que foi citado num dia também aparece na semana");
       await m.selectOption("#cd-plano .cd-rep select", "2");
       await m.click("#cd-plano button:text-is('Marcar os piores horários da semana')");
-      ok(await esperar(m, "#cd-plano .cd-piores-sem:has-text('Gerar aviso de convocação também?')"), "0.7.0: marcar os piores oferece a convocação também");
-      await m.click("#cd-plano .cd-piores-sem button:text-is('Gerar aviso de convocação')");
+      ok(await esperar(m, "#cd-plano .cd-piores-sem:has-text('Estes horários serão marcados')"), "0.7.1: marcar os piores mostra os horários antes");
+      const nFx0 = (await dc.query("select count(*)::int n from planejamento_faixas where cidade = $1 and not pulado", [CAL])).rows[0].n;
+      await m.click("#cd-plano .cd-piores-sem button:text-is('Cancelar')");
+      ok(await sumir(m, "#cd-plano .cd-piores-sem") && (await dc.query("select count(*)::int n from planejamento_faixas where cidade = $1 and not pulado", [CAL])).rows[0].n === nFx0,
+        "0.7.1: Cancelar não marca nada");
+      await m.click("#cd-plano button:text-is('Marcar os piores horários da semana')");
+      await m.check("#cd-plano .cd-piores-o label:has-text('Gerar aviso de convocação') input");
+      await m.click("#cd-plano .cd-piores-sem button:text-is('Confirmar')");
       ok(await esperar(m, "#cd-plano .cd-sai .cd-aviso-l .tag:has-text('repetido')"), "0.7.0: com Repetir, os avisos ganham a marca repetido");
       const nRep = (await dc.query("select count(*)::int n from planejamento_repeticoes where cidade = $1 and parada_em is null", [CAL])).rows[0].n;
       ok(nRep > 0, "0.7.0: a repetição fica guardada (" + nRep + ")");

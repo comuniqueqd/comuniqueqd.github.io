@@ -2,6 +2,11 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.7.1 (14/12/2026, só front, silenciosa)
+
+- **Calendário:** o dia de hoje ficava mais baixo que os outros (a classe `hoje` pegava a margem do bloco da tela inicial); agora é `e-hoje`, e todos os dias têm o mesmo tamanho. O e2e confere.
+- **Marcar os piores horários da semana:** não marca mais na hora; mostra os horários graves dos dias que faltam, cada um com a caixinha, e as opções "Pedir atenção na cidade" (marcada) e "Gerar aviso de convocação"; só grava no **Confirmar** (Cancelar não marca nada).
+
 ## 0.7.0 "A semana planejada" (14/12/2026)
 
 Banco: `supabase/v0.7.0-semana.sql` (pode rodar de novo). Prévias aprovadas pelo usuário.

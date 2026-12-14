@@ -1125,39 +1125,44 @@
         el("span", {}, App.ic("aviso"), "convocação"), el("span", {}, App.ic("olho"), "atenção")),
       caixa);
   }
-  // "Marcar os piores horários da semana": marca a atenção e oferece a convocação para todos ou alguns
+  // "Marcar os piores horários da semana": mostra os horários graves dos dias que faltam; nada é marcado até "Confirmar"
   function marcarPiores() {
-    const dets = S.dados.dets || [], itens = [];
+    const dets = S.dados.dets || [], F = [];
     dets.forEach((dt, k) => {
       const dia = somaDias(S.ini, k);
       if (dia < S.d.hoje || !dt || dt.vazio) return;
-      for (const h of dt.graves || []) if (h >= 10 && h <= 23) itens.push({ dia, hora: h, tipo: "atencao" });
+      const hs = (dt.graves || []).filter((h) => h >= 10 && h <= 23).map((hora) => ({ dia, hora, tipo: "atencao" }));
+      for (const g of grupos(hs, "atencao")) F.push({ dia, de: g.de, ate: g.ate, sel: true });
     });
-    if (!itens.length) { toast("Nenhum horário grave nos dias que faltam desta semana."); return; }
-    const rep = S.ui.rep;
-    escrever(async () => {
-      await rpc("marcar_faixas", { p_cidade: S.d.cidade, p_itens: itens, p_marcar: true, p_repetir: rep });
-      const F = [];
-      for (const dia of [...new Set(itens.map((i) => i.dia))]) for (const g of grupos(itens.filter((i) => i.dia === dia).map((i) => ({ ...i })), "atencao")) F.push({ dia, de: g.de, ate: g.ate, sel: true });
-      S.ui.piores = F;
-    }, `Atenção marcada em ${plural(itens.length, "horário", "horários")}. Revise abaixo.`).then(() => S.ctx.recarregar?.());
+    if (!F.length) { toast("Nenhum horário grave nos dias que faltam desta semana."); return; }
+    S.ui.piores = { F, atencao: true, convocacao: false }; pintar();
   }
   function caixaPiores() {
-    const F = S.ui.piores; if (!F) return null;
-    const todos = F.every((f) => f.sel);
-    const gerar = () => {
-      const itens = F.filter((f) => f.sel).flatMap((f) => Array.from({ length: f.ate - f.de }, (_, k) => ({ dia: f.dia, hora: f.de + k, tipo: "convocacao" })));
+    const P = S.ui.piores; if (!P) return null;
+    const F = P.F, todos = F.every((f) => f.sel), rep = (REPETIR.find(([v]) => v === S.ui.rep) || [])[1];
+    const confirmar = (btn) => {
+      const tipos = [P.atencao ? "atencao" : null, P.convocacao ? "convocacao" : null].filter(Boolean);
+      const itens = F.filter((f) => f.sel).flatMap((f) => tipos.flatMap((tipo) => Array.from({ length: f.ate - f.de }, (_, k) => ({ dia: f.dia, hora: f.de + k, tipo }))));
+      if (!tipos.length) { toast("Escolha atenção, convocação ou os dois."); return; }
       if (!itens.length) { toast("Escolha pelo menos um horário."); return; }
-      escrever(async () => { await rpc("marcar_faixas", { p_cidade: S.d.cidade, p_itens: itens, p_marcar: true, p_repetir: S.ui.rep }); S.ui.piores = null; }, "Avisos de convocação gerados.").then(() => S.ctx.recarregar?.());
+      btn.disabled = true;
+      const n = F.filter((f) => f.sel).length;
+      escrever(async () => { await rpc("marcar_faixas", { p_cidade: S.d.cidade, p_itens: itens, p_marcar: true, p_repetir: S.ui.rep }); S.ui.piores = null; },
+        `${tipos.length === 2 ? "Atenção e convocação marcadas" : P.atencao ? "Atenção marcada" : "Convocação marcada"} em ${plural(n, "horário", "horários")}.`).then(() => S.ctx.recarregar?.());
     };
-    return el("div", { class: "cd-esc cd-piores-sem", role: "group", "aria-label": "Gerar aviso de convocação também" },
-      el("div", { class: "cd-esc-cab" }, el("b", { text: "Gerar aviso de convocação também?" }),
-        el("button", { class: "btn link cd-esc-x", type: "button", onclick: () => { S.ui.piores = null; pintar(); } }, "Não, só a atenção")),
-      sub("A atenção foi marcada nos horários graves (revise na grade). Escolha onde a equipe também é lembrada, 1 hora antes, de mandar a mensagem no grupo dos entregadores."),
+    return el("div", { class: "cd-esc cd-piores-sem", role: "group", "aria-label": "Horários que serão marcados" },
+      el("div", { class: "cd-esc-cab" }, el("b", { text: "Estes horários serão marcados" })),
+      sub("Os horários graves dos dias que faltam nesta semana. Tire o que não quiser e confirme; nada é marcado antes disso."),
       el("label", { class: "cd-chk" }, el("input", { type: "checkbox", checked: todos, onchange: (e) => { F.forEach((f) => { f.sel = e.target.checked; }); pintar(); } }), el("b", { text: "Todos" })),
       el("div", { class: "cd-piores-l" }, F.map((f) => el("label", { class: "cd-chk" }, el("input", { type: "checkbox", checked: f.sel, onchange: (e) => { f.sel = e.target.checked; pintar(); } }),
         `${diaCurto(f.dia)}, ${faixa(f.de, f.ate)}`))),
-      el("div", { class: "acs" }, el("button", { class: "btn primary small", type: "button", onclick: gerar }, "Gerar aviso de convocação")));
+      el("div", { class: "cd-piores-o", role: "group", "aria-label": "O que marcar" },
+        el("label", { class: "cd-chk" }, el("input", { type: "checkbox", checked: P.atencao, onchange: (e) => { P.atencao = e.target.checked; pintar(); } }), "Pedir atenção na cidade"),
+        el("label", { class: "cd-chk" }, el("input", { type: "checkbox", checked: P.convocacao, onchange: (e) => { P.convocacao = e.target.checked; pintar(); } }), "Gerar aviso de convocação (a equipe é lembrada 1 hora antes)")),
+      S.ui.rep ? sub(`Repetir: ${rep || "sim"}.`) : null,
+      el("div", { class: "acs" },
+        el("button", { class: "btn primary small", type: "button", onclick: (e) => confirmar(e.currentTarget) }, "Confirmar"),
+        el("button", { class: "btn small", type: "button", onclick: () => { S.ui.piores = null; pintar(); } }, "Cancelar")));
   }
 
   // ---------- planejamento da semana ----------
