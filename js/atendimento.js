@@ -332,7 +332,7 @@
     box.replaceChildren(
       el("p", { class: "reg-nums", title: "esperando = registros que só se completam com os dados do Tableau de amanhã" },
         el("b", { text: String(hoje) }), " hoje · ", el("b", { text: String(daSemana.length) }), " na semana · ", el("b", { class: "esp", text: String(esp) }), " esperando dados"),
-      umTipo ? el("p", { class: "meta reg-tipo", text: `Todos são ${TIPO_PLURAL[umTipo] || "do mesmo tipo"}.` }) : null,
+      umTipo ? el("p", { class: "meta reg-tipo", text: `Todos são ${TIPO_PLURAL[umTipo] || "do mesmo tipo"}.` }) : "",
       A.meus.length ? el("ul", { class: "reg-lista" + (umTipo ? " um-tipo" : ""), "aria-label": umTipo ? `Seus registros: ${TIPO_PLURAL[umTipo] || ""}` : "Seus registros" }, lista.map(linha))
         : el("p", { class: "meta", text: "Nada registrado nos últimos 7 dias." }),
       A.meus.length > 3 ? el("button", { class: "btn small reg-mais", type: "button", "aria-expanded": String(!!A.regTodos), onclick: () => { A.regTodos = !A.regTodos; renderRegistros(); } },
