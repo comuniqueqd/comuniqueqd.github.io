@@ -1653,9 +1653,9 @@ try {
     // dia de amanhã: pode estar no mês seguinte
     if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
     // 0.7.2: missão da equipe aberta com meta pequena, para o cruzamento com a estimativa de aprovações
-    const missaoId = (await dc.query(`insert into atividades (titulo, criada_por_nome, sugeridas_para, tipo, campos, cidade, modo, meta, automatica, descricao, escalada_em)
-      values ($2, 'Teste', '{}', 'ativar_entregadores', jsonb_build_object('cidade', $1::text, 'quantidade', 1), $1, 'solicitacao', 1, true, 'Criada sozinha ao ativar o parceiro Teste.', now()) returning id`,
-      [CAL, "Aprovar 1 entregador · " + CAL])).rows[0].id;
+    const missaoId = (await dc.query(`insert into atividades (titulo, criada_por, criada_por_nome, sugeridas_para, tipo, campos, cidade, modo, meta, automatica, descricao, escalada_em)
+      values ($2, $3, 'Teste', '{}', 'ativar_entregadores', jsonb_build_object('cidade', $1::text, 'quantidade', 1), $1, 'solicitacao', 1, true, 'Criada sozinha ao ativar o parceiro Teste.', now()) returning id`,
+      [CAL, "Aprovar 1 entregador · " + CAL, monitor.sub])).rows[0].id;
     await m.click(ABRIR(m, amanha));
     ok(await esperar(m, "#cd-dia .cd-prob, #cd-dia .cd-trio.quatro", 15000), "0.5.0: o dia aberto mostra a Previsão com os 4 quadros");
     ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] tr.falta .cd-sinal:has-text('associar em')"), "0.7.2: com o associar acima de 1,5 min, o turno mostra a falta de entregadores e o porquê");
