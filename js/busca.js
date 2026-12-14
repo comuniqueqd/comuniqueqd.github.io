@@ -118,10 +118,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.6.0";
+  const VERSAO = "0.7.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.7.0", tema: "A semana planejada", itens: [
+      ["Planeje a semana inteira", "No Calendário, clique em Semana ao lado de cada linha do mês: os mesmos quadros do dia com os números da semana, o mapa de 7 dias por hora, a observação da semana e Salvar a semana.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Gere os avisos pelo horário", "Clique num horário do mapa (ou num dos piores horários) e escolha Gerar aviso de convocação ou Pedir atenção na cidade. Dá para marcar vários no mesmo dia, e Marcar os piores horários da semana faz tudo de uma vez."],
+      ["Repita o que funciona", "Os avisos podem se repetir nas próximas 2, 4 ou 8 semanas, ou até você tirar. Dá para tirar só de uma semana ou parar de repetir."],
+      ["Cite qualquer quadro", "Todos os quadros têm Citar no planejamento, inclusive O que já temos. O que foi citado em qualquer dia aparece em Trabalhado nesta semana, também para o suporte."],
+      ["Veja os piores horários", "Onde aparecia um pior horário, agora aparecem até três. No Atendimento, Atenção hoje fica no fim da semana, só com as cidades que têm horário grave hoje."],
+    ] },
     { versao: "0.6.0", tema: "Detalhes de um entregador", itens: [
       ["Veja os detalhes de um entregador", "Em Tarefas para hoje, digite o nome ou o ID em Detalhes de um entregador: SLA, tempo médio por dia, lojas em que mais entrega, dias da semana em que roda e os horários em que a cidade tem pedidos e ele quase nunca está.", "nav.modulos a.item-inicio"],
       ["Planejamento com os quadros alinhados", "No Calendário, os quadros para planejar o dia ficam da mesma altura e o título do Planejamento do dia voltou ao padrão das outras telas."],

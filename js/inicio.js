@@ -601,14 +601,14 @@
           el("span", { class: "tl-t", style: `width:${Math.max(2, Math.round((Number(h.total) || 0) * 100 / maxT))}%` }),
           el("span", { class: "tl-v", text: `${min(h.total)} · ${App.u.plural ? App.u.plural(h.pedidos, "pedido", "pedidos") : h.pedidos}` })); }),
       el("p", { class: "meta", text: `Em vermelho: hora com o tempo médio acima de ${lim} min.` }));
-    const pior = (d.horas || []).reduce((m, h) => (!m || Number(h.total) > Number(m.total) ? h : m), null);
+    const piores = (d.horas || []).filter((h) => Number(h.pedidos) >= 3).sort((a, b) => Number(b.total) - Number(a.total)).slice(0, 3);
     const causa = Object.entries(d.causas || {}).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1])[0];
     const linhaDl = (k, v, cls) => [el("dt", { text: k }), el("dd", { class: cls || null, text: v })];
     const comp = el("dl", { class: "tl-comp" },
       ...linhaDl("Este dia", min(d.total)),
       ...(a.dias ? linhaDl(`Nas ${plural4.replace(/^últim[ao]s /, "")}`, min(a.total)) : linhaDl("Semanas antes", "sem dados")),
       ...linhaDl(`${nomeCidade(d.cidade)} no dia`, min(d.cidade_dia?.total)),
-      ...(pior ? linhaDl("Pior hora", `${pior.hora}h · ${min(pior.total)}`, Number(pior.total) > lim ? "tl-pior" : null) : []),
+      ...(piores.length ? linhaDl(piores.length === 1 ? "Pior hora" : "Piores horas", piores.map((h) => `${h.hora}h · ${min(h.total)}`).join(", "), Number(piores[0].total) > lim ? "tl-pior" : null) : []),
       ...(causa ? linhaDl("De onde veio o atraso", CAUSA_H[causa[0]].toLowerCase()) : []),
       ...linhaDl("Tempo até associar", min(d.associar)));
     const resumo = `Verificar tempo de entrega: ${min(d.total)} em ${App.u.dia(d.dia)}${a.dias ? ` (${min(a.total)} nas ${plural4})` : ""}`;
@@ -991,7 +991,8 @@
         el("span", { class: "hoje-cb", "aria-hidden": "true" }, el("i", { style: `width:${Math.max(4, Math.round(Number(c.pontos) * 100 / maxP))}%` })),
         el("b", { text: `−${n1h(c.pontos, 1)} pt` }))));
     const aten = [];
-    if (i.pior_hora) aten.push(["r", `${DIAS_H[i.pior_hora.dow].replace(/^./, (x) => x.toUpperCase())} ${i.pior_hora.hora}h:`, ` o pior horário da semana, ${n1h(i.pior_hora.pct)}% das entregas acima de 30 min.`]);
+    const ps = (i.piores && i.piores.length ? i.piores : i.pior_hora ? [i.pior_hora] : []);
+    if (ps.length) aten.push(["r", `${ps.length === 1 ? "Pior horário" : "Piores horários"} da semana:`, ` ${ps.map((z) => `${DIAS_H[z.dow]} ${z.hora}h (${n1h(z.pct)}%)`).join(", ")} das entregas acima de 30 min.`]);
     if (i.pior_bairro && i.assoc && i.pior_bairro.assoc > i.assoc * 1.3) aten.push(["r", `${i.pior_bairro.bairro.toLowerCase().replace(/(^|\s)(\S)/g, (_, a, b) => a + b.toUpperCase())}:`, ` ${n1h(i.pior_bairro.assoc)} min até associar (a cidade: ${n1h(i.assoc)} min).`]);
     const hoje = App.u.diaChave ? App.u.diaChave(new Date()) : new Date().toISOString().slice(0, 10);
     const prox = (H.cal?.dias || []).find((x) => x.dia > hoje && x.nivel >= 3);

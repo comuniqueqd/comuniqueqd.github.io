@@ -363,9 +363,11 @@
   // Pedidos do usuário (28/11): abre sem dia escolhido; tempo e cancelamentos valem 1 ponto pela semana passada e 1 pelo
   // mês passado; 5 níveis (o último, "extremo"). A previsão do tempo é buscada aqui no navegador, uma vez por cidade por
   // dia, e guardada no banco (salvar_clima): quem abrir depois só lê.
-  const K = { dados: null, cidade: "", mes: null, sel: null, buscandoClima: {} };
+  const K = { dados: null, cidade: "", mes: null, sel: null, semana: null, semanas: [], buscandoClima: {} };
   const NIVEIS = ["Tranquilo", "Atenção", "Alto", "Crítico", "Extremo"];
   const isoDia = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const somaDia = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const diaSem = (iso) => new Date(iso + "T12:00:00").getDay();
   const UFS = { AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo",
     GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná",
     PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima",
@@ -374,6 +376,12 @@
   async function carregarCalendario() {
     K.dados = await rpc("monitor_calendario", { p_cidade: K.cidade || null, p_mes: K.mes });
     if (!K.dados.vazio) { K.cidade = K.dados.cidade; buscarClima(); }
+    // 0.7.0: o resumo de cada semana da grade (avisos, trabalhados)
+    K.semanas = [];
+    if (!K.dados.vazio && !K.dados.todas && K.dados.dias?.length) {
+      const ini = somaDia(K.dados.dias[0].dia, -diaSem(K.dados.dias[0].dia)), fim = K.dados.dias[K.dados.dias.length - 1].dia;
+      try { K.semanas = await rpc("semanas_planejamento", { p_cidade: K.dados.cidade, p_de: ini, p_ate: somaDia(fim, 6 - diaSem(fim)) }) || []; } catch { K.semanas = []; }
+    }
   }
   async function recarregarCalendario() { try { await carregarCalendario(); } catch (e) { toast(msgErro(e)); } renderCalendario(); }
   // OpenWeatherMap: acha a cidade (nome + estado) e soma a previsão de 3 em 3 horas por dia de Brasília
@@ -439,9 +447,24 @@
       card(futuros.filter((x) => x.planejado).length, "próximos dias com planejamento"),
       card(risco.filter((x) => !x.planejado).length, "dias de risco sem planejamento"));
     const passados = d.dias.filter((x) => !x.futuro);
-    const mudaMes = (n) => { const m = new Date(d.mes + "T12:00:00"); m.setMonth(m.getMonth() + n); K.mes = isoDia(m).slice(0, 8) + "01"; K.sel = null; recarregarCalendario(); };
+    const mudaMes = (n) => { const m = new Date(d.mes + "T12:00:00"); m.setMonth(m.getMonth() + n); K.mes = isoDia(m).slice(0, 8) + "01"; K.sel = null; K.semana = null; recarregarCalendario(); };
     const primeiroDow = new Date(d.mes + "T12:00:00").getDay();
     const vazios = Array.from({ length: primeiroDow }, () => el("span", { class: "mon-dia vazio", "aria-hidden": "true" }));
+    // 0.7.0: à esquerda de cada linha, o botão da semana (clicar abre a semana, como o dia)
+    const ini0 = somaDia(d.mes.slice(0, 10), -primeiroDow), nLinhas = Math.ceil((primeiroDow + d.dias.length) / 7);
+    const botaoSemana = (r) => {
+      const ini = somaDia(ini0, 7 * r), fim = somaDia(ini, 6), w = (K.semanas || []).find((z) => z.semana === ini) || {};
+      const dias = d.dias.filter((x) => x.dia >= ini && x.dia <= fim), passou = fim < hoje;
+      const risco = dias.filter((x) => x.futuro && x.dia >= hoje && x.nivel >= 1 && !x.planejado).length;
+      const st = d.todas ? ["", ""] : passou ? [w.trabalhados ? `passou · ${plural(w.trabalhados, "trabalhado", "trabalhados")}` : "passou", ""]
+        : w.avisos || w.trabalhados || w.observacao ? [`planejada${w.avisos ? ` · ${plural(w.avisos, "aviso", "avisos")}` : ""}`, "ok"]
+        : risco ? [`${plural(risco, "dia de risco", "dias de risco")} sem nada`, "ruim"] : ["sem planejamento", ""];
+      const on = K.semana === ini;
+      return el("button", { type: "button", class: "mon-semana" + (on ? " on" : "") + (st[1] ? " " + st[1] : ""), "aria-pressed": String(on), disabled: !!d.todas,
+        "aria-label": `Semana de ${App.u.dia(ini)} a ${App.u.dia(fim)}${st[0] ? ": " + st[0] : ""}`,
+        onclick: () => { K.semana = on ? null : ini; K.sel = null; renderCalendario(); } },
+        el("b", { text: `Semana ${ini.slice(8)} a ${fim.slice(8)}/${fim.slice(5, 7)}` }), st[0] ? el("span", { text: st[0] }) : null);
+    };
     const cal = el("section", { class: "panel mon-cal" },
       el("div", { class: "mon-cal-cab" },
         el("div", { class: "actions", style: "margin:0" },
@@ -451,10 +474,9 @@
         el("div", { class: "mon-cal-resumo" },
           el("span", { text: `Já aconteceu: ${passados.filter((x) => x.nivel >= 3).length} críticos ou extremos, ${passados.filter((x) => x.nivel === 2).length} altos` }),
           el("span", { text: `Previsão: ${futuros.filter((x) => x.nivel >= 3).length} críticos ou extremos, ${futuros.filter((x) => x.nivel === 1 || x.nivel === 2).length} de atenção ou altos, chuva em ${futuros.filter((x) => x.p_clima > 0).length} ${futuros.filter((x) => x.p_clima > 0).length === 1 ? "dia" : "dias"}` }))),
-      el("div", { class: "mon-cal-grade" },
-        ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((x) => el("span", { class: "mon-cal-sem", text: x })),
-        vazios,
-        d.dias.map((x) => {
+      el("div", { class: "mon-cal-grade com-semana" },
+        el("span", { class: "mon-cal-sem", text: "semana" }), ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((x) => el("span", { class: "mon-cal-sem", text: x })),
+        ...comSemanas([...vazios, ...d.dias.map((x) => {
           const futuro = x.futuro, n = Number(x.dia.slice(8));
           // 28/11 (pedido do usuário): a cor já diz o nível; no dia ficam os ícones do que deu ponto
           const marcas = marcasDia(x);
@@ -463,12 +485,12 @@
             "aria-pressed": String(K.sel === x.dia),
             title: [res, ...marcas.map((m) => m[1]), x.nivel_antigo != null ? `Antes da regra nova: ${NIVEIS[x.nivel_antigo].toLowerCase()}. O nível mudou com a regra nova.` : null].filter(Boolean).join(" · ") || null,
             "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? (x.dia < hoje ? "dados ainda incompletos, previsão" : "previsão") : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,
-            onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; renderCalendario(); } },
+            onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; K.semana = null; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
             res && RES[res] ? el("span", { class: "res " + RES[res], "aria-hidden": "true" }, App.ic(RES[res], { classe: "mon-marca" })) : null,
             marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca" }))) : null,
             x.nivel_antigo != null ? el("span", { class: "antigo", "aria-hidden": "true" }, App.ic("historico", { classe: "mon-marca" })) : null);
-        })),
+        })], botaoSemana)),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
         el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
       el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca" }), t)),
@@ -479,6 +501,7 @@
     const partes = [numeros, cal];
     const x = K.sel && d.dias.find((y) => y.dia === K.sel);
     if (x) partes.push(detalheDia(d, x));
+    else if (K.semana && !d.todas) partes.push(App.calDia.semana(ctxCal(), d, K.semana));
     if (mod() && !d.tem_chave) partes.push(chaveClima());
     if (!d.todas && ["moderador", "monitorador"].includes(papel())) partes.push(feriadosCidade(d));
     if (mod()) partes.push(metasMes(d));
@@ -567,9 +590,14 @@
           daCidade ? el("button", { class: "btn", type: "button", onclick: () => salvar(null, null, null, "A cidade passa a usar a meta geral.") }, "Usar a meta geral") : null)));
   }
   // 0.5.0: o detalhe do dia, os quadros de planejar e o resumo moram em js/calendario-dia.js (App.calDia)
-  function detalheDia(d, x) {
-    return App.calDia.detalhe({ K, rpc, papel, mod, n1, DIAS, NIVEIS, comparar, difTxt, celRes, recarregar: recarregarCalendario, render: renderCalendario,
-      fechar: () => { K.sel = null; renderCalendario(); } }, d, x);
+  const ctxCal = () => ({ K, rpc, papel, mod, n1, DIAS, NIVEIS, comparar, difTxt, celRes, recarregar: recarregarCalendario, render: renderCalendario,
+    fechar: () => { K.sel = null; K.semana = null; renderCalendario(); } });
+  function detalheDia(d, x) { return App.calDia.detalhe(ctxCal(), d, x); }
+  // 0.7.0: as células da grade em linhas de 7, cada linha começando pelo botão da semana
+  function comSemanas(celulas, botao) {
+    const r = [];
+    for (let i = 0; i < celulas.length; i += 7) r.push(botao(i / 7), ...celulas.slice(i, i + 7));
+    return r;
   }
   const difTxt = (v, un) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${n1(Math.abs(v), Math.abs(v) >= 10 || un === "" ? 0 : 1)}${un}`);
   const celRes = (txt, r) => el("td", {}, r ? el("b", { class: r === "pior" ? "mon-cor-bad" : r === "melhor" ? "mon-cor-ok" : "", text: r[0].toUpperCase() + r.slice(1) }) : null,
