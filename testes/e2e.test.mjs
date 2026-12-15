@@ -1238,6 +1238,7 @@ try {
     ok(await esperar(s, "#pa-sem-lista h3:text-is('Chamando mais')"), "009z18: escolher o grupo troca a lista");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-pa-sem")), "009z18: nada de null/undefined/NaN em Parceiros");
     await s.click('nav.tabs a[href="#monitoramento/cidade"]');
+    await esperar(s, "#mc-corpo h3", 15000);   // a tela termina de carregar antes de trocar o mínimo
     await s.selectOption("#mc-min", "0");
     ok(await esperar(s, "#mc-corpo h3:has-text('Bairros com mais dificuldade para associar')") && await esperar(s, "#mc-corpo td:has-text('BREJO')"),
       "009z18: Cidade mostra os bairros com o tempo até associar");
