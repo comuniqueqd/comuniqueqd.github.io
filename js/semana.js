@@ -236,7 +236,7 @@
       l.length ? el("div", { class: "wk-chips" }, l.map((c, k) => el("button", { type: "button", class: "wk-chip", "aria-expanded": String(k === W.trab),
         onclick: () => { W.trab = W.trab === k ? -1 : k; desenhar(); } }, App.ic("citar"), QUADROS[c.quadro] || c.quadro, c.dia ? null : el("small", { text: " · semana toda" })))) : null,
       !l.length ? null :
-      aberta ? el("div", { class: "wk-frase" }, el("p", { text: aberta.frase }),
+      aberta ? el("div", { class: "wk-frase" }, el("p", { text: App.calDia?.comAbertura?.(aberta.quadro, aberta.frase) ?? aberta.frase }),
         (aberta.numeros || []).length ? el("dl", { class: "wk-cita" }, aberta.numeros.map(([a, b]) => el("div", {}, el("dt", { text: String(a) }), el("dd", { text: String(b) })))) : null)
         : el("span", { class: "meta", text: "Toque num quadro para ver o que está sendo trabalhado." }));
   }

@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.6 (15/12/2026, silenciosa)
+
+Só front.
+
+- **A abertura também nas frases já salvas** (pedido do usuário): ao clicar num quadro citado (A semana em [cidade] e o resumo do planejamento no Calendário), a frase aparece como antes, com a abertura na frente ("Visualizando os entregadores ativos na semana: 21 entregadores rodaram…"). Vale para as citações gravadas antes da 0.8.4 (`comAbertura()` na hora de mostrar; Bons entregadores ganhou abertura própria).
+
 ## 0.8.5 (15/12/2026, silenciosa)
 
 Só front.

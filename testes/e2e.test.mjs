@@ -2717,6 +2717,7 @@ try {
         await dq3.query("delete from planejamento_citados where frase = 'Frase de outro dia e2e'");
         await w.click("#atd-semana .wk-chip:has-text('Movimento')").catch(() => {});
         ok(await esperar(w, "#atd-semana .wk-frase:has-text('Frase da semana e2e')"), "0.7.0: clicar no quadro citado mostra a frase");
+        ok(/^Visualizando o movimento da cidade: frase da semana e2e/.test(await w.$eval("#atd-semana .wk-frase p", (n) => n.textContent)), "0.8.6: a frase salva antes ganha a abertura ao ser mostrada");
         ok(/19h às 21h/.test(tx) && !/\d+ entregadores? para/.test(tx), "0.7.0: o aviso de convocação aparece pela faixa, sem quantidade");
         { const q = await w.$$eval("#atd-semana .wk-nums .wk-n", (l) => l.map((n) => n.innerText));
           ok(q.some((t) => /Maiores motivos dos atrasos/.test(t)) && !q.some((t) => /^Combinados/.test(t)), "0.8.3: o quadro Maiores motivos dos atrasos no lugar de Combinados: " + q.join(" | "));

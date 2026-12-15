@@ -145,7 +145,7 @@
   const ABRE = { jatemos: "Utilizando no planejamento o que já temos", movimento: "Visualizando o movimento da cidade",
     previsao: "Utilizando no planejamento a previsão", ativos: "Visualizando os entregadores ativos na semana",
     comecaram: "Trabalhando no engajamento dos novos entregadores", novos: "Trabalhando na entrada de entregadores novos",
-    tarefas: "Trabalhando nas tarefas agendadas" };
+    tarefas: "Trabalhando nas tarefas agendadas", bons: "Visualizando os entregadores bons na semana para ajustar combinados e horários" };
   const comAbertura = (quadro, f) => (!f || !ABRE[quadro] || /^(Visualizando|Trabalhando|Utilizando)\b/.test(f) ? f
     : `${ABRE[quadro]}: ${/^[A-ZÀ-Ú][a-zà-ú]/.test(f) ? f[0].toLowerCase() + f.slice(1) : f}`);
   function citarBtn(quadro, montar) {
@@ -1058,7 +1058,7 @@
         repete && cit.length ? el("button", { class: "btn small", type: "button", onclick: (e) => repetirCitados(cit, e.currentTarget) }, "Repetir amanhã") : null),
         cit.length ? [el("div", { class: "cd-chips" }, cit.map((c, i) => el("button", { type: "button", class: "cd-chip", "aria-expanded": String(i === S.ui.trab), onclick: () => { S.ui.trab = S.ui.trab === i ? -1 : i; pintar(); } },
           App.ic("citar"), QUADROS[c.quadro] || c.quadro))),
-          aberta ? el("div", { class: "cd-cita" }, el("p", { text: aberta.frase }),
+          aberta ? el("div", { class: "cd-cita" }, el("p", { text: comAbertura(aberta.quadro, aberta.frase) }),
             el("dl", {}, (aberta.numeros || []).map(([r, v]) => el("div", {}, el("dt", { text: r }), el("dd", { text: v }))))) : sub("Clique num quadro para ver o que está sendo trabalhado.")]
           : el("ul", { class: "cd-vazio-l" }, el("li", { text: "Nenhum quadro citado ainda. Use “Citar no planejamento” nos quadros acima para registrar no que você está trabalhando." }))),
       p.observacao ? el("div", { class: "cd-obs-r" }, el("span", { class: "meta", text: "Observação" }), el("span", { text: p.observacao })) : null,
@@ -1311,7 +1311,7 @@
     return el("div", { class: "cd-trab" }, el("span", { class: "cd-trab-rot", text: "Trabalhado nesta semana" }),
       cit.length ? [el("div", { class: "cd-chips" }, cit.map((c, i) => el("button", { type: "button", class: "cd-chip", "aria-expanded": String(i === S.ui.trab), onclick: () => { S.ui.trab = S.ui.trab === i ? -1 : i; pintar(); } },
         App.ic("citar"), QUADROS[c.quadro] || c.quadro, c.dia ? el("span", { class: "meta", text: ` · ${diaCurto(c.dia)}` }) : null))),
-        aberta ? el("div", { class: "cd-cita" }, el("p", { text: aberta.frase }), el("dl", {}, (aberta.numeros || []).map(([r, v]) => el("div", {}, el("dt", { text: r }), el("dd", { text: v })))),
+        aberta ? el("div", { class: "cd-cita" }, el("p", { text: comAbertura(aberta.quadro, aberta.frase) }), el("dl", {}, (aberta.numeros || []).map(([r, v]) => el("div", {}, el("dt", { text: r }), el("dd", { text: v })))),
           sub(`Citado por ${aberta.por_nome || "alguém"}${aberta.dia ? ` no dia ${diaCurto(aberta.dia)}` : " na semana"}.`)) : sub("Clique num quadro para ver o que está sendo trabalhado.")]
         : sub(editavel ? "Nada citado ainda. Use “Citar no planejamento” nos quadros acima (aqui ou em qualquer dia da semana)." : "Nada citado nesta semana."));
   }
@@ -1387,5 +1387,5 @@
     return partes;
   }
 
-  App.calDia = { detalhe, semana: semanaDet, pedirPlano, rolarPlano };
+  App.calDia = { detalhe, semana: semanaDet, pedirPlano, rolarPlano, comAbertura };
 })();
