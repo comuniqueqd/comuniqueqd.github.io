@@ -1721,6 +1721,23 @@ try {
     await m.fill("#cd-comb-form input.cd-valor", "60");
     await m.click("#cd-comb-form button:text-is('Confirmar combinado')");
     ok(await esperar(m, ".cd-comb .cd-item .tag:text-is('combinado')"), "0.5.0: o combinado aparece na lista");
+    { // 0.8.3: Copiar ID (sem o botão grande com o ID), Ajustar horário e Repetir amanhã
+      ok(await m.isVisible(".cd-comb .cd-item button[data-copiar-id]") && !(await m.$(".cd-comb .cd-item .copiavel")), "0.8.3: o combinado tem só o botão Copiar ID");
+      await m.click(".cd-comb .cd-item button:text-is('Ajustar horário')");
+      ok(await esperar(m, "#cd-comb-form b:has-text('Ajustar o horário de')"), "0.8.3: Ajustar horário abre o formulário do combinado");
+      await m.fill("#cd-comb-form input[aria-label='Das (hora)']", "19");
+      await m.click("#cd-comb-form button:text-is('Salvar o horário')");
+      ok(await esperar(m, "#toast:has-text('Horário ajustado')"), "0.8.3: salvar o ajuste avisa");
+      const c0 = (await dc.query("select id_app, dia, de, ate, valor from planejamento_combinados order by em desc limit 1")).rows[0];
+      ok(c0.de === 19 && Number(c0.valor) === 60, "0.8.3: o ajuste muda o horário e mantém o valor: " + JSON.stringify(c0));
+      await m.click(".cd-comb .cd-item button:text-is('Repetir amanhã')");
+      ok(await esperar(m, "#toast:has-text('Combinado repetido')"), "0.8.3: Repetir amanhã avisa");
+      const c1 = (await dc.query("select de, ate, valor from planejamento_combinados where id_app = $1 and dia = $2::date + 1", [c0.id_app, c0.dia])).rows[0];
+      ok(c1 && c1.de === 19 && c1.ate === c0.ate && Number(c1.valor) === 60, "0.8.3: o dia seguinte ganha o mesmo combinado: " + JSON.stringify(c1));
+      await m.click(".cd-comb .cd-item button:text-is('Repetir amanhã')");
+      ok(await esperar(m, "#toast:has-text('já tem esse combinado')"), "0.8.3: repetir de novo não duplica");
+      await dc.query("delete from planejamento_combinados where id_app = $1 and dia = $2::date + 1", [c0.id_app, c0.dia]);
+    }
     ok(!/\bR\$/.test(await texto(m, "#cd-resumo .cd-conv")), "0.5.0: no resumo, o valor do combinado é só o ícone (sem R$)");
     // salvar
     await m.click("#cd-plano button:text-is('Salvar planejamento')");

@@ -368,11 +368,14 @@
       } }, nome);
     }));
   };
-  function abrirCombinar(id, nome, turnos) {
+  // 0.8.3: `ja` = combinado que já existe (Ajustar horário): abre o formulário com o turno, o horário e o valor dele
+  function abrirCombinar(id, nome, turnos, ja) {
     const at = faixaComb(), ts = [...(turnos || [])];
     S.ui.comb = { id, nome, ts, comValor: false, valor: "", forma: "turno", erro: "" };
     const faixas = ts.map((k) => (k === "noite" ? at : TURNOS.find((u) => u[0] === k).slice(2)));
-    if (faixas.length) { S.ui.comb.de = Math.min(...faixas.map((f) => f[0])); S.ui.comb.ate = Math.max(...faixas.map((f) => f[1])); }
+    if (ja) Object.assign(S.ui.comb, { ts: [ja.turno || "outro"], de: ja.de, ate: ja.ate, ajuste: true,
+      comValor: ja.valor != null, valor: ja.valor != null ? String(ja.valor) : "", forma: ja.forma || "turno" });
+    else if (faixas.length) { S.ui.comb.de = Math.min(...faixas.map((f) => f[0])); S.ui.comb.ate = Math.max(...faixas.map((f) => f[1])); }
     else { S.ui.comb.ts = ["noite"]; S.ui.comb.de = at[0]; S.ui.comb.ate = at[1]; }
     S.ui.sug = false; S.ui.busca = "";
     pintar();
@@ -622,7 +625,10 @@
           el("span", {}, el("b", { text: c.nome || c.id_app }), " ", el("span", { class: "tag", text: "combinado" }), " ",
             el("span", { class: "meta", text: `${c.id_app} · ${t ? t[1].toLowerCase() : "outro horário"} (${faixa(c.de, c.ate)})` })),
           el("span", { class: "acs" },
-            App.u.copiavel ? App.u.copiavel(c.id_app, "ID", "btn small") : el("button", { class: "btn small", type: "button", onclick: () => navigator.clipboard?.writeText(c.id_app) }, "Copiar ID"),
+            App.copiarId ? App.copiarId(c.id_app) : el("button", { class: "btn small", type: "button", onclick: () => navigator.clipboard?.writeText(c.id_app) }, "Copiar ID"),
+            pode() ? el("button", { class: "btn small", type: "button", onclick: () => abrirCombinar(c.id_app, c.nome, null, c) }, "Ajustar horário") : null,
+            pode() ? el("button", { class: "btn small", type: "button", onclick: (e) => repetirCombinado(c, [somaDias(S.x.dia, 1)], e.currentTarget) }, "Repetir amanhã") : null,
+            pode() && restoSemana().length > 1 ? el("button", { class: "btn small", type: "button", onclick: (e) => repetirCombinado(c, restoSemana(), e.currentTarget) }, "Repetir na semana") : null,
             el("button", { class: "btn small", type: "button", onclick: () => escrever(() => rpc("tirar_combinado", { p_id: c.id }), "Tirei o combinado.") }, "Tirar"))),
         i ? el("span", { class: "meta" }, `SLA ${fmt(i.sla, 0)}% · ${inteiro(i.entregas)} entregas em 30 dias${u ? ` · costuma rodar ${turnoTxt(u)}` : ""}${i.ultima ? ` · última entrega ${ddmm(i.ultima)}` : ""}`)
           : el("span", { class: "meta", text: "Sem entregas no Tableau nos últimos 30 dias." }),
@@ -630,6 +636,32 @@
         i?.restricao ? el("span", { class: "meta cd-aviso-r" }, el("b", { text: "Atenção: " }), avisoRestricao(i.restricao, [c.de, c.ate])) : null,
         el("span", { class: "meta", text: `Combinado por ${c.por_nome || "alguém"} ${hoje ? "hoje" : "em " + ddmm(diaDe(c.em))} às ${horaMin(c.em)}${c.valor != null ? ` · ${brl(c.valor)}${c.forma ? " " + FORMAS[c.forma] : ""}` : c.com_valor ? " · com valor" : ""}` }));
     }));
+  }
+
+  // 0.8.3: os dias que faltam na semana (segunda a domingo) depois do dia aberto
+  function restoSemana() {
+    const fim = somaDias(semanaDe(S.x.dia), 6), l = [];
+    for (let d = somaDias(S.x.dia, 1); d <= fim; d = somaDias(d, 1)) l.push(d);
+    return l;
+  }
+  // 0.8.3: copia o combinado (turno, horário e valor) para outros dias; não mexe em quem já está combinado nesses dias
+  async function repetirCombinado(c, dias, btn) {
+    btn.disabled = true;
+    let feitos = 0, ja = 0;
+    try {
+      for (const dia of dias) {
+        const p = await rpc("planejamento_do_dia", { p_cidade: S.d.cidade, p_dia: dia });
+        if ((p?.combinados || []).some((x) => x.id_app === c.id_app)) { ja++; continue; }
+        await rpc("combinar_entregador", { p_cidade: S.d.cidade, p_dia: dia, p_id_app: c.id_app, p_turno: c.turno || "outro", p_de: c.de, p_ate: c.ate,
+          p_valor: c.valor ?? null, p_forma: c.valor != null ? c.forma : null });
+        feitos++;
+      }
+      const ate = dias.length > 1 ? `até ${diaCurto(dias[dias.length - 1])}` : diaCurto(dias[0]);
+      toast(feitos ? `Combinado repetido ${dias.length > 1 ? `em ${plural(feitos, "dia", "dias")}, ${ate}` : `para ${ate}`}${ja ? ` (${plural(ja, "dia já tinha", "dias já tinham")} esse combinado)` : ""}.`
+        : `${dias.length > 1 ? "Todos esses dias já têm" : `${cap(ate)} já tem`} esse combinado.`);
+      S.ctx.recarregar?.();
+    } catch (e) { toast(msgErro(e)); }
+    btn.disabled = false;
   }
 
   function formCombinar() {
@@ -654,12 +686,12 @@
       btn.disabled = true;
       try {
         await rpc("combinar_entregador", { p_cidade: S.d.cidade, p_dia: S.x.dia, p_id_app: c.id, p_turno: turno === "outro" || !c.ts.length ? "outro" : turno, p_de: dei, p_ate: atei, p_valor: v, p_forma: f });
-        S.ui.comb = null; toast("Combinado salvo.");
+        S.ui.comb = null; toast(c.ajuste ? "Horário ajustado." : "Combinado salvo.");
         await atualizarPlano(); pintar(); S.ctx.recarregar();
       } catch (e) { c.erro = msgErro(e); btn.disabled = false; pintar(); }
     };
     return el("div", { class: "cd-conf", id: "cd-comb-form", role: "group", "aria-label": "Preencher o combinado" },
-      el("b", {}, `Combinar com ${c.nome || c.id}`, " ", el("span", { class: "meta", text: c.id })),
+      el("b", {}, `${c.ajuste ? "Ajustar o horário de" : "Combinar com"} ${c.nome || c.id}`, " ", el("span", { class: "meta", text: c.id })),
       el("fieldset", { class: "cd-turnos-f" }, el("legend", { text: "Combinado para qual turno?" }),
         TURNOS.map((t) => {
           const faixaT = t[0] === "noite" ? at : [t[2], t[3]];
@@ -669,7 +701,7 @@
       el("label", { class: "cd-chk" }, el("input", { type: "checkbox", checked: c.comValor, onchange: (e) => { c.comValor = e.target.checked; pintar(); } }), " O combinado envolveu valor"),
       c.comValor ? el("div", { class: "cd-linha" }, el("label", {}, "Valor (R$)", valor), el("label", {}, "Forma", forma)) : null,
       erro,
-      el("div", { class: "acs" }, el("button", { class: "btn primary small", type: "button", onclick: (e) => confirmar(e.currentTarget) }, "Confirmar combinado"),
+      el("div", { class: "acs" }, el("button", { class: "btn primary small", type: "button", onclick: (e) => confirmar(e.currentTarget) }, c.ajuste ? "Salvar o horário" : "Confirmar combinado"),
         el("button", { class: "btn small", type: "button", onclick: () => { S.ui.comb = null; pintar(); } }, "Cancelar")));
   }
 

@@ -7,6 +7,7 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 Só front.
 
 - **Maiores motivos dos atrasos no planejamento do dia** (pedido do usuário): em A semana em [cidade] (Atendimento), o quadrinho "Combinados" (que repetia a lista logo abaixo) virou os 3 maiores motivos dos atrasos da cidade nas últimas 4 semanas (`monitor_cidade_causas`, a mesma da aba Cidade do Monitoramento; `quadroMotivos()` em `js/semana.js`).
+- **Combinados no Calendário** (pedido do usuário): cada combinado do planejamento do dia tem **Ajustar horário** (abre o formulário com o turno, o horário e o valor dele), **Repetir amanhã** e **Repetir na semana** (os dias que faltam até domingo; quem já está combinado num desses dias não é mexido) e só o botão **Copiar ID** (o botão grande com o ID saiu). `repetirCombinado()`/`restoSemana()` em `js/calendario-dia.js`, com `combinar_entregador`.
 - **Formatação** do planejamento do dia: espaço entre "Planejamento do dia" e "por Fulano"; combinados em colunas (nome, horário e a situação numa pílula colorida, uma linha entre cada um); "Avisos que vão sair" com o ícone separado do texto.
 
 ## 0.8.2 (15/12/2026, silenciosa)
