@@ -224,17 +224,17 @@
     return l.length ? el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Avisos que vão sair" }),
       el("ul", { class: "wk-avisos" }, l.map(([a, b]) => el("li", {}, App.ic("tempo"), el("span", {}, el("b", { text: a }), el("br"), b))))) : null;
   }
-  // 0.7.0: o que está sendo trabalhado na semana do dia aberto (citações de qualquer dia da semana e a observação da semana)
+  // 0.7.0: o que está sendo trabalhado no dia aberto (citações do dia e da semana toda, e a observação da semana)
   function semanaDoDia(dia) { const ini = somaDias(dia, -((new Date(dia + "T12:00:00").getDay() + 6) % 7)); return (W.dados?.semanas || []).find((w) => w.inicio === ini); }
   function citados(dia) {
-    const w = semanaDoDia(dia), l = w?.citados || [];
+    // 0.8.5: só o que vale para o dia aberto (citado nesse dia ou na semana toda)
+    const w = semanaDoDia(dia), l = (w?.citados || []).filter((c) => !c.dia || c.dia === dia);
     if (!l.length && !w?.observacao) return null;
     const aberta = l[W.trab];
-    const fim = w ? somaDias(w.inicio, 6) : null;
-    return el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: `Trabalhado nesta semana${w ? ` (${u.dia(w.inicio).slice(0, 5)} a ${u.dia(fim).slice(0, 5)})` : ""}` }),
+    return el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Trabalhado para esse dia" }),
       w?.observacao ? el("div", { class: "wk-obs" }, el("span", { class: "wk-rot", text: "Observação da semana" }), w.observacao) : null,
       l.length ? el("div", { class: "wk-chips" }, l.map((c, k) => el("button", { type: "button", class: "wk-chip", "aria-expanded": String(k === W.trab),
-        onclick: () => { W.trab = W.trab === k ? -1 : k; desenhar(); } }, App.ic("citar"), QUADROS[c.quadro] || c.quadro, c.dia ? el("small", { text: ` · ${DIAS_C[new Date(c.dia + "T12:00:00").getDay()]} ${u.dia(c.dia).slice(0, 5)}` }) : null))) : null,
+        onclick: () => { W.trab = W.trab === k ? -1 : k; desenhar(); } }, App.ic("citar"), QUADROS[c.quadro] || c.quadro, c.dia ? null : el("small", { text: " · semana toda" })))) : null,
       !l.length ? null :
       aberta ? el("div", { class: "wk-frase" }, el("p", { text: aberta.frase }),
         (aberta.numeros || []).length ? el("dl", { class: "wk-cita" }, aberta.numeros.map(([a, b]) => el("div", {}, el("dt", { text: String(a) }), el("dd", { text: String(b) })))) : null)

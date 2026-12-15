@@ -2687,6 +2687,8 @@ try {
         // 0.7.0: aviso por faixa e o que está sendo trabalhado na semana
         await dq3.query(`insert into planejamento_faixas (cidade, dia, hora, tipo, por_nome) values ('LAGARTO - SE', public.hoje_brasilia() + 1, 19, 'convocacao', 'Responsável Teste'), ('LAGARTO - SE', public.hoje_brasilia() + 1, 20, 'convocacao', 'Responsável Teste') on conflict do nothing`);
         await dq3.query(`insert into planejamento_citados (cidade, dia, quadro, frase, numeros, por_nome, semana, da_semana) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'movimento', 'Frase da semana e2e', '[]', 'Responsável Teste', public.semana_de(public.hoje_brasilia() + 1), true) on conflict do nothing`);
+        // 0.8.5: citação de outro dia não aparece no dia aberto
+        await dq3.query(`insert into planejamento_citados (cidade, dia, quadro, frase, numeros, por_nome, semana, da_semana) values ('LAGARTO - SE', public.hoje_brasilia() + 2, 'novos', 'Frase de outro dia e2e', '[]', 'Responsável Teste', public.semana_de(public.hoje_brasilia() + 2), false) on conflict do nothing`);
         await dq3.query(`insert into planejamento_semana (cidade, semana, observacao, por_nome) values ('LAGARTO - SE', public.semana_de(public.hoje_brasilia() + 1), 'Observação da semana e2e', 'Responsável Teste') on conflict (cidade, semana) do update set observacao = excluded.observacao`);
         // 0.7.1: sem horário grave hoje, as cidades em atenção aparecem pelo nível
         await dq3.query("delete from avisos_calendario where dia = public.hoje_brasilia() and tipo = 'decisao'");
@@ -2710,7 +2712,9 @@ try {
         ok(await esperar(w, "#atd-semana .wk-det :text('Combinados')", 10000), "0.5.0: o dia com planejamento mostra Combinados");
         const tx = await w.$eval("#atd-semana", (n) => n.innerText);
         ok(tx.includes("Combinado Com Valor") && tx.includes("Combinado Sem Valor") && !/R\$/.test(tx), "0.5.0: Combinados sem valores em R$");
-        ok(tx.includes("Trabalhado nesta semana") && tx.includes("Observação da semana e2e"), "0.7.0: o suporte vê o que está sendo trabalhado na semana");
+        ok(tx.includes("Trabalhado para esse dia") && tx.includes("Observação da semana e2e"), "0.7.0: o suporte vê o que está sendo trabalhado no dia");
+        ok(!/Entregadores novos/.test(await w.$eval("#atd-semana .wk-mais", (n) => [...n.querySelectorAll(".wk-chip")].map((c) => c.textContent).join("|"))), "0.8.5: quadro citado em outro dia não aparece no dia aberto");
+        await dq3.query("delete from planejamento_citados where frase = 'Frase de outro dia e2e'");
         await w.click("#atd-semana .wk-chip:has-text('Movimento')").catch(() => {});
         ok(await esperar(w, "#atd-semana .wk-frase:has-text('Frase da semana e2e')"), "0.7.0: clicar no quadro citado mostra a frase");
         ok(/19h às 21h/.test(tx) && !/\d+ entregadores? para/.test(tx), "0.7.0: o aviso de convocação aparece pela faixa, sem quantidade");

@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.5 (15/12/2026, silenciosa)
+
+Só front.
+
+- **A semana em [cidade], só o dia aberto** (pedido do usuário): o bloco "Trabalhado nesta semana" virou "Trabalhado para esse dia" e mostra só os quadros citados no dia escolhido e os citados para a semana toda (etiqueta "semana toda"); os citados em outros dias da semana não aparecem. A observação da semana continua (`citados()` em `js/semana.js`).
+
 ## 0.8.4 (15/12/2026, silenciosa)
 
 Só front.
