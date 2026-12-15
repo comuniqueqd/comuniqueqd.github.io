@@ -125,6 +125,7 @@
     { versao: "0.8.1", tema: "O entregador ainda não sabe", itens: [
       ["Segure a mensagem da restrição", "Ao registrar uma restrição, marque “O entregador não pode saber da restrição ainda”. Também dá para marcar depois, na restrição. Com a marca, Gerar mensagem mostra um aviso para falar com o responsável antes, com a observação entre parênteses.", 'nav.modulos a[data-grupo="entregadores"]'],
       ["Quem tira a marca", "Qualquer pessoa que registra restrições pode marcar. Tirar a marca (Entregador já pode saber) fica com monitorador, moderador ou quem marcou."],
+      ["Resolva a restrição preventiva", "No Atendimento, em Com restrição agora → Preventiva, cada entregador tem Resolver: escreva o que foi conversado e a restrição sai na hora. Qualquer pessoa da equipe pode resolver."],
     ] },
     { versao: "0.8.0", tema: "Semana de segunda", itens: [
       ["A semana começa na segunda", "Em todas as telas a semana vai de segunda a domingo: Calendário, planejamento da semana, Análises, Resumo semanal, metas e parceiros."],

@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.2 (15/12/2026, silenciosa)
+
+Banco: `supabase/v0.8.2-resolver-preventiva.sql` (pode rodar de novo).
+
+- **Resolver a preventiva no Atendimento** (pedido do usuário): na lista Com restrição agora → Preventiva, cada linha tem **Resolver**; pede o que foi conversado (fica no histórico) e retira a restrição, fechando a tratativa do responsável. Qualquer papel nas restrições, inclusive o suporte: `liberar_bloqueio` (corpo inteiro) aceita o suporte só na preventiva; liberar antes do prazo e reverter encerramento continuam com monitorador e moderador.
+
 ## 0.8.1 (15/12/2026)
 
 Banco: `supabase/v0.8.1-entregador-nao-sabe.sql` (pode rodar de novo).

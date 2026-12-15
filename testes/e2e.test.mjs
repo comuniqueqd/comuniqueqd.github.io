@@ -126,6 +126,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.2-aumentar-missao.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.3-entregadores-pelo-servico.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.0-semana-segunda.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.1-entregador-nao-sabe.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.2-resolver-preventiva.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1372,8 +1373,9 @@ try {
         { const sx = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(sx, "#atd-b-rest:not([hidden])");
           await sx.click("#atd-b-rest");
           await esperar(sx, "#atd-rest .atd-seg button:has-text('Preventiva')"); await sx.click("#atd-rest .atd-seg button:has-text('Preventiva')");
-          ok(await esperar(sx, "#atd-rest .atd-lista .meta:has-text('aguardando contato com')") && !(await sx.$("#atd-rest button:text-is('Liberar')")),
-            "0.1.3: no Atendimento, Com restrição agora tem Com prazo | Preventiva; o suporte só vê (sem Liberar)");
+          ok(await esperar(sx, "#atd-rest .atd-lista .meta:has-text('aguardando contato com')") && !(await sx.$("#atd-rest button:text-is('Liberar')"))
+            && await sx.isVisible("#atd-rest .atd-lista button:text-is('Resolver')"),
+            "0.1.3: no Atendimento, Com restrição agora tem Com prazo | Preventiva; 0.8.2: cada preventiva tem Resolver");
           await sx.screenshot({ path: path.join(AQUI, "prints", "p2-atendimento-preventiva.png"), fullPage: true });
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
@@ -1390,6 +1392,21 @@ try {
           const trf = (await dt3.query(`select t.responsavel_email = c.responsavel_email ok from tarefas t join bloqueios b on b.id = t.bloqueio_id
             join cidades c on c.nome = b.cidade where b.id_app = 'preve2e02' and t.tipo = 'tratativa' and t.status = 'pendente'`)).rows[0];
           ok(trf?.ok === true, "0.1.7: a tratativa da preventiva do suporte foi para o responsável pela cidade");
+          // 0.8.2 (pedido do usuário): o suporte resolve a preventiva pela lista; pede o que foi conversado e retira a restrição
+          await sx.keyboard.press("Escape"); await sumir(sx, "dialog.janela[open]");
+          await sx.reload(); await esperar(sx, "#atd-b-rest:not([hidden])"); await sx.click("#atd-b-rest");
+          await esperar(sx, "#atd-rest .atd-seg button:has-text('Preventiva')"); await sx.click("#atd-rest .atd-seg button:has-text('Preventiva')");
+          const linhaRui = "#atd-rest .atd-lista li:has-text('Rui Preventivo')";
+          await esperar(sx, linhaRui + " button:text-is('Resolver')"); await sx.click(linhaRui + " button:text-is('Resolver')");
+          await esperar(sx, "dialog.janela[open] #atd-resolver-txt");
+          await sx.click("dialog.janela[open] button:text-is('Resolver e retirar a restrição')");
+          ok(await esperar(sx, "dialog.janela[open] .err:has-text('Escreva o que foi conversado')"), "0.8.2: Resolver pede o que foi conversado");
+          await sx.fill("#atd-resolver-txt", "Conversou com a responsável.");
+          await sx.click("dialog.janela[open] button:text-is('Resolver e retirar a restrição')");
+          await sumir(sx, "dialog.janela[open]");
+          const rb = (await dt3.query("select situacao_bloqueio(b) s, (select status from tarefas t where t.bloqueio_id = b.id and t.tipo = 'tratativa') t from bloqueios b where id_app = 'preve2e02' and preventiva")).rows[0];
+          ok(rb?.s === "liberado_antes" && rb?.t === "concluida", "0.8.2: o suporte resolveu: restrição retirada e tratativa fechada: " + JSON.stringify(rb));
+          ok(await sx.waitForFunction(() => !document.querySelector("#atd-rest")?.textContent.includes("Rui Preventivo"), null, { timeout: 8000 }).then(() => true, () => false), "0.8.2: some da lista");
           await sx.close(); }
         await m.click("#inicio-hoje .hoje-rest .hoje-it button:text-is('Liberar')");
         await m.fill("#inicio-hoje .hoje-lib-txt", "Falou comigo e vai aceitar pedidos mais perto.");

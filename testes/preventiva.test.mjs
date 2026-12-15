@@ -11,7 +11,7 @@ await carregarBanco(url);
 const db = new pg.Client({ connectionString: url });
 await db.connect();
 await db.query("set client_min_messages = warning");
-for (let i = 0; i < 2; i++) for (const f of ["v0.1.3-restricao-preventiva", "v0.1.7-preventiva-para-todos"])
+for (let i = 0; i < 2; i++) for (const f of ["v0.1.3-restricao-preventiva", "v0.1.7-preventiva-para-todos", "v0.8.2-resolver-preventiva"])
   await db.query(readFileSync(new URL(`../supabase/${f}.sql`, import.meta.url), "utf8"));   // pode rodar de novo (a 0.1.3 exige a 0.1.7 depois)
 await liberarParaTestes(db);
 
@@ -79,8 +79,7 @@ await t("o aviso de Registros diz restrição preventiva", async () => {
   const a = await um(`select texto from notificacoes where texto like '%preventiva%' and para = (select user_id from membros where email = '${mon.email}') order by criada_em desc limit 1`);
   verdade(a && /registrou uma restrição preventiva/.test(a.texto), "aviso: " + a?.texto);
 });
-await t("o suporte não libera; liberar pede o que foi conversado", async () => {
-  await falha(rpc(sup, "liberar_bloqueio", { p_bloqueio: id, p_motivo: "ok" }), "");
+await t("liberar pede o que foi conversado (0.8.2: o suporte também libera a preventiva, teste no fim)", async () => {
   await falha(rpc(mon, "liberar_bloqueio", { p_bloqueio: id, p_motivo: " " }), "Escreva o que foi conversado");
   await rpc(mon, "liberar_bloqueio", { p_bloqueio: id, p_motivo: "Falou comigo; vai aceitar pedidos mais perto." });
   igual((await um("select situacao_bloqueio(b) s from bloqueios b where id = $1", [id])).s, "liberado_antes");
@@ -113,6 +112,18 @@ await t("mensagens: contato no fim e o modelo da preventiva", async () => {
   for (const c of ["restricao", "encerramento", "leve"]) verdade(k[c].includes("{contato_final}"), c + " sem {contato_final}");
   verdade(k.restricao_preventiva.includes("{responsavel}") && k.restricao_preventiva.includes("{contato_responsavel}"), "preventiva sem contato");
   verdade(!/bloquei/i.test(k.restricao_preventiva), "preventiva diz bloqueio");
+});
+
+await t("0.8.2: o suporte resolve a preventiva (retira a restrição e fecha a tratativa), mas não libera restrição comum", async () => {
+  await rpc(admin, "cadastrar_entregador", { p_id_app: "prev0082", p_nome: "Dora Resolvida", p_cidade: "LAGARTO - SE", p_comentario: null });
+  const r = await rpc(sup, "registrar_restricao_preventiva", { p_id_app: "prev0082", p_cidade: "LAGARTO - SE" });
+  await falha(rpc(sup, "liberar_bloqueio", { p_bloqueio: r.bloqueio.id, p_motivo: "" }), "Escreva o que foi conversado");
+  await rpc(sup, "liberar_bloqueio", { p_bloqueio: r.bloqueio.id, p_motivo: "Falou com a responsável" });
+  const b = await um("select situacao_bloqueio(b) s, (select status from tarefas t where t.bloqueio_id = b.id) t from bloqueios b where id = $1", [r.bloqueio.id]);
+  igual([b.s, b.t], ["liberado_antes", "concluida"]);
+  await rpc(admin, "cadastrar_entregador", { p_id_app: "prev0083", p_nome: "Rui Comum", p_cidade: "LAGARTO - SE", p_comentario: null });
+  const n = await rpc(admin, "registrar_bloqueio_agravante", { p_id_app: "prev0083", p_nome: null, p_cidade: null, p_infracao: atraso });
+  await falha(rpc(sup, "liberar_bloqueio", { p_bloqueio: n.id, p_motivo: "tentando" }), "Seu acesso não permite");
 });
 
 console.log(`\n${n - falhas}/${n} ok`);

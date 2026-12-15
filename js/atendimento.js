@@ -99,6 +99,26 @@
     return f;
   }
 
+  // 0.8.2 (pedido do usuário): qualquer pessoa resolve a preventiva; pede o que foi conversado (fica no histórico) e retira a restrição
+  function resolverPreventiva(x) {
+    const txt = el("textarea", { rows: 3, maxlength: 300, id: "atd-resolver-txt", placeholder: "Ex.: falou com a Jocimara e vai aceitar pedidos mais perto" });
+    const erro = el("p", { class: "err", hidden: true, role: "alert" });
+    let d;
+    const ok = el("button", { class: "btn approve", type: "button", onclick: async () => {
+      if (!txt.value.trim()) { erro.textContent = "Escreva o que foi conversado com o entregador."; erro.hidden = false; return; }
+      ok.disabled = true;
+      try {
+        await rpc("liberar_bloqueio", { p_bloqueio: x.id, p_motivo: txt.value.trim() });
+        d.close(); toast("Restrição preventiva resolvida: a restrição foi retirada.");
+        A.em = 0; carregar().then(render);
+      } catch (e) { erro.textContent = msgErro(e); erro.hidden = false; ok.disabled = false; }
+    } }, "Resolver e retirar a restrição");
+    d = App.u.janela(`Resolver a restrição preventiva de ${x.nome || "ID " + x.id_app}`,
+      el("label", { for: "atd-resolver-txt" }, el("span", {}, "O que foi conversado ", el("span", { class: "req", text: "*" })), txt),
+      erro, el("div", { class: "actions" }, ok, el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+    requestAnimationFrame(() => txt.focus());
+  }
+
   // ---------- Restrição preventiva (0.1.7: qualquer papel nas restrições registra; a tratativa vai para o responsável) ----------
   function formPreventiva() {
     const cidades = u.CIDADES.slice().sort();
@@ -284,6 +304,7 @@
           App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(x)) : null,
           App.copiarId ? App.copiarId(x.id_app) : null,
           App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(x, () => renderRestricoes(), "btn small") : null,
+          x.preventiva ? btn("Resolver", () => resolverPreventiva(x), "btn small approve") : null,   // 0.8.2: todos resolvem a preventiva
           App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(x.id_app)) : null))))
         : el("p", { class: "meta", text: doTipo.length ? "Ninguém com esse filtro." : tipo === "prev" ? "Ninguém com restrição preventiva agora." : "Ninguém com restrição com prazo agora." }),
       ...(lista.length > R.lim ? [btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link")] : []));
