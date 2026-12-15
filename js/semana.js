@@ -211,7 +211,7 @@
       el("ul", { class: "wk-avisos" }, l.map(([a, b]) => el("li", {}, App.ic("tempo"), el("span", {}, el("b", { text: a }), el("br"), b))))) : null;
   }
   // 0.7.0: o que está sendo trabalhado na semana do dia aberto (citações de qualquer dia da semana e a observação da semana)
-  function semanaDoDia(dia) { const ini = somaDias(dia, -new Date(dia + "T12:00:00").getDay()); return (W.dados?.semanas || []).find((w) => w.inicio === ini); }
+  function semanaDoDia(dia) { const ini = somaDias(dia, -((new Date(dia + "T12:00:00").getDay() + 6) % 7)); return (W.dados?.semanas || []).find((w) => w.inicio === ini); }
   function citados(dia) {
     const w = semanaDoDia(dia), l = w?.citados || [];
     if (!l.length && !w?.observacao) return null;

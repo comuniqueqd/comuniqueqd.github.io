@@ -448,7 +448,7 @@
       card(risco.filter((x) => !x.planejado).length, "dias de risco sem planejamento"));
     const passados = d.dias.filter((x) => !x.futuro);
     const mudaMes = (n) => { const m = new Date(d.mes + "T12:00:00"); m.setMonth(m.getMonth() + n); K.mes = isoDia(m).slice(0, 8) + "01"; K.sel = null; K.semana = null; recarregarCalendario(); };
-    const primeiroDow = new Date(d.mes + "T12:00:00").getDay();
+    const primeiroDow = (new Date(d.mes + "T12:00:00").getDay() + 6) % 7;   // 0.8.0: a linha começa na segunda
     const vazios = Array.from({ length: primeiroDow }, () => el("span", { class: "mon-dia vazio", "aria-hidden": "true" }));
     // 0.7.0: à esquerda de cada linha, o botão da semana (clicar abre a semana, como o dia)
     const ini0 = somaDia(d.mes.slice(0, 10), -primeiroDow), nLinhas = Math.ceil((primeiroDow + d.dias.length) / 7);
@@ -475,7 +475,7 @@
           el("span", { text: `Já aconteceu: ${passados.filter((x) => x.nivel >= 3).length} críticos ou extremos, ${passados.filter((x) => x.nivel === 2).length} altos` }),
           el("span", { text: `Previsão: ${futuros.filter((x) => x.nivel >= 3).length} críticos ou extremos, ${futuros.filter((x) => x.nivel === 1 || x.nivel === 2).length} de atenção ou altos, chuva em ${futuros.filter((x) => x.p_clima > 0).length} ${futuros.filter((x) => x.p_clima > 0).length === 1 ? "dia" : "dias"}` }))),
       el("div", { class: "mon-cal-grade com-semana" },
-        el("span", { class: "mon-cal-sem", text: "semana" }), ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((x) => el("span", { class: "mon-cal-sem", text: x })),
+        el("span", { class: "mon-cal-sem", text: "semana" }), ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((x) => el("span", { class: "mon-cal-sem", text: x })),
         ...comSemanas([...vazios, ...d.dias.map((x) => {
           const futuro = x.futuro, n = Number(x.dia.slice(8));
           // 28/11 (pedido do usuário): a cor já diz o nível; no dia ficam os ícones do que deu ponto

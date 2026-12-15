@@ -33,7 +33,7 @@
   const naDia = (iso) => `${[0, 6].includes(dow(iso)) ? "no" : "na"} ${diaExt(iso)}`;
   const diaPlural = (iso) => DIAS[dow(iso)] + "s";
   const somaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  const semanaDe = (iso) => somaDias(iso, -dow(iso));
+  const semanaDe = (iso) => somaDias(iso, -((dow(iso) + 6) % 7));   // 0.8.0: semana de segunda a domingo
   const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
   const cidadeCurta = (c) => String(c || "").replace(/ - [A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
   const horaMin = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: App.u.FUSO, hour: "2-digit", minute: "2-digit" }) : "");
@@ -395,16 +395,20 @@
     const ent = dd().ent, at = faixaAvisos(), lista = (ent?.ativos || []).map((a) => ({ ...a, _n: noIntervalo(a.horas, at), _p: a.entregas ? noIntervalo(a.horas, at) / a.entregas : 0 }));
     lista.sort((a, b) => (S.ui.ord === "enc" ? b._p - a._p || b.entregas - a.entregas : b.entregas - a.entregas || b._p - a._p));
     const costumam = lista.filter((a) => a._p >= 0.5).length, V = S.ui.todosAtivos ? lista : lista.slice(0, 4);
+    // 0.8.0: a semana atual ainda sem entregas (os dados chegam com 1 dia de atraso) = o banco manda a última semana com dados
+    const iniA = ent?.semana_de, passada = !!(iniA && iniA < semanaDe(S.d.hoje));
+    const fimA = passada ? [somaDias(iniA, 6), ent.ultimo_dado].filter(Boolean).sort()[0] : null;
+    const quando = passada ? `de ${ddmm(iniA)} a ${ddmm(fimA)}` : "nesta semana";
     return el("div", { class: "cd-bloco", "data-quadro": "ativos" },
-      el("h4", { class: "cd-tit-citar" }, "Ativos nesta semana", citarBtn("ativos", () => [
-        `${plural(lista.length, "entregador rodou", "entregadores rodaram")} nesta semana em ${cidadeNome()}; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`,
+      el("h4", { class: "cd-tit-citar" }, passada ? `Ativos na última semana com dados (${ddmm(iniA)} a ${ddmm(fimA)})` : "Ativos nesta semana", citarBtn("ativos", () => [
+        `${plural(lista.length, "entregador rodou", "entregadores rodaram")} ${quando} em ${cidadeNome()}; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`,
         lista.slice(0, 4).map((a) => [a.nome || a.id, `${plural(a.entregas, "entrega", "entregas")} · ${Math.round(100 * a._p)}% no horário`])])),
-      sub(`${plural(lista.length, "entregador rodou", "entregadores rodaram")} nesta semana; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`),
+      sub(`${plural(lista.length, "entregador rodou", "entregadores rodaram")} ${quando}; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`),
       el("div", { class: "cd-seg", role: "group", "aria-label": "Ordenar" },
         [["entregas", "Mais entregas"], ["enc", "Encaixe no horário"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(S.ui.ord === k), class: S.ui.ord === k ? "on" : "", onclick: () => { S.ui.ord = k; pintar(); } }, t))),
-      lista.length ? el("ul", { class: "cd-lista" }, V.map((a) => itemAtivo(a, at))) : el("p", { class: "meta cd-vazio", text: "Ninguém com entregas nesta semana." }),
+      lista.length ? el("ul", { class: "cd-lista" }, V.map((a) => itemAtivo(a, at))) : el("p", { class: "meta cd-vazio", text: `Ninguém com entregas ${quando}.` }),
       lista.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosAtivos = !S.ui.todosAtivos; pintar(); } }, S.ui.todosAtivos ? "Mostrar menos" : `Ver todos (${lista.length})`) : null,
-      sub("Semana de terça a segunda. Encaixe = parte das entregas da semana que caiu no horário de atenção do dia."));
+      sub("Semana de segunda a domingo. Encaixe = parte das entregas da semana que caiu no horário de atenção do dia."));
   }
 
   // ordenados pela nota de encaixe (6.3); fora quem já está combinado ou não pode no horário
@@ -439,7 +443,7 @@
     const V = S.ui.todosNovos ? C : C.slice(0, 4);
     return el("div", { class: "cd-bloco", "data-quadro": "comecaram" },
       el("h4", { class: "cd-tit-citar" }, "Começaram a rodar", citarBtn("comecaram", () => [
-        `${plural(C.length, "entregador começou", "entregadores começaram")} a rodar nesta semana${C.length ? ` (${C.slice(0, 3).map((c) => c.nome || c.id).join(", ")})` : ""}${sem ? ` e ${plural(sem, "aprovado ainda não fez", "aprovados ainda não fizeram")} a 1ª entrega` : ""}: chamar os novos para o horário de atenção e acompanhar a 2ª semana.`,
+        `${plural(C.length, "entregador começou", "entregadores começaram")} a rodar nos últimos 20 dias${C.length ? ` (${C.slice(0, 3).map((c) => c.nome || c.id).join(", ")})` : ""}${sem ? ` e ${plural(sem, "aprovado ainda não fez", "aprovados ainda não fizeram")} a 1ª entrega` : ""}: chamar os novos para o horário de atenção e acompanhar a 2ª semana.`,
         [...C.slice(0, 5).map((c) => [c.nome || c.id, `${plural(c.entregas, "entrega", "entregas")} · 1ª em ${c.primeira ? ddmm(c.primeira) : "—"}`]), ["Ainda sem a 1ª entrega", plural(sem, "aprovado", "aprovados")]]])),
       C.length ? el("ul", { class: "cd-lista" }, V.map((c) => el("li", { class: "cd-item" },
         el("div", { class: "l1" }, el("b", { text: c.nome || c.id }), el("span", { class: "meta", text: c.id })),
@@ -447,10 +451,10 @@
         el("div", { class: "acs" },
           semana() ? null : el("button", { class: "btn primary small", type: "button", onclick: () => abrirCombinar(c.id, c.nome, ["noite"]) }, "Combinar"),
           el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato"))))) :
-        el("p", { class: "meta cd-vazio", text: "Ninguém começou a rodar nesta semana." }),
+        el("p", { class: "meta cd-vazio", text: "Ninguém fez a 1ª entrega nos últimos 20 dias." }),
       C.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosNovos = !S.ui.todosNovos; pintar(); } }, S.ui.todosNovos ? "Mostrar menos" : `Ver todos (${C.length})`) : null,
       sem > 0 ? el("div", { class: "cd-aviso" }, `${plural(sem, "aprovado dos últimos 30 dias ainda não fez", "aprovados dos últimos 30 dias ainda não fizeram")} a 1ª entrega: um contato agora ajuda a não perder o cadastro.`) : null,
-      sub("Aprovados nos últimos 30 dias que fizeram a primeira entrega nesta semana. Bom momento para engajar: chamar para o horário de atenção e acompanhar a 2ª semana."));
+      sub("Quem fez a 1ª entrega nos últimos 20 dias (sai da lista ao completar 20 dias). Bom momento para engajar: chamar para o horário de atenção e acompanhar a 2ª semana."));
   }
   function criarContato(c) {
     escrever(async () => {
@@ -506,14 +510,22 @@
     // ritmo: as aprovações divididas pelos dias de hoje até o dia escolhido (na semana, até o fim dela)
     const ateDia = semana() ? somaDias(S.ini, 6) : S.x.dia;
     const nDias = Math.round((new Date(ateDia + "T12:00:00") - new Date(S.d.hoje + "T12:00:00")) / 864e5) + 1;
-    const ritmo = aprov ? (nDias > 1 ? `umas ${aprov} aprovações até ${diaCurto(ateDia)}, cerca de ${Math.ceil(aprov / nDias)} por dia` : `umas ${aprov} aprovações`) : "";
+    // 0.8.0 (pedido do usuário): demora para ser aceito só a partir do alvo do turno (1,5 min); abaixo disso, com falta,
+    // é "dá para melhorar" (diminuir ainda mais o associar e os pedidos por rota) e a meta fica só como referência, sem "por dia"
+    const aAlvoT = det().regras?.assoc_alvo ?? 1.5;
+    const demora = !!sv && Number(sv.assoc) >= aAlvoT, melhorar = !!sv && faltam > 0 && !demora;
+    const assocAcima = !!sv && Number(sv.assoc) > Number(sv.alvo);
+    const ritmo = !aprov ? "" : melhorar ? `como referência, umas ${aprov} aprovações`
+      : nDias > 1 ? `umas ${aprov} aprovações até ${diaCurto(ateDia)}, cerca de ${Math.ceil(aprov / nDias)} por dia` : `umas ${aprov} aprovações`;
     const dem = `A demanda ${Number(n.demanda_pct) >= 0 ? "subiu" : "caiu"} ${fmt(Math.abs(n.demanda_pct), 0)}% e o saldo foi ${sinal(n.saldo)}`;
     const logica = sv ? `Últimas 2 semanas: associar em ${min(sv.assoc)} (alvo ${min(sv.alvo)}) · ${fmt(sv.rota, 2)} pedido por rota (alvo ${fmt(sv.rota_alvo, 2)}) · ${fmt(sv.pct_assoc, 0)}% dos pedidos em horas com associar acima de ${min(sv.alvo)}.` : null;
-    const veredito = sv ? (faltam > 0 ? "Faltam entregadores: continue aprovando." : "Tudo ok por aqui: os entregadores dão conta.")
+    const veredito = sv ? (demora && faltam > 0 ? "Faltam entregadores: continue aprovando." : melhorar ? "Dá para melhorar: continue aprovando." : "Tudo ok por aqui: os entregadores dão conta.")
       : faltam > 0 ? "Ainda é pouco: continue aprovando." : "Está bom: o saldo de entregadores acompanha a demanda.";
     const texto = (sv
       ? (faltam > 0
-        ? `${dem}. ${Number(sv.assoc) > Number(sv.alvo) ? "Os pedidos demoram para ser aceitos" : "Os pedidos estão se juntando nas mesmas rotas"}: nas horas acima do alvo faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo, o que dá cerca de ${faltam} entregadores ativos a mais.`
+        ? (melhorar
+          ? `${dem}. ${assocAcima ? `O tempo até associar está bom (${min(sv.assoc)} nas últimas 2 semanas), mas passou de ${min(sv.alvo)} em ${fmt(sv.pct_assoc, 0)}% dos pedidos. ` : ""}Para diminuir ${assocAcima ? "ainda mais o tempo de associação e a quantidade de pedidos por rota no mesmo entregador" : "a quantidade de pedidos por rota no mesmo entregador"}, faltou cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo nessas horas. Isso dá cerca de ${faltam} entregadores ativos a mais.`
+          : `${dem}. ${demora ? "Os pedidos demoram para ser aceitos" : "Os pedidos estão se juntando nas mesmas rotas"}: nas horas acima do alvo faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo, o que dá cerca de ${faltam} entregadores ativos a mais.`)
         : `${dem}, mas os pedidos são aceitos rápido e não se juntam nas mesmas rotas: não precisa aprovar agora.`)
       : `${dem}.${faltam > 0 ? ` Faltam cerca de ${faltam} entregadores ativos${ref != null ? ` para o tempo até associar voltar a ${min(ref)}` : ""}.` : ""}`)
       + (faltam > 0 && em10 ? ` Em ${cidadeNome()}, cerca de ${em10} em cada 10 aprovados começam a entregar em até 14 dias${ritmo ? `: ${ritmo}` : ""}${conv.provisorio ? " (estimativa, ainda com poucos dados)" : ""}.` : "");
@@ -534,7 +546,7 @@
         el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
         el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência"))),
-      el("div", { class: "cd-aviso" + (faltam > 0 ? " ruim" : " bom") }, el("b", { text: veredito }), el("br"), texto, ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
+      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: veredito }), el("br"), texto, ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
       grafico,
       el("div", { class: "acs" },
         pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)

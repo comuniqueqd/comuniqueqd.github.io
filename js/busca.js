@@ -122,6 +122,12 @@
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.8.0", tema: "Semana de segunda", itens: [
+      ["A semana começa na segunda", "Em todas as telas a semana vai de segunda a domingo: Calendário, planejamento da semana, Análises, Resumo semanal, metas e parceiros."],
+      ["Ativos com a última semana com dados", "No detalhe do dia, quando a semana ainda não tem entregas (os dados chegam com um dia de atraso), Ativos mostra a última semana com dados e diz quais dias."],
+      ["Começaram a rodar com 20 dias", "O quadro mostra quem fez a primeira entrega nos últimos 20 dias; cada entregador sai da lista quando completa 20 dias de entregas."],
+      ["Entregadores novos mais claros", "Com o tempo até associar abaixo de 1,5 min, o quadro diz que dá para melhorar, e não que falta gente. O número de aprovações fica como referência."],
+    ] },
     { versao: "0.7.0", tema: "A semana planejada", itens: [
       ["Planeje a semana inteira", "No Calendário, clique em Semana ao lado de cada linha do mês: os mesmos quadros do dia com os números da semana, o mapa de 7 dias por hora, a observação da semana e Salvar a semana.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Gere os avisos pelo horário", "Clique num horário do mapa (ou num dos piores horários) e escolha Gerar aviso de convocação ou Pedir atenção na cidade. Dá para marcar vários no mesmo dia, e Marcar os piores horários da semana faz tudo de uma vez."],

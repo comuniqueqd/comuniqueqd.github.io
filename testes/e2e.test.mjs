@@ -124,6 +124,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.0-semana.sql"), "u
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.1-apagar-planejamento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.2-aumentar-missao.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.3-entregadores-pelo-servico.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.0-semana-segunda.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1000,7 +1001,7 @@ try {
   ok((await texto(s, "#an-sub")).includes("desde o início"), "o período escolhido vale nas duas abas");
   await s.screenshot({ path: path.join(PRINTS, "d1-analises.png"), fullPage: true });
   await ir(s, "#analises/resumo");
-  ok(await esperar(s, "#rs-corpo >> text=Restrições registradas") && (await texto(s, "#rs-titulo")).includes("terça"), "resumo semanal de terça a segunda");
+  ok(await esperar(s, "#rs-corpo >> text=Restrições registradas") && (await texto(s, "#rs-titulo")).includes("segunda") && !(await texto(s, "#rs-titulo")).includes("terça"), "resumo semanal de segunda a domingo");
   ok(await s.isVisible("#rs-corpo th:has-text('Diferença')"), "resumo compara com a semana anterior");
   await s.screenshot({ path: path.join(PRINTS, "d2-resumo.png"), fullPage: true });
   const [dlr] = await Promise.all([s.waitForEvent("download"), s.click("#rs-csv")]);

@@ -66,10 +66,10 @@ const registrar = (quem, id, inf, cidade = "LAGARTO - SE", nome = "Entregador " 
   rpc(quem, "registrar_bloqueio", { p_id_app: id, p_nome: nome, p_cidade: cidade, p_infracao: inf });
 const mover = (id, dias) => db.query("update bloqueios set inicio = inicio - make_interval(days => $2), fim = fim - make_interval(days => $2) where id = $1", [id, dias]);
 
-// ---------- semana de terça a segunda ----------
-await t("semana começa na terça (terça → ela mesma; segunda → terça anterior; domingo → terça anterior)", async () => {
+// ---------- semana de segunda a domingo (0.8.0) ----------
+await t("semana começa na segunda (terça → segunda anterior; segunda → ela mesma; domingo → segunda anterior)", async () => {
   const r = (await db.query("select inicio_semana('2026-11-03') a, inicio_semana('2026-11-09') b, inicio_semana('2026-11-08') c, inicio_semana('2026-11-10') d")).rows[0];
-  igual([r.a, r.b, r.c, r.d].map((d) => d.toISOString().slice(0, 10)), ["2026-11-03", "2026-11-03", "2026-11-03", "2026-11-10"]);
+  igual([r.a, r.b, r.c, r.d].map((d) => d.toISOString().slice(0, 10)), ["2026-11-02", "2026-11-09", "2026-11-02", "2026-11-09"]);
 });
 
 // dados: 2 bloqueios desta semana, 1 de três semanas atrás, cadastro aprovado e bloqueado 5 dias depois

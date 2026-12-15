@@ -54,6 +54,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.1-apagar-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.2-aumentar-missao.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.3-entregadores-pelo-servico.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.0-semana-segunda.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1306,6 +1307,33 @@ await t("0.7.3: Entregadores novos decide pelo serviço (associar até 1 min e r
   n = (await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d })).novos;
   igual([n.servico, n.faltam], [null, 10], "sem o resumo por hora, a conta antiga continua");
   await db.query("delete from pedidos_resumo_entregador where cidade = $1", [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
+await t("0.8.0: semana começa na segunda; Ativos cai na última semana com dados; Começaram a rodar = 1ª entrega há até 20 dias", async () => {
+  igual((await um("select to_char(semana_de('2026-12-14'), 'YYYY-MM-DD') a, to_char(semana_de('2026-12-20'), 'YYYY-MM-DD') b, to_char(inicio_semana('2026-12-15'), 'YYYY-MM-DD') c")),
+    { a: "2026-12-14", b: "2026-12-14", c: "2026-12-14" }, "segunda a domingo");
+  const cid = "PREVIEW80 - SE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const quem = (await um("select gen_random_uuid() id")).id;
+  const novo = async (id, aprovado, primeira) => {
+    const c = await um("insert into cadastros (id_app, cidade, status, enviado_por) values ($1, $2, 'aprovado', $3) returning id", [id, cid, quem]);
+    await db.query("insert into eventos (cadastro_id, tipo, status_anterior, status_novo, por, em) values ($1, 'aprovado', 'aguardando_analise', 'aprovado', $2, now() - make_interval(days => $3))", [c.id, quem, aprovado]);
+    if (primeira != null) await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (hoje_brasilia() - $1::int, $2, $3, $3, 'Fulano', 2)", [primeira, cid, id]);
+  };
+  // os dados chegam até 8 dias atrás: a semana atual ainda está vazia
+  await novo("r80a", 15, 12);   // 1ª entrega há 12 dias: fica
+  await novo("r80b", 40, 19);   // aprovado há 40 dias, 1ª há 19: fica
+  await novo("r80c", 50, 25);   // 1ª há 25 dias: já saiu
+  await novo("r80d", 5, 8);     // 1ª há 8 dias (o último dado): fica
+  const e = await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d });
+  igual(e.comecaram.map((x) => x.id).sort(), ["r80a", "r80b", "r80d"], "só quem fez a 1ª entrega há até 20 dias");
+  const ini = (await um("select to_char(inicio_semana(hoje_brasilia() - 8), 'YYYY-MM-DD') d")).d;
+  igual(e.semana_de, ini, "Ativos: a semana do último dado, não a atual");
+  verdade(e.ativos.some((x) => x.id === "r80d"), "quem entregou no último dia aparece em Ativos");
+  await db.query("delete from pedidos_resumo_entregador where cidade = $1", [cid]);
+  await db.query("delete from eventos where cadastro_id in (select id from cadastros where cidade = $1)", [cid]);
+  await db.query("delete from cadastros where cidade = $1", [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 

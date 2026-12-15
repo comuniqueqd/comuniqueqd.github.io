@@ -36,7 +36,7 @@
     const selTipo = el("select", { id: "pn-meta-tipo", "aria-label": "Tipo de tarefa" }, el("option", { value: "", text: "Qualquer tarefa" }),
       ...tipos.map((t) => el("option", { value: t.tipo, text: t.nome })));
     const qtd = el("input", { id: "pn-meta-qtd", type: "number", min: 1, max: 500, value: 5, "aria-label": "Quantas" });
-    const per = el("select", { id: "pn-meta-periodo", "aria-label": "Período" }, el("option", { value: "dia", text: "por dia" }), el("option", { value: "semana", text: "por semana (terça a segunda)" }));
+    const per = el("select", { id: "pn-meta-periodo", "aria-label": "Período" }, el("option", { value: "dia", text: "por dia" }), el("option", { value: "semana", text: "por semana (segunda a domingo)" }));
     const lista = P.metas || [];
     return el("section", { class: "panel" },
       el("div", { class: "inicio-topo" }, el("h3", { style: "margin:0" }, "Suas metas ", el("span", { class: "tag opcional", text: "em teste" })),

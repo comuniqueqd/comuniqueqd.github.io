@@ -2,6 +2,15 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.0 (15/12/2026)
+
+Banco: `supabase/v0.8.0-semana-segunda.sql` (pode rodar de novo).
+
+- **Semana de segunda a domingo em todas as telas** (pedido do usuário): `inicio_semana` (antes terça) e `semana_de` (antes domingo) começam na segunda; o que estava gravado com a semana de domingo (citações da semana e a semana do planejamento) foi para a segunda seguinte. Análises, Resumo semanal, metas, parceiros, Calendário, planejamento e a semana do suporte. A apresentação da reunião de terça continua puxando terça a segunda direto do Tableau.
+- **Ativos na última semana com dados:** a semana atual sem entregas ainda (os dados chegam com 1 dia de atraso) cai na última semana com dados, com os dias no título.
+- **Começaram a rodar = 1ª entrega nos últimos 20 dias** (pedido do usuário): sai da lista ao completar 20 dias; vale para aprovados nos últimos 60 dias. Antes só contava a 1ª entrega na semana atual, e quem começou na semana anterior sumia.
+- **Entregadores novos:** com o associar abaixo de 1,5 min, "Dá para melhorar: continue aprovando" (diminuir ainda mais o tempo de associação e os pedidos por rota no mesmo entregador); a meta é só referência.
+
 ## 0.7.3 (14/12/2026, silenciosa)
 
 Banco: `supabase/v0.7.3-entregadores-pelo-servico.sql` (pode rodar de novo).

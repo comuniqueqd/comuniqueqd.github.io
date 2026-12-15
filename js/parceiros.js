@@ -60,14 +60,14 @@
       el("h3", { text: "Os seus últimos" }),
       !P.meus ? carregandoEl() : P.meus.length ? el("ul", { class: "parceiros-lista" }, P.meus.slice(0, 8).map(linha)) : el("p", { class: "meta", text: "Você ainda não ativou nenhum parceiro." }));
   }
-  // quantos ativos e a comparação desta semana com a anterior (semana de terça a segunda, horário de Brasília,
+  // quantos ativos e a comparação desta semana com a anterior (semana de segunda a domingo, horário de Brasília,
   // a mesma do Resumo semanal)
   const diaBr = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d));
   const somaDias = (iso, n) => { const t = new Date(iso + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   function semanas() {
     const hoje = diaBr(Date.now());
     const isodow = new Date(hoje + "T12:00:00Z").getUTCDay() || 7;          // segunda = 1 ... domingo = 7
-    const ini = somaDias(hoje, -((isodow + 5) % 7));                         // terça desta semana
+    const ini = somaDias(hoje, -(isodow - 1));                               // segunda desta semana
     return { ini, iniAnt: somaDias(ini, -7) };
   }
   function resumoSemana(itens, cidade) {
@@ -82,7 +82,7 @@
     const comp = dif > 0 ? `${dif} a mais que na semana passada${pct != null ? ` (+${pct}%)` : ""}` : dif < 0 ? `${-dif} a menos que na semana passada (${pct}%)` : "igual à semana passada";
     return el("div", { class: "pa-resumo", id: "pa-resumo" },
       el("div", { class: "tiles" },
-        el("div", { class: "tile good" }, el("div", { class: "v", text: r.este }), el("div", { class: "k", text: `ativados nesta semana (desde terça, ${r.ini.slice(8, 10)}/${r.ini.slice(5, 7)})` })),
+        el("div", { class: "tile good" }, el("div", { class: "v", text: r.este }), el("div", { class: "k", text: `ativados nesta semana (desde segunda, ${r.ini.slice(8, 10)}/${r.ini.slice(5, 7)})` })),
         el("div", { class: "tile" }, el("div", { class: "v", text: r.anterior }), el("div", { class: "k", text: "na semana passada" })),
         el("div", { class: "tile" }, el("div", { class: "v", text: r.total }), el("div", { class: "k", text: "parceiros ativos no total" }))),
       el("p", { class: dif > 0 ? "sobe" : dif < 0 ? "desce" : "meta", text: `${r.cidade ? r.cidade + ": " : ""}${r.este} ativado${r.este === 1 ? "" : "s"} nesta semana, ${comp}.` }));

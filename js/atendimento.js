@@ -306,8 +306,8 @@
     const box = $("#atd-registros"); if (!box) return;
     if (!A.meus) return box.replaceChildren(u.carregandoEl());
     const hojeK = u.diaChave(new Date()), d0 = new Date(hojeK + "T12:00:00");
-    d0.setDate(d0.getDate() - ((d0.getDay() + 5) % 7));
-    const semanaK = u.diaChave(d0);   // terça a segunda
+    d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+    const semanaK = u.diaChave(d0);   // segunda a domingo
     const daSemana = A.meus.filter((r) => u.diaChave(new Date(r.em)) >= semanaK);
     const hoje = daSemana.filter((r) => u.diaChave(new Date(r.em)) === hojeK).length;
     const esp = A.meus.filter((r) => r.esperando_tableau).length;

@@ -1,6 +1,6 @@
 // Módulo "Análises": números agregados para todos os papéis (supabase/005-analises-anexos.sql).
 // 008c: Análises simples (os números do dia a dia, analises_simples) e Análises complexas (para entender
-// o que funciona, analises_complexas), com o mesmo período e cidade. Aba Resumo semanal: terça a segunda,
+// o que funciona, analises_complexas), com o mesmo período e cidade. Aba Resumo semanal: segunda a domingo,
 // com comparação entre semanas e download em CSV ou PDF.
 (() => {
   "use strict";
@@ -245,7 +245,7 @@
   const fmtDia = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
   const rotuloSemana = (ini) => {
     const f = new Date(ini + "T12:00:00"); f.setDate(f.getDate() + 6);
-    return `terça ${fmtDia(ini)} a segunda ${fmtDia(f.toISOString().slice(0, 10))}`;
+    return `segunda ${fmtDia(ini)} a domingo ${fmtDia(f.toISOString().slice(0, 10))}`;
   };
   const IND = [
     ["Ativação", "Cadastros enviados", (r) => r.ativacao.enviados],
@@ -574,7 +574,7 @@
     // E. causas por semana (009z11: a causa é a etapa que mais passou do próprio limite)
     const CAUSAS = [["entregador", "Entregador", "var(--bad)"], ["loja", "Espera na loja", "var(--ambar)"], ["aceite", "Demora para aceitar", "var(--accent)"],
       ["rota", "Rota com vários pedidos", "var(--warn)"], ["outras", "Soma de pequenas demoras", "var(--gray)"]];
-    const cE = cardT("De onde veio o atraso, por semana", `Cada pedido acima de ${LIM} entra na etapa que mais passou do próprio limite. “Soma de pequenas demoras” = nenhuma etapa passou do limite, mas juntas passaram de ${LIM}. Semanas de terça a segunda.`,
+    const cE = cardT("De onde veio o atraso, por semana", `Cada pedido acima de ${LIM} entra na etapa que mais passou do próprio limite. “Soma de pequenas demoras” = nenhuma etapa passou do limite, mas juntas passaram de ${LIM}. Semanas de segunda a domingo.`,
       el("div", { class: "legend" }, CAUSAS.map(([, nome, cor]) => el("span", {}, el("i", { style: `background:${cor}` }), nome))),
       el("div", { class: "ped-semanas" }, d.causas_semana.map((w) => {
         const tot = CAUSAS.reduce((s, [k]) => s + w[k], 0);
