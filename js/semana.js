@@ -17,7 +17,7 @@
 
   const QUADROS = { jatemos: "O que já temos", movimento: "Movimento da cidade", previsao: "Previsão", comecaram: "Engajamento dos novos entregadores",
     bons: "Bons entregadores", tarefas: "Tarefas agendadas", novos: "Entregadores novos", ativos: "Entregadores ativos" };
-  const W = { cid: null, cidades: [], dados: null, cal: {}, pior: {}, sel: 0, det: {}, reduzido: lerLS(LS_REDUZIDA) === "1", trab: -1, atenTodas: false,
+  const W = { mot: {}, cid: null, cidades: [], dados: null, cal: {}, pior: {}, sel: 0, det: {}, reduzido: lerLS(LS_REDUZIDA) === "1", trab: -1, atenTodas: false,
     em: 0, erro: false, vazio: false, carregando: false, seq: 0, iniciou: false };
 
   const n1 = (v) => Number(v).toFixed(1).replace(".", ",");
@@ -83,9 +83,19 @@
     const d = W.dados?.dias?.[W.sel]; if (!d || W.reduzido) return;
     const k = `${W.cid}|${d.dia}`; if (W.det[k]) return;
     W.det[k] = { carregando: true }; desenhar();
+    motivos(W.cid);
     try { W.det[k] = await rpc("detalhe_dia_calendario", { p_cidade: W.cid, p_dia: d.dia }); }
     catch (e) { console.error("detalhe_dia_calendario:", e); W.det[k] = { erro: true }; }
     if (W.dados?.dias?.[W.sel]?.dia === d.dia) desenhar();
+  }
+  // 0.8.3: os 3 maiores motivos dos atrasos da cidade nas últimas 4 semanas (mesma função da aba Cidade do Monitoramento)
+  async function motivos(cid) {
+    if (!cid || W.mot[cid]) return;
+    W.mot[cid] = { carregando: true };
+    const hoje = u.diaChave(new Date());
+    try { W.mot[cid] = await rpc("monitor_cidade_causas", { p_cidade: cid, p_de: somaDias(hoje, -28), p_ate: hoje }); }
+    catch (e) { console.warn("monitor_cidade_causas:", e); W.mot[cid] = { erro: true }; }
+    if (W.cid === cid) desenhar();
   }
   // chamado pela tela Atendimento: a cidade guardada, senão a que a pessoa mais registrou (função), senão a padrão
   function iniciar(cidadePreferida) {
@@ -194,8 +204,8 @@
     if (!l.length) return el("span", { class: "wk-vazio-t", text: "Nenhum entregador combinado ainda." });
     const R = { atencao: "cobre a atenção", parte: "cobre parte", fora: "fora da atenção" };
     return el("ul", { class: "wk-comb" }, l.map((c) => el("li", {}, el("b", { text: c.nome || "Entregador" }),
-      el("span", { class: "meta", text: c.de != null ? `${h(c.de)} às ${h(c.ate)}` : c.turno || "" }),
-      c.cobre ? el("span", { class: "wk-cobre " + c.cobre, text: R[c.cobre] }) : el("span"))));
+      el("span", { class: "wk-comb-h", text: c.de != null ? `${h(c.de)} às ${h(c.ate)}` : c.turno || "" }),
+      c.cobre ? el("span", { class: "pill wk-cobre " + c.cobre, text: R[c.cobre] }) : el("span"))));
   }
   // horas seguidas do mesmo tipo viram um aviso só
   function grupos(fs, tipo) {
@@ -230,17 +240,24 @@
         (aberta.numeros || []).length ? el("dl", { class: "wk-cita" }, aberta.numeros.map(([a, b]) => el("div", {}, el("dt", { text: String(a) }), el("dd", { text: String(b) })))) : null)
         : el("span", { class: "meta", text: "Toque num quadro para ver o que está sendo trabalhado." }));
   }
+  const CAUSA = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
+  function quadroMotivos() {
+    const m = W.mot[W.cid], l = (m?.causas || []).slice(0, 3);
+    return el("div", { class: "wk-n wk-mot" }, el("span", { text: "Maiores motivos dos atrasos" }),
+      el("b", { text: !m || m.carregando ? "…" : l.length ? CAUSA[l[0].causa] || l[0].causa : "—" }),
+      !m || m.carregando ? el("em", { text: "carregando" }) : m.erro ? el("em", { text: "não deu para carregar agora" })
+        : l.length ? el("ol", { class: "wk-mot-l" }, l.map((x) => el("li", {}, el("span", { text: CAUSA[x.causa] || x.causa }), el("small", { text: `${u.plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}%` }))))
+        : el("em", { text: "nenhum atraso nas últimas 4 semanas" }));
+  }
   function planejamento(p) {
     const GA = grupos(p.faixas, "atencao"), GC = grupos(p.faixas, "convocacao");
     const cobre = GA.length ? GA.map(([a, b]) => `${h(a)} às ${h(b)}`).join(", ") : "—";
     const conv = GC.length ? `convocação às ${GC.map(([a]) => h(Math.max(a - 1, 0))).join(" e ")}, no grupo` : "sem convocação";
-    const msgs = mensagensDoDia(p);
     return el("div", { class: "wk-pl" },
       el("div", { class: "wk-pl-cab" }, el("b", { text: "Planejamento do dia" }), p.por_nome ? el("span", { class: "meta", text: `por ${p.por_nome}` }) : null),
       el("div", { class: "wk-nums tres" },
         el("div", { class: "wk-n" }, el("span", { text: "Atenção na cidade" }), el("b", { text: cobre }), el("em", { text: conv })),
-        el("div", { class: "wk-n" }, el("span", { text: "Mensagens do dia" }), el("b", { text: String(msgs.length) }),
-          el("em", { text: msgs.length ? msgs.map((m) => m[2]).join("\n") : "nenhuma mensagem programada" })),
+        quadroMotivos(),
         el("div", { class: "wk-n" }, el("span", {}, App.ic("tarefa"), "Missão de cidade"), el("b", { text: p.missao_cidade ? "Sugerida à gestão" : "nenhuma" }), el("em", { text: p.missao_cidade ? "bandeira no Calendário" : "" }))),
       el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Combinados" }), listaCombinados(p)),
       avisosQueVaoSair(p),
