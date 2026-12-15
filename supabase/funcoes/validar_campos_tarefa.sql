@@ -1,4 +1,4 @@
--- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a v0.1.0b rodadas), tirada do banco com pg_get_functiondef.
+-- validar_campos_tarefa(text,jsonb): versão atual (todas as migrações até a v0.8.7 rodadas), tirada do banco com pg_get_functiondef.
 -- Esta função foi mudada por "remendo" (troca de texto via pg_get_functiondef) em alguma migração, então o corpo
 -- inteiro não existia escrito em nenhum arquivo. A partir daqui, mudar esta função = criar uma migração nova com
 -- o corpo inteiro (create or replace) e atualizar este arquivo. O teste test:casa confere que o arquivo e o banco
@@ -29,7 +29,7 @@ begin
     when 'criar_comunicado' then obrig := array['cidade', 'motivo']; opc := array[]::text[];
     when 'procurar_entregador' then obrig := array['cidade']; opc := array['horarios', 'detalhe'];
     when 'resolucao_parceiro' then obrig := array['estabelecimento', 'cidade', 'motivo']; opc := array['pedido', 'id_app', 'detalhe'];
-    when 'livre' then obrig := array[]::text[]; opc := array[]::text[];
+    when 'livre' then obrig := array[]::text[]; opc := array['cidade'];
     else raise exception 'Tipo de tarefa desconhecido.';
   end case;
   foreach k in array obrig || opc loop
