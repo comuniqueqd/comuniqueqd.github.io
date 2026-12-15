@@ -2086,7 +2086,7 @@ try {
   await a8.screenshot({ path: path.join(PRINTS, "k2-gerar-mensagem.png") });
   await a8.click("dialog.janela >> text=Fechar");
   // 0.8.1: "o entregador não pode saber da restrição ainda": a mensagem vira o aviso com a observação; a marca sai pelo botão
-  await a8.click("#bq-previa button:has-text('Registrar outra')");
+  await a8.click("#bq-previa button:has-text('Registrar outr')");
   await a8.fill("#bq-id", "sig00001"); await a8.fill("#bq-nome", "Sigilo Teste"); await a8.selectOption("#bq-cidade", "LAGARTO - SE");
   await a8.selectOption("#bq-infracao", { label: "Atraso na Coleta ou na Entrega Sem Justificativa" });
   await a8.fill("#bq-obs", "Esperar a conversa da Joana");
