@@ -125,6 +125,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.1-apagar-planejame
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.2-aumentar-missao.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.3-entregadores-pelo-servico.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.0-semana-segunda.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.1-entregador-nao-sabe.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1802,16 +1803,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=A semana começa na segunda"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Segure a mensagem da restrição"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 56 && hs[0] === "Agora: Semana de segunda" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 57 && hs[0] === "Agora: O entregador ainda não sabe" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=A semana começa na segunda") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Segure a mensagem da restrição") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -2084,6 +2085,28 @@ try {
     "mensagem com o primeiro nome, a infração, a regra da política e o agravante, sem a palavra bloqueio");
   await a8.screenshot({ path: path.join(PRINTS, "k2-gerar-mensagem.png") });
   await a8.click("dialog.janela >> text=Fechar");
+  // 0.8.1: "o entregador não pode saber da restrição ainda": a mensagem vira o aviso com a observação; a marca sai pelo botão
+  await a8.click("#bq-previa button:has-text('Registrar outra')");
+  await a8.fill("#bq-id", "sig00001"); await a8.fill("#bq-nome", "Sigilo Teste"); await a8.selectOption("#bq-cidade", "LAGARTO - SE");
+  await a8.selectOption("#bq-infracao", { label: "Atraso na Coleta ou na Entrega Sem Justificativa" });
+  await a8.fill("#bq-obs", "Esperar a conversa da Joana");
+  ok(await a8.isVisible("label.sigilo-caixa >> text=O entregador não pode saber da restrição ainda"), "0.8.1: a caixinha aparece na Nova restrição");
+  await a8.check("#bq-sigilo");
+  await esperar(a8, "#bq-previa .previa"); await a8.click("#bq-enviar");
+  await esperar(a8, "#bq-previa button:has-text('Gerar mensagem')"); await a8.click("#bq-previa button:has-text('Gerar mensagem')");
+  ok(await esperar(a8, "dialog.janela textarea.msg-texto") && (await a8.inputValue("dialog.janela textarea.msg-texto")) === "ATENÇÃO: VERIFICAR COM O RESPONSÁVEL ANTES DE ENVIAR MENSAGEM (Esperar a conversa da Joana)",
+    "0.8.1: com a marca, Gerar mensagem mostra o aviso com a observação entre parênteses: " + (await a8.inputValue("dialog.janela textarea.msg-texto").catch(() => "")));
+  await a8.screenshot({ path: path.join(PRINTS, "k3-sigilo.png") });
+  await a8.click("dialog.janela >> text=Fechar");
+  const dbSig = new pg.Client({ connectionString: DB }); await dbSig.connect();
+  ok((await dbSig.query("select sigilo from bloqueios where id_app = 'sig00001'")).rows[0]?.sigilo === true, "0.8.1: a marca fica gravada");
+  await a8.reload();
+  const cardSig = "#bq-ativos-lista article:has-text('Sigilo Teste')";
+  ok(await esperar(a8, cardSig + " .tag.sigilo") && await a8.isVisible(cardSig + " button:has-text('Entregador já pode saber')"), "0.8.1: Com restrição agora mostra a etiqueta e o botão de tirar a marca");
+  await a8.click(cardSig + " button:has-text('Entregador já pode saber')");
+  ok(await esperar(a8, cardSig + " button:has-text('Entregador não pode saber ainda')") && !(await a8.isVisible(cardSig + " .tag.sigilo")), "0.8.1: tirar a marca troca o botão e some a etiqueta");
+  ok((await dbSig.query("select sigilo from bloqueios where id_app = 'sig00001'")).rows[0]?.sigilo === false, "0.8.1: sem a marca no banco");
+  await dbSig.end();
   await ir(a8, "#inicio");
   ok(await esperar(a8, "#inicio-rapidos .rapido >> text=Aguardando prestação de contas") && await a8.isVisible("#inicio-rapidos .rapido >> text=Rita Retida"), "tela inicial: Acontecendo agora com 'Aguardando prestação de contas' e o nome do entregador");
   await a8.screenshot({ path: path.join(PRINTS, "k4-avisos-rapidos.png") });

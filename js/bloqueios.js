@@ -67,14 +67,42 @@
       ...extra.vars };
     return { chave, v };
   }
+  // 0.8.1: restrição com "o entregador não pode saber ainda": no lugar da mensagem, o aviso + a observação
+  const avisoSigilo = (b) => "ATENÇÃO: VERIFICAR COM O RESPONSÁVEL ANTES DE ENVIAR MENSAGEM" + (b.observacao?.trim() ? ` (${b.observacao.trim()})` : "");
+  const abrirSigilo = (b) => App.mensagens.abrir(null, null, "Mensagem ao entregador", { texto: avisoSigilo(b) });
+  const etiquetaSigilo = (b) => b.sigilo ? el("span", { class: "tag sigilo", title: b.sigilo_por_nome ? `Marcado por ${b.sigilo_por_nome}${b.sigilo_em ? " em " + dt(b.sigilo_em) : ""}` : "",
+    text: "Entregador ainda não sabe" }) : null;
+  // marcar: quem registra restrições; desmarcar: monitorador, moderador ou quem marcou (o banco confere)
+  async function marcarSigilo(b, marcar, botao, depois) {
+    if (botao) botao.disabled = true;
+    try {
+      const n = await rpc("marcar_sigilo_restricao", { p_bloqueio: b.id, p_marcar: marcar });
+      if (n) Object.assign(b, { sigilo: n.sigilo, sigilo_por_nome: n.sigilo_por_nome, sigilo_em: n.sigilo_em, pode_tirar_sigilo: n.pode_tirar_sigilo });
+      toast(marcar ? "Marcado: a mensagem gerada vira um aviso para falar com o responsável." : "Pronto: a mensagem ao entregador voltou ao normal.");
+      if (depois) depois(); else { render(); carregar(); }
+    } catch (e) { toast(msgErro(e)); if (botao) botao.disabled = false; }
+  }
+  // a caixinha dos formulários e a marca logo depois de gravar (devolve a restrição já com a marca)
+  const caixaSigilo = (id, marcada = false, onchange) => { const c = el("input", { type: "checkbox", id, onchange }); c.checked = marcada;
+    return el("label", { for: id, class: "sigilo-caixa" }, c, " ", el("span", {}, "O entregador não pode saber da restrição ainda")); };
+  async function aplicarSigilo(b, marcada) {
+    if (!marcada || !b?.id) return b;
+    try { const n = await rpc("marcar_sigilo_restricao", { p_bloqueio: b.id, p_marcar: true }); return { ...b, ...n, nome: b.nome || n?.nome }; }
+    catch (e) { toast("Restrição registrada, mas a marca “não pode saber ainda” não foi salva: " + msgErro(e)); return b; }
+  }
+  const botaoSigilo = (b, depois, classe = "btn link") => !S.me?.papel_bloqueios || b.leve || !["bloqueado", "encerramento"].includes(b.situacao) ? null
+    : b.sigilo ? (b.pode_tirar_sigilo ? el("button", { class: classe, type: "button", onclick: (e) => { e.stopPropagation(); marcarSigilo(b, false, e.currentTarget, depois); } }, "Entregador já pode saber") : null)
+    : el("button", { class: classe, type: "button", onclick: (e) => { e.stopPropagation(); marcarSigilo(b, true, e.currentTarget, depois); } }, "Entregador não pode saber ainda");
   async function gerarMensagem(b, extra = {}) {
     try { await App.mensagens.carregar(); } catch (e) { return toast(msgErro(e)); }
+    if (b.sigilo) return abrirSigilo(b);
     const { chave, v } = varsMensagem(b, extra);
     App.mensagens.abrir(chave, v);
   }
   // 009z4 (LG-3): mensagem a partir da tratativa; depois de copiar, "Contato feito: concluir a tratativa"
   async function mensagemTratativa(b, tarefa) {
     try { await App.mensagens.carregar(); } catch (e) { return toast(msgErro(e)); }
+    if (b.sigilo) return abrirSigilo(b);
     const { chave, v } = varsMensagem(b);
     // 0.1.7: na preventiva, a mensagem pede para o entregador procurar o responsável: o contato ainda não foi feito
     App.mensagens.abrir(tarefa.tipo === "leves_acumuladas" ? "leve" : chave, v, null, b.preventiva ? {} : { depois: { rotulo: "Contato feito: concluir a tratativa",
@@ -144,7 +172,7 @@
       + (b.tarefa?.atrasada ? " atrasada" : "") + (b.tarefa?.status === "pendente" && b.tarefa.previsao && new Date(b.tarefa.previsao) < Date.now() ? " previsao-passou" : "") + (destacado ? " destaque" : "");
     return el("article", { class: classe, "data-id": b.id },
       el("div", { class: "head" },
-        el("span", { class: "name" }, linkFicha(b), App.u.copiavel(b.id_app, "ID " + b.id_app), pillSit(sit), b.leve ? el("span", { class: "tag", text: "LEVE" }) : null, destacado ? el("span", { class: "tag", text: "RECÉM-REGISTRADO" }) : null),
+        el("span", { class: "name" }, linkFicha(b), App.u.copiavel(b.id_app, "ID " + b.id_app), pillSit(sit), b.leve ? el("span", { class: "tag", text: "LEVE" }) : null, etiquetaSigilo(b), destacado ? el("span", { class: "tag", text: "RECÉM-REGISTRADO" }) : null),
         el("span", { class: "espera" + (sit === "bloqueado" ? "" : " velho"), text: sit === "bloqueado" ? `libera em ${falta(b.fim)}` : sit === "encerramento" ? "definitivo" : "" })),
       el("dl", { class: "fields" },
         fld(b.leve ? "Infração leve" : "Infração", b.infracao),
@@ -171,6 +199,7 @@
         el("button", { class: "btn link", type: "button", onclick: () => abrirFicha(b.id_app) }, "Consultar entregador"),
         botaoAnexos(b),
         podeCorrigir(b) ? el("button", { class: "btn link", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir dados") : null,
+        botaoSigilo(b),
         el("span", { class: "spacer" }),
         staff() && (sit === "bloqueado" || sit === "encerramento") ? el("button", { class: "btn quiet small", type: "button", onclick: () => abrir(b.id, "liberar") }, sit === "encerramento" ? "Reverter encerramento…" : "Liberar antes do prazo…") : null) : null,
       cx ? caixa(b, cx) : null);
@@ -185,7 +214,7 @@
       ? el("button", { class: "alerta-revisar", type: "button", title: "Revisar: " + b.revisar, onclick: (e) => { e.stopPropagation(); abrirCorrecao(b); } }, txt + " ›")
       : el("span", { class: "alerta-revisar", title: b.revisar, text: txt });
   }
-  const EVB = { registrado: "Registrado", liberado_antes: "Liberado antes do prazo", tratativa_concluida: "Tratativa realizada", corrigido: "Dados corrigidos", revisado: "Marcado como revisado", realocada: "Tratativa realocada", pendencia_resolvida: "Pendência resolvida" };
+  const EVB = { registrado: "Registrado", liberado_antes: "Liberado antes do prazo", tratativa_concluida: "Tratativa realizada", corrigido: "Dados corrigidos", revisado: "Marcado como revisado", realocada: "Tratativa realocada", pendencia_resolvida: "Pendência resolvida", sigilo_marcado: "Marcado: o entregador ainda não pode saber", sigilo_desmarcado: "Liberada a mensagem ao entregador" };
   function opcoesCidade(atual) {
     const nomes = (B.regras?.cidades || []).filter((c) => c.ativa || c.nome === atual).map((c) => c.nome);
     return [el("option", { value: "", text: atual ? "Escolha a cidade" : "Sem cidade (escolha uma, se souber)" }), ...nomes.map((n) => el("option", { value: n, text: n }))];
@@ -528,13 +557,15 @@
     const menu = App.menuAcoes ? App.menuAcoes(nome, [
       [B.tratAberta === t.id ? "Fechar os detalhes" : "Detalhes", abrir],
       pend && mod() && t.tipo !== "completar_dados" ? ["Realocar", () => realocar(t, b)] : null,
+      // 0.8.1: o mesmo botão de marcar/desmarcar do cartão
+      botaoSigilo(b) ? [b.sigilo ? "Entregador já pode saber" : "Entregador não pode saber ainda", () => marcarSigilo(b, !b.sigilo, null, () => renderTratativas())] : null,
       ["Ver a ficha", () => abrirFicha(b.id_app)]]) : el("button", { class: "btn small", type: "button", onclick: abrir }, "Detalhes");
     return el("tr", { class: "trat-tr" + (B.tratAberta === t.id ? " aberta" : ""), "data-tarefa": t.id },
       el("td", { class: "trat-pos", text: String(pos) }),
       el("td", { class: "trat-nome" }, el("button", { type: "button", class: "link-ficha", onclick: () => abrirFicha(b.id_app) }, nome),
         b.id_app ? App.u.copiavel(b.id_app, "ID") : null),
       el("td", { class: "trat-inf", "data-r": "Infração" }, el("span", { text: [App.u.restricao(b.infracao || TAREFA[t.tipo] || ""), vez].filter(Boolean).join(" · ") }),
-        etq ? el("span", { class: "etq-trat " + etq[0], text: etq[1] }) : null),
+        etq ? el("span", { class: "etq-trat " + etq[0], text: etq[1] }) : null, etiquetaSigilo(b)),
       el("td", { "data-r": "Cidade" }, b.cidade || "Sem cidade", daSua ? el("span", { class: "tag sua-cidade", text: "sua cidade" }) : null),
       el("td", { "data-r": pend ? "Com quem" : "Resolvida por", class: "trat-quem" }, quem, !pend && t.nota ? el("span", { class: "meta trat-nota", text: t.nota }) : null),
       el("td", { class: "num", "data-r": "Termina" }, t.tipo === "completar_dados" ? el("span", { class: "meta", text: "—" }) : terminaTxt(b)),
@@ -760,6 +791,11 @@
         p_comentario: v.com || null, p_agravante: !!(B.agravante && B.previa?.agravante), p_solucionado: B.previa?.pendencia ? B.solucionado : null });
       B.agravante = false; B.solucionado = null;
       B.resultado = { ...r, nome: r.nome || v.nome || B.previa?.nome_conhecido || `ID ${v.id}`, cidade: r.cidade || v.cidade || B.previa?.cidade_conhecida || "", infracao: todasInfracoes().find((i) => String(i.id) === v.inf)?.nome, responsavel: respDaCidade(r.cidade || v.cidade || B.previa?.cidade_conhecida) };
+      // 0.8.1: "o entregador não pode saber ainda" (marcada depois de gravar; se falhar, avisa e a restrição fica sem a marca)
+      if ($("#bq-sigilo").checked && r.id) {
+        try { await rpc("marcar_sigilo_restricao", { p_bloqueio: r.id, p_marcar: true }); B.resultado.sigilo = true; B.resultado.observacao = v.obs || null; }
+        catch (e) { toast("Restrição registrada, mas a marca “não pode saber ainda” não foi salva: " + msgErro(e)); }
+      }
       const cidade = v.cidade;
       $("#bq-form").reset(); $("#bq-cidade").value = cidade;
       B.previa = null;
@@ -1174,7 +1210,7 @@
   ].forEach((s) => $(s).addEventListener("input", render));
   ["#bq-q-hist", "#bq-hist-sit", "#bq-hist-cidade", "#bq-hist-inf", "#bq-hist-quem", "#bq-hist-tipo", "#bq-hist-meus"].forEach((s) => $(s).addEventListener("input", filtrarHist));
 
-  App.bloqueios = { aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
+  App.bloqueios = { aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),

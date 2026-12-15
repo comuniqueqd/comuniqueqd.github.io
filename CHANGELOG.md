@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.1 (15/12/2026)
+
+Banco: `supabase/v0.8.1-entregador-nao-sabe.sql` (pode rodar de novo).
+
+- **O entregador ainda não sabe** (pedido do usuário): caixinha "O entregador não pode saber da restrição ainda" na Nova restrição e nas duas telas da restrição preventiva (Atendimento e Tarefas para hoje), e o botão "Entregador não pode saber ainda" / "Entregador já pode saber" na restrição (Histórico, Com restrição agora, Tratativas pelo menu Ações, Atendimento e tela inicial). Com a marca, todo "Gerar mensagem" (e Mensagens prontas escolhendo o entregador) mostra "ATENÇÃO: VERIFICAR COM O RESPONSÁVEL ANTES DE ENVIAR MENSAGEM (observação)", e a restrição ganha a etiqueta "Entregador ainda não sabe". Marcar: todos que registram restrições; desmarcar: monitorador, moderador ou quem marcou. `bloqueios.sigilo`/`sigilo_por`/`sigilo_por_nome`/`sigilo_em`, `marcar_sigilo_restricao(p_bloqueio, p_marcar)`, eventos `sigilo_marcado`/`sigilo_desmarcado` (avisam como os outros), `json_bloqueio` com `sigilo` e `pode_tirar_sigilo`.
+
 ## 0.8.0 (15/12/2026)
 
 Banco: `supabase/v0.8.0-semana-segunda.sql` (pode rodar de novo).

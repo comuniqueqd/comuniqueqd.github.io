@@ -2517,3 +2517,7 @@ tr.falta td { background: var(--warn-soft); }
 .reg-lista.um-tipo > li { grid-template-columns: auto minmax(0, 1fr) auto; }
 .reg-tipo { margin: 0 0 var(--s1); font-size: 13px; }
 @media (max-width: 560px) { .reg-lista.um-tipo > li > :nth-child(3) { grid-column: auto; } }
+
+/* 0.8.1: restrição que o entregador ainda não pode saber */
+.tag.sigilo { background: var(--warn-soft); color: var(--warn); margin-left: 6px; }
+.sigilo-caixa .hint { display: block; }

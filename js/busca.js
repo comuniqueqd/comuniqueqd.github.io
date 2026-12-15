@@ -118,12 +118,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.7.0";
+  const VERSAO = "0.8.1";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.8.1", tema: "O entregador ainda não sabe", itens: [
+      ["Segure a mensagem da restrição", "Ao registrar uma restrição, marque “O entregador não pode saber da restrição ainda”. Também dá para marcar depois, na restrição. Com a marca, Gerar mensagem mostra um aviso para falar com o responsável antes, com a observação entre parênteses.", 'nav.modulos a[data-grupo="entregadores"]'],
+      ["Quem tira a marca", "Qualquer pessoa que registra restrições pode marcar. Tirar a marca (Entregador já pode saber) fica com monitorador, moderador ou quem marcou."],
+    ] },
     { versao: "0.8.0", tema: "Semana de segunda", itens: [
-      ["A semana começa na segunda", "Em todas as telas a semana vai de segunda a domingo: Calendário, planejamento da semana, Análises, Resumo semanal, metas e parceiros.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["A semana começa na segunda", "Em todas as telas a semana vai de segunda a domingo: Calendário, planejamento da semana, Análises, Resumo semanal, metas e parceiros."],
       ["Ativos com a última semana com dados", "No detalhe do dia, quando a semana ainda não tem entregas (os dados chegam com um dia de atraso), Ativos mostra a última semana com dados e diz quais dias."],
       ["Começaram a rodar com 20 dias", "O quadro mostra quem fez a primeira entrega nos últimos 20 dias; cada entregador sai da lista quando completa 20 dias de entregas."],
       ["Entregadores novos mais claros", "Com o tempo até associar abaixo de 1,5 min, o quadro diz que dá para melhorar, e não que falta gente. O número de aprovações fica como referência."],

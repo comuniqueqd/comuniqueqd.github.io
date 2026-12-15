@@ -302,7 +302,8 @@
   async function abrirMensagem(chave, vars, titulo, opcoes = {}) {
     let d;
     try { await carregarMensagens(); } catch (e) { return toast(msgErro(e)); }
-    const mod = M.dados.modelos.find((m) => m.chave === chave);
+    // 0.8.1: opcoes.texto = texto pronto no lugar do modelo (restrição que o entregador ainda não pode saber)
+    const mod = opcoes.texto != null ? { titulo: titulo || "Mensagem", texto: opcoes.texto, tipo: "aviso_sigilo" } : M.dados.modelos.find((m) => m.chave === chave);
     if (!mod) return toast("Modelo de mensagem não encontrado.");
     const v = { meu_nome: primeiroNome(S.me?.nome), leves_limite: M.dados.leves?.limite, leves_janela: M.dados.leves?.janela_dias, ...vars };
     const area = el("textarea", { rows: 12, class: "msg-texto" });
@@ -389,7 +390,8 @@
       document.querySelectorAll("[data-msg-campo]").forEach((x) => (x.hidden = true));
       const { v } = App.bloqueios.varsMensagem(M.bloqueio);
       const mb = livres.find((m) => tipoDe(m) === M.tipo);
-      if (refazer && mb) $("#fe-msg-texto").value = preencher(mb.texto, { meu_nome: primeiroNome(S.me?.nome), leves_limite: D.leves?.limite, leves_janela: D.leves?.janela_dias, ...v });
+      if (refazer && mb) $("#fe-msg-texto").value = M.bloqueio.sigilo && App.bloqueios.avisoSigilo ? App.bloqueios.avisoSigilo(M.bloqueio)   // 0.8.1
+        : preencher(mb.texto, { meu_nome: primeiroNome(S.me?.nome), leves_limite: D.leves?.limite, leves_janela: D.leves?.janela_dias, ...v });
       return renderListas(D);
     }
     // infrações para os modelos de bloqueio (a leve só mostra as leves, os outros só as normais)

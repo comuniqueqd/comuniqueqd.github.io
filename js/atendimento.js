@@ -109,6 +109,7 @@
     const sem = el("p", { class: "meta" });
     const erro = el("p", { class: "err", hidden: true, role: "alert" });
     const enviar = el("button", { class: "btn primary", type: "submit" }, "Registrar restrição preventiva");
+    const sigilo = App.bloqueios?.caixaSigilo ? App.bloqueios.caixaSigilo("atd-prev-sigilo") : null;   // 0.8.1
     let semResp = false;
     const contato = async () => {
       semResp = false; enviar.disabled = false;
@@ -130,7 +131,7 @@
         const r = await rpc("registrar_restricao_preventiva", { p_id_app: A.id, p_cidade: cidade.value, p_observacao: obs.value.trim() || null });
         toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). A tratativa foi para ${r.responsavel?.nome || "o responsável pela cidade"}.`);
         A.em = 0; devolver();
-        const b = r.bloqueio;
+        const b = r.bloqueio && App.bloqueios?.aplicarSigilo ? await App.bloqueios.aplicarSigilo(r.bloqueio, !!sigilo?.querySelector("input").checked) : r.bloqueio;
         if (b && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem({ ...b, nome: b.nome || r.nome });
         carregar().then(render);
       } catch (e) { erro.textContent = msgErro(e); erro.hidden = false; enviar.disabled = false; }
@@ -138,7 +139,7 @@
       el("p", { class: "sub", style: "margin:0", text: "Para quem está passando do tempo nas entregas. Não tem prazo e conta como uma ocorrência de atraso. Quem libera é o responsável pela cidade, depois de conversar com o entregador." }),
       el("label", { for: "atd-prev-cidade" }, el("span", {}, "Cidade ", el("span", { class: "req", text: "*" })), cidade),
       el("label", { for: "atd-prev-obs" }, el("span", {}, "Observação"), obs),
-      sem, erro, el("div", { class: "actions" }, enviar));
+      sigilo, sem, erro, el("div", { class: "actions" }, enviar));
   }
 
   // ---------- 1. Qual o ID? ----------
@@ -221,6 +222,7 @@
     const staffAtiv = ["moderador", "monitorador"].includes(S.me?.papel);
     const acoes = [
       rest && App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(rest), "btn small primary") : null,
+      rest && App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(rest, () => renderEntregador(), "btn small") : null,   // 0.8.1
       (naBase || nome) && App.abrirFicha ? btn("Ver o perfil", () => App.abrirFicha(A.id), naBase && !rest ? "btn small primary" : "btn small") : null,
       c?.status === "aguardando_contato" ? btn("Reenviou", () => { A.perguntaReenvio = true; renderEntregador(); $("#atd-mudou")?.focus(); }, "btn small verde") : null,
       c?.status === "aguardando_contato" && staffAtiv && App.decidirCadastro?.encerrar
@@ -274,12 +276,14 @@
       el("div", { class: "atd-rest-filtros" }, busca, cidades.length > 1 ? el("div", { class: "pilulas" }, pilula("", "Todas"), ...cidades.map((c) => pilula(c, c))) : null),
       lista.length ? el("ul", { class: "atd-lista" }, ...lista.slice(0, R.lim).map((x) => el("li", {},
         el("div", {}, btn(x.dados_pendentes || !x.nome ? "ID " + x.id_app : x.nome, () => usarId(x.id_app), "link-ficha"),
+          App.bloqueios?.etiquetaSigilo ? App.bloqueios.etiquetaSigilo(x) : null,
           el("div", { class: "meta", text: x.preventiva
             ? [x.cidade, App.bloqueios?.aguardando ? App.bloqueios.aguardando(x) : "aguardando contato", "desde " + dt(x.inicio).slice(0, 5)].filter(Boolean).join(" · ")
             : [x.cidade, x.infracao, x.fim ? `termina em ${termina(x.fim)}` : "sem prazo"].filter(Boolean).join(" · ") })),
         el("div", { class: "actions" },
           App.bloqueios?.gerarMensagem ? btn("Gerar mensagem", () => App.bloqueios.gerarMensagem(x)) : null,
           App.copiarId ? App.copiarId(x.id_app) : null,
+          App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(x, () => renderRestricoes(), "btn small") : null,
           App.abrirFicha ? btn("Ver a ficha", () => App.abrirFicha(x.id_app)) : null))))
         : el("p", { class: "meta", text: doTipo.length ? "Ninguém com esse filtro." : tipo === "prev" ? "Ninguém com restrição preventiva agora." : "Ninguém com restrição com prazo agora." }),
       ...(lista.length > R.lim ? [btn(`Mostrar mais ${Math.min(5, lista.length - R.lim)}`, () => { R.lim += 5; renderRestricoes(); }, "btn small link")] : []));

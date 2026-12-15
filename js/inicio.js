@@ -771,7 +771,8 @@
       const r = await App.u.rpc("registrar_restricao_preventiva", { p_id_app: P.id.trim(), p_cidade: P.cidade || null, p_observacao: P.obs || null });
       App.u.toast(`Restrição preventiva registrada (${r.ocorrencia}ª vez). Termina quando o entregador falar com ${r.responsavel?.nome || "o responsável"}, que recebe a tratativa.`);
       H.prev = null; H.em = 0;
-      if (r.bloqueio && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem(r.bloqueio);
+      const b = r.bloqueio && App.bloqueios?.aplicarSigilo ? await App.bloqueios.aplicarSigilo(r.bloqueio, !!P.sigilo) : r.bloqueio;   // 0.8.1
+      if (b && App.bloqueios?.gerarMensagem) App.bloqueios.gerarMensagem(b);
       App.carregar();
     } catch (e) { btn.disabled = false; App.u.toast(App.u.msgErro(e)); }
   }
@@ -793,12 +794,13 @@
     const linha = (b, k) => {
       const p = pend(b);
       return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
-        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }),
+        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }), App.bloqueios?.etiquetaSigilo?.(b) || null,
           el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, ""),
             b.ocorrencia ? `${b.ocorrencia}ª vez` : null, p ? null : "tratativa resolvida"].filter(Boolean).join(" · ") }),
           el("div", { class: "hoje-acoes" },
             ...[App.bloqueios ? btnH("Gerar mensagem", () => (p ? App.bloqueios.mensagemTratativa(b, b.tarefa) : App.bloqueios.gerarMensagem(b))) : null,
               copiarId(b.id_app),
+              App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(b, () => App.render(), "btn small") : null,
               p && App.bloqueios?.concluir ? el("span", { class: "hoje-feito" }, btnH("Resolver", async (e) => { if (await App.bloqueios.concluir(b.tarefa.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true)) : null].filter(Boolean))),
         el("span", { class: "hoje-imp cinza", text: b.fim ? "termina " + quando(b.fim) : "" }));
     };
@@ -806,9 +808,10 @@
       const lib = H.liberando === b.id;
       const campo = lib ? el("input", { type: "text", class: "hoje-lib-txt", maxlength: "300", "aria-label": "O que foi conversado", placeholder: "Ex.: falou comigo e vai aceitar pedidos mais perto" }) : null;
       return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
-        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }),
+        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }), App.bloqueios?.etiquetaSigilo?.(b) || null,
           el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, `${App.bloqueios?.aguardando ? App.bloqueios.aguardando(b) : "aguardando contato"} · desde ${quando(b.inicio)}`, b.ocorrencia ? `${b.ocorrencia}ª vez` : null].filter(Boolean).join(" · ") }),
           el("div", { class: "hoje-acoes" }, ...[App.bloqueios ? btnH("Gerar mensagem", () => App.bloqueios.gerarMensagem(b)) : null, copiarId(b.id_app),
+            App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(b, () => App.render(), "btn small") : null,
             staff && !lib ? btnH("Liberar", () => { H.liberando = b.id; App.render(); requestAnimationFrame(() => document.querySelector(".hoje-lib-txt")?.focus()); }, true) : null].filter(Boolean)),
           lib ? el("div", { class: "hoje-lib protege-foco" }, el("label", {}, "O que foi conversado", campo),
             el("div", { class: "hoje-acoes" }, btnH("Cancelar", () => { H.liberando = null; App.render(); }), btnH("Confirmar", (e) => liberarPreventiva(b, campo.value, e.currentTarget), true))) : null));
@@ -856,6 +859,7 @@
     const nomeResp = resp?.nome;
     out.push(el("div", { class: "hoje-prev-form protege-foco" },
       el("label", {}, "ID do entregador", id), el("label", {}, "Observação (vai junto no registro)", obs),
+      App.bloqueios?.caixaSigilo ? App.bloqueios.caixaSigilo("hoje-prev-sigilo", !!H.prev?.sigilo, (e) => { if (H.prev) H.prev.sigilo = e.target.checked; }) : null,
       el("p", { class: "hoje-prev-sem" }, cidF
         ? `Sem prazo: termina quando o entregador falar com ${nomeResp || "o responsável"}, responsável por ${nomeCidade(cidF)}.`
         : "Sem prazo: termina quando o entregador falar com o responsável da cidade dele."),

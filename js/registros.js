@@ -4,7 +4,8 @@
   "use strict";
   // 009y2 (AP-13): o banco devolve o código do evento quando não conhece o verbo; a tela nunca mostra o código
   const VERBOS = { pendencia_resolvida: "resolveu a pendência de", editado: "alterou os dados do cadastro de", revisado: "conferiu os dados de",
-    corrigido: "corrigiu os dados de", tratativa_concluida: "concluiu a tratativa de", encerrado: "encerrou o cadastro de" };
+    corrigido: "corrigiu os dados de", tratativa_concluida: "concluiu a tratativa de", encerrado: "encerrou o cadastro de",
+    sigilo_marcado: "marcou que ainda não pode saber da restrição:", sigilo_desmarcado: "liberou a mensagem da restrição de" };
   const acaoTexto = (a) => (/^[a-z]+(_[a-z]+)+$|^[a-z]+$/.test(a || "") ? VERBOS[a] || "atualizou o registro de" : a);
   const App = window.App;
   const { $, el, vazio, carregandoEl, rpc, msgErro } = App.u;
