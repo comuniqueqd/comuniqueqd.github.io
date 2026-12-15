@@ -141,11 +141,19 @@
 
   // ---------- citar no planejamento ----------
   function citado(q) { return semana() ? (S.dados?.sem?.semana?.citados || []).find((c) => c.da_semana && c.quadro === q) : (plano()?.citados || []).find((c) => c.quadro === q); }
+  // 0.8.4 (pedido do usuário): a frase citada começa dizendo o que está sendo feito com o quadro
+  const ABRE = { jatemos: "Utilizando no planejamento o que já temos", movimento: "Visualizando o movimento da cidade",
+    previsao: "Utilizando no planejamento a previsão", ativos: "Visualizando os entregadores ativos na semana",
+    comecaram: "Trabalhando no engajamento dos novos entregadores", novos: "Trabalhando na entrada de entregadores novos",
+    tarefas: "Trabalhando nas tarefas agendadas" };
+  const comAbertura = (quadro, f) => (!f || !ABRE[quadro] || /^(Visualizando|Trabalhando|Utilizando)\b/.test(f) ? f
+    : `${ABRE[quadro]}: ${/^[A-ZÀ-Ú][a-zà-ú]/.test(f) ? f[0].toLowerCase() + f.slice(1) : f}`);
   function citarBtn(quadro, montar) {
     if (!pode()) return null;
     const on = !!citado(quadro);
     const b = el("button", { class: "btn small cd-citar", type: "button", "aria-pressed": String(on), onclick: () => {
       const dados = on ? null : montar();
+      if (dados) dados[0] = comAbertura(quadro, dados[0]);
       escrever(() => rpc("citar_no_planejamento", { p_cidade: S.d.cidade, p_dia: S.x.dia, p_quadro: quadro, p_frase: dados?.[0] ?? null, p_numeros: dados?.[1] ?? null, p_citar: !on, p_semana: semana() }),
         on ? "Tirei do planejamento." : `Citado no planejamento da semana${semana() ? "" : ` de ${ddmm(semanaDe(S.x.dia))}`}.`);
     } }, App.ic("citar"), el("span", { text: on ? "Citado no planejamento" : "Citar no planejamento" }));

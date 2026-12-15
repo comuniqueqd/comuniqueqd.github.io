@@ -1712,6 +1712,8 @@ try {
     // citar o quadro Previsão
     await m.click("#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar");
     ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado no planejamento')"), "0.5.0: Citar vira Citado no planejamento");
+    { const f = (await dc.query("select frase from planejamento_citados where quadro = 'previsao' order by em desc limit 1")).rows[0]?.frase || "";
+      ok(/^Utilizando no planejamento a previsão: /.test(f), "0.8.4: a frase citada começa dizendo o que está sendo feito: " + f); }
     if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar")) { // 0.8.4: a frase do quadro Bons para combinar
       await m.click("#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar");
       await esperar(m, "#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar[aria-pressed=true]");
