@@ -127,6 +127,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.7.3-entregadores-pel
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.0-semana-segunda.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.1-entregador-nao-sabe.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.2-resolver-preventiva.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.3-sla-comecaram.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1743,6 +1744,15 @@ try {
     await m.click("#cd-plano button:text-is('Salvar planejamento')");
     ok(await esperar(m, "#cd-resumo .cd-rs-nums") && /Combinados/.test(await texto(m, "#cd-resumo .cd-rs-nums")), "0.5.0: Salvar mostra o resumo do planejamento");
     ok(await esperar(m, "#cd-resumo .cd-chip:has-text('Previsão para o dia')"), "0.5.0: o quadro citado aparece em Trabalhado para esse dia");
+    { // 0.8.3: no resumo, Repetir amanhã nos combinados e em Trabalhado para esse dia
+      ok(await m.isVisible("#cd-resumo .cd-conv-l button:text-is('Repetir amanhã')"), "0.8.3: o resumo tem Repetir amanhã em cada combinado");
+      const c0 = (await dc.query("select cidade, dia from planejamento_citados where quadro = 'previsao' and not da_semana order by em desc limit 1")).rows[0];
+      await m.click("#cd-resumo .cd-trab-cab button:text-is('Repetir amanhã')");
+      ok(await esperar(m, "#toast:has-text('também em')"), "0.8.3: Repetir amanhã em Trabalhado avisa");
+      const r = (await dc.query("select frase from planejamento_citados where cidade = $1 and dia = $2::date + 1 and quadro = 'previsao'", [c0.cidade, c0.dia])).rows[0];
+      ok(!!r?.frase, "0.8.3: o dia seguinte ganha o quadro citado");
+      await dc.query("delete from planejamento_citados where cidade = $1 and dia = $2::date + 1", [c0.cidade, c0.dia]);
+    }
     await m.click("#cd-resumo .cd-chip:has-text('Previsão para o dia')");
     ok(await esperar(m, "#cd-resumo .cd-cita dl dt"), "0.5.0: clicar no quadro citado mostra a frase e os números");
     ok(!(await m.$("#cd-resumo .cd-onde")), "0.7.1: o resumo não mostra mais Onde este planejamento aparece");

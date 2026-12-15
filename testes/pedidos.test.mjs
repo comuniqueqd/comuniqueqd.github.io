@@ -55,6 +55,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.2-aumentar-missao.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.3-entregadores-pelo-servico.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.0-semana-segunda.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.3-sla-comecaram.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1328,6 +1329,9 @@ await t("0.8.0: semana começa na segunda; Ativos cai na última semana com dado
   await novo("r80d", 5, 8);     // 1ª há 8 dias (o último dado): fica
   const e = await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d });
   igual(e.comecaram.map((x) => x.id).sort(), ["r80a", "r80b", "r80d"], "só quem fez a 1ª entrega há até 20 dias");
+  await db.query("update pedidos_resumo_entregador set atraso = 1 where cidade = $1 and chave = 'r80a'", [cid]);
+  { const e2 = await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d });
+    igual(e2.comecaram.filter((x) => x.id !== "r80c").map((x) => [x.id, Number(x.sla)]).sort(), [["r80a", 50], ["r80b", 100], ["r80d", 100]], "0.8.3: Começaram a rodar traz o SLA (2 entregas, 1 atrasada = 50%)"); }
   const ini = (await um("select to_char(inicio_semana(hoje_brasilia() - 8), 'YYYY-MM-DD') d")).d;
   igual(e.semana_de, ini, "Ativos: a semana do último dado, não a atual");
   verdade(e.ativos.some((x) => x.id === "r80d"), "quem entregou no último dia aparece em Ativos");

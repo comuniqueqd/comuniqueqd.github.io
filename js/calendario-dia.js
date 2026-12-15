@@ -447,10 +447,11 @@
     return el("div", { class: "cd-bloco", "data-quadro": "comecaram" },
       el("h4", { class: "cd-tit-citar" }, "Começaram a rodar", citarBtn("comecaram", () => [
         `${plural(C.length, "entregador começou", "entregadores começaram")} a rodar nos últimos 20 dias${C.length ? ` (${C.slice(0, 3).map((c) => c.nome || c.id).join(", ")})` : ""}${sem ? ` e ${plural(sem, "aprovado ainda não fez", "aprovados ainda não fizeram")} a 1ª entrega` : ""}: chamar os novos para o horário de atenção e acompanhar a 2ª semana.`,
-        [...C.slice(0, 5).map((c) => [c.nome || c.id, `${plural(c.entregas, "entrega", "entregas")} · 1ª em ${c.primeira ? ddmm(c.primeira) : "—"}`]), ["Ainda sem a 1ª entrega", plural(sem, "aprovado", "aprovados")]]])),
+        [...C.slice(0, 5).map((c) => [c.nome || c.id, `${c.sla != null ? `SLA ${fmt(c.sla, 0)}% · ` : ""}${plural(c.entregas, "entrega", "entregas")} · 1ª em ${c.primeira ? ddmm(c.primeira) : "—"}`]), ["Ainda sem a 1ª entrega", plural(sem, "aprovado", "aprovados")]]])),
       C.length ? el("ul", { class: "cd-lista" }, V.map((c) => el("li", { class: "cd-item" },
         el("div", { class: "l1" }, el("b", { text: c.nome || c.id }), el("span", { class: "meta", text: c.id })),
-        el("span", { class: "meta", text: `${plural(c.entregas, "entrega", "entregas")} · 1ª entrega em ${c.primeira ? ddmm(c.primeira) : "—"}${c.aprovado_em ? ` · aprovado em ${App.u.dia(diaDe(c.aprovado_em))}` : ""}` }),
+        el("span", { class: "meta" }, c.sla != null ? el("b", { class: "cd-sla-n " + (c.sla >= 90 ? "ok" : c.sla >= 80 ? "warn" : "bad"), text: `SLA ${fmt(c.sla, 0)}%` }) : null, c.sla != null ? " · " : null,
+          `${plural(c.entregas, "entrega", "entregas")} · 1ª entrega em ${c.primeira ? ddmm(c.primeira) : "—"}${c.aprovado_em ? ` · aprovado em ${App.u.dia(diaDe(c.aprovado_em))}` : ""}`),
         el("div", { class: "acs" },
           semana() ? null : el("button", { class: "btn primary small", type: "button", onclick: () => abrirCombinar(c.id, c.nome, ["noite"]) }, "Combinar"),
           el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato"))))) :
@@ -651,7 +652,7 @@
     try {
       for (const dia of dias) {
         const p = await rpc("planejamento_do_dia", { p_cidade: S.d.cidade, p_dia: dia });
-        if ((p?.combinados || []).some((x) => x.id_app === c.id_app)) { ja++; continue; }
+        if ((p?.plano?.combinados || []).some((x) => x.id_app === c.id_app)) { ja++; continue; }
         await rpc("combinar_entregador", { p_cidade: S.d.cidade, p_dia: dia, p_id_app: c.id_app, p_turno: c.turno || "outro", p_de: c.de, p_ate: c.ate,
           p_valor: c.valor ?? null, p_forma: c.valor != null ? c.forma : null });
         feitos++;
@@ -659,6 +660,21 @@
       const ate = dias.length > 1 ? `até ${diaCurto(dias[dias.length - 1])}` : diaCurto(dias[0]);
       toast(feitos ? `Combinado repetido ${dias.length > 1 ? `em ${plural(feitos, "dia", "dias")}, ${ate}` : `para ${ate}`}${ja ? ` (${plural(ja, "dia já tinha", "dias já tinham")} esse combinado)` : ""}.`
         : `${dias.length > 1 ? "Todos esses dias já têm" : `${cap(ate)} já tem`} esse combinado.`);
+      S.ctx.recarregar?.();
+    } catch (e) { toast(msgErro(e)); }
+    btn.disabled = false;
+  }
+
+  // 0.8.3: cita no dia seguinte os mesmos quadros (frase e números de hoje); não mexe no que o dia seguinte já citou
+  async function repetirCitados(cit, btn) {
+    const dia = somaDias(S.x.dia, 1);
+    btn.disabled = true;
+    try {
+      const p = await rpc("planejamento_do_dia", { p_cidade: S.d.cidade, p_dia: dia });
+      const ja = new Set((p?.plano?.citados || []).map((x) => x.quadro));
+      const novos = cit.filter((c) => !ja.has(c.quadro));
+      for (const c of novos) await rpc("citar_no_planejamento", { p_cidade: S.d.cidade, p_dia: dia, p_quadro: c.quadro, p_frase: c.frase, p_numeros: c.numeros || [], p_citar: true, p_semana: false });
+      toast(novos.length ? `${plural(novos.length, "quadro citado", "quadros citados")} também em ${diaCurto(dia)}.` : `${cap(diaCurto(dia))} já tem esses quadros citados.`);
       S.ctx.recarregar?.();
     } catch (e) { toast(msgErro(e)); }
     btn.disabled = false;
@@ -1005,6 +1021,7 @@
       try { navigator.clipboard.writeText(t); toast("Resumo copiado."); } catch { toast("Não consegui copiar."); }
     };
     const planeja = pode();
+    const repete = planeja && !pl().passou;   // 0.8.3: repetir combinados e quadros citados em outros dias
     return el("section", { class: "panel cd-resumo", id: "cd-resumo", tabindex: "-1", "aria-label": "Resumo do planejamento" },
       el("div", { class: "cd-cab" }, el("h3", { text: `${planeja || !pl().passou ? "Resumo do planejamento" : "Planejamento"} · ${diaCurto(S.x.dia).replace(/^./, (c) => c.toUpperCase())}` }),
         el("span", { class: `pill ${S.x.nivel >= 3 ? "bad" : S.x.nivel >= 1 ? "warn" : "ok"}`, text: `${nivelTxt(S.x.nivel)} · ${plural(S.x.pontos, "ponto", "pontos")}` }),
@@ -1022,8 +1039,12 @@
         cs.length ? el("ul", { class: "cd-conv-l" }, cs.map((c) => el("li", {},
           el("span", {}, el("b", { text: c.nome || c.id_app }), c.com_valor ? el("span", { class: "cd-moeda", title: "Combinado com valor" }, App.ic("moeda", { rotulo: "combinado com valor" })) : null),
           el("span", { class: "meta", text: faixa(c.de, c.ate) }),
-          el("span", { class: "cd-cobre " + (COBRE[c.cobre]?.[1] || ""), text: p.atencao_de != null ? COBRE[c.cobre]?.[0] || "" : "" })))) : el("ul", { class: "cd-vazio-l" }, el("li", { text: "Nenhum entregador combinado ainda." }))),
-      el("div", { class: "cd-trab" }, el("span", { class: "cd-trab-rot", text: "Trabalhado para esse dia" }),
+          el("span", { class: "cd-cobre " + (COBRE[c.cobre]?.[1] || ""), text: p.atencao_de != null ? COBRE[c.cobre]?.[0] || "" : "" }),
+          repete ? el("span", { class: "acs cd-rep" },
+            el("button", { class: "btn small", type: "button", onclick: (e) => repetirCombinado(c, [somaDias(S.x.dia, 1)], e.currentTarget) }, "Repetir amanhã"),
+            restoSemana().length > 1 ? el("button", { class: "btn small", type: "button", onclick: (e) => repetirCombinado(c, restoSemana(), e.currentTarget) }, "Repetir na semana") : null) : null))) : el("ul", { class: "cd-vazio-l" }, el("li", { text: "Nenhum entregador combinado ainda." }))),
+      el("div", { class: "cd-trab" }, el("div", { class: "cd-trab-cab" }, el("span", { class: "cd-trab-rot", text: "Trabalhado para esse dia" }),
+        repete && cit.length ? el("button", { class: "btn small", type: "button", onclick: (e) => repetirCitados(cit, e.currentTarget) }, "Repetir amanhã") : null),
         cit.length ? [el("div", { class: "cd-chips" }, cit.map((c, i) => el("button", { type: "button", class: "cd-chip", "aria-expanded": String(i === S.ui.trab), onclick: () => { S.ui.trab = S.ui.trab === i ? -1 : i; pintar(); } },
           App.ic("citar"), QUADROS[c.quadro] || c.quadro))),
           aberta ? el("div", { class: "cd-cita" }, el("p", { text: aberta.frase }),

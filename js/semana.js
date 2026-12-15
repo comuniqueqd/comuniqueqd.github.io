@@ -246,7 +246,8 @@
     return el("div", { class: "wk-n wk-mot" }, el("span", { text: "Maiores motivos dos atrasos" }),
       el("b", { text: !m || m.carregando ? "…" : l.length ? CAUSA[l[0].causa] || l[0].causa : "—" }),
       !m || m.carregando ? el("em", { text: "carregando" }) : m.erro ? el("em", { text: "não deu para carregar agora" })
-        : l.length ? el("ol", { class: "wk-mot-l" }, l.map((x) => el("li", {}, el("span", { text: CAUSA[x.causa] || x.causa }), el("small", { text: `${u.plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}%` }))))
+        : l.length ? el("ul", { class: "wk-mot-l" }, el("li", { text: `${n1(l[0].pct)}% dos atrasos nas últimas 4 semanas` }),
+            l.slice(1).map((x, i) => el("li", { text: `${i + 2}º ${CAUSA[x.causa] || x.causa} · ${n1(x.pct)}%` })))
         : el("em", { text: "nenhum atraso nas últimas 4 semanas" }));
   }
   function planejamento(p) {

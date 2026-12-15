@@ -4,10 +4,11 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 
 ## 0.8.3 (15/12/2026, silenciosa)
 
-Só front.
+Banco: `supabase/v0.8.3-sla-comecaram.sql` (pode rodar de novo).
 
+- **SLA em Começaram a rodar** (pedido do usuário): no detalhe do dia do Calendário, cada entregador que começou a rodar mostra o SLA (entregas em até 30 min) em cor (verde 90%+, âmbar 80%+, vermelho abaixo); `entregadores_do_dia().comecaram` ganha `sla` (via `pg_get_functiondef`).
 - **Maiores motivos dos atrasos no planejamento do dia** (pedido do usuário): em A semana em [cidade] (Atendimento), o quadrinho "Combinados" (que repetia a lista logo abaixo) virou os 3 maiores motivos dos atrasos da cidade nas últimas 4 semanas (`monitor_cidade_causas`, a mesma da aba Cidade do Monitoramento; `quadroMotivos()` em `js/semana.js`).
-- **Combinados no Calendário** (pedido do usuário): cada combinado do planejamento do dia tem **Ajustar horário** (abre o formulário com o turno, o horário e o valor dele), **Repetir amanhã** e **Repetir na semana** (os dias que faltam até domingo; quem já está combinado num desses dias não é mexido) e só o botão **Copiar ID** (o botão grande com o ID saiu). `repetirCombinado()`/`restoSemana()` em `js/calendario-dia.js`, com `combinar_entregador`.
+- **Combinados no Calendário** (pedido do usuário): cada combinado do planejamento do dia tem **Ajustar horário** (abre o formulário com o turno, o horário e o valor dele), **Repetir amanhã** e **Repetir na semana** (os dias que faltam até domingo; quem já está combinado num desses dias não é mexido) e só o botão **Copiar ID** (o botão grande com o ID saiu). No **resumo do planejamento**, Repetir amanhã/Repetir na semana em cada entregador combinado e **Repetir amanhã** em Trabalhado para esse dia (cita os mesmos quadros no dia seguinte, sem mexer nos que ele já tem; `repetirCitados()`). `repetirCombinado()`/`restoSemana()` em `js/calendario-dia.js`, com `combinar_entregador`.
 - **Formatação** do planejamento do dia: espaço entre "Planejamento do dia" e "por Fulano"; combinados em colunas (nome, horário e a situação numa pílula colorida, uma linha entre cada um); "Avisos que vão sair" com o ícone separado do texto.
 
 ## 0.8.2 (15/12/2026, silenciosa)
