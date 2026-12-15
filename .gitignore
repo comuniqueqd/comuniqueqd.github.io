@@ -4,3 +4,4 @@ testes/prints/
 *-debug.log
 extensao/*.zip
 graphify-out/
+node_modules
