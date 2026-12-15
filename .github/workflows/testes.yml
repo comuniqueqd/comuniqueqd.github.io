@@ -64,8 +64,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # nome com a tentativa: ao repetir só o job, o pacote novo não se confunde com o da tentativa anterior
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: github-pages-${{ github.run_attempt }}
+      # o pacote às vezes demora a aparecer para a etapa seguinte ("No artifacts named github-pages")
+      - run: sleep 15
       - id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
