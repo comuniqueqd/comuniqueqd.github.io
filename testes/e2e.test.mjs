@@ -1528,7 +1528,7 @@ try {
       await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (current_date - 1, $1, 50), (current_date - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
         values (current_date - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (current_date - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict do nothing`, [L]);
+      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (current_date - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-de .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-de .tl-nums")), "0.6.0: o quadro do entregador começa fechado, numa linha");
