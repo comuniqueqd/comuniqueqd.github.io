@@ -1110,7 +1110,8 @@
   }
   App.cartaoEquipe = cartaoEquipe;
   function contaCidade(c) {
-    const at = (H.ativ || []).filter((a) => (!a.cidade || a.cidade === c) && ["aberta", "aceita"].includes(a.status) && (a.sou_participante || a.pode_aceitar));
+    // 0.8.7: tarefa sem cidade não entra no número de nenhuma cidade (antes contava em todas)
+    const at = (H.ativ || []).filter((a) => a.cidade === c && ["aberta", "aceita"].includes(a.status) && (a.sou_participante || a.pode_aceitar));
     const tr = (H.trat || []).filter((t) => t.minha && t.tipo !== "completar_dados" && (t.cidade || t.bloqueio?.cidade) === c);
     return at.length + tr.length;
   }

@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.7 (15/12/2026, silenciosa)
+
+`supabase/v0.8.7-missao-com-cidade.sql` (pode rodar de novo).
+
+- **Número das cidades em Tarefas para hoje** (pergunta do usuário: "por que todas as cidades estão com 1?"): uma tarefa sem cidade entrava no número de todas as cidades. A missão "Confirmar os combinados de … · cidade", sugerida pelo Calendário, era criada sem cidade. Agora "Outra tarefa" (tipo livre) aceita a cidade (`validar_campos_tarefa`), o Calendário a envia, as missões que já existem ganham a cidade do título e a tarefa sem cidade não conta em nenhuma (`contaCidade()` em `js/inicio.js`).
+
 ## 0.8.6 (15/12/2026, silenciosa)
 
 Só front.

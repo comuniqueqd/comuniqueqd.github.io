@@ -72,6 +72,9 @@ await t("campos validados por tipo e título montado", async () => {
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "abc123", tratativa: false, motivo: "Qualquer coisa" } }), "motivo do contato");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "livre", p_titulo: " " }), "Escreva o que precisa");
   await falha(rpc(sup, "criar_tarefa", { p_tipo: "nada" }), "desconhecido");
+  { const l = await rpc(sup, "criar_tarefa", { p_tipo: "livre", p_titulo: "Confirmar os combinados de sáb · Lagarto", p_campos: { cidade: "lagarto - se" } });
+    igual((await um("select cidade from atividades where id = $1", [l.id])).cidade, "LAGARTO - SE", "0.8.7: Outra tarefa guarda a cidade");
+    await db.query("delete from atividades where id = $1", [l.id]); }
   const a = await rpc(sup, "criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: "ABC123", tratativa: "false", motivo: "Retorno de itens" } });
   igual([a.titulo, a.campos.id_app, a.campos.tratativa, a.tipo_nome], ["Contato com entregador abc123 · Retorno de itens", "abc123", false, "Contato com entregador"]);
   const p = await rpc(sup, "criar_tarefa", { p_tipo: "pagamento_entregador", p_campos: { id_app: "abc123", valor: "12,5", motivo: "Corrida não paga" } });

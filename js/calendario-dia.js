@@ -829,7 +829,7 @@
           escrever(async () => {
             const r = aprovar
               ? await rpc("criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: S.d.cidade, quantidade: falta, motivo }, p_descricao: `Motivo: ${motivo}.` })
-              : await rpc("criar_tarefa", { p_tipo: "livre", p_titulo: titulo, p_descricao: `Motivo: ${motivo}.`, p_campos: {}, p_para: [] });
+              : await rpc("criar_tarefa", { p_tipo: "livre", p_titulo: titulo, p_descricao: `Motivo: ${motivo}.`, p_campos: { cidade: S.d.cidade }, p_para: [] });
             S.ui.missao = { id: r.id, titulo: r.titulo || titulo, motivo };
           }, "Missão sugerida para a equipe.");
         } }, el("b", { text: aprovar ? `Sugerir missão: aprovar ${falta} ${falta === 1 ? "entregador" : "entregadores"} em ${cid}` : `Sugerir missão: confirmar os ${fe} combinados no dia` }), sub(`Motivo: ${motivo}`)),
