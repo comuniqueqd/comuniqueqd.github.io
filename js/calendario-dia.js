@@ -34,6 +34,7 @@
   const diaPlural = (iso) => DIAS[dow(iso)] + "s";
   const somaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   const semanaDe = (iso) => somaDias(iso, -((dow(iso) + 6) % 7));   // 0.8.0: semana de segunda a domingo
+  const listaNomes = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}` : l[0] || "");
   const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
   const cidadeCurta = (c) => String(c || "").replace(/ - [A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
   const horaMin = (iso) => (iso ? new Date(iso).toLocaleTimeString("pt-BR", { timeZone: App.u.FUSO, hour: "2-digit", minute: "2-digit" }) : "");
@@ -434,7 +435,9 @@
     const at = faixaComb(), L = listaBons(), V = S.ui.todosBons ? L : L.slice(0, 4);
     return el("div", { class: "cd-bloco", "data-quadro": "bons" },
       el("h4", { class: "cd-tit-citar" }, "Bons para combinar o dia", citarBtn("bons", () => [
-        `${L.slice(0, 3).map((b) => b.nome || b.id).join(", ") || "Ninguém"} ${L.slice(0, 3).length === 1 ? "é o mais indicado" : "são os mais indicados"} para combinar o dia.`,
+        // 0.8.4: texto do usuário
+        L.length ? `Visualizando os entregadores bons na semana para ajustar combinados e horários, podem surgir entregadores como ${listaNomes(L.slice(0, 3).map((b) => b.nome || b.id))} ativos na semana.`
+          : "Visualizando os entregadores bons na semana para ajustar combinados e horários: ninguém novo para combinar agora.",
         L.slice(0, 3).map((b) => [b.nome || b.id, `SLA ${fmt(b.sla, 0)}% · ${inteiro(b.entregas)} entregas em 30 dias`])])),
       L.length ? el("ul", { class: "cd-lista" }, V.map((b) => itemBom(b, at))) : el("p", { class: "meta cd-vazio", text: "Ninguém indicado agora: quem tem entregas já está combinado ou com restrição." }),
       L.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosBons = !S.ui.todosBons; pintar(); } }, S.ui.todosBons ? "Mostrar menos" : `Ver todos (${L.length})`) : null,

@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.4 (15/12/2026, silenciosa)
+
+Só front.
+
+- **Frase de Bons entregadores no resumo** (texto do usuário): citar o quadro Bons para combinar grava "Visualizando os entregadores bons na semana para ajustar combinados e horários, podem surgir entregadores como A, B e C ativos na semana." As citações já salvas mantêm a frase antiga até serem citadas de novo.
+
 ## 0.8.3 (15/12/2026, silenciosa)
 
 Banco: `supabase/v0.8.3-sla-comecaram.sql` (pode rodar de novo).

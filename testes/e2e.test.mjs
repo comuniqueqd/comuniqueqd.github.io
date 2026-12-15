@@ -1712,6 +1712,12 @@ try {
     // citar o quadro Previsão
     await m.click("#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar");
     ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado no planejamento')"), "0.5.0: Citar vira Citado no planejamento");
+    if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar")) { // 0.8.4: a frase do quadro Bons para combinar
+      await m.click("#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar");
+      await esperar(m, "#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar[aria-pressed=true]");
+      const f = (await dc.query("select frase from planejamento_citados where quadro = 'bons' order by em desc limit 1")).rows[0]?.frase || "";
+      ok(/^Visualizando os entregadores bons na semana para ajustar combinados e horários/.test(f), "0.8.4: a frase de Bons entregadores no resumo: " + f);
+    }
     // combinar um entregador pelo campo do ID
     await m.click("#cd-id");
     ok(await esperar(m, "#cd-sug:not([hidden]) li[role=option]"), "0.5.0: o campo do ID mostra os mais indicados");
