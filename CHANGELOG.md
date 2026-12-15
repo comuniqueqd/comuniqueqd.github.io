@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.8.3 (15/12/2026, silenciosa)
+
+Só front.
+
+- **Mensagens do dia** (pedido do usuário): em A semana em [cidade] (Atendimento), o quadrinho "Combinados" do planejamento do dia (que repetia a lista logo abaixo) virou **Mensagens do dia**: quantas mensagens o dia tem e o horário de cada uma (convocação no grupo, aviso geral de atenção). `mensagensDoDia()` em `js/semana.js`, a mesma conta de "Avisos que vão sair".
+
 ## 0.8.2 (15/12/2026, silenciosa)
 
 Banco: `supabase/v0.8.2-resolver-preventiva.sql` (pode rodar de novo).

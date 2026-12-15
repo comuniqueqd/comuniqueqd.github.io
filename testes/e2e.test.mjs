@@ -2679,6 +2679,8 @@ try {
         await w.click("#atd-semana .wk-chip:has-text('Movimento')").catch(() => {});
         ok(await esperar(w, "#atd-semana .wk-frase:has-text('Frase da semana e2e')"), "0.7.0: clicar no quadro citado mostra a frase");
         ok(/19h às 21h/.test(tx) && !/\d+ entregadores? para/.test(tx), "0.7.0: o aviso de convocação aparece pela faixa, sem quantidade");
+        { const q = await w.$$eval("#atd-semana .wk-nums .wk-n", (l) => l.map((n) => n.innerText));
+          ok(q.some((t) => /Mensagens do dia/.test(t) && /18h · convocação no grupo/.test(t)) && !q.some((t) => /^Combinados/.test(t)), "0.8.3: o quadro Mensagens do dia no lugar de Combinados: " + q.join(" | ")); }
         ok(await w.isVisible("#atd-semana .wk-olho") || /Sem histórico suficiente/.test(tx), "0.7.0: Fique de olho em aparece sempre no detalhe (quando o dia tem histórico)");
         ok(await w.$eval("#atd-semana", (n) => { const h = n.querySelector(".wk-hoje"), d = n.querySelector(".wk-dias"); return !h || !!(d.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING); }), "0.7.0: Atenção hoje fica no fim do quadro");
         await w.screenshot({ path: path.join(AQUI, "prints", "p6-semana-suporte.png"), fullPage: true });

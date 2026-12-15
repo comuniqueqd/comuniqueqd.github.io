@@ -203,10 +203,14 @@
     for (const x of L) { const g = G[G.length - 1]; if (g && g[1] === x) g[1] = x + 1; else G.push([x, x + 1]); }
     return G;
   }
-  function avisosQueVaoSair(p) {
+  function mensagensDoDia(p) {
     const l = [];
-    for (const [de, ate] of grupos(p.faixas, "convocacao")) l.push([`Mensagem de convocação às ${h(Math.max(de - 1, 0))}`, `lembrete para a equipe mandar a mensagem no grupo dos entregadores para as ${h(de)} às ${h(ate)}`]);
-    for (const [de, ate] of grupos(p.faixas, "atencao")) l.push([`Aviso geral às ${h(Math.max(Math.min(de - 1, 9), 0))}`, `atenção na cidade das ${h(de)} às ${h(ate)}`]);
+    for (const [de, ate] of grupos(p.faixas, "convocacao")) l.push([`Mensagem de convocação às ${h(Math.max(de - 1, 0))}`, `lembrete para a equipe mandar a mensagem no grupo dos entregadores para as ${h(de)} às ${h(ate)}`, `${h(Math.max(de - 1, 0))} · convocação no grupo`]);
+    for (const [de, ate] of grupos(p.faixas, "atencao")) l.push([`Aviso geral às ${h(Math.max(Math.min(de - 1, 9), 0))}`, `atenção na cidade das ${h(de)} às ${h(ate)}`, `${h(Math.max(Math.min(de - 1, 9), 0))} · aviso geral de atenção`]);
+    return l;
+  }
+  function avisosQueVaoSair(p) {
+    const l = mensagensDoDia(p);
     return l.length ? el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Avisos que vão sair" }),
       el("ul", { class: "wk-avisos" }, l.map(([a, b]) => el("li", {}, App.ic("tempo"), el("span", {}, el("b", { text: a }), el("br"), b))))) : null;
   }
@@ -230,13 +234,13 @@
     const GA = grupos(p.faixas, "atencao"), GC = grupos(p.faixas, "convocacao");
     const cobre = GA.length ? GA.map(([a, b]) => `${h(a)} às ${h(b)}`).join(", ") : "—";
     const conv = GC.length ? `convocação às ${GC.map(([a]) => h(Math.max(a - 1, 0))).join(" e ")}, no grupo` : "sem convocação";
-    const comb = p.combinados || [];
+    const msgs = mensagensDoDia(p);
     return el("div", { class: "wk-pl" },
       el("div", { class: "wk-pl-cab" }, el("b", { text: "Planejamento do dia" }), p.por_nome ? el("span", { class: "meta", text: `por ${p.por_nome}` }) : null),
       el("div", { class: "wk-nums tres" },
         el("div", { class: "wk-n" }, el("span", { text: "Atenção na cidade" }), el("b", { text: cobre }), el("em", { text: conv })),
-        el("div", { class: "wk-n" }, el("span", { text: "Combinados" }), el("b", { text: String(comb.length) }),
-          el("em", { text: comb.length ? comb.map((c) => `${(c.nome || "Entregador")} · ${c.de != null ? h(c.de) + " às " + h(c.ate) : c.turno || ""}`).join("\n") : "ninguém ainda" })),
+        el("div", { class: "wk-n" }, el("span", { text: "Mensagens do dia" }), el("b", { text: String(msgs.length) }),
+          el("em", { text: msgs.length ? msgs.map((m) => m[2]).join("\n") : "nenhuma mensagem programada" })),
         el("div", { class: "wk-n" }, el("span", {}, App.ic("tarefa"), "Missão de cidade"), el("b", { text: p.missao_cidade ? "Sugerida à gestão" : "nenhuma" }), el("em", { text: p.missao_cidade ? "bandeira no Calendário" : "" }))),
       el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Combinados" }), listaCombinados(p)),
       avisosQueVaoSair(p),
