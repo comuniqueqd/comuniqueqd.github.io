@@ -1120,8 +1120,58 @@
       el("div", { class: "cd-foi-st" }, el("span", { class: `etq ${st[1]}`, text: st[0] }), sub(textoFoi(c)),
         c.situacao === "nao" && c.valor != null ? el("span", { class: "cd-foi-pago", text: `Combinado com valor: ${brl(c.valor)}${c.forma ? " " + FORMAS[c.forma] : ""}` }) : null));
   }
+  // 0.9.0: avisos do planejamento (convocação e atenção) em gráfico: cada hora com o dia e o mesmo dia da semana passada
+  const dec = (v, c = 1) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: c, maximumFractionDigits: c }));
+  function mediaPond(hs, k, nk) {
+    const l = hs.filter((h) => h[k] != null && Number(h[nk]) > 0);
+    const n = l.reduce((a, h) => a + Number(h[nk]), 0);
+    return n ? l.reduce((a, h) => a + Number(h[k]) * Number(h[nk]), 0) / n : null;
+  }
+  function vereditoAviso(a, alvo, d) {
+    const hs = a.horas.filter((h) => h.hora >= a.de && h.hora < a.ate), diaPass = `${DIAS[dow(d.dia)]} passada`;
+    if (!d.dados) return { cls: "esp", ic: "igual", tit: "Aguardando os dados", sub: "os pedidos deste dia ainda não chegaram do Tableau" };
+    if (a.tipo === "convocacao") {
+      const par = hs.filter((h) => h.ent != null && h.ent_antes != null);
+      const hoje = hs.filter((h) => h.ent != null), mh = hoje.length ? hoje.reduce((x, h) => x + h.ent, 0) / hoje.length : null;
+      if (!par.length) return { cls: "esp", ic: "igual", tit: mh == null ? "Sem entregas no horário" : `${dec(mh, 0)} entregadores`, sub: `por hora, em média; sem a ${diaPass} para comparar` };
+      const ma = par.reduce((x, h) => x + h.ent_antes, 0) / par.length, mp = par.reduce((x, h) => x + h.ent, 0) / par.length, dif = Math.round(mp - ma);
+      const sub = `por hora, ${faixa(a.de, a.ate)}, contra a ${diaPass} (${dec(ma, 0)} → ${dec(mp, 0)})`;
+      return dif > 0 ? { cls: "ok", ic: "melhor", tit: `+${plural(dif, "entregador", "entregadores")}`, sub }
+        : dif < 0 ? { cls: "mal", ic: "pior", tit: `${plural(-dif, "entregador", "entregadores")} a menos`, sub } : { cls: "igual", ic: "igual", tit: "Igual à semana passada", sub };
+    }
+    const h0 = mediaPond(hs, "assoc", "n"), h1 = mediaPond(hs, "assoc_antes", "n_antes");
+    if (h0 == null) return { cls: "esp", ic: "igual", tit: "Sem pedidos no horário", sub: "" };
+    const sub = `tempo até associar ${dec(h0)} min${h1 != null ? ` (${diaPass} ${dec(h1)})` : ""}; alvo ${dec(alvo)}`;
+    if (h0 <= alvo) return { cls: "ok", ic: "melhor", tit: "Dentro do alvo", sub };
+    if (h1 != null && h0 < h1) return { cls: "meio", ic: "melhor", tit: "Melhorou, ainda acima", sub };
+    return { cls: "mal", ic: "pior", tit: h1 != null && h0 > h1 ? "Piorou" : "Acima do alvo", sub };
+  }
+  function graficoAviso(a, alvo) {
+    const conv = a.tipo === "convocacao", k = conv ? "ent" : "assoc", ka = conv ? "ent_antes" : "assoc_antes";
+    const vals = a.horas.flatMap((h) => [h[k], h[ka]]).filter((v) => v != null).map(Number);
+    const mx = Math.max(...vals, conv ? 1 : alvo * 1.3) * 1.15;
+    const alt = (v) => `height: ${Math.max(2, (100 * Number(v)) / mx)}%`;
+    const cor = (v) => (conv ? "" : Number(v) <= alvo ? "" : Number(v) <= alvo * 1.2 ? " meio" : " mal");
+    const txt = (v) => (conv ? String(v) : dec(v));
+    return el("div", { class: "cd-av-graf", role: "img", "aria-label": a.horas.map((h) => `${hh(h.hora)}: ${h[k] == null ? "sem dados" : txt(h[k])}${h[ka] != null ? `, semana passada ${txt(h[ka])}` : ""}`).join("; ") },
+      conv ? null : el("span", { class: "cd-av-alvo", style: `bottom: calc(22px + (100% - 22px) * ${alvo / mx})` }, el("i", { text: `alvo ${dec(alvo)} min` })),
+      a.horas.map((h) => el("div", { class: "cd-av-col" },
+        el("div", { class: "cd-av-par" },
+          h[ka] != null ? el("span", { class: "cd-av-b ant", style: alt(h[ka]) }, el("span", { text: txt(h[ka]) })) : el("span", { class: "cd-av-b vazio" }),
+          h[k] != null ? el("span", { class: "cd-av-b hoje" + cor(h[k]), style: alt(h[k]) }, el("span", { text: txt(h[k]) })) : el("span", { class: "cd-av-b vazio" })),
+        el("span", { class: "cd-av-h", text: hh(h.hora) }))));
+  }
+  function avisoFoi(a, alvo, d) {
+    const v = vereditoAviso(a, alvo, d), conv = a.tipo === "convocacao";
+    return el("li", { class: "cd-av" },
+      el("div", { class: "cd-foi-nome" }, el("b", { text: conv ? `Convocação ${hh(a.de)}` : `Atenção ${hh(a.de)}–${hh(a.ate)}` }),
+        sub(conv ? `aviso saiu às ${hh(Math.max(0, a.de - 1))} · entregadores na rua por hora` : "tempo até associar por hora (min)")),
+      d.dados ? graficoAviso(a, alvo) : el("div", {}),
+      el("div", { class: "cd-av-res" }, el("span", { class: `cd-av-seta ${v.cls}` }, App.ic(v.ic)),
+        el("div", {}, el("b", { text: v.tit }), v.sub ? sub(v.sub) : null)));
+  }
   function comoFoi() {
-    const dias = (dd().foi?.dias || []).filter((d) => d.combinados?.length);
+    const dias = (dd().foi?.dias || []).filter((d) => d.combinados?.length || d.avisos?.length), alvo = Number(dd().foi?.assoc_alvo ?? 1.5);
     if (!dias.length) return null;
     const k = contaFoi(dias), naSemana = semana();
     const num = (rot, v) => el("div", {}, el("span", { class: "r" }, rot), el("b", { text: v }));
@@ -1129,7 +1179,8 @@
       const t = [`Como foi o planejamento · ${cidadeNome()} · ${naSemana ? `semana de ${ddmm(S.ini)} a ${ddmm(somaDias(S.ini, 6))}` : diaCurto(S.x.dia)}`,
         k.cs.length ? `${k.rodaram} de ${k.cs.length} combinados rodaram${k.pctHoras != null ? ` · ${k.pctHoras}% das horas combinadas com entrega` : ""} · ${plural(k.dentro, "entrega", "entregas")} no horário` : null,
         ...dias.flatMap((d) => [naSemana ? `\n${cap(diaCurto(d.dia))}` : null,
-          ...d.combinados.map((c) => `- ${c.nome || c.id_app} (${faixa(c.de, c.ate)}): ${(FOI[c.situacao] || FOI.aguardando)[0].toLowerCase()}, ${textoFoi(c)}`)])].filter(Boolean).join("\n");
+          ...d.combinados.map((c) => `- ${c.nome || c.id_app} (${faixa(c.de, c.ate)}): ${(FOI[c.situacao] || FOI.aguardando)[0].toLowerCase()}, ${textoFoi(c)}`),
+          ...(d.avisos || []).map((a) => { const v = vereditoAviso(a, alvo, d); return `- ${a.tipo === "convocacao" ? `Convocação ${hh(a.de)}` : `Atenção ${hh(a.de)}–${hh(a.ate)}`}: ${v.tit}${v.sub ? `, ${v.sub}` : ""}`; })])].filter(Boolean).join("\n");
       try { navigator.clipboard.writeText(t); toast("Resumo copiado."); } catch { toast("Não consegui copiar."); }
     };
     // régua do dia: das 6h à meia-noite (ou antes, se houve entrega de madrugada)
@@ -1138,21 +1189,26 @@
     return el("section", { class: "panel cd-foi", id: "cd-foi", "aria-label": "Como foi o planejamento" },
       el("div", { class: "cd-cab" }, el("h3", { text: "Como foi o planejamento" }),
         el("button", { class: "btn small cd-salvo", type: "button", onclick: copiar }, "Copiar resumo")),
-      sub(`${naSemana ? "Dias que já passaram e tiveram combinados." : "Entregadores combinados para este dia."} Rodou = teve entrega dentro do horário combinado (hora do chamado do pedido; os dados do Tableau chegam com 1 dia de atraso).`),
+      sub(`${naSemana ? "Dias que já passaram e tiveram planejamento." : "Combinados e avisos deste dia."} Rodou = teve entrega dentro do horário combinado (hora do chamado do pedido; os dados do Tableau chegam com 1 dia de atraso).`),
       k.cs.length ? el("div", { class: "cd-rs-nums" },
         num("Combinados que rodaram", `${k.rodaram} de ${k.cs.length}`),
         num("Horas combinadas com entrega", k.pctHoras != null ? `${k.pctHoras}%` : "—"),
         num("Entregas no horário combinado", inteiro(k.dentro)),
         naSemana ? num("Dias com combinados", String(dias.length)) : num("Entregas fora do horário", inteiro(k.fora))) : null,
       dias.map((d) => el("div", { class: "cd-foi-dia" },
-        naSemana ? el("h4", { text: `${cap(diaCurto(d.dia))} · ${plural(d.combinados.length, "combinado", "combinados")}${d.dados ? ` · ${d.combinados.filter(rodou).length} ${d.combinados.filter(rodou).length === 1 ? "rodou" : "rodaram"}` : ""}` }) : null,
-        !naSemana ? el("div", { class: "cd-foi-l cd-foi-topo", "aria-hidden": "true" }, el("span"),
+        naSemana ? el("h4", { text: [cap(diaCurto(d.dia)), d.combinados.length ? plural(d.combinados.length, "combinado", "combinados") : null,
+          d.combinados.length && d.dados ? `${d.combinados.filter(rodou).length} ${d.combinados.filter(rodou).length === 1 ? "rodou" : "rodaram"}` : null,
+          d.avisos?.length ? plural(d.avisos.length, "aviso", "avisos") : null].filter(Boolean).join(" · ") }) : null,
+        !naSemana && d.combinados.length ? el("div", { class: "cd-foi-l cd-foi-topo", "aria-hidden": "true" }, el("span"),
           el("div", { class: "cd-foi-regua", style: `--n: ${rate - rde}` }, Array.from({ length: rate - rde }, (_, j) => el("span", { class: "cd-foi-rot", text: (rde + j) % 2 ? "" : hh(rde + j) }))), el("span")) : null,
-        el("ul", { class: `cd-foi-lista${naSemana ? "" : " dia"}` }, d.combinados.map((c) => linhaFoi(c, naSemana ? null : reguaFoi(c, rde, rate)))))),
-      el("div", { class: "cd-foi-leg meta" },
+        d.combinados.length ? el("ul", { class: `cd-foi-lista${naSemana ? "" : " dia"}` }, d.combinados.map((c) => linhaFoi(c, naSemana ? null : reguaFoi(c, rde, rate)))) : null,
+        d.avisos?.length ? el("div", { class: "cd-av-bloco" }, el("span", { class: "cd-av-rot", text: "Avisos do planejamento" }),
+          sub(`Barra cheia = o dia; barra tracejada = a mesma hora na ${DIAS[dow(d.dia)]} passada.`),
+          el("ul", { class: "cd-foi-lista" }, d.avisos.map((a) => avisoFoi(a, alvo, d)))) : null)),
+      dias.some((d) => d.combinados.length) ? el("div", { class: "cd-foi-leg meta" },
         el("span", {}, el("span", { class: "cd-foi-h comb" }), " horário combinado"),
-        el("span", {}, el("span", { class: "cd-foi-h e1" }, "1"), " teve entrega nessa hora"),
-        naSemana ? null : el("span", {}, el("span", { class: "cd-foi-h e2" }, "3"), " 3 ou mais entregas")));
+        el("span", {}, el("span", { class: "cd-foi-h" }), " fora do horário combinado"),
+        sub("O número no quadrado é quantas entregas teve naquela hora.")) : null);
   }
 
   // ---------- montagem ----------

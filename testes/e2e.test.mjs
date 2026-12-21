@@ -1823,7 +1823,10 @@ try {
     // 0.9.0: como foi o planejamento (um combinado que rodou no horário e um que não rodou)
     await dc.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values
       ($1, $2, 'foi090a', 'Rodou Teste', 'noite', 18, 22, null, null), ($1, $2, 'foi090b', 'Faltou Teste', 'noite', 19, 22, 40, 'turno') on conflict do nothing`, [CAL, ontem]);
-    await dc.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values ($1, 19, $2, 9) on conflict do nothing", [ontem, CAL]);
+    for (const [dd, h, ent, soma] of [[0, 18, 6, 8], [0, 19, 9, 12], [0, 20, 8, 30], [7, 18, 5, 10], [7, 19, 6, 20], [7, 20, 6, 25]])
+      await dc.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, entregadores, n_associar, soma_associar) values ($1::date - $5::int, $2, $3, 10, $4, 10, $6)
+        on conflict (dia, hora, cidade) do update set entregadores = excluded.entregadores, n_associar = excluded.n_associar, soma_associar = excluded.soma_associar`, [ontem, h, CAL, ent, dd, soma]);
+    await dc.query("insert into planejamento_faixas (cidade, dia, hora, tipo) values ($1, $2, 19, 'convocacao'), ($1, $2, 20, 'convocacao'), ($1, $2, 20, 'atencao') on conflict do nothing", [CAL, ontem]);
     for (const [h, n] of [[17, 1], [18, 3], [19, 2], [20, 1]]) await dc.query("insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, pedidos) values ($1, $2, $3, 'foi090a', $4) on conflict do nothing", [ontem, CAL, h, n]);
     if (!(await esperar(m, ABRIR(m, ontem), 3000))) { await m.click('#mk-corpo button[aria-label="Mês anterior"]'); await esperar(m, ABRIR(m, ontem)); }
     await m.click(ABRIR(m, ontem));
@@ -1834,6 +1837,9 @@ try {
       "0.9.0: entregas no horário, fora (com a hora) e o valor de quem não rodou: " + await texto(m, "#cd-foi"));
     ok(await m.$eval("#cd-foi .cd-foi-l:has-text('Rodou Teste') .cd-foi-regua", (r) => [...r.children].filter((c) => c.classList.contains("comb")).length) === 4
       && /1 de 2/.test(await texto(m, "#cd-foi .cd-rs-nums")), "0.9.0: a régua marca as 4 horas combinadas e o topo conta 1 de 2 combinados");
+    ok(/\+3 entregadores/.test(await texto(m, "#cd-foi .cd-av:has-text('Convocação 19h')")) && /Piorou/.test(await texto(m, "#cd-foi .cd-av:has-text('Atenção 20h')"))
+      && await m.$$eval("#cd-foi .cd-av:has-text('Convocação 19h') .cd-av-col", (l) => l.length) === 3 && await m.isVisible("#cd-foi .cd-av:has-text('Atenção 20h') .cd-av-alvo"),
+      "0.9.0: avisos em gráfico: convocação com a hora antes e o veredito (+3), atenção com a linha do alvo (piorou): " + await texto(m, "#cd-foi .cd-av-bloco"));
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-foi")), "0.9.0: sem null/undefined/NaN");
     await m.locator("#cd-foi").screenshot({ path: path.join(PRINTS, "n4-como-foi.png") });
     await m.setViewportSize({ width: 360, height: 800 });

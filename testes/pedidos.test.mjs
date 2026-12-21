@@ -1367,12 +1367,26 @@ await t("0.9.0: como foi o planejamento: rodou no horário, parte, fora, não ro
   const s = await rpc(sup, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d3 });
   igual(s.dias[0].combinados.map((c) => c.valor), [null, null, null, null], "suporte não vê valor");
   await erro(rpc(fora, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d3 }), "");
+  // avisos: convocação 18–20h e atenção 19–21h no d3; comparação com o mesmo dia da semana passada
+  const d10 = await d(10);
+  for (const [h, tp] of [[18, "convocacao"], [19, "convocacao"], [19, "atencao"], [20, "atencao"]]) await db.query("insert into planejamento_faixas (cidade, dia, hora, tipo) values ($1, $2, $3, $4)", [cid, d3, h, tp]);
+  await db.query("insert into planejamento_faixas (cidade, dia, hora, tipo) values ($1, $2, 22, 'atencao')", [cid, d2]);
+  await db.query("delete from pedidos_resumo_hora where cidade = $1", [cid]);
+  for (const [dia, h, ent, n, soma] of [[d3, 17, 5, 10, 10], [d3, 18, 9, 10, 12], [d3, 19, 10, 10, 21], [d3, 20, 8, 10, 30], [d10, 17, 5, 10, 10], [d10, 18, 6, 10, 14], [d10, 19, 7, 10, 26], [d2, 12, 3, 5, 5]])
+    await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, entregadores, n_associar, soma_associar) values ($1, $2, $3, 20, $4, $5, $6)", [dia, h, cid, ent, n, soma]);
+  const a = await rpc(mon, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d2 });
+  const av = a.dias[0].avisos;
+  igual(av.map((x) => [x.tipo, x.de, x.ate]), [["convocacao", 18, 20], ["atencao", 19, 21]], "horas seguidas viram um aviso");
+  igual(av[0].horas.map((h) => [h.hora, h.ent, h.ent_antes]), [[17, 5, 5], [18, 9, 6], [19, 10, 7]], "convocação com a hora antes, no dia e na semana passada");
+  igual(av[1].horas.map((h) => [h.hora, Number(h.assoc), h.assoc_antes == null ? null : Number(h.assoc_antes)]), [[19, 2.1, 2.6], [20, 3, null]], "tempo até associar por hora");
+  igual([a.dias[0].dados_antes, Number(a.assoc_alvo), a.dias[1].avisos[0].tipo, a.dias[1].combinados.length], [true, 1.5, "atencao", 1], "dia só com aviso também aparece");
+  await db.query("delete from planejamento_faixas where cidade = $1", [cid]);
   for (const tb of ["planejamento_combinados", "pedidos_resumo_hora", "pedidos_resumo_entregador_hora"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
 await t("Funções internas não são chamáveis pela API", async () => {
-  for (const f of ["semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "ent_suficientes_alvo", "servico_entregadores", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
+  for (const f of ["como_foi_combinados", "como_foi_avisos", "semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "ent_suficientes_alvo", "servico_entregadores", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);
     igual(r.pode, false, f);
   }
