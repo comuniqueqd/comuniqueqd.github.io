@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.9.0 (21/12/2026)
+
+`supabase/v0.9.0-como-foi-o-planejamento.sql` (só função nova; pode rodar de novo).
+
+- **Como foi o planejamento** (prévia aprovada pelo usuário; os avisos de convocação/atenção ficam para depois): no Calendário, dia que já passou e semana com dias passados mostram cada entregador combinado, as horas com entrega (hora do chamado, de `pedidos_resumo_entregador_hora`) e a situação: rodou no horário (entrega em pelo menos metade das horas combinadas), rodou parte, rodou fora do horário, não rodou (com o valor do combinado, só para monitorador/moderador) e aguardando os dados. No dia, uma régua de horas das 6h à meia-noite; na semana, as horas combinadas de cada dia. "Copiar resumo" para a reunião. `como_foi_planejamento(p_cidade, p_de, p_ate)`; `comoFoi()` em `js/calendario-dia.js`.
+
 ## 0.8.7 (15/12/2026, silenciosa)
 
 `supabase/v0.8.7-missao-com-cidade.sql` (pode rodar de novo).

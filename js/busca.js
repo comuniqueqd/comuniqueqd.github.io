@@ -118,10 +118,14 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.8.1";
+  const VERSAO = "0.9.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.9.0", tema: "Como foi o planejamento", itens: [
+      ["Veja se os combinados rodaram", "No Calendário, abra um dia que já passou: o quadro Como foi o planejamento mostra cada entregador combinado, as horas em que fez entregas e se rodou no horário, só uma parte, fora do horário ou não rodou.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["A semana inteira de uma vez", "No botão da semana do Calendário, o mesmo quadro junta os dias que já passaram, com quantos combinados rodaram e quantas horas combinadas tiveram entrega. Copiar resumo leva tudo para a reunião."],
+    ] },
     { versao: "0.8.1", tema: "O entregador ainda não sabe", itens: [
       ["Segure a mensagem da restrição", "Ao registrar uma restrição, marque “O entregador não pode saber da restrição ainda”. Também dá para marcar depois, na restrição. Com a marca, Gerar mensagem mostra um aviso para falar com o responsável antes, com a observação entre parênteses.", 'nav.modulos a[data-grupo="entregadores"]'],
       ["Quem tira a marca", "Qualquer pessoa que registra restrições pode marcar. Tirar a marca (Entregador já pode saber) fica com monitorador, moderador ou quem marcou."],

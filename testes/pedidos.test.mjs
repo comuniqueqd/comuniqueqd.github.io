@@ -56,6 +56,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.7.3-entregadores-pelo-servico.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.0-semana-segunda.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.3-sla-comecaram.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.0-como-foi-o-planejamento.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1338,6 +1339,35 @@ await t("0.8.0: semana começa na segunda; Ativos cai na última semana com dado
   await db.query("delete from pedidos_resumo_entregador where cidade = $1", [cid]);
   await db.query("delete from eventos where cadastro_id in (select id from cadastros where cidade = $1)", [cid]);
   await db.query("delete from cadastros where cidade = $1", [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
+await t("0.9.0: como foi o planejamento: rodou no horário, parte, fora, não rodou, aguardando; suporte sem valor", async () => {
+  const cid = "COMOFOI - SE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const d = async (n) => (await um(`select to_char(hoje_brasilia() - ${n}, 'YYYY-MM-DD') d`)).d;
+  const d3 = await d(3), d2 = await d(2), d1 = await d(1), hj = await d(0);
+  const comb = (dia, id, de, ate, valor) => db.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma)
+    values ($1, $2, $3, $4, 'outro', $5, $6, $7, $8)`, [cid, dia, id, "Nome " + id, de, ate, valor ?? null, valor ? "turno" : null]);
+  await comb(d3, "c1", 18, 22, 40); await comb(d3, "c2", 18, 22); await comb(d3, "c3", 11, 14); await comb(d3, "c4", 19, 23, 40);
+  await comb(d2, "c1", 11, 14); await comb(d1, "c1", 18, 20); await comb(hj, "c1", 18, 20);
+  for (const dia of [d3, d2]) await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values ($1, 12, $2, 5)", [dia, cid]);
+  const ent = (dia, chave, hora, n) => db.query("insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, pedidos) values ($1, $2, $3, $4, $5)", [dia, cid, hora, chave, n]);
+  for (const [h, n] of [[17, 1], [18, 4], [19, 4], [20, 3], [21, 3]]) await ent(d3, "C1", h, n);   // chave em maiúsculas: casa com o id_app
+  await ent(d3, "c2", 18, 3); await ent(d3, "c3", 16, 1); await ent(d3, "c3", 17, 2);
+  await ent(d2, "c1", 11, 2); await ent(d2, "c1", 12, 1);
+  const r = await rpc(mon, "como_foi_planejamento", { p_cidade: "comofoi - se", p_de: d3, p_ate: hj });
+  igual(r.dias.map((x) => [x.dia, x.dados]), [[d3, true], [d2, true], [d1, false]], "só os dias que passaram; o de hoje fica de fora");
+  const s3 = Object.fromEntries([...r.dias[0].combinados].sort((a, b) => a.id_app.localeCompare(b.id_app)).map((c) => [c.id_app, [c.situacao, c.dentro, c.fora, c.cobertas]]));
+  igual(s3, { c1: ["ok", 14, 1, 4], c2: ["parte", 3, 0, 1], c3: ["fora", 0, 3, 0], c4: ["nao", 0, 0, 0] });
+  igual(r.dias[0].combinados.find((c) => c.id_app === "c1").horas, { 17: 1, 18: 4, 19: 4, 20: 3, 21: 3 });
+  igual(r.dias[0].combinados.find((c) => c.id_app === "c4").valor, 40, "monitorador vê o valor");
+  igual(r.dias[1].combinados[0].situacao, "ok", "2 de 3 horas = ok");
+  igual(r.dias[2].combinados[0].situacao, "aguardando");
+  const s = await rpc(sup, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d3 });
+  igual(s.dias[0].combinados.map((c) => c.valor), [null, null, null, null], "suporte não vê valor");
+  await erro(rpc(fora, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d3 }), "");
+  for (const tb of ["planejamento_combinados", "pedidos_resumo_hora", "pedidos_resumo_entregador_hora"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 

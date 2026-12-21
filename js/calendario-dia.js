@@ -66,13 +66,14 @@
     if (S.d.todas) { S.dados = { todas: true }; pintar(); return; }
     const futuro = dia >= S.d.hoje;
     try {
-      const [det, ent, pl, tar] = await Promise.all([
+      const [det, ent, pl, tar, foi] = await Promise.all([
         rpc("detalhe_dia_calendario", { p_cidade: c, p_dia: dia }),
         futuro ? rpc("entregadores_do_dia", { p_cidade: c, p_dia: dia }).catch(() => null) : Promise.resolve(null),
         rpc("planejamento_do_dia", { p_cidade: c, p_dia: dia }),
-        listarTarefas()]);
+        listarTarefas(),
+        futuro ? Promise.resolve(null) : rpc("como_foi_planejamento", { p_cidade: c, p_de: dia, p_ate: dia }).catch(() => null)]);
       if (S.key !== key) return;
-      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [] };
+      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
   }
@@ -1076,6 +1077,84 @@
       null);
   }
 
+
+  // =====================================================================================================
+  // 0.9.0: "Como foi o planejamento". Nos dias que já passaram e tiveram combinados: se cada entregador
+  // rodou e em que horas (entregas por hora do chamado, do Tableau). No dia, uma régua de horas; na semana,
+  // as horas combinadas de cada dia. Só aparece quando há combinado.
+  // =====================================================================================================
+  const FOI = { ok: ["Rodou no horário", "etq-verde"], parte: ["Rodou parte", "etq-ambar"], fora: ["Rodou fora do horário", "etq-ambar"],
+    nao: ["Não rodou", "etq-vermelha"], aguardando: ["Aguardando os dados", "cd-foi-esp"] };
+  const rodou = (c) => ["ok", "parte", "fora"].includes(c.situacao);
+  function contaFoi(dias) {
+    const cs = dias.flatMap((d) => (d.dados ? d.combinados : []));
+    const tot = cs.reduce((a, c) => a + Number(c.total_horas || 0), 0), cob = cs.reduce((a, c) => a + Number(c.cobertas || 0), 0);
+    return { cs, rodaram: cs.filter(rodou).length, pctHoras: tot ? Math.round((100 * cob) / tot) : null, dentro: cs.reduce((a, c) => a + Number(c.dentro || 0), 0),
+      fora: cs.reduce((a, c) => a + Number(c.fora || 0), 0) };
+  }
+  function textoFoi(c) {
+    if (c.situacao === "aguardando") return "os pedidos deste dia ainda não chegaram do Tableau";
+    if (c.situacao === "nao") return "nenhuma entrega no dia";
+    const hs = Object.keys(c.horas || {}).map(Number).sort((a, b) => a - b), fora = hs.filter((h) => h < c.de || h >= c.ate);
+    if (c.situacao === "fora") return `${plural(c.fora, "entrega", "entregas")} fora do horário (${fora.map(hh).join(", ")})`;
+    return [`${plural(c.dentro, "entrega", "entregas")} no horário`, c.situacao === "parte" ? `entrega em ${c.cobertas} de ${plural(c.total_horas, "hora", "horas")}` : null,
+      c.fora ? `${c.fora} fora (${fora.map(hh).join(", ")})` : null].filter(Boolean).join(" · ");
+  }
+  function reguaFoi(c, de, ate) {
+    return el("div", { class: "cd-foi-regua", style: `--n: ${ate - de}`, role: "img",
+      "aria-label": `Horário combinado ${faixa(c.de, c.ate)}. ${textoFoi(c)}.` },
+      Array.from({ length: ate - de }, (_, k) => {
+        const h = de + k, n = Number(c.horas?.[h] || 0), dentro = h >= c.de && h < c.ate;
+        return el("span", { class: `cd-foi-h${dentro ? " comb" : ""}${n >= 3 ? " e2" : n ? " e1" : ""}`, title: `${hh(h)}: ${plural(n, "entrega", "entregas")}` }, n ? String(n) : "");
+      }));
+  }
+  function linhaFoi(c, dia) {
+    const st = FOI[c.situacao] || FOI.aguardando;
+    return el("li", { class: "cd-foi-l" },
+      el("div", { class: "cd-foi-nome" }, el("b", { text: c.nome || c.id_app }), sub(`ID ${c.id_app} · combinado ${faixa(c.de, c.ate)}`)),
+      dia ? null : el("div", { class: "cd-foi-hs" }, Array.from({ length: c.ate - c.de }, (_, k) => {
+        const h = c.de + k, n = Number(c.horas?.[h] || 0);
+        return el("span", { class: `cd-foi-h comb${n ? " e1" : ""}`, title: `${hh(h)}: ${plural(n, "entrega", "entregas")}` }, hh(h));
+      })),
+      dia ? dia : null,
+      el("div", { class: "cd-foi-st" }, el("span", { class: `etq ${st[1]}`, text: st[0] }), sub(textoFoi(c)),
+        c.situacao === "nao" && c.valor != null ? el("span", { class: "cd-foi-pago", text: `Combinado com valor: ${brl(c.valor)}${c.forma ? " " + FORMAS[c.forma] : ""}` }) : null));
+  }
+  function comoFoi() {
+    const dias = (dd().foi?.dias || []).filter((d) => d.combinados?.length);
+    if (!dias.length) return null;
+    const k = contaFoi(dias), naSemana = semana();
+    const num = (rot, v) => el("div", {}, el("span", { class: "r" }, rot), el("b", { text: v }));
+    const copiar = () => {
+      const t = [`Como foi o planejamento · ${cidadeNome()} · ${naSemana ? `semana de ${ddmm(S.ini)} a ${ddmm(somaDias(S.ini, 6))}` : diaCurto(S.x.dia)}`,
+        k.cs.length ? `${k.rodaram} de ${k.cs.length} combinados rodaram${k.pctHoras != null ? ` · ${k.pctHoras}% das horas combinadas com entrega` : ""} · ${plural(k.dentro, "entrega", "entregas")} no horário` : null,
+        ...dias.flatMap((d) => [naSemana ? `\n${cap(diaCurto(d.dia))}` : null,
+          ...d.combinados.map((c) => `- ${c.nome || c.id_app} (${faixa(c.de, c.ate)}): ${(FOI[c.situacao] || FOI.aguardando)[0].toLowerCase()}, ${textoFoi(c)}`)])].filter(Boolean).join("\n");
+      try { navigator.clipboard.writeText(t); toast("Resumo copiado."); } catch { toast("Não consegui copiar."); }
+    };
+    // régua do dia: das 6h à meia-noite (ou antes, se houve entrega de madrugada)
+    const hrs = dias.flatMap((d) => d.combinados.flatMap((c) => [c.de, ...Object.keys(c.horas || {}).map(Number)]));
+    const rde = Math.min(6, ...hrs), rate = 24;
+    return el("section", { class: "panel cd-foi", id: "cd-foi", "aria-label": "Como foi o planejamento" },
+      el("div", { class: "cd-cab" }, el("h3", { text: "Como foi o planejamento" }),
+        el("button", { class: "btn small cd-salvo", type: "button", onclick: copiar }, "Copiar resumo")),
+      sub(`${naSemana ? "Dias que já passaram e tiveram combinados." : "Entregadores combinados para este dia."} Rodou = teve entrega dentro do horário combinado (hora do chamado do pedido; os dados do Tableau chegam com 1 dia de atraso).`),
+      k.cs.length ? el("div", { class: "cd-rs-nums" },
+        naSemana ? num("Dias com combinados", String(dias.length)) : num("Entregas fora do horário", inteiro(k.fora)),
+        num("Combinados que rodaram", `${k.rodaram} de ${k.cs.length}`),
+        num("Horas combinadas com entrega", k.pctHoras != null ? `${k.pctHoras}%` : "—"),
+        num("Entregas no horário combinado", inteiro(k.dentro))) : null,
+      dias.map((d) => el("div", { class: "cd-foi-dia" },
+        naSemana ? el("h4", { text: `${cap(diaCurto(d.dia))} · ${plural(d.combinados.length, "combinado", "combinados")}${d.dados ? ` · ${d.combinados.filter(rodou).length} ${d.combinados.filter(rodou).length === 1 ? "rodou" : "rodaram"}` : ""}` }) : null,
+        !naSemana ? el("div", { class: "cd-foi-l cd-foi-topo", "aria-hidden": "true" }, el("span"),
+          el("div", { class: "cd-foi-regua", style: `--n: ${rate - rde}` }, Array.from({ length: rate - rde }, (_, j) => el("span", { class: "cd-foi-rot", text: hh(rde + j) }))), el("span")) : null,
+        el("ul", { class: `cd-foi-lista${naSemana ? "" : " dia"}` }, d.combinados.map((c) => linhaFoi(c, naSemana ? null : reguaFoi(c, rde, rate)))))),
+      el("div", { class: "cd-foi-leg meta" },
+        el("span", {}, el("span", { class: "cd-foi-h comb" }), " horário combinado"),
+        el("span", {}, el("span", { class: "cd-foi-h e1" }, "1"), " teve entrega nessa hora"),
+        naSemana ? null : el("span", {}, el("span", { class: "cd-foi-h e2" }, "3"), " 3 ou mais entregas")));
+  }
+
   // ---------- montagem ----------
   function conteudo() {
     const partes = [...cabecalho()];
@@ -1100,6 +1179,7 @@
     const r = resumo();
     if (r) partes.push(r);
     else if (!pode() && !pl().passou && S.x.futuro) partes.push(el("p", { class: "meta", text: "Sem planejamento para este dia." }));
+    partes.push(comoFoi());
     return partes;
   }
 
@@ -1130,14 +1210,15 @@
     if (S.d.todas) { S.dados = { todas: true }; pintar(); return; }
     const fim = somaDias(ini, 6), dEnt = S.d.hoje > ini ? (S.d.hoje <= fim ? S.d.hoje : null) : ini;
     try {
-      const [ds, sem, ent, tar, dias] = await Promise.all([
+      const [ds, sem, ent, tar, dias, foi] = await Promise.all([
         rpc("detalhe_semana_calendario", { p_cidade: c, p_dia: ini }),
         rpc("planejamento_da_semana", { p_cidade: c, p_dia: ini }),
         dEnt ? rpc("entregadores_do_dia", { p_cidade: c, p_dia: dEnt }).catch(() => null) : Promise.resolve(null),
-        listarTarefas(), diasDaSemana(ini)]);
+        listarTarefas(), diasDaSemana(ini),
+        ini < S.d.hoje ? rpc("como_foi_planejamento", { p_cidade: c, p_de: ini, p_ate: fim }).catch(() => null) : Promise.resolve(null)]);
       if (S.key !== key) return;
       S.x = juntarX(dias);
-      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [],
+      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [], foi,
         pl: { pode_planejar: !!sem?.pode_planejar, passou: !!sem?.passou, responsavel: sem?.responsavel, plano: null } };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
@@ -1383,7 +1464,7 @@
       contarCadastros();
       partes.push(el("h3", { class: "cd-tit-sec" }, "Para planejar a semana"), el("div", { class: "cd-grade" }, quadroAtivos(), quadroNovos(), quadroBons(), quadroComecaram(), quadroTarefas()));
     }
-    partes.push(painelSemana());
+    partes.push(comoFoi(), painelSemana());
     return partes;
   }
 

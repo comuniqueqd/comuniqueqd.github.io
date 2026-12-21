@@ -129,6 +129,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.1-entregador-nao-s
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.2-resolver-preventiva.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.3-sla-comecaram.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.7-missao-com-cidade.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.0-como-foi-o-planejamento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1819,9 +1820,25 @@ try {
       await m.screenshot({ path: path.join(PRINTS, "n3-semana.png"), fullPage: true });
       await m.click("#cd-dia.cd-semana .cd-cab button:text-is('Fechar')"); }
     // dia que passou: só leitura
+    // 0.9.0: como foi o planejamento (um combinado que rodou no horário e um que não rodou)
+    await dc.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values
+      ($1, $2, 'foi090a', 'Rodou Teste', 'noite', 18, 22, null, null), ($1, $2, 'foi090b', 'Faltou Teste', 'noite', 19, 22, 40, 'turno') on conflict do nothing`, [CAL, ontem]);
+    await dc.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values ($1, 19, $2, 9) on conflict do nothing", [ontem, CAL]);
+    for (const [h, n] of [[17, 1], [18, 3], [19, 2], [20, 1]]) await dc.query("insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, pedidos) values ($1, $2, $3, 'foi090a', $4) on conflict do nothing", [ontem, CAL, h, n]);
     if (!(await esperar(m, ABRIR(m, ontem), 3000))) { await m.click('#mk-corpo button[aria-label="Mês anterior"]'); await esperar(m, ABRIR(m, ontem)); }
     await m.click(ABRIR(m, ontem));
     ok(await esperar(m, "#cd-dia .cd-cab") && !(await m.isVisible("#cd-dia button:text-is('Planejar este dia')")) && !(await m.isVisible("#cd-plano")), "0.5.0: dia que passou é só leitura (sem Planejar)");
+    ok(await esperar(m, "#cd-foi .cd-foi-l:has-text('Rodou Teste') .etq:text-is('Rodou no horário')") && await m.isVisible("#cd-foi .cd-foi-l:has-text('Faltou Teste') .etq:text-is('Não rodou')"),
+      "0.9.0: Como foi o planejamento mostra quem rodou no horário e quem não rodou");
+    ok(/6 entregas no horário · 1 fora \(17h\)/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Rodou Teste')")) && /Combinado com valor: R\$ ?40,00 por turno/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Faltou Teste')")),
+      "0.9.0: entregas no horário, fora (com a hora) e o valor de quem não rodou: " + await texto(m, "#cd-foi"));
+    ok(await m.$eval("#cd-foi .cd-foi-l:has-text('Rodou Teste') .cd-foi-regua", (r) => [...r.children].filter((c) => c.classList.contains("comb")).length) === 4
+      && /1 de 2/.test(await texto(m, "#cd-foi .cd-rs-nums")), "0.9.0: a régua marca as 4 horas combinadas e o topo conta 1 de 2 combinados");
+    ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-foi")), "0.9.0: sem null/undefined/NaN");
+    await m.locator("#cd-foi").screenshot({ path: path.join(PRINTS, "n4-como-foi.png") });
+    await m.setViewportSize({ width: 360, height: 800 });
+    ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.9.0: Como foi o planejamento sem rolagem lateral a 360 px");
+    await m.setViewportSize({ width: 1200, height: 900 });
     // 360 px sem rolar para o lado
     await m.setViewportSize({ width: 360, height: 800 });
     if (!(await esperar(m, ABRIR(m, amanha), 3000))) { await m.click('#mk-corpo button[aria-label="Próximo mês"]'); await esperar(m, ABRIR(m, amanha)); }
