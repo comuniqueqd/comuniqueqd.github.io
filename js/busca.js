@@ -124,10 +124,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.9.2";
+  const VERSAO = "0.10.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.10.0", tema: "Tela inicial que leva às telas certas", itens: [
+      ["Quadrinhos que levam à tela certa", "Na tela inicial, o quadro Entregadores novos tem 8 quadrinhos: cada um abre a tela com o número, o porquê e o que está relacionado.", "nav.modulos a[data-mod=\"monitoramento\"]"],
+      ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com quem ninguém aceitou em destaque. A conta do que falta fica em Detalhes."],
+      ["Restrições em linhas", "Restrições em andamento com os filtros Tratativa pendente, Preventiva e Terminam hoje, um botão principal e Ações em cada linha."],
+      ["Tempo até associar no mapa", "Em Monitoramento › Cidade, o mapa tem o modo Até associar, com os entregadores ao mesmo tempo e quantos precisava."],
+      ["Da busca para a ativação", "A busca do topo sem resultado e a ficha do entregador oferecem Enviar cadastro para aprovação."],
+    ] },
     { versao: "0.9.2", tema: "Previsão e o que aconteceu", itens: [
       ["Compare a previsão com o dia", "No Calendário, abra um dia que já passou: o quadro Previsão × o que aconteceu mostra pedidos, atrasos, entregadores e tempo até associar previstos ao lado do que aconteceu, com o turno que mais fugiu da previsão.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Os avisos com todas as horas", "Nos gráficos de convocação e atenção do Como foi o planejamento, aparecem todas as horas do dia; as horas do aviso ficam em destaque."],

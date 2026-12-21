@@ -545,7 +545,7 @@
       Number(n.pararam) ? [`Falar com ${n.pararam === 1 ? "quem parou" : `os ${n.pararam} que pararam`} de entregar.`, n.pararam_restricao ? `${App.u.plural(n.pararam_restricao, "parou", "pararam")} depois de uma restrição.` : "Pararam nas últimas 2 semanas.", "Ver quem parou", vPararam] : null,
       Number(n.aprove) ? [`Aprovar ${App.u.plural(n.aprove, "cadastro", "cadastros")}.`, `${App.u.plural(n.aguardando || 0, "cadastro aguardando", "cadastros aguardando")} análise${n.pedir ? `; peça uns ${n.pedir} cadastros nas próximas 2 semanas` : ""}.`, "Ver a fila", cad] : null].filter(Boolean);
     const ok = !Number(n.faltam) && vazio1;
-    return el("section", { class: "hoje-bloco larga hoje-novos" },
+    return el("section", { class: "hoje-bloco larga hoje-entnovos" },
       el("div", { class: "hoje-cab-l" }, el("h4", { text: "Entregadores novos" }), ok ? el("span", { class: "pill ok", text: "Os entregadores dão conta" }) : null),
       el("p", { class: "meta hoje-sub", text: `${nomeCidade(cid)} · ${dataTxt}` }),
       el("div", { class: "hq-grade" }, ...quads),

@@ -2,6 +2,18 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.10.0 (21/12/2026)
+
+`supabase/v0.10.0-inicio-telas-citadas.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (partes A, B e C), aprovada pelo usuário em 21/12/2026. Sai junto com a 0.9.2.
+
+- **Quadro Entregadores novos na tela inicial** (A1): 8 quadrinhos que são botões e levam à tela certa: Horas sem gente, Pararam de entregar × começaram, Começam a rodar (rodando x de y · aprove n), Até associar (média e piores horários), Ativos (agora × 2 semanas antes, pedidos por ativo), Impacto no SLA dos entregadores e Parceiros (pararam × chamando menos, pedidos a menos). Sem dados para os três primeiros, entram os do aceite (% acima do alvo, cancelados sem entregador, atrasos por demora no aceite). O que fazer, numerado, fica atrás de "Detalhes". `inicio_entregadores(p_cidade)`.
+- **Saíram da tela inicial** as tabelas dos entregadores do SLA e dos parceiros (A2; continuam no Monitoramento, com o Vi/Resolvido de antes fora da tela).
+- **Meta do mês** (A3) em cartões "no mês | meta" com a barra e a marca da meta; a meta de entregas volta; "Ver no Calendário" marca os 3 dias que mais puxaram a meta para baixo; "Ver os cancelamentos" abre a Cidade no modo Cancelamentos com "Ninguém aceitou" em destaque; a conta do que falta atrás de "Detalhes".
+- **Restrições em andamento** (A4): filtros Tratativa pendente · Preventiva · Terminam hoje · Todas com o número, uma linha por restrição com a situação, um botão principal e Ações (mensagem, Copiar ID, ficha, sigilo); "Ver todas" abre Com restrição agora na cidade, com os mesmos filtros (B6).
+- **Faixa "Você veio da tela inicial"** (B0, `js/veio.js`, `App.veio`): quem chega por um número da tela inicial vê o número, por que está assim e até 3 itens relacionados, com Voltar ao início e Fechar; pelo menu, a tela fica como sempre.
+- **Telas citadas**: Monitoramento › Entregadores com os filtros Ativos (dias que rodou na semana) e Pararam (última entrega, quanto rodava, "parou depois de uma restrição", Criar contato), etiquetas e Ações (`entregadores_ativos_semana`, `entregadores_pararam`); Parceiros com o bairro, "bairro com demora para associar", último acordo e "contato pedido por" (`parceiros_contexto`); Cidade com o modo **Até associar** no mapa (entregadores ao mesmo tempo × precisava, `cidade_associar`) e os motivos em destaque; Cadastros com a barra "Faltam N aprovações".
+- **Da busca e da ficha para a ativação** (C): a busca do topo sem resultado oferece "Enviar cadastro para aprovação" e "Cadastrar entregador"; a ficha mostra "Enviar para aprovação", "Ver o cadastro na fila" ou "Reenviou os dados".
+
 ## 0.9.2 (21/12/2026)
 
 `supabase/v0.9.2-previsao-x-aconteceu.sql` (função nova `realizado_dia` e `como_foi_avisos` com corpo inteiro; pode rodar de novo).

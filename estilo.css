@@ -2671,7 +2671,7 @@ tr.falta td { background: var(--warn-soft); }
 .hq-t { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .hq-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; flex: none;
   background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
-.hq.foco .hq-n { background: var(--ambar); color: var(--ink); }
+.hq.foco .hq-n { background: var(--ambar); color: var(--floresta); }
 .hq-v { font: 700 22px var(--font-titulo); }
 .hq-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .hq-duo > span { background: var(--surface); border-radius: 8px; padding: 4px 8px; display: flex; flex-direction: column; }

@@ -13,7 +13,9 @@
     const [mod, aba] = dados.hash.replace(/^#/, "").split("/");
     S.veio = { ...dados, mod, aba: aba || null };
     try { dados.antes?.(); } catch (e) { console.error(e); }
-    if (location.hash === dados.hash) App.render(); else location.hash = dados.hash;
+    // antes() pode já ter trocado o endereço: aí o hashchange desenha a tela nova
+    if (location.hash !== dados.hash) location.hash = dados.hash;
+    else if (App.atual?.mod === mod && (!aba || App.atual?.aba === aba)) App.render();
   }
 
   function fechar() { S.veio = null; document.querySelectorAll(".veio-faixa").forEach((x) => x.remove()); }
@@ -41,7 +43,11 @@
     const v = S.veio;
     document.querySelectorAll(".veio-faixa").forEach((x) => x.remove());
     if (!v) return;
-    if (App.atual?.mod !== v.mod || (v.aba && App.atual?.aba !== v.aba)) { S.veio = null; return; }
+    if (App.atual?.mod !== v.mod || (v.aba && App.atual?.aba !== v.aba)) {
+      // ainda trocando de tela (o endereço já é o da faixa): espera o próximo desenho
+      if (!location.hash.startsWith(v.hash)) S.veio = null;
+      return;
+    }
     const mod = App.modulos[App.atual.mod];
     const sec = mod && document.getElementById(mod.abas.find((x) => x.id === App.atual.aba)?.secao);
     if (!sec || sec.hidden) return;

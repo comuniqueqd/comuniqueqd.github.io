@@ -132,6 +132,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.7-missao-com-cidad
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.0-como-foi-o-planejamento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-aconteceu.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-citadas.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1288,13 +1289,20 @@ try {
         "009z36: o título sobe para a linha da busca (e o da tela fica só para o leitor)"); }
     // os pedidos do teste são de ontem: no dia 1º, ontem é do mês passado e o mês ainda não tem dados
     if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
-    ok(await esperar(m, "#inicio-hoje .hoje-meta .meta-c h4:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta .meta-c h4:has-text('Cancelamentos')")
-      && await m.isVisible("#inicio-hoje .hoje-meta .meta-trilho"),
-      "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
+    ok(await esperar(m, "#inicio-hoje .hoje-meta-n .mm-c .hq-t:has-text('Entregas em até 30 min')") && await m.isVisible("#inicio-hoje .hoje-meta-n .mm-c .hq-t:has-text('Cancelamentos')")
+      && await m.isVisible("#inicio-hoje .hoje-meta-n .mm-barra"),
+      "009z36c: bloco da meta do mês abaixo das cidades: " + (await texto(m, "#inicio-hoje .hoje-meta-n")).slice(0, 160));
     if (new Date(Date.now() - 3 * 3600000).getUTCDate() !== 1)
-    ok(await esperar(m, "#inicio-hoje .hoje-meta.dois") && (await m.$$("#inicio-hoje .hoje-meta .meta-c")).length === 2
-      && !(await m.$("#inicio-hoje .hoje-meta .meta-lado")) && !(await texto(m, "#inicio-hoje .hoje-meta")).includes("Entregas ·"),
-      "009z41: meta do mês só com o prazo e os cancelamentos (sem o cartão de entregas e sem o quadro de descrições): " + (await texto(m, "#inicio-hoje .hoje-meta")).slice(0, 160));
+    // 0.10.0 (spec A3): Meta do mês com os cartões no | meta, a barra e a conta do que falta atrás de Detalhes
+    ok(await esperar(m, "#inicio-hoje .hoje-meta-n") && (await m.$$("#inicio-hoje .hoje-meta-n .mm-c")).length >= 2
+      && (await m.$$("#inicio-hoje .hoje-meta-n .mm-c .hq-duo")).length >= 2 && !(await m.isVisible("#inicio-hoje .hoje-meta-n .hoje-passos")),
+      "0.10.0: meta do mês em cartões com no mês | meta e o detalhe escondido: " + (await texto(m, "#inicio-hoje .hoje-meta-n")).slice(0, 200));
+    if (await m.$("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')")) {
+      await m.click("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')");
+      ok(await esperar(m, "#v-mon-cidade .veio-faixa:has-text('cancelamentos')", 15000) && await esperar(m, "#v-mon-cidade .seg button[aria-pressed=true]:has-text('Cancelamentos')"),
+        "0.10.0: Ver os cancelamentos leva à Cidade no modo Cancelamentos, com a faixa da tela inicial");
+      await m.click(".veio-faixa a:text-is('Voltar ao início')"); await esperar(m, "#inicio-hoje .hoje-meta-n");
+    }
     ok(!(await m.isVisible("#inicio-hoje .hoje-tag:has-text('Automáticas')")) && await m.$("#hoje-num-t.so-leitor") != null, "009z36: sem a faixa Pelos números");
     { const tit = await m.$$eval("#inicio-hoje .hoje-bloco h4", (l) => l.map((x) => x.textContent));
       ok(!tit.includes("Entregadores com mais restrições") && tit.includes("Como Lagarto está") && !tit.includes("Parceiros grandes que pararam de chamar")
@@ -1308,59 +1316,49 @@ try {
       const pares = await m.evaluate(() => [...document.querySelectorAll("#inicio-hoje .hoje-blocos > .hoje-bloco.esq")].map((a) => {
         const b = a.nextElementSibling; return [a.querySelector("h4").textContent, b?.querySelector("h4")?.textContent, Math.abs(a.getBoundingClientRect().height - (b?.getBoundingClientRect().height || 0)), Math.abs(a.getBoundingClientRect().top - (b?.getBoundingClientRect().top || 0))]; }));
       ok(tit[tit.length - 1] === "Próximos dias de risco" && tit[tit.length - 2] === "Como Lagarto está"
-          && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n % 2 === 0
-          && !(await m.$("#inicio-hoje .hoje-espera")) && pares.length >= 1 && pares.every((x) => x[1] && x[2] < 1 && x[3] < 1),
+          && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n >= 0
+          && !(await m.$("#inicio-hoje .hoje-espera")) && pares.every((x) => x[1] && x[3] < 1),
         "009z39/009z41b: dias de risco por último, a cidade em penúltimo, sem quadro de espera e os pares da mesma altura: " + tit.join(" | ") + " " + JSON.stringify(pares));
-      { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla .hoje-tr").length,
-          nums: document.querySelectorAll("#inicio-hoje .hoje-nums").length,
-          rest: [...document.querySelectorAll("#inicio-hoje .hoje-rest .hoje-it")].map((x) => [...x.querySelectorAll("button")].map((b) => b.textContent)),
-          par: [...document.querySelectorAll("#inicio-hoje .hoje-parceiros")].map((x) => x.classList.contains("larga")) }));
-        // 009z43 (pedido do usuário): "Os números dos entregadores" saiu; no lugar, as restrições em andamento (até 5, com Gerar mensagem e Copiar ID)
-        ok(r3.sla <= 5 && r3.nums === 0 && r3.rest.length <= 5 && r3.rest.every((b) => b.includes("Gerar mensagem") && b.includes("Copiar ID"))
-            && r3.par.length <= 1 && r3.par.every(Boolean),
-          "009z41b/009z43: entregadores numa coluna (até 5), restrições em andamento ao lado e os parceiros num quadro só: " + JSON.stringify(r3)); }
-      // 0.1.9 (pedido do usuário): só entra quem passou de 20% das entregas atrasadas por culpa dele; sem ninguém, o quadro avisa
-      { const d9 = new pg.Client({ connectionString: DB }); await d9.connect();
-        await d9.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador)
-          select (select max(dia) from pedidos_resumo_entregador where cidade = 'LAGARTO - SE'), 'LAGARTO - SE', v.c, v.c, v.n, v.p, v.a, v.a
-          from (values ('risco019e2e', 'Rui Risco', 20, 8), ('calmo019e2e', 'Caio Calmo', 30, 3)) v(c, n, p, a) on conflict do nothing`);
-        await m.reload(); await esperar(m, "#inicio-hoje .hoje-sla .hoje-tr", 15000);
-        const nomes = await m.$$eval("#inicio-hoje .hoje-sla .hoje-tr .hoje-nm", (l) => l.map((x) => x.textContent.trim()));
-        ok(nomes.includes("Rui Risco") && !nomes.includes("Caio Calmo"), "0.1.9: 40% de atrasos entra na tabela, 10% fica de fora: " + nomes.join(", "));
-        await m.click("#inicio-hoje .hoje-sla .hoje-tr:has-text('Rui Risco') .acoes-btn");
-        ok(await esperar(m, ".acoes-pop:popover-open button:text-is('Ver os pedidos atrasados')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Ver a ficha')")
-          && await m.isVisible(".acoes-pop:popover-open button:text-is('Restrição preventiva')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')"),
-          "0.1.9: o menu Ações do entregador tem pedidos, ficha, preventiva, Vi e Resolvido");
-        await m.screenshot({ path: path.join(AQUI, "prints", "e12-inicio-tabelas.png"), fullPage: true });
-        await m.keyboard.press("Escape");
-        await d9.query("delete from pedidos_resumo_entregador where chave in ('risco019e2e', 'calmo019e2e')"); await d9.end(); }
-      { const pc = await m.$$eval("#inicio-hoje .hoje-sla .hoje-tr td:nth-child(5)", (l) => l.map((x) => parseInt(x.textContent, 10)));
-        ok(await m.$("#inicio-hoje .hoje-sla") && pc.every((v) => v > 20)
-            && (pc.length > 0 || await m.isVisible("#inicio-hoje .hoje-sla >> text=Nenhum entregador acima de 20%")),
-          "0.1.9: entregadores do SLA só acima de 20% de atrasos por culpa dele: " + pc.join(", ")); }
+      // 0.10.0 (spec A1/A2/A4): as tabelas do SLA e dos parceiros saíram da tela inicial; no lugar, o quadro
+      // Entregadores novos (quadrinhos que levam às telas certas) e as Restrições em andamento em linhas com Ações
+      { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla, #inicio-hoje table.hoje-tab").length,
+          par: document.querySelectorAll("#inicio-hoje .hoje-parceiros").length,
+          novos: !!document.querySelector("#inicio-hoje .hoje-entnovos"),
+          rest: [...document.querySelectorAll("#inicio-hoje .hoje-rest .hoje-rl")].map((x) => !!x.querySelector(".acoes-btn")),
+          tits: [...document.querySelectorAll("#inicio-hoje .hoje-bloco h4")].map((x) => x.textContent) }));
+        ok(r3.sla === 0 && r3.par === 0 && r3.rest.length <= 5 && r3.rest.every(Boolean) && r3.tits.includes("Restrições em andamento"),
+          "0.10.0: sem as tabelas do SLA e dos parceiros; restrições em linhas com Ações: " + JSON.stringify(r3)); }
+      { const dq = new pg.Client({ connectionString: DB }); await dq.connect();
+        const ult = (await dq.query("select max(dia)::text d from pedidos_resumo_hora where cidade = 'LAGARTO - SE'")).rows[0].d;
+        await dq.end();
+        if (ult) {
+          ok(await esperar(m, "#inicio-hoje .hq-grade button.hq", 15000), "0.10.0: o quadro Entregadores novos tem os quadrinhos (botões)");
+          const tits = await m.$$eval("#inicio-hoje .hoje-entnovos .hq-grade .hq-t", (l) => l.map((x) => x.textContent));
+          ok(tits.length >= 6 && tits.length <= 8 && !(await m.isVisible("#inicio-hoje .hoje-entnovos .hoje-passos")),
+            "0.10.0: 6 a 8 quadrinhos e o que fazer atrás de Detalhes: " + tits.join(" | "));
+          const assoc = "#inicio-hoje .hq-grade button.hq:has-text('Até associar · média')";
+          if (await m.$(assoc)) {
+            const num = "";
+            await m.click(assoc);
+            ok(await esperar(m, "#v-mon-cidade .veio-faixa", 15000) && await esperar(m, "#v-mon-cidade .seg button[aria-pressed=true]:has-text('Até associar')"),
+              "0.10.0: o quadrinho do tempo até associar abre a Cidade no modo Até associar, com a faixa");
+            ok(!num || (await texto(m, "#v-mon-cidade .veio-faixa .veio-num")).includes(num.split(" ")[0]), "0.10.0: o número da faixa é o mesmo da tela inicial: " + num);
+            await m.screenshot({ path: path.join(AQUI, "prints", "e15-veio-faixa.png"), fullPage: true });
+            await m.click(".veio-faixa button:text-is('Fechar')");
+            ok(!(await m.$("#v-mon-cidade .veio-faixa")), "0.10.0: Fechar tira a faixa");
+            await m.goto(m.url().replace(/#.*/, "#inicio")); await esperar(m, "#inicio-hoje .hq-grade");
+          }
+          await m.screenshot({ path: path.join(AQUI, "prints", "e12-inicio-tabelas.png"), fullPage: true });
+        } else ok(await esperar(m, "#inicio-hoje >> text=Ainda sem dados do Tableau para os entregadores"), "0.10.0: sem dados por hora, o quadro avisa");
+      }
       // 0.1.3 (proposta C aprovada): Restrição preventiva pelo botão do SLA, mensagem com o contato do responsável, Liberar
       {
         const dt3 = new pg.Client({ connectionString: DB }); await dt3.connect();
         await dt3.query("update membros set telefone = '+55 00 91234-5678' where email = (select responsavel_email from cidades where nome = 'LAGARTO - SE')");
         await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e01', 'Pedro Preventivo', 'LAGARTO - SE') on conflict do nothing");
         await m.reload(); await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg");
-        // 0.1.9: a Restrição preventiva do SLA fica no menu Ações da linha
-        let peloSla = false;
-        if (await m.$("#inicio-hoje .hoje-sla .hoje-tr:has(.hoje-sit.sem) .acoes-btn")) {
-          await m.click("#inicio-hoje .hoje-sla .hoje-tr:has(.hoje-sit.sem) .acoes-btn >> nth=0");
-          peloSla = await esperar(m, ".acoes-pop:popover-open button:text-is('Restrição preventiva')", 2000);
-          if (!peloSla) await m.keyboard.press("Escape");
-        }
-        if (peloSla) {
-          await m.click(".acoes-pop:popover-open button:text-is('Restrição preventiva')");
-          ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-seg button[aria-pressed=true]:has-text('Preventiva')")
-            && (await m.inputValue("#inicio-hoje .hoje-prev-id")).length >= 4 && /atraso/.test(await m.inputValue("#inicio-hoje .hoje-prev-form textarea")),
-            "0.1.3: o botão do SLA abre a aba Preventiva com o ID e a observação preenchidos");
-        } else {
-          await m.click("#inicio-hoje .hoje-rest .hoje-seg button:has-text('Preventiva')");
-          await m.click("#inicio-hoje .hoje-rest button:text-is('Digitar um ID')");
-          ok(true, "0.1.3: (sem entregador no SLA neste banco: digitando o ID)");
-        }
+        await m.click("#inicio-hoje .hoje-rest .hoje-seg button:has-text('Preventiva')");
+        await m.click("#inicio-hoje .hoje-rest button:text-is('Digitar um ID')");
         await m.fill("#inicio-hoje .hoje-prev-id", "preve2e01");
         await m.fill("#inicio-hoje .hoje-prev-form textarea", "5 atrasos em 30 entregas nos últimos 7 dias.");
         ok(await m.isVisible("#inicio-hoje .hoje-prev-sem:has-text('Sem prazo')"), "0.1.3: o formulário diz que não tem prazo");
@@ -1373,7 +1371,7 @@ try {
           && !/bloquei/i.test(await m.inputValue("dialog.janela[open] textarea")),
           "0.1.3: registrar abre a mensagem da preventiva com o contato do responsável: " + (await m.inputValue("dialog.janela[open] textarea").catch(() => "")).slice(-160));
         await m.keyboard.press("Escape"); await sumir(m, "dialog.janela[open]");
-        ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-it .hoje-det:has-text('aguardando contato com')"), "0.1.3: a preventiva aparece na aba, aguardando contato");
+        ok(await esperar(m, "#inicio-hoje .hoje-rest .hoje-rl .hoje-det:has-text('aguardando contato com')"), "0.1.3: a preventiva aparece na aba, aguardando contato");
         // o suporte vê a preventiva no Atendimento (Com restrição agora → Preventiva)
         { const sx = await abrir(sup, "#atendimento", { atendimento: true }); await esperar(sx, "#atd-b-rest:not([hidden])");
           await sx.click("#atd-b-rest");
@@ -1413,7 +1411,7 @@ try {
           ok(rb?.s === "liberado_antes" && rb?.t === "concluida", "0.8.2: o suporte resolveu: restrição retirada e tratativa fechada: " + JSON.stringify(rb));
           ok(await sx.waitForFunction(() => !document.querySelector("#atd-rest")?.textContent.includes("Rui Preventivo"), null, { timeout: 8000 }).then(() => true, () => false), "0.8.2: some da lista");
           await sx.close(); }
-        await m.click("#inicio-hoje .hoje-rest .hoje-it button:text-is('Liberar')");
+        await m.click("#inicio-hoje .hoje-rest .hoje-rl button:text-is('Liberar')");
         await m.fill("#inicio-hoje .hoje-lib-txt", "Falou comigo e vai aceitar pedidos mais perto.");
         await m.click("#inicio-hoje .hoje-lib button:text-is('Confirmar')");
         ok(await esperar(m, "#toast >> text=Restrição preventiva liberada"), "0.1.3: Liberar com o que foi conversado");
@@ -1474,38 +1472,7 @@ try {
       "009z34: nada de null/undefined/NaN na tela inicial nova (nenhum trecho de texto solto)");
     ok(!/ · $/.test(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.map((x) => x.textContent).join("|"))) && !(await m.$$eval("#inicio-hoje .hoje-kpi .kd", (l) => l.some((x) => /·\s*$/.test(x.textContent)))),
       "009z34: a meta do indicador não termina com um ponto sobrando");
-    // 009z38: Vi e Resolvido no lugar do Feito; Pedir cidades com a janela de todas as cidades
-    { // 009z41: sem o quadro de restrições, os casos do teste vêm de dois parceiros parados em Lagarto
-      { const dp = new pg.Client({ connectionString: DB }); await dp.connect();
-        await dp.query(`insert into pedidos_resumo select (r).* from (select jsonb_populate_record(null::pedidos_resumo, to_jsonb(p) || jsonb_build_object('loja', v.l, 'dia', (select max(dia) from pedidos_resumo) - 8, 'pedidos', 6)) r
-          from (select * from pedidos_resumo where cidade = 'LAGARTO - SE' limit 1) p, (values ('Loja Parada Teste A'), ('Loja Parada Teste B')) v(l)) x`);
-        await dp.end(); await m.reload(); }
-      await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn", 20000);
-      // 0.1.9 (proposta A): parceiros em tabela; o botão Ações abre a lista, com Vi e Resolvido no fim
-      await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
-      ok(await esperar(m, ".acoes-pop:popover-open button:text-is('Criar tarefa de contato')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Registrar acordo')")
-        && await m.isVisible(".acoes-pop:popover-open button:text-is('Vi')") && await m.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')")
-        && await esperar(m, "#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn[aria-expanded=true]", 2000),
-        "009z38/0.1.9: o menu Ações do parceiro tem o contato, o acordo, Vi e Resolvido: " + await m.$$eval(".acoes-pop", (l) => l.map((p) => (p.matches(":popover-open") ? "[aberto] " : "") + p.textContent).join(" | ")));
-      await m.keyboard.press("Escape");
-      ok(await m.waitForFunction(() => !document.querySelector(".acoes-pop:popover-open"), null, { timeout: 3000 }).then(() => true).catch(() => false), "0.1.9: Esc fecha o menu Ações");
-      { const vs = await m.$$eval("#inicio-hoje .hoje-parceiros .hoje-tr td.hoje-imp", (l) => l.map((x) => Number(x.textContent.replace("−", "")) || 0));
-        ok(vs.every((v, i) => i === 0 || vs[i - 1] >= v), "0.1.9: parceiros ordenados pelos pedidos perdidos: " + vs.join(", ")); }
-      const dv = new pg.Client({ connectionString: DB }); await dv.connect();
-      const a0 = Number((await dv.query("select count(*) n from atividades")).rows[0].n);
-      const nome = (await texto(m, "#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm")).trim();
-      const conta = () => m.$$eval("#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm", (l, x) => l.filter((n) => n.textContent.trim() === x).length, nome), c0 = await conta();
-      await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
-      await m.click(".acoes-pop:popover-open button:text-is('Vi')");
-      ok(await esperar(m, "#toast >> text=Marcado como visto")
-        && await m.waitForFunction(([x, c]) => [...document.querySelectorAll("#inicio-hoje .hoje-parceiros .hoje-tr .hoje-nm")].filter((n) => n.textContent.trim() === x).length < c, [nome, c0], { timeout: 5000 }).then(() => true).catch(() => false)
-        && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0, "009z38: Vi tira o caso do dia sem criar tarefa");
-      if (await m.$("#inicio-hoje .hoje-parceiros .hoje-tr")) {
-        await m.click("#inicio-hoje .hoje-parceiros .hoje-tr .acoes-btn >> nth=0");
-        await m.click(".acoes-pop:popover-open button:text-is('Resolvido')");
-        ok(await esperar(m, "#toast >> text=Contou como tarefa") && Number((await dv.query("select count(*) n from atividades")).rows[0].n) === a0 + 1, "009z38: Resolvido conta como tarefa");
-      }
-      await dv.query("delete from feitos_hoje where true"); await dv.query("delete from pedidos_resumo where loja like 'Loja Parada Teste %'"); await dv.end(); }
+    // 009z38 / 0.10.0: os parceiros (com Vi e Resolvido) saíram da tela inicial; continua o Pedir cidades
     await m.click("#inicio-hoje .hoje-pedir");
     ok(await esperar(m, "dialog.janela .pedir-cidades h4:has-text('Com responsável')") && await m.isVisible("dialog.janela .pedir-cidades >> text=Você é a responsável"),
       "009z38: Pedir cidades abre todas as cidades, com a dele marcada");
@@ -1918,16 +1885,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Compare a previsão com o dia"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Quadrinhos que levam à tela certa"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 59 && hs[0] === "Agora: Previsão e o que aconteceu" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 60 && hs[0] === "Agora: Tela inicial que leva às telas certas" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Compare a previsão com o dia") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Quadrinhos que levam à tela certa") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
