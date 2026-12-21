@@ -2606,3 +2606,6 @@ tr.falta td { background: var(--warn-soft); }
 .cd-esc-n.p { display: inline-block; width: 20px; height: 20px; font-size: 12px; line-height: 20px; margin-right: 6px; vertical-align: 1px; }
 .cd-aprove { font-family: var(--font-titulo); font-size: 15px; margin-top: 4px; }
 .cd-secund { margin: 2px 0 10px; }
+.cd-prob.cd-prob-esc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cd-conta summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.cd-conta[open] summary { margin-bottom: 6px; }

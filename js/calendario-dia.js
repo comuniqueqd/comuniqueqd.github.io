@@ -542,10 +542,10 @@
         degrau(2, el("b", { text: "Trazer de volta: " }), P.length ? `${plural(P.length, "entregador parou", "entregadores pararam")} de entregar nas últimas 2 semanas${bons ? `; ${bons} ${bons === 1 ? "tinha" : "tinham"} SLA de 90% ou mais` : ""}.` : "ninguém parou de entregar nas últimas 2 semanas.",
           el("small", { text: "Um contato com quem já conhece a cidade costuma ser mais rápido que um cadastro novo." })),
         degrau(3, pedir > 0 ? el("b", { text: `Pedir mais ${plural(pedir, "cadastro", "cadastros")} nas próximas 2 semanas.` }) : el("b", { text: "Não precisa pedir cadastros agora." }),
-          el("small", { text: pedir > 0 ? `Para chegar a uns ${plural(meta, "aprovado", "aprovados")} até ${ddmm(k.meta_ate)}. Hoje ${aguard === 1 ? "há 1 aguardando" : `há ${aguard} aguardando`} análise.`
+          el("small", { text: pedir > 0 ? `Para chegar a ${meta === 1 ? "1 aprovado" : `uns ${meta} aprovados`} até ${ddmm(k.meta_ate)}. Hoje ${aguard === 1 ? "há 1 aguardando" : `há ${aguard} aguardando`} análise.`
             : `Os ${aguard} que aguardam análise já dão conta da meta de ${plural(meta, "aprovado", "aprovados")} até ${ddmm(k.meta_ate)}.` }))),
       lista,
-      el("div", { class: "cd-conta" }, el("b", { text: `Como chegamos em ${pedir}: ` }),
+      el("details", { class: "cd-conta" }, el("summary", { text: `Como chegamos em ${pedir}` }),
         `${FONTE_TAXA[k.taxa_fonte] || FONTE_TAXA.padrao} ${em10t} de cada 10 cadastros e leva ${plural(Math.max(1, Math.round(Number(k.dias_aprovar || 0))), "dia", "dias")}, em média, do envio à aprovação; para dar tempo de aprovar, peça até ${ddmm(k.prazo)}. `
         + `A meta é o menor entre os ativos que faltam (${esc.faltam}) e uma vez e meia o que a cidade aprovou nas últimas 2 semanas (${k.aprovados_14}). `
         + (k.teto != null ? `O número nunca passa do dobro dos cadastros que a cidade recebeu nas últimas 2 semanas (${k.enviados_14} × 2, mínimo 4).` : "")
@@ -561,7 +561,7 @@
     const espera = pct ? Math.max(1, Math.round((meta * pct) / 100)) : null;
     const nSim = Math.max(1, Math.round(Number(sv?.falta_simult || 1)));
     const cab = (n, t) => fatorCab(el("span", {}, el("span", { class: "cd-esc-n p" , text: String(n) }), t));
-    return el("div", { class: "cd-prob" },
+    return el("div", { class: "cd-prob cd-prob-esc" },
       el("div", { class: "cd-fat cd-foco" }, cab(1, "Horas sem gente"), el("b", { class: "v", text: esc.horas?.length ? horasEscada(esc.horas).replace(/das /g, "") : "—" }),
         sub(`faltaram cerca de ${nSim} ${nSim === 1 ? "entregador" : "entregadores"} ao mesmo tempo nas últimas 2 semanas`)),
       el("div", { class: "cd-fat" }, cab(2, "Pararam de entregar"), el("b", { class: "v", text: inteiro(P.length) }),
@@ -569,7 +569,7 @@
       el("div", { class: "cd-fat" }, cab(3, "Começam a rodar"), el("b", { class: "v", text: apr ? `${com} de ${apr}` : "—" }),
         sub(apr ? `${apr === 1 ? "aprovado começou" : "aprovados começaram"} a rodar em até 14 dias` : "ainda sem aprovados na cidade"),
         el("b", { class: "cd-aprove", text: `Aprove ${meta}?` }),
-        sub([espera ? `nesse ritmo, uns ${espera} ${espera === 1 ? "começa" : "começam"} a rodar` : null,
+        sub([espera ? (espera === 1 ? "nesse ritmo, 1 começa a rodar" : `nesse ritmo, uns ${espera} começam a rodar`) : null,
           pedir ? `peça uns ${pedir} cadastros até ${ddmm(k.prazo)}` : `os ${aguard} aguardando já bastam`].filter(Boolean).join(" · "))),
       el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência")));
   }
@@ -628,7 +628,7 @@
         el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
         el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência"))),
-      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: vered }), el("br"), textoE, ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
+      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: vered }), ...(escada ? [] : [el("br"), textoE]), ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
       ...(escada ? escadaNovos(esc, sv, em10, conv) : []),
       grafico,
       el("div", { class: "acs" },
