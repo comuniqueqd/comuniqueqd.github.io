@@ -1694,7 +1694,7 @@ try {
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
       if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
-        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
+        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
         if (/Tudo ok por aqui/.test(novos)) {
           const b = "#cd-dia .cd-bloco[data-quadro=novos] .cd-verifique button";
           if (await m.isVisible(b)) { const alvo = await texto(m, b); await m.click(b); ok(await esperar(m, "#cd-dia .cd-destaque", 3000), "0.7.3: Tudo ok por aqui aponta outro indicador (" + alvo + ") e leva até ele"); }
@@ -1732,7 +1732,7 @@ try {
     await dc.query("delete from atividades where id = $1", [missaoId]);
     // citar o quadro Previsão
     await m.click("#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar");
-    ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado no planejamento')"), "0.5.0: Citar vira Citado no planejamento");
+    ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=previsao] button.cd-citar[aria-pressed=true]:has-text('Citado')"), "0.5.0: Citar vira Citado no planejamento");
     { const f = (await dc.query("select frase from planejamento_citados where quadro = 'previsao' order by em desc limit 1")).rows[0]?.frase || "";
       ok(/^Utilizando no planejamento a previsão: /.test(f), "0.8.4: a frase citada começa dizendo o que está sendo feito: " + f); }
     if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] button.cd-citar")) { // 0.8.4: a frase do quadro Bons para combinar
@@ -1741,6 +1741,19 @@ try {
       const f = (await dc.query("select frase from planejamento_citados where quadro = 'bons' order by em desc limit 1")).rows[0]?.frase || "";
       ok(/^Visualizando os entregadores bons na semana para ajustar combinados e horários/.test(f), "0.8.4: a frase de Bons entregadores no resumo: " + f);
     }
+    // 0.9.2: linha do entregador com Combinar num botão só e "Escolher horário"
+    if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] .cd-lin button:text-is('Combinar')")) {
+      ok(!(await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] .cd-turnos")) && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons] .cd-pils .pill"),
+        "0.9.2: Bons para combinar em linhas, com pílulas no topo e os turnos escondidos");
+      await m.click("#cd-dia .cd-bloco[data-quadro=bons] .cd-lin button:text-is('Combinar') >> nth=0");
+      await m.click("#cd-dia .cd-bloco[data-quadro=bons] .cd-comb-p button:text-is('Escolher horário')");
+      await m.selectOption("#cd-dia .cd-bloco[data-quadro=bons] .cd-comb-p select[aria-label='Das']", "11");
+      await m.selectOption("#cd-dia .cd-bloco[data-quadro=bons] .cd-comb-p select[aria-label='Às']", "14");
+      await m.click("#cd-dia .cd-bloco[data-quadro=bons] .cd-comb-p button:text-is('Combinar das 11h às 14h')");
+      ok(await esperar(m, "#cd-comb-form") && await m.$eval("#cd-comb-form", (f) => [...f.querySelectorAll("select, input")].map((x) => x.value).join(",")).then((v) => /11/.test(v) && /14/.test(v)),
+        "0.9.2: Escolher horário abre o preenchimento com das 11h às 14h");
+      await m.click("#cd-comb-form button:text-is('Cancelar')");
+    } else ok(true, "0.9.2: (ninguém em Bons para combinar neste banco de teste)");
     // combinar um entregador pelo campo do ID
     await m.click("#cd-id");
     ok(await esperar(m, "#cd-sug:not([hidden]) li[role=option]"), "0.5.0: o campo do ID mostra os mais indicados");

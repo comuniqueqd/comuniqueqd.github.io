@@ -159,7 +159,8 @@
       if (dados) dados[0] = comAbertura(quadro, dados[0]);
       escrever(() => rpc("citar_no_planejamento", { p_cidade: S.d.cidade, p_dia: S.x.dia, p_quadro: quadro, p_frase: dados?.[0] ?? null, p_numeros: dados?.[1] ?? null, p_citar: !on, p_semana: semana() }),
         on ? "Tirei do planejamento." : `Citado no planejamento da semana${semana() ? "" : ` de ${ddmm(semanaDe(S.x.dia))}`}.`);
-    } }, App.ic("citar"), el("span", { text: on ? "Citado no planejamento" : "Citar no planejamento" }));
+    } }, App.ic("citar"), el("span", { text: on ? "Citado" : "Citar" }));
+    b.setAttribute("aria-label", on ? "Citado no planejamento (clique para tirar)" : "Citar no planejamento");
     return b;
   }
 
@@ -458,6 +459,41 @@
       } }, nome);
     }));
   };
+  // ---------- 0.9.2: visual novo dos quadros (linha por entregador, Combinar num botão só, pílulas no topo) ----------
+  const pilulas = (l) => { const v = l.filter(Boolean); return v.length ? el("div", { class: "cd-pils" }, v.map(([c, t]) => el("span", { class: `pill ${c}`, text: t }))) : null; };
+  const NOME_T = { dia: "o dia todo", manha: "a manhã", tarde: "a tarde", noite: "a noite" };
+  function painelCombinar(id, nome) {
+    const ts = (S.ui.turnos[id] ||= new Set()), per = (S.ui.periodo ||= {})[id], at = faixaComb();
+    const hs = Array.from({ length: 24 }, (_, h) => h);
+    const sel = (k, v) => el("select", { "aria-label": k === "de" ? "Das" : "Às", onchange: (e) => { S.ui.periodo[id][k] = +e.target.value; pintar(); } },
+      hs.map((h) => el("option", { value: String(h), selected: h === v, text: `${h}h` })));
+    const rot = per ? `Combinar das ${hh(per.de)} às ${hh(per.ate)}` : ts.size ? `Combinar ${listaNomes(["dia", "manha", "tarde", "noite"].filter((k) => ts.has(k)).map((k) => NOME_T[k]))}` : "Combinar";
+    const invalido = !!per && per.ate <= per.de;
+    return el("div", { class: "cd-comb-p" },
+      el("div", { class: "cd-comb-l" }, el("span", { class: "meta", text: "Combinar:" }), per ? null : botoesTurno(id),
+        el("button", { class: "btn small", type: "button", "aria-pressed": String(!!per), onclick: () => { if (per) delete S.ui.periodo[id]; else { S.ui.periodo[id] = { de: at[0], ate: at[1] }; ts.clear(); } pintar(); } }, "Escolher horário")),
+      per ? el("div", { class: "cd-comb-l" }, el("span", { class: "meta", text: "das" }), sel("de", per.de), el("span", { class: "meta", text: "às" }), sel("ate", per.ate),
+        invalido ? el("span", { class: "meta cd-aviso-r", text: "o fim precisa ser depois do início" }) : null) : null,
+      el("div", { class: "cd-comb-l" },
+        el("button", { class: "btn primary small", type: "button", disabled: invalido, onclick: () => {
+          if (per) { abrirCombinar(id, nome, []); Object.assign(S.ui.comb, { ts: ["outro"], de: per.de, ate: per.ate }); pintar(); }
+          else abrirCombinar(id, nome, ts);
+          S.ui.abComb = null;
+        } }, rot),
+        el("button", { class: "btn small", type: "button", onclick: () => { S.ui.abComb = null; pintar(); } }, "Cancelar")));
+  }
+  // linha de um entregador: nome e uma linha cinza à esquerda; pílula e botão à direita; o Combinar abre os turnos ali
+  function linhaEnt({ id, nome, meta, extra, pill, combinar, acoes }) {
+    const aberto = combinar && S.ui.abComb === id;
+    return el("li", { class: "cd-item cd-lin" + (aberto ? " aberto" : "") },
+      el("div", { class: "cd-lin-t" }, el("b", { text: nome || id }), meta ? el("span", { class: "meta", text: meta }) : null, ...(extra || [])),
+      pill ? el("span", { class: `pill ${pill[0]}`, text: pill[1] }) : el("span"),
+      el("span", { class: "acs" }, ...(acoes || []),
+        combinar ? el("button", { class: "btn small", type: "button", "aria-expanded": String(aberto), onclick: () => { S.ui.abComb = aberto ? null : id; pintar(); } }, "Combinar") : null),
+      aberto ? painelCombinar(id, nome) : null);
+  }
+  const pillEnc = (cls) => (cls === "ok" ? "ok" : cls === "parcial" || cls === "bom" ? "warn" : cls === "fora" || cls === "fraco" ? "bad" : "cinza");
+
   // 0.8.3: `ja` = combinado que já existe (Ajustar horário): abre o formulário com o turno, o horário e o valor dele
   function abrirCombinar(id, nome, turnos, ja) {
     const at = faixaComb(), ts = [...(turnos || [])];
@@ -477,12 +513,11 @@
     return el("span", { class: `cd-enc ${t[1]}` }, `${p}% no horário de atenção · ${t[0]} `, el("span", { class: "meta", text: `(${plural(n, "entrega", "entregas")} nesse horário)` }));
   }
   function itemAtivo(a, at) {
-    const u = usual(a.horas), n = noIntervalo(a.horas, at);
-    return el("li", { class: "cd-item" },
-      el("div", { class: "l1" }, el("b", { text: a.nome || a.id }), el("span", { class: "meta", text: a.id })),
-      el("span", { class: "meta" }, el("b", { text: `${plural(a.entregas, "entrega", "entregas")} ` }), `na semana · ${a.dias} de 7 dias${u ? ` · roda ${turnoTxt(u)} (${faixa(u[0], u[1])})` : ""}`),
-      linhaEnc(a, at),
-      n > 0 && !semana() ? el("div", { class: "acs" }, botoesTurno(a.id), el("button", { class: "btn primary small", type: "button", onclick: () => abrirCombinar(a.id, a.nome, S.ui.turnos[a.id]) }, "Combinar")) : null);
+    const u = usual(a.horas), n = noIntervalo(a.horas, at), p = a.entregas ? Math.round((100 * n) / a.entregas) : 0;
+    return linhaEnt({ id: a.id, nome: a.nome,
+      meta: `${plural(a.entregas, "entrega", "entregas")} · ${a.dias} de 7 dias${u ? ` · ${turnoTxt(u)}` : ""}`,
+      pill: [p >= 50 ? "ok" : p > 0 ? "warn" : "cinza", n > 0 ? `${p}% no horário` : "fora do horário"],
+      combinar: n > 0 && !semana() });
   }
   function quadroAtivos() {
     const ent = dd().ent, at = faixaAvisos(), lista = (ent?.ativos || []).map((a) => ({ ...a, _n: noIntervalo(a.horas, at), _p: a.entregas ? noIntervalo(a.horas, at) / a.entregas : 0 }));
@@ -496,7 +531,9 @@
       el("h4", { class: "cd-tit-citar" }, passada ? `Ativos na última semana com dados (${ddmm(iniA)} a ${ddmm(fimA)})` : "Ativos nesta semana", citarBtn("ativos", () => [
         `${plural(lista.length, "entregador rodou", "entregadores rodaram")} ${quando} em ${cidadeNome()}; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`,
         lista.slice(0, 4).map((a) => [a.nome || a.id, `${plural(a.entregas, "entrega", "entregas")} · ${Math.round(100 * a._p)}% no horário`])])),
-      sub(`${plural(lista.length, "entregador rodou", "entregadores rodaram")} ${quando}; ${costumam} ${costumam === 1 ? "costuma" : "costumam"} entregar no horário de atenção (${faixa(at[0], at[1])}).`),
+      sub(`Horário de atenção: ${faixa(at[0], at[1])}.`),
+      pilulas([["cinza", plural(lista.length, "rodou", "rodaram")], costumam ? ["ok", `${costumam} ${costumam === 1 ? "costuma" : "costumam"} no horário`] : null,
+        (() => { const f = lista.filter((a) => a._n === 0).length; return f ? ["warn", `${f} só fora do horário`] : null; })()]),
       el("div", { class: "cd-seg", role: "group", "aria-label": "Ordenar" },
         [["entregas", "Mais entregas"], ["enc", "Encaixe no horário"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(S.ui.ord === k), class: S.ui.ord === k ? "on" : "", onclick: () => { S.ui.ord = k; pintar(); } }, t))),
       lista.length ? el("ul", { class: "cd-lista" }, V.map((a) => itemAtivo(a, at))) : el("p", { class: "meta cd-vazio", text: `Ninguém com entregas ${quando}.` }),
@@ -512,13 +549,12 @@
     return base.map((b) => ({ ...b, _nota: nota(b, at, mx), _n: noIntervalo(b.horas, at) })).sort((a, b) => b._nota - a._nota);
   }
   function itemBom(b, at) {
-    const e = rotuloEnc(b._nota), u = usual(b.horas);
-    return el("li", { class: "cd-item" },
-      el("div", { class: "l1" }, el("b", { text: b.nome || b.id }), el("span", { class: "meta", text: b.id })),
-      el("span", { class: "meta" }, el("span", { class: `cd-enc ${e[1]}`, text: `encaixe ${e[0]}` }), ` ${plural(b._n, "entrega", "entregas")} das ${faixa(at[0], at[1])} · ${inteiro(b.entregas)} em 30 dias · SLA ${fmt(b.sla, 0)}%${u ? ` · roda ${turnoTxt(u)}` : ""}`),
-      b.aprovado_em ? el("span", { class: "meta" }, el("span", { class: "tag", text: "novo" }), ` aprovado em ${App.u.dia(diaDe(b.aprovado_em))}`) : null,
-      b.restricao ? el("span", { class: "meta cd-aviso-r" }, el("b", { text: "Atenção: " }), avisoRestricao(b.restricao, at)) : null,
-      semana() ? null : el("div", { class: "acs" }, botoesTurno(b.id), el("button", { class: "btn primary small", type: "button", onclick: () => abrirCombinar(b.id, b.nome, S.ui.turnos[b.id]) }, "Combinar")));
+    const e = rotuloEnc(b._nota);
+    return linhaEnt({ id: b.id, nome: b.nome,
+      meta: `${plural(b._n, "entrega", "entregas")} das ${faixa(at[0], at[1])} · SLA ${fmt(b.sla, 0)}%`,
+      extra: [b.aprovado_em ? el("span", { class: "meta" }, el("span", { class: "tag", text: "novo" }), ` aprovado em ${App.u.dia(diaDe(b.aprovado_em))}`) : null,
+        b.restricao ? el("span", { class: "meta cd-aviso-r" }, el("b", { text: "Atenção: " }), avisoRestricao(b.restricao, at)) : null],
+      pill: [pillEnc(e[1]), `encaixe ${e[0]}`], combinar: !semana() });
   }
   function quadroBons() {
     const at = faixaComb(), L = listaBons(), V = S.ui.todosBons ? L : L.slice(0, 4);
@@ -528,6 +564,7 @@
         L.length ? `Visualizando os entregadores bons na semana para ajustar combinados e horários, podem surgir entregadores como ${listaNomes(L.slice(0, 3).map((b) => b.nome || b.id))} ativos na semana.`
           : "Visualizando os entregadores bons na semana para ajustar combinados e horários: ninguém novo para combinar agora.",
         L.slice(0, 3).map((b) => [b.nome || b.id, `SLA ${fmt(b.sla, 0)}% · ${inteiro(b.entregas)} entregas em 30 dias`])])),
+      pilulas([L.length ? ["ok", plural(L.length, "indicado", "indicados")] : null, combinadosIds().size ? ["cinza", `${combinadosIds().size} já ${combinadosIds().size === 1 ? "combinado" : "combinados"}`] : null]),
       L.length ? el("ul", { class: "cd-lista" }, V.map((b) => itemBom(b, at))) : el("p", { class: "meta cd-vazio", text: "Ninguém indicado agora: quem tem entregas já está combinado ou com restrição." }),
       L.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosBons = !S.ui.todosBons; pintar(); } }, S.ui.todosBons ? "Mostrar menos" : `Ver todos (${L.length})`) : null,
       semana() ? sub("Para combinar com um entregador, abra o dia no calendário: o combinado é de cada dia.") : null);
@@ -540,17 +577,18 @@
       el("h4", { class: "cd-tit-citar" }, "Começaram a rodar", citarBtn("comecaram", () => [
         `${plural(C.length, "entregador começou", "entregadores começaram")} a rodar nos últimos 20 dias${C.length ? ` (${C.slice(0, 3).map((c) => c.nome || c.id).join(", ")})` : ""}${sem ? ` e ${plural(sem, "aprovado ainda não fez", "aprovados ainda não fizeram")} a 1ª entrega` : ""}: chamar os novos para o horário de atenção e acompanhar a 2ª semana.`,
         [...C.slice(0, 5).map((c) => [c.nome || c.id, `${c.sla != null ? `SLA ${fmt(c.sla, 0)}% · ` : ""}${plural(c.entregas, "entrega", "entregas")} · 1ª em ${c.primeira ? ddmm(c.primeira) : "—"}`]), ["Ainda sem a 1ª entrega", plural(sem, "aprovado", "aprovados")]]])),
-      C.length ? el("ul", { class: "cd-lista" }, V.map((c) => el("li", { class: "cd-item" },
-        el("div", { class: "l1" }, el("b", { text: c.nome || c.id }), el("span", { class: "meta", text: c.id })),
-        el("span", { class: "meta" }, c.sla != null ? el("b", { class: "cd-sla-n " + (c.sla >= 90 ? "ok" : c.sla >= 80 ? "warn" : "bad"), text: `SLA ${fmt(c.sla, 0)}%` }) : null, c.sla != null ? " · " : null,
-          `${plural(c.entregas, "entrega", "entregas")} · 1ª entrega em ${c.primeira ? ddmm(c.primeira) : "—"}${c.aprovado_em ? ` · aprovado em ${App.u.dia(diaDe(c.aprovado_em))}` : ""}`),
-        el("div", { class: "acs" },
-          semana() ? null : el("button", { class: "btn primary small", type: "button", onclick: () => abrirCombinar(c.id, c.nome, ["noite"]) }, "Combinar"),
-          el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato"))))) :
+      sub("1ª entrega nos últimos 20 dias: bom momento para chamar para o horário de atenção."),
+      pilulas([C.length ? ["cinza", plural(C.length, "novo", "novos")] : null,
+        (() => { const l = C.filter((c) => c.sla != null); if (!l.length) return null; const m = l.reduce((a, c) => a + Number(c.sla), 0) / l.length; return [m >= 90 ? "ok" : m >= 80 ? "warn" : "bad", `SLA médio ${fmt(m, 0)}%`]; })(),
+        sem ? ["warn", `${sem} sem a 1ª entrega`] : null]),
+      C.length ? el("ul", { class: "cd-lista" }, V.map((c) => linhaEnt({ id: c.id, nome: c.nome,
+        meta: `1ª entrega ${c.primeira ? ddmm(c.primeira) : "—"} · ${plural(c.entregas, "entrega", "entregas")}${c.aprovado_em ? ` · aprovado em ${App.u.dia(diaDe(c.aprovado_em))}` : ""}`,
+        pill: c.sla != null ? [c.sla >= 90 ? "ok" : c.sla >= 80 ? "warn" : "bad", `SLA ${fmt(c.sla, 0)}%`] : null,
+        combinar: !semana(),
+        acoes: [el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato")] }))) :
         el("p", { class: "meta cd-vazio", text: "Ninguém fez a 1ª entrega nos últimos 20 dias." }),
       C.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosNovos = !S.ui.todosNovos; pintar(); } }, S.ui.todosNovos ? "Mostrar menos" : `Ver todos (${C.length})`) : null,
-      sem > 0 ? el("div", { class: "cd-aviso" }, `${plural(sem, "aprovado dos últimos 30 dias ainda não fez", "aprovados dos últimos 30 dias ainda não fizeram")} a 1ª entrega: um contato agora ajuda a não perder o cadastro.`) : null,
-      sub("Quem fez a 1ª entrega nos últimos 20 dias (sai da lista ao completar 20 dias). Bom momento para engajar: chamar para o horário de atenção e acompanhar a 2ª semana."));
+      sem > 0 ? sub(`${plural(sem, "aprovado dos últimos 30 dias ainda não fez", "aprovados dos últimos 30 dias ainda não fizeram")} a 1ª entrega: um contato agora ajuda a não perder o cadastro.`) : null);
   }
   function criarContato(c, detalhe) {
     escrever(async () => {
@@ -700,6 +738,9 @@
         [["Começaram a entregar", `${n.comecaram} (antes ${n.comecaram_antes})`], ["Pararam", String(n.pararam)], ["Saldo de ativos", sinal(n.saldo)], ["Demanda", `${sinal(n.demanda_pct)}%`],
           ...(escada ? [["Pararam nas últimas 2 semanas", String((esc.pararam || []).length)], ["Pedir cadastros", String(pedir)]]
             : [...(em10 ? [["Conversão", `cerca de ${em10} em cada 10 aprovados começam em até 14 dias`]] : []), ...(ritmo ? [["Sugestão", ritmo]] : [])])]])),
+      // 0.9.2 (pedido do usuário): a frase só aparece quando é positiva
+      faltam > 0 ? null : pilulas([["ok", vered.replace(/[.:].*$/, "")]]),
+      logica ? el("p", { class: "meta cd-logica", text: logica }) : null,
       escada ? cardsEscada(esc, sv, conv, assoc, ref, tend) : null,
       escada ? el("p", { class: "meta cd-secund", text: `Demanda ${sinal(n.demanda_pct)}% · saldo de ativos ${sinal(n.saldo)} (${inteiro(n.ativos)} entregaram em 14 dias) · ${inteiro(n.comecaram)} começaram e ${inteiro(n.pararam)} pararam em 14 dias` }) : null,
       escada ? null : el("div", { class: "cd-prob" },
@@ -707,9 +748,10 @@
         el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
         el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência"))),
-      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: vered }), ...(escada ? [] : [el("br"), textoE]), ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
+      escada ? null : el("p", { class: "cd-novos-txt" }, el("b", { text: vered }), " ", textoE),
+      sv && faltam === 0 ? linhaVerifique() : null,
       ...(escada ? escadaNovos(esc, sv, em10, conv) : []),
-      grafico,
+      el("details", { class: "cd-conta cd-graf-d" }, el("summary", { text: "Começaram e pararam por semana" }), grafico),
       el("div", { class: "acs" },
         pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)
           : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${vered} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
@@ -771,9 +813,13 @@
       el("h4", { class: "cd-tit-citar" }, semana() ? "Tarefas agendadas para a semana" : "Tarefas agendadas para o dia", citarBtn("tarefas", () => [
         L.length ? `Tarefas do dia: ${L.slice(0, 3).map((a) => a.titulo).join("; ")}.` : "Sem tarefas agendadas para o dia.",
         L.slice(0, 5).map((a) => [a.titulo, ehMissao(a) ? `missão da equipe · ${a.progresso ?? 0} de ${a.meta ?? "?"}` : a.aceita_por_nome ? `com ${a.aceita_por_nome}` : "sem dono"])])),
-      L.length ? el("ul", { class: "cd-lista" }, L.map((a) => el("li", { class: "cd-item" },
-        el("div", { class: "l1" }, el("b", { text: a.titulo }), el("span", { class: "meta", text: ehMissao(a) ? "missão da equipe" : a.tipo_nome || "tarefa" })),
-        el("span", { class: "meta", text: ehMissao(a) && a.meta ? `${inteiro(a.progresso || 0)} de ${inteiro(a.meta)} aprovados` : [a.aceita_por_nome ? `com ${a.aceita_por_nome}` : "sem dono", a.previsao ? `previsão ${ddmm(diaDe(a.previsao))}` : null].filter(Boolean).join(" · ") })))) :
+      pilulas([L.length ? ["cinza", plural(L.length, "tarefa", "tarefas")] : null, L.filter(ehMissao).length ? ["ok", plural(L.filter(ehMissao).length, "missão da equipe", "missões da equipe")] : null]),
+      L.length ? el("ul", { class: "cd-lista" }, L.map((a) => {
+        const m = ehMissao(a), feita = m && a.meta && Number(a.progresso || 0) >= Number(a.meta);
+        return linhaEnt({ id: a.id, nome: a.titulo,
+          meta: [m ? "missão da equipe" : a.tipo_nome || "tarefa", a.previsao ? `previsão ${ddmm(diaDe(a.previsao))}` : null].filter(Boolean).join(" · "),
+          pill: m && a.meta ? [feita ? "ok" : "warn", `${inteiro(a.progresso || 0)} de ${inteiro(a.meta)} aprovados`] : a.aceita_por_nome ? ["ok", `com ${a.aceita_por_nome}`] : ["cinza", "sem dono"] });
+      })) :
         el("p", { class: "meta cd-vazio", text: semana() ? "Nenhuma tarefa com previsão para esta semana." : "Nenhuma tarefa com previsão para este dia." }));
   }
 

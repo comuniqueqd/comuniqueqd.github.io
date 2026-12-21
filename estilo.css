@@ -2622,3 +2622,22 @@ tr.falta td { background: var(--warn-soft); }
 .cd-av-graf .cd-av-b { width: clamp(6px, 1.1vw, 16px); }
 .cd-av-graf .cd-av-col.fora { opacity: .4; }
 .cd-av-graf .cd-av-col.foco .cd-av-h { color: var(--ink); font-weight: 700; }
+/* 0.9.2: quadros de planejar em linhas (um entregador por linha, Combinar num botão só, pílulas no topo) */
+.cd-pils { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.cd-item.cd-lin { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; align-items: center; padding: 8px 10px; }
+.cd-lin-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cd-lin-t > .meta { overflow-wrap: anywhere; }
+.cd-lin > .pill { white-space: nowrap; }
+.cd-comb-p { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.cd-comb-l { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cd-comb-l select { width: auto; }
+.cd-citar svg.ic { margin-right: 2px; }
+.cd-novos-txt { margin: 4px 0; font-size: 13px; color: var(--muted); }
+.cd-novos-txt b { color: var(--ink); }
+.cd-graf-d .cd-graf { margin-top: 8px; }
+@media (max-width: 520px) { .cd-item.cd-lin { grid-template-columns: minmax(0, 1fr) auto; } .cd-lin > .acs { grid-column: 1 / -1; } }
+.pill.ok { background: var(--ok-soft); color: var(--accent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.cinza { background: var(--gray-soft); color: var(--muted); }
+.cd-pils .pill { white-space: normal; }
