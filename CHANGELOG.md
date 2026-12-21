@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.9.2 (21/12/2026)
+
+`supabase/v0.9.2-previsao-x-aconteceu.sql` (função nova `realizado_dia` e `como_foi_avisos` com corpo inteiro; pode rodar de novo).
+
+- **Previsão × o que aconteceu** (pedido do usuário): no Calendário, dia que já passou mostra pedidos, % de atrasos, entregadores e tempo até associar previstos (a mesma conta do dia futuro, recalculada) ao lado do que aconteceu, com o veredito (dentro, acima ou abaixo da faixa; entregadores como previsto com ±2; associar mais lento ou mais rápido com mais de 0,2 min de diferença), a tabela por turno e uma frase de resumo. `realizado_dia(p_cidade, p_dia)`; `previsaoPassado()` em `js/calendario-dia.js`. Só no dia, não na semana.
+- **Gráfico dos avisos com todas as horas**: `como_foi_avisos` devolve as horas do dia com pedidos (deste dia ou da semana anterior) e marca `aviso` nas horas do aviso; as outras ficam apagadas.
+- **Quadros de planejar em linhas** (prévia aprovada): Ativos, Bons para combinar, Começaram a rodar e Tarefas agendadas com pílulas de resumo em cima e uma linha por entregador (`linhaEnt`); Combinar é um botão que abre os turnos e "Escolher horário" (das/às); "Citar" curto. Pílula do cabeçalho de Entregadores novos só quando é boa notícia.
+
 ## 0.9.1 (21/12/2026)
 
 `supabase/v0.9.1-pedir-cadastros.sql` (só função nova; pode rodar de novo). Sai junto com a 0.9.0.

@@ -353,6 +353,8 @@
         const prox = new Date(dHoje.getFullYear(), dHoje.getMonth() + 1, 1, 12);
         H.calProx = await App.u.rpc("monitor_calendario", { p_cidade: d.cidade, p_mes: App.u.diaChave(prox).slice(0, 8) + "01" }).catch(() => null);
       }
+      // 0.10.0: o quadro Entregadores novos da tela inicial
+      H.novos = d.cidade === "*" ? null : await App.u.rpc("inicio_entregadores", { p_cidade: d.cidade }).catch(() => null);
       H.ent = v(ent); H.rest = v(rest); H.cads = v(cads)?.itens || null; H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
@@ -456,6 +458,101 @@
     const b = p.previousElementSibling, r = b?.getBoundingClientRect();
     if (!r || r.bottom < 0 || r.top > innerHeight) p.hidePopover(); else posicionarMenu(b, p); }); } catch {} }, { passive: true, capture: true });
   const btnH = (txt, fn, prim) => el("button", { class: "btn small" + (prim ? " primary" : ""), type: "button", onclick: fn }, txt);
+  // 0.10.0 (spec docs/specs/inicio-ficha-calendario.md, A1): o quadro "Entregadores novos" da tela inicial é um resumo.
+  // Cada quadrado é um botão que leva à tela que explica aquele número, com a faixa "Você veio da tela inicial" (js/veio.js).
+  const minH = (v) => (v == null ? "—" : `${n1h(v, 1)} min`);
+  function irCidadeAssoc(cid, horas) { const n = H.novos || {}; App.monitoramento?.abrirCidade(cid, { modo: "associar", horas, dias: 7, de: n.de, ate: n.ate }); }
+  function quadroNovosInicio() {
+    const n = H.novos, cid = H.cidade, par = H.par || {}, d = H.dados;
+    if (cid === "*" || !n || n.sem_dados) return null;
+    const hoje = App.u.diaChave(new Date());
+    const ent20 = (H.ent?.lista || []).filter((x) => Number(x.pedidos) > 0 && Number(x.at_entregador) / Number(x.pedidos) > LIM_ATRASO_ENT);
+    const impacto = ent20.reduce((s2, x) => s2 + Number(x.impacto_cidade || 0), 0);
+    const nParou = (par.parou || []).length + (d.parados || []).filter((x) => !(par.parou || []).some((y) => y.loja === x.loja)).length;
+    const nMenos = (par.menos || []).length;
+    const perdidos = Math.round((par.menos || []).reduce((s2, x) => s2 + Math.max(0, Number(x.media_semana) - Number(x.semana)), 0)
+      + (par.parou || []).reduce((s2, x) => s2 + Number(x.media_dia) * 7, 0));
+    const conv = n.conversao || {}, apr = Math.round(Number(conv.aprovados || 0)), com = Number(conv.comecaram || 0);
+    const horasTxt = (n.horas || []).map((h) => `${h}h`).join(", ");
+    const pior = (n.piores || [])[0];
+    const varAt = n.ativos != null && n.ativos_antes != null ? n.ativos - n.ativos_antes : null;
+    const pctAt = varAt != null && n.ativos_antes ? Math.round((varAt * 100) / n.ativos_antes) : null;
+    const missao = (H.ativ || []).find((a) => a.automatica && a.status !== "concluida" && a.cidade === cid && a.tipo === "ativar_entregadores");
+    const dataTxt = `últimos 7 dias, até ${App.u.dia(n.ate)}`;
+    const cad = () => App.irFilaCadastros?.(cid);
+    // a faixa de cada quadrado
+    const vAssoc = (de) => App.veio({ hash: "#monitoramento/cidade", de, numero: de === "Horas sem gente" ? App.u.plural(n.horas_acima, "hora", "horas") : minH(n.assoc),
+      sub: `tempo até associar acima de ${minH(n.alvo)} · ${dataTxt}`,
+      porque: (n.piores || []).map((p) => [`${p.hora}h`, minH(p.assoc), Number(p.assoc) > Number(n.alvo)]),
+      rel: [n.horas?.length ? { txt: `Combinar com quem costuma rodar às ${horasTxt}`, btn: "Ver no Calendário", fn: () => App.monitoramento?.abrirCalendario(cid, hoje) } : null,
+        Number(n.cancel_sem) ? { txt: `${App.u.plural(n.cancel_sem, "pedido cancelado", "pedidos cancelados")} sem ninguém aceitar`, btn: "Ver os cancelados", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }) } : null,
+        n.aguardando ? { txt: `${App.u.plural(n.aguardando, "cadastro aguardando", "cadastros aguardando")} em ${nomeCidade(cid)}`, btn: "Ver a fila", fn: cad } : null],
+      antes: () => irCidadeAssoc(cid, n.horas) });
+    const vPararam = () => {
+      if (n.pararam === 1 && n.pararam_lista?.[0]?.id) return App.abrirFicha?.(n.pararam_lista[0].id);
+      App.veio({ hash: "#monitoramento/entregadores", de: "Pararam de entregar", numero: `${n.pararam} | ${n.comecaram ?? 0}`, sub: "pararam | começaram · últimas 2 semanas",
+        porque: [["parou depois de uma restrição", String(n.pararam_restricao || 0), !!n.pararam_restricao], ["parou sem restrição", String(Math.max(0, n.pararam - (n.pararam_restricao || 0)))]],
+        rel: [n.aguardando ? { txt: `${App.u.plural(n.aguardando, "cadastro aguardando", "cadastros aguardando")}`, btn: "Ver a fila", fn: cad } : null],
+        antes: () => App.monitoramento?.abrirEntregadores(cid, "pararam") });
+    };
+    const vComecam = () => App.veio({ hash: "#ativacao/pendentes", de: "Começam a rodar", numero: apr ? `${com} de ${apr}` : "—", sub: "aprovados que começaram a rodar em até 14 dias",
+      porque: [["aprove", String(n.aprove || 0)], ["aguardando análise", String(n.aguardando || 0)], n.pedir ? ["cadastros a pedir", String(n.pedir)] : null],
+      rel: [missao ? { txt: `Missão da equipe: ${missao.titulo} (${missao.progresso ?? 0} de ${missao.meta ?? "?"})`, btn: "Ver a missão", fn: () => { location.hash = "#atividades/pendencias"; } } : null],
+      meta: n.aprove ? { cidade: cid, faltam: n.aprove, missao } : null, antes: () => App.irFilaCadastros?.(cid, true) });
+    const vAtivos = () => App.veio({ hash: "#monitoramento/entregadores", de: "Ativos", numero: String(n.ativos ?? "—"), sub: `2 semanas antes: ${n.ativos_antes ?? "—"}`,
+      porque: [["variação", varAt == null ? "—" : `${varAt > 0 ? "+" : varAt < 0 ? "−" : ""}${Math.abs(varAt)}${pctAt != null ? ` (${pctAt > 0 ? "+" : ""}${pctAt}%)` : ""}`, varAt < 0],
+        ["pedidos por ativo", `${n1h(n.por_ativo, 1)} (antes ${n1h(n.por_ativo_antes, 1)})`], ["começaram", String(n.comecaram ?? 0)], ["pararam", String(n.pararam ?? 0), n.pararam > (n.comecaram ?? 0)]],
+      antes: () => App.monitoramento?.abrirEntregadores(cid, "ativos") });
+    const vImpacto = () => App.veio({ hash: "#monitoramento/entregadores", de: "Impacto no SLA dos entregadores", numero: `−${n1h(impacto, 1)} pt`,
+      sub: `${App.u.plural(ent20.length, "entregador", "entregadores")} acima de 20% de atrasos por culpa dele · ${dataTxt}`,
+      porque: ent20.slice(0, 3).map((x) => [x.nome || x.id || "Sem nome", `−${n1h(x.impacto_cidade, 1)} pt`, true]),
+      rel: [(() => { const r = ent20.filter((x) => (H.rest || []).some((b) => b.id_app?.toLowerCase() === String(x.id || "").toLowerCase())).length;
+        return r ? { txt: `${App.u.plural(r, "deles já está", "deles já estão")} com restrição`, btn: "Ver as restrições", fn: () => { location.hash = "#bloqueios/novo/ativos"; } } : null; })()],
+      antes: () => App.monitoramento?.abrirEntregadores(cid, "pesa") });
+    const vParceiros = () => App.veio({ hash: "#monitoramento/parceiros", de: "Parceiros", numero: `${nParou} | ${nMenos}`, sub: "pararam | chamando menos",
+      porque: [["pedidos perdidos na semana", `uns ${perdidos}`, perdidos > 0]],
+      antes: () => App.semChamar?.abrir?.(cid) });
+    const q = (num, titulo, corpo, botao, fn, cls) => el("button", { type: "button", class: "hq" + (cls ? " " + cls : ""), onclick: fn },
+      el("span", { class: "hq-t" }, num ? el("span", { class: "hq-n", text: String(num) }) : null, titulo), ...corpo, el("span", { class: "hq-ir", text: botao + " ›" }));
+    const duo = (a, ra, b, rb, clsA) => el("span", { class: "hq-duo" }, el("span", {}, el("small", { text: ra }), el("b", { class: clsA || "", text: a })), el("span", {}, el("small", { text: rb }), el("b", { text: b })));
+    const aceite = [
+      () => q(null, "Pedidos em horas acima do alvo", [el("b", { class: "hq-v", text: `${n1h(n.pct_acima || 0, 1)}%` }), el("span", { class: "meta", text: `associar acima de ${minH(n.alvo)}` })], "Ver o mapa", () => vAssoc("Até associar"), "aceite"),
+      () => q(null, "Cancelados sem entregador", [el("b", { class: "hq-v", text: String(n.cancel_sem || 0) }), el("span", { class: "meta", text: "ninguém aceitou" })], "Ver os cancelados",
+        () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }), "aceite"),
+      () => q(null, "Atrasos por demora no aceite", [el("b", { class: "hq-v", text: String(n.at_aceite || 0) }), el("span", { class: "meta", text: "mais de 10 min até alguém aceitar" })], "Ver os motivos",
+        () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", dias: 7, motivo: "aceite" }), "aceite")];
+    const vazio1 = !Number(n.horas_acima), vazio2 = !Number(n.pararam) && !Number(n.comecaram), vazio3 = !apr && !Number(n.aprove);
+    const quads = [
+      vazio1 ? aceite[0]() : q(1, "Horas sem gente", [el("b", { class: "hq-v", text: App.u.plural(n.horas_acima, "hora", "horas") }),
+        el("span", { class: "meta", text: horasTxt ? `mais nas ${horasTxt}` : "associar acima do alvo" })], "Ver as horas", () => vAssoc("Horas sem gente"), "foco"),
+      vazio2 ? aceite[1]() : q(2, "Pararam de entregar", [duo(String(n.pararam || 0), "pararam", String(n.comecaram ?? 0), "começaram"), el("span", { class: "meta", text: "nas últimas 2 semanas" })],
+        n.pararam === 1 ? "Ver a ficha" : "Ver quem parou", vPararam),
+      vazio3 ? aceite[2]() : q(3, "Começam a rodar", [duo(apr ? `${com} de ${apr}` : "—", "rodando", String(n.aprove || 0), "aprove"),
+        el("span", { class: "meta", text: App.u.plural(n.aguardando || 0, "cadastro aguardando", "cadastros aguardando") })], "Ver os cadastros", vComecam),
+      q(null, "Até associar · média", [duo(minH(n.assoc), "últimos 7 dias", minH(n.assoc_antes), "7 dias antes", Number(n.assoc) > Number(n.alvo) ? "ruim" : "")],
+        "Ver o mapa", () => vAssoc("Até associar")),
+      q(null, "Até associar · piores horários", [el("span", { class: "hq-horas" }, ...(n.piores || []).flatMap((p, k) => [el("span", { text: `${p.hora}h` }),
+        el("b", { class: k === 0 && Number(p.assoc) > Number(n.alvo) ? "ruim" : "", text: minH(p.assoc) })]))], "Ver no mapa", () => vAssoc("Horas sem gente")),
+      q(null, "Ativos", [duo(String(n.ativos ?? "—"), "agora", String(n.ativos_antes ?? "—"), "2 semanas antes"),
+        el("span", { class: "meta" }, varAt != null ? el("b", { class: varAt > 0 ? "bom" : varAt < 0 ? "ruim" : "", text: `${varAt > 0 ? "+" : varAt < 0 ? "−" : ""}${Math.abs(varAt)}${pctAt != null ? ` (${pctAt > 0 ? "+" : ""}${pctAt}%)` : ""}` }) : null,
+          n.por_ativo != null ? ` · ${n1h(n.por_ativo, 1)} pedidos por ativo (antes ${n1h(n.por_ativo_antes, 1)})` : "")], "Ver os entregadores", vAtivos),
+      q(null, "Impacto no SLA dos entregadores", [duo(`−${n1h(impacto, 1)} pt`, "no SLA", String(ent20.length), "acima de 20%", impacto > 0 ? "ruim" : "")], "Ver no Monitoramento", vImpacto),
+      q(null, "Parceiros", [duo(String(nParou), "pararam", String(nMenos), "chamando menos"), el("span", { class: "meta", text: perdidos ? `uns ${perdidos} pedidos a menos na semana` : "sem pedidos perdidos" })],
+        "Ver no Monitoramento", vParceiros)];
+    // o que fazer, numerado, atrás de "Detalhes"
+    const passos = [
+      !vazio1 && n.horas?.length ? [`Combinar com quem costuma rodar às ${horasTxt}.`, `Faltaram cerca de ${n1h(n.falta_simult || 1, 0)} entregadores ao mesmo tempo nessas horas.`, "Ver no Calendário", () => App.monitoramento?.abrirCalendario(cid, hoje)] : null,
+      Number(n.pararam) ? [`Falar com ${n.pararam === 1 ? "quem parou" : `os ${n.pararam} que pararam`} de entregar.`, n.pararam_restricao ? `${App.u.plural(n.pararam_restricao, "parou", "pararam")} depois de uma restrição.` : "Pararam nas últimas 2 semanas.", "Ver quem parou", vPararam] : null,
+      Number(n.aprove) ? [`Aprovar ${App.u.plural(n.aprove, "cadastro", "cadastros")}.`, `${App.u.plural(n.aguardando || 0, "cadastro aguardando", "cadastros aguardando")} análise${n.pedir ? `; peça uns ${n.pedir} cadastros nas próximas 2 semanas` : ""}.`, "Ver a fila", cad] : null].filter(Boolean);
+    const ok = !Number(n.faltam) && vazio1;
+    return el("section", { class: "hoje-bloco larga hoje-novos" },
+      el("div", { class: "hoje-cab-l" }, el("h4", { text: "Entregadores novos" }), ok ? el("span", { class: "pill ok", text: "Os entregadores dão conta" }) : null),
+      el("p", { class: "meta hoje-sub", text: `${nomeCidade(cid)} · ${dataTxt}` }),
+      el("div", { class: "hq-grade" }, ...quads),
+      passos.length ? el("details", { class: "hoje-detalhes" }, el("summary", { text: "Detalhes" }),
+        el("ol", { class: "hoje-passos" }, ...passos.map(([t, sub, b, fn], k) => el("li", {}, el("span", { class: "hq-n", text: String(k + 1) }),
+          el("div", {}, el("b", { text: t }), el("small", { text: sub })), btnH(b, fn))))) : null);
+  }
   function pelosNumeros() {
     const d = H.dados, cid = H.cidade, par = H.par || {};
     // 0.1.9 (pedido do usuário): só é risco quem passou de 20% das entregas atrasadas por culpa dele
@@ -485,46 +582,23 @@
         ganho: Math.max(0, Math.round(Number(x.semana) - (Number(x.media_semana) || 0))), titulo: `Parceiro chamando mais: ${x.loja}`,
         sit: `Chamando mais · ${x.semana} na última semana${x.variacao != null ? ` (+${Math.abs(x.variacao)}%)` : ""}` }))]
       .filter((x) => !feito("subindo", x.loja)).sort((a, b) => b.ganho - a.ganho || a.loja.localeCompare(b.loja));
+    // 0.10.0 (spec A1/A2): no lugar das tabelas de entregadores e de parceiros, o quadro Entregadores novos (resumo);
+    // as listas ficam no Monitoramento, abertas pelos quadrados
     const linha1 = [];
-    // 0.1.9 (proposta A aprovada pelo usuário): entregadores em tabela, com o botão Ações
-    if (H.ent) {
-      const entV = ent.slice(0, 5);
-      linha1.push(el("section", { class: "hoje-bloco larga hoje-sla" }, el("h4", { text: "Entregadores que mais tiram do SLA" }),
-        el("p", { class: "meta hoje-sub", text: "só quem passou de 20% das entregas atrasadas por culpa dele · últimos 7 dias" }),
-        entV.length ? tabelaHoje([["#"], ["Entregador"], ["Atrasos dele", "num"], ["Entregas", "num"], ["% atrasos", "num"], ["Tira do SLA", "num"], ["Situação"], null],
-          entV.map((x, k) => linhaEntregador(x, k + 1, cid)))
-          : el("p", { class: "meta hoje-vazio", text: "Nenhum entregador acima de 20% de atrasos por culpa dele nos últimos 7 dias." }),
-        el("a", { class: "btn link", href: "#monitoramento/entregadores" }, "Ver todos no Monitoramento")));
-    }
+    const novos = quadroNovosInicio();
+    if (novos) linha1.push(novos);
     // 009z43 (pedido do usuário): as restrições em andamento da cidade
     const rest = restricoesAndamento();
     if (rest) { rest.classList.add("larga"); linha1.push(rest); }
-    let parceiros = null;
-    if (parcs.length || subindo.length) {
-      const nMenos = parcs.filter((x) => x.grupo === "menos").length, nParou = parcs.length - nMenos;
-      const opc = [["todos", "Todos", parcs.length], ["menos", "Chamando menos", nMenos], ["parou", "Pararam de chamar", nParou], ["subindo", "Subindo", subindo.length]]
-        .filter(([id, , n]) => n && !(id === "todos" && (!nMenos || !nParou)));
-      if (!opc.some(([id]) => id === H.parFiltro)) H.parFiltro = opc[0][0];
-      const f = H.parFiltro, sobe = f === "subindo";
-      const vis = sobe ? subindo : parcs.filter((x) => f === "todos" || (f === "menos" ? x.grupo === "menos" : x.grupo !== "menos"));
-      const fil = (id, txt, n) => el("button", { type: "button", class: "hoje-fil", "aria-pressed": String(f === id), onclick: () => { H.parFiltro = id; App.render(); } },
-        txt, el("span", { class: "hoje-fil-n", text: String(n) }));
-      parceiros = el("section", { class: "hoje-bloco larga hoje-parceiros" }, el("h4", { text: "Parceiros" }),
-        el("p", { class: "meta hoje-sub", text: sobe ? "voltaram a chamar ou estão chamando mais · os que mais ganharam pedidos primeiro"
-          : "pararam de chamar ou estão chamando menos · os que mais perderam pedidos primeiro" }),
-        opc.length > 1 ? el("div", { class: "hoje-fils", role: "group", "aria-label": "Mostrar" }, opc.map(([id, txt, n]) => fil(id, txt, n))) : null,
-        tabelaHoje([["#"], ["Estabelecimento"], ["Média por semana", "num"], [sobe ? "Pedidos a mais" : "Pedidos perdidos", "num"], ["Situação"], null],
-          vis.slice(0, 6).map((x, k) => linhaParceiro(x, k + 1, cid))),
-        el("a", { class: "btn link", href: "#monitoramento/parceiros" }, vis.length > 6 ? `Ver todos os ${vis.length} no Monitoramento` : "Ver no Monitoramento"));
-    }
+    const parceiros = null;
     const como = comoEsta(), risco = diasRisco();
     if (risco) como.classList.add("esq"); else como.classList.add("larga");
     // 009z36 (pedido do usuário): sem a faixa de título "Pelos números"; o nome fica só para o leitor de tela
     return el("section", { class: "hoje-frente", "aria-labelledby": "hoje-num-t" },
       el("h3", { id: "hoje-num-t", class: "so-leitor", text: `Pelos números: os casos que mais pesam nos indicadores de ${nomeCidade(cid)}, com os dados do Tableau${d.ate ? " até " + App.u.dia(d.ate) : ""}` }),
       el("div", { class: "hoje-blocos" }, ...[
-        H.ent || parcs.length ? null
-          : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Nenhum entregador ou parceiro pesando nos indicadores de ${nomeCidade(cid)} agora.` })),
+        novos || H.cidade === "*" ? null
+          : el("section", { class: "hoje-bloco larga" }, el("p", { class: "meta hoje-vazio", text: `Ainda sem dados do Tableau para os entregadores de ${nomeCidade(cid)}.` })),
         ...linha1, parceiros, como, risco].filter(Boolean)));
   }
   // 0.1.8 (prévia aprovada pelo usuário): o tempo médio de um estabelecimento num dia escolhido (Tableau, 1 dia de atraso).
@@ -752,6 +826,10 @@
     contatoDe(H.prev.cidade);
     requestAnimationFrame(() => document.querySelector(".hoje-rest")?.scrollIntoView?.({ block: "nearest" }));
   }
+  // 0.10.0: o Monitoramento › Entregadores manda para a restrição preventiva da tela inicial
+  App.preventivaNoInicio = (x) => { H.prev = { id: x.id || "", obs: x.pedidos ? obsSla(x) : "", cidade: x.cidade || null, chave: x.chave || x.id };
+    H.restAba = "prev"; if (x.cidade && x.cidade !== H.cidade) { H.cidade = x.cidade; H.em = 0; } location.hash = "#inicio";
+    contatoDe(H.prev.cidade); setTimeout(() => document.querySelector(".hoje-rest")?.scrollIntoView?.({ block: "nearest" }), 400); };
   function botaoPreventiva(x) {
     if (!staffBloq() || !x.id) return null;
     if (comRestricao(x.id)) return el("span", { class: "tag hoje-com-rest", text: "Com restrição" });
@@ -782,57 +860,72 @@
     try { await App.u.rpc("liberar_bloqueio", { p_bloqueio: b.id, p_motivo: txt.trim() }); H.liberando = null; H.em = 0; App.u.toast("Restrição preventiva liberada."); App.carregar(); }
     catch (e) { btn.disabled = false; App.u.toast(App.u.msgErro(e)); }
   }
+  // 0.10.0 (spec A4): filtros com o número (Tratativa pendente · Preventiva · Terminam hoje · Todas), uma linha por
+  // restrição com a situação, um botão principal e Ações; os sugeridos para preventiva e o "o que fazer" atrás de Detalhes.
   function restricoesAndamento() {
     const cid = H.cidade, todas = cid === "*", staff = staffBloq();
-    const pend = (b) => b.tarefa && b.tarefa.status === "pendente" && b.tarefa.tipo !== "completar_dados";
+    const pend = (b) => !!(b.tarefa && b.tarefa.status === "pendente" && b.tarefa.tipo !== "completar_dados");
     const ativas = ativasH();
-    const l = ativas.filter((b) => !b.preventiva).sort((a, b) => (pend(b) - pend(a)) || String(a.fim || "").localeCompare(String(b.fim || "")));
-    const prev = ativas.filter((b) => b.preventiva).sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
-    if (!l.length && !prev.length && !staff) return null;
-    const aba = H.restAba || (l.length ? "andamento" : "prev");
+    const hojeK = App.u.diaChave(new Date());
+    const diasDe = (iso) => Math.floor((Date.now() - new Date(iso).getTime()) / 864e5);
+    const FIL = { tratativa: ["Tratativa pendente", (b) => !b.preventiva && pend(b)], prev: ["Preventiva", (b) => !!b.preventiva],
+      hoje: ["Terminam hoje", (b) => !b.preventiva && b.fim && App.u.diaChave(b.fim) === hojeK], todas: ["Todas", () => true] };
+    const conta = Object.fromEntries(Object.entries(FIL).map(([k, [, fn]]) => [k, ativas.filter(fn).length]));
+    if (!ativas.length && !staff) return null;
+    if (H.restAba === "andamento") H.restAba = null;
+    const aba = H.restAba && FIL[H.restAba] ? H.restAba : conta.tratativa ? "tratativa" : conta.prev ? "prev" : "todas";
+    const l = ativas.filter(FIL[aba][1]).sort((x, y) => (pend(y) - pend(x)) || String(x.fim || "9").localeCompare(String(y.fim || "9")) || String(x.inicio).localeCompare(String(y.inicio)));
     const quando = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: App.u.FUSO });
-    const linha = (b, k) => {
-      const p = pend(b);
-      return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
-        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }), App.bloqueios?.etiquetaSigilo?.(b) || null,
-          el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, ""),
-            b.ocorrencia ? `${b.ocorrencia}ª vez` : null, p ? null : "tratativa resolvida"].filter(Boolean).join(" · ") }),
-          el("div", { class: "hoje-acoes" },
-            ...[App.bloqueios ? btnH("Gerar mensagem", () => (p ? App.bloqueios.mensagemTratativa(b, b.tarefa) : App.bloqueios.gerarMensagem(b))) : null,
-              copiarId(b.id_app),
-              App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(b, () => App.render(), "btn small") : null,
-              p && App.bloqueios?.concluir ? el("span", { class: "hoje-feito" }, btnH("Resolver", async (e) => { if (await App.bloqueios.concluir(b.tarefa.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true)) : null].filter(Boolean))),
-        el("span", { class: "hoje-imp cinza", text: b.fim ? "termina " + quando(b.fim) : "" }));
-    };
-    const linhaPrev = (b, k) => {
-      const lib = H.liberando === b.id;
+    const linha = (b) => {
+      const p = pend(b), lib = H.liberando === b.id;
+      const parada = b.preventiva ? diasDe(b.inicio) : 0;
+      const pill = b.preventiva ? (parada >= 2 ? ["bad", `parada há ${parada} dias`] : ["warn", "preventiva"])
+        : p ? ["warn", "tratativa pendente"] : b.fim && App.u.diaChave(b.fim) === hojeK ? ["ok", "termina hoje"] : null;
+      const det = b.preventiva
+        ? [todas ? b.cidade : null, `${App.bloqueios?.aguardando ? App.bloqueios.aguardando(b) : "aguardando contato"} · desde ${quando(b.inicio)}`].filter(Boolean).join(" · ")
+        : [todas ? b.cidade : null, (b.infracao || "").replace(/\s*\(aviso\)\s*$/i, ""), b.ocorrencia ? `${b.ocorrencia}ª vez` : null, b.fim ? "termina " + quando(b.fim) : null].filter(Boolean).join(" · ");
+      const msg = () => (p && !b.preventiva ? App.bloqueios.mensagemTratativa(b, b.tarefa) : App.bloqueios.gerarMensagem(b));
+      const principal = b.preventiva
+        ? (staff && !lib ? btnH("Liberar", () => { H.liberando = b.id; App.render(); requestAnimationFrame(() => document.querySelector(".hoje-lib-txt")?.focus()); }, true) : null)
+        : p && App.bloqueios?.concluir ? el("span", { class: "hoje-feito" }, btnH("Resolver", async (e) => { if (await App.bloqueios.concluir(b.tarefa.id, "", e.currentTarget)) { H.em = 0; App.carregar(); } }, true))
+        : App.bloqueios ? btnH("Gerar mensagem", msg, true) : null;
       const campo = lib ? el("input", { type: "text", class: "hoje-lib-txt", maxlength: "300", "aria-label": "O que foi conversado", placeholder: "Ex.: falou comigo e vai aceitar pedidos mais perto" }) : null;
-      return el("li", { class: "hoje-it" }, el("span", { class: "hoje-pos", text: String(k + 1) }),
-        el("div", { class: "hoje-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }), App.bloqueios?.etiquetaSigilo?.(b) || null,
-          el("span", { class: "meta hoje-det", text: [todas ? b.cidade : null, `${App.bloqueios?.aguardando ? App.bloqueios.aguardando(b) : "aguardando contato"} · desde ${quando(b.inicio)}`, b.ocorrencia ? `${b.ocorrencia}ª vez` : null].filter(Boolean).join(" · ") }),
-          el("div", { class: "hoje-acoes" }, ...[App.bloqueios ? btnH("Gerar mensagem", () => App.bloqueios.gerarMensagem(b)) : null, copiarId(b.id_app),
-            App.bloqueios?.botaoSigilo ? App.bloqueios.botaoSigilo(b, () => App.render(), "btn small") : null,
-            staff && !lib ? btnH("Liberar", () => { H.liberando = b.id; App.render(); requestAnimationFrame(() => document.querySelector(".hoje-lib-txt")?.focus()); }, true) : null].filter(Boolean)),
-          lib ? el("div", { class: "hoje-lib protege-foco" }, el("label", {}, "O que foi conversado", campo),
-            el("div", { class: "hoje-acoes" }, btnH("Cancelar", () => { H.liberando = null; App.render(); }), btnH("Confirmar", (e) => liberarPreventiva(b, campo.value, e.currentTarget), true))) : null));
+      return el("li", { class: "hoje-rl" + (lib ? " aberta" : "") },
+        el("div", { class: "hoje-rl-corpo" }, el("b", { class: "hoje-nm", text: b.nome || "ID " + b.id_app }), App.bloqueios?.etiquetaSigilo?.(b) || null,
+          el("span", { class: "meta hoje-det", text: det })),
+        pill ? el("span", { class: "pill " + pill[0], text: pill[1] }) : el("span"),
+        el("span", { class: "hoje-rl-acoes" }, principal,
+          menuAcoes(b.nome || b.id_app, [
+            App.bloqueios && (b.preventiva || p) ? ["Gerar mensagem", msg] : null,
+            ["Copiar ID", () => App.copiarId?.(b.id_app)],
+            ["Ver a ficha", () => App.abrirFicha?.(b.id_app)],
+            App.bloqueios?.marcarSigilo && !b.leve && (!b.sigilo || b.pode_tirar_sigilo) ? [b.sigilo ? "Entregador já pode saber" : "Entregador não pode saber ainda", (e) => App.bloqueios.marcarSigilo(b, !b.sigilo, e?.currentTarget, () => { H.em = 0; App.carregar(); })] : null,
+            ["Ver no Histórico", () => App.bloqueios?.abrirAtivos?.(b.cidade, aba)]])),
+        lib ? el("div", { class: "hoje-lib protege-foco" }, el("label", {}, "O que foi conversado", campo),
+          el("div", { class: "hoje-acoes" }, btnH("Cancelar", () => { H.liberando = null; App.render(); }), btnH("Confirmar", (e) => liberarPreventiva(b, campo.value, e.currentTarget), true))) : null);
     };
-    const seg = el("div", { class: "seg hoje-seg", role: "group", "aria-label": "Tipo de restrição" },
-      ...[["andamento", "Em andamento", l.length], ["prev", "Preventiva", prev.length]].map(([k, t, n]) =>
-        el("button", { type: "button", "aria-pressed": String(aba === k), onclick: () => { H.restAba = k; App.render(); } }, `${t} `, el("span", { class: "n", text: String(n) }))));
-    let corpo;
-    if (aba === "andamento") {
-      corpo = l.length ? [el("ol", { class: "hoje-lista" }, l.slice(0, 5).map(linha)),
-        el("a", { class: "btn link", href: "#bloqueios/ativos" }, l.length > 5 ? `Ver todas as ${l.length} restrições` : "Ver em Com restrição agora")]
-        : [el("p", { class: "meta hoje-vazio", text: `Nenhuma restrição com prazo em ${nomeCidade(cid)} agora.` })];
-    } else {
-      corpo = [prev.length ? el("ol", { class: "hoje-lista" }, prev.slice(0, 5).map(linhaPrev)) : el("p", { class: "meta hoje-vazio", text: "Nenhuma restrição preventiva ativa." })];
-      if (staff) corpo.push(...formPreventiva());
-    }
-    return el("section", { class: "hoje-bloco hoje-rest" }, el("h4", { text: "Restrições" }),
-      el("p", { class: "meta hoje-sub", text: aba === "andamento"
-        ? `${todas ? "todas as cidades" : nomeCidade(cid)} · primeiro os com tratativa pendente`
-        : `${todas ? "todas as cidades" : nomeCidade(cid)} · sem prazo: até o entregador falar com o responsável da cidade` }),
-      seg, ...corpo);
+    const fils = el("div", { class: "hoje-fils hoje-seg", role: "group", "aria-label": "Mostrar" },
+      ...Object.entries(FIL).filter(([k]) => k === "todas" || k === "prev" || conta[k]).map(([k, [t]]) =>
+        el("button", { type: "button", class: "hoje-fil", "aria-pressed": String(aba === k), onclick: () => { H.restAba = k; App.render(); } }, t, el("span", { class: "hoje-fil-n n", text: String(conta[k]) }))));
+    const corpo = [l.length ? el("ul", { class: "hoje-rls" }, l.slice(0, 5).map(linha))
+      : el("p", { class: "meta hoje-vazio", text: aba === "prev" ? "Nenhuma restrição preventiva ativa." : `Nenhuma restrição neste filtro em ${nomeCidade(cid)} agora.` })];
+    if (aba === "prev" && staff) corpo.push(...formPreventiva());
+    // o que fazer, numerado
+    const nPend = conta.tratativa, paradas = ativas.filter((b) => b.preventiva && diasDe(b.inicio) >= 2);
+    const maisAntiga = ativas.filter((b) => !b.preventiva && pend(b)).sort((x, y) => String(x.inicio).localeCompare(String(y.inicio)))[0];
+    const passos = [
+      nPend ? [`Resolver ${App.u.plural(nPend, "tratativa pendente", "tratativas pendentes")}.`, maisAntiga ? `A mais antiga é de ${quando(maisAntiga.inicio)}.` : ""] : null,
+      paradas.length ? [`Falar com ${paradas[0].nome || "ID " + paradas[0].id_app}${paradas.length > 1 ? ` e mais ${paradas.length - 1}` : ""}: preventiva aguardando contato há ${diasDe(paradas[0].inicio)} dias.`, "Depois da conversa, use Liberar e escreva o que foi conversado."] : null,
+      conta.hoje ? [`${App.u.plural(conta.hoje, "restrição termina", "restrições terminam")} hoje.`, "Gere a mensagem de liberação quando o prazo acabar."] : null].filter(Boolean);
+    return el("section", { class: "hoje-bloco hoje-rest" },
+      el("div", { class: "hoje-cab-l hoje-cab-sp" }, el("h4", { text: "Restrições em andamento" }),
+        el("button", { type: "button", class: "btn small link", onclick: () => App.bloqueios?.abrirAtivos?.(todas ? "" : cid, aba === "prev" ? "preventiva" : aba === "tratativa" ? "tratativa" : aba === "hoje" ? "hoje" : "todas") },
+          `Ver todas (${todas ? "todas as cidades" : nomeCidade(cid)}) ›`)),
+      el("p", { class: "meta hoje-sub", text: `${todas ? "todas as cidades" : nomeCidade(cid)} · ${App.u.plural(ativas.length, "restrição ativa", "restrições ativas")}` }),
+      fils, ...corpo,
+      passos.length ? el("details", { class: "hoje-detalhes" }, el("summary", { text: "Detalhes" }),
+        el("ol", { class: "hoje-passos" }, ...passos.map(([t, sub], k) => el("li", {}, el("span", { class: "hq-n", text: String(k + 1) }),
+          el("div", {}, el("b", { text: t }), sub ? el("small", { text: sub }) : null), el("span"))))) : null);
   }
   function formPreventiva() {
     // os 3 piores tempos + quem passa de 30% das entregas atrasadas por culpa dele (pedido do usuário), sem restrição agora
@@ -926,55 +1019,76 @@
       meta_tempo: mt.meta_tempo != null ? Number(mt.meta_tempo) : null, meta_canc: mc.meta_canc != null ? Number(mc.meta_canc) : null, meta_cidade: !!(mt.meta_cidade || mc.meta_cidade),
       meta_entregas: me.meta_entregas != null ? Number(me.meta_entregas) : null };
   }
+  // 0.10.0 (spec A3): Meta do mês no estilo dos quadros novos: no mês | meta separados, a barra com a marca da meta,
+  // pílula só quando a meta está batida, botões para as telas certas e a conta do que falta atrás de "Detalhes".
   function metaMes() {
-    const m = somaMes(H.cal);
+    const m = somaMes(H.cal), cid = H.cidade;
     if (!m || (m.meta_tempo == null && m.meta_canc == null)) return null;
     const ateD = new Date(m.ate + "T12:00:00"), fimMes = new Date(ateD.getFullYear(), ateD.getMonth() + 1, 0).getDate();
     const resta = fimMes - ateD.getDate(), mes = MESES_H[ateD.getMonth()], porDia = (x) => x / m.dias;
     const contaOk = m.dias >= 3 && resta > 0;
     const n0 = (v) => Math.round(v).toLocaleString("pt-BR");
-    const barra = (val, meta, max, ruim) => el("div", { class: "meta-trilho", role: "img", "aria-label": `${n1h(val)}% de ${n1h(meta)}% da meta` },
-      el("i", { class: ruim ? "mal" : "bem", style: `width:${Math.max(0, Math.min(100, (val / max) * 100))}%` }),
-      el("span", { class: "meta-alvo", style: `left:${Math.min(100, (meta / max) * 100)}%` }));
-    const cartao = (titulo, val, meta, max, ruim, etiqueta, falta) => el("div", { class: "meta-c" },
-      el("div", { class: "meta-t" }, el("h4", { text: titulo }), el("span", { class: "meta-st " + (ruim ? "mal" : "bem"), text: etiqueta })),
-      el("div", { class: "meta-num" }, el("b", { text: n1h(val) + "%" }), el("span", { class: "meta", text: `meta ${n1h(meta)}%` })),
-      barra(val, meta, max, ruim), el("div", { class: "meta-esc meta" }, el("span", { text: "0%" }), el("span", { text: max + "%" })),
-      el("p", { class: "meta-falta" }, ...falta));
-    const blocos = [];
-    // 009z41 (pedido do usuário): o cartão da meta de entregas saiu da tela (a meta continua no banco e no Calendário)
+    const dias = (H.cal?.dias || []).filter((d) => !d.futuro && Number(d.pedidos) > 0 && String(d.dia).slice(0, 7) === String(H.cal.mes).slice(0, 7));
+    const ult7 = dias.slice(-7), ent7 = ult7.reduce((s2, d) => s2 + Number(d.pedidos), 0);
+    const sla7 = ent7 ? 100 - ult7.reduce((s2, d) => s2 + (100 - Number(d.sla ?? 100)) / 100 * Number(d.pedidos), 0) * 100 / ent7 : null;
+    const piores = [...dias].sort((x, y) => (100 - Number(y.sla ?? 100)) * Number(y.pedidos) - (100 - Number(x.sla ?? 100)) * Number(x.pedidos)).slice(0, 3);
+    const barra = (val, meta, max, ruim) => el("div", { class: "mm-barra", role: "img", "aria-label": `${n1h(val)}% para a meta de ${n1h(meta)}%` },
+      el("i", { class: ruim ? "mal" : "", style: `width:${Math.max(0, Math.min(100, (val / max) * 100))}%` }), el("u", { style: `left:${Math.min(100, (meta / max) * 100)}%` }));
+    const duo = (a, b, ruim) => el("span", { class: "hq-duo" }, el("span", {}, el("small", { text: "no mês" }), el("b", { class: ruim ? "ruim" : "bom", text: a })),
+      el("span", {}, el("small", { text: "meta" }), el("b", { text: b })));
+    const ir = (t, fn) => el("button", { type: "button", class: "btn link small mm-ir", onclick: fn }, t + " ›");
+    const cards = [], passos = [];
+    const calVeio = () => App.veio({ hash: "#monitoramento/calendario", de: "Meta do mês · entregas em até 30 min", numero: `${n1h(m.sla)}%`, sub: `meta ${n1h(m.meta_tempo)}% · ${mes}`,
+      porque: piores.map((d) => [App.u.dia(d.dia).slice(0, 5), `${n1h(d.sla)}%`, Number(d.sla) < m.meta_tempo]),
+      rel: [{ txt: "Maiores motivos dos atrasos no mês", btn: "Ver os motivos", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", de: m.de, ate: m.ate }) }],
+      antes: () => App.monitoramento?.abrirCalendario(cid, null, { mes: m.ate, piores: piores.map((d) => d.dia) }) });
     if (m.meta_tempo != null) {
-      const ruim = m.sla < m.meta_tempo, dif = Math.abs(m.sla - m.meta_tempo);
-      let falta;
-      if (!contaOk) falta = [resta > 0 ? "Poucos dias de dados no mês: a conta do que falta aparece a partir do 3º dia." : "Mês fechado."];
-      else {
-        const entR = porDia(m.ent) * resta, permit = (1 - m.meta_tempo / 100) * (m.ent + entR) - m.atr, porDiaPerm = permit / resta, hoje = porDia(m.atr);
-        const precisa = 100 - (permit * 100) / entR;
-        if (permit < 0) falta = ["Não dá mais para fechar o mês na meta, mesmo sem nenhum atraso. Cada entrega no prazo ainda sobe o número."];
-        // 009z41b (pedido do usuário): a frase de antes + quantos atrasos ainda cabem no resto do mês
-        else falta = ["Para fechar o mês na meta, os próximos ", el("b", { text: `${resta} ${resta === 1 ? "dia" : "dias"}` }), " precisam de ", el("b", { text: n1h(Math.max(0, precisa)) + "%" }),
-          " no prazo: cabem até ", el("b", { text: `${n0(permit)} ${Math.round(permit) === 1 ? "atraso" : "atrasos"}` }), " no resto do mês (cerca de ",
-          el("b", { text: `${n0(porDiaPerm)} por dia` }), `; a média do mês é ${n0(hoje)}).`];
+      const ruim = m.sla < m.meta_tempo;
+      cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Entregas em até 30 min" }), duo(`${n1h(m.sla)}%`, `${n1h(m.meta_tempo)}%`, ruim),
+        barra(m.sla, m.meta_tempo, 100, ruim),
+        el("span", { class: "meta", text: sla7 != null ? `últimos 7 dias: ${n1h(sla7)}%${sla7 < m.sla - 0.3 ? " (caindo)" : sla7 > m.sla + 0.3 ? " (subindo)" : ""}` : "" }),
+        ruim ? null : el("span", { class: "pill ok", text: "dentro da meta" }), ir("Ver no Calendário", calVeio)));
+      if (contaOk) {
+        const entR = porDia(m.ent) * resta, permit = (1 - m.meta_tempo / 100) * (m.ent + entR) - m.atr, precisa = 100 - (permit * 100) / entR;
+        passos.push(permit < 0 ? ["Entregas em até 30 min: não dá mais para fechar o mês na meta.", "Cada entrega no prazo ainda sobe o número.", "Ver o que mais atrasa", () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", de: m.de, ate: m.ate })]
+          : [`Entregas em até 30 min: os próximos ${App.u.plural(resta, "dia precisa", "dias precisam")} de ${n1h(Math.max(0, precisa))}% no prazo.`,
+            `Cabem até ${n0(permit)} ${Math.round(permit) === 1 ? "atraso" : "atrasos"} no resto do mês, cerca de ${n0(permit / resta)} por dia (a média do mês é ${n0(porDia(m.atr))}).`,
+            "Ver o que mais atrasa", () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", de: m.de, ate: m.ate })]);
       }
-      blocos.push(cartao(`Entregas em até 30 min · ${mes}`, m.sla, m.meta_tempo, 100, ruim, ruim ? `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"} abaixo` : "dentro da meta", falta));
     }
     if (m.meta_canc != null) {
-      const ruim = m.cpct > m.meta_canc, dif = Math.abs(m.cpct - m.meta_canc), max = Math.max(5, Math.ceil(Math.max(m.cpct, m.meta_canc) * 2));
-      let falta;
-      if (!contaOk) falta = [resta > 0 ? "Poucos dias de dados no mês: a conta do que falta aparece a partir do 3º dia." : "Mês fechado."];
-      else {
-        const totR = porDia(m.ent + m.canc) * resta, permit = (m.meta_canc / 100) * (m.ent + m.canc + totR) - m.canc, porDiaPerm = permit / resta, hoje = porDia(m.canc);
-        if (permit < 0) falta = ["Não dá mais para fechar o mês na meta, mesmo sem nenhum cancelamento."];
-        else if (ruim) falta = ["Para fechar o mês na meta, os próximos ", el("b", { text: `${resta} ${resta === 1 ? "dia" : "dias"}` }), " podem ter até ",
-          el("b", { text: `${n0(porDiaPerm)} ${Math.round(porDiaPerm) === 1 ? "cancelamento" : "cancelamentos"} por dia` }), ` (a média do mês é ${n0(hoje)}).`];
-        else falta = ["Sobra ", el("b", { text: `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"}` }), ": cabem até ",
-          el("b", { text: `${n0(porDiaPerm)} ${Math.round(porDiaPerm) === 1 ? "cancelamento" : "cancelamentos"} por dia` }), ` (a média do mês é ${n0(hoje)}).`];
+      const ruim = m.cpct > m.meta_canc, max = Math.max(1, Math.ceil(Math.max(m.cpct, m.meta_canc) * 2));
+      const cancVeio = () => App.veio({ hash: "#monitoramento/cidade", de: "Meta do mês · cancelamentos", numero: `${n1h(m.cpct)}%`, sub: `meta ${n1h(m.meta_canc)}% · ${mes}`,
+        antes: () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", de: m.de, ate: m.ate }) });
+      cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Cancelamentos" }), duo(`${n1h(m.cpct)}%`, `${n1h(m.meta_canc)}%`, ruim),
+        barra(m.cpct, m.meta_canc, max, ruim), ruim ? null : el("span", { class: "pill ok", text: "dentro da meta" }), ir("Ver os cancelamentos", cancVeio)));
+      if (contaOk) {
+        const totR = porDia(m.ent + m.canc) * resta, permit = (m.meta_canc / 100) * (m.ent + m.canc + totR) - m.canc;
+        passos.push(permit < 0 ? ["Cancelamentos: não dá mais para fechar o mês na meta.", "", null, null]
+          : [`Cancelamentos: ${ruim ? "para voltar à meta" : "dentro da meta"}; cabem até ${n0(permit)} no resto do mês.`, ruim ? `Cerca de ${n0(permit / resta)} por dia (a média do mês é ${n0(porDia(m.canc))}).` : "Nada a fazer por agora.",
+            ruim ? "Ver os cancelamentos" : null, ruim ? cancVeio : null]);
       }
-      blocos.push(cartao(`Cancelamentos · ${mes}`, m.cpct, m.meta_canc, max, ruim, ruim ? `${n1h(dif)} ${dif === 1 ? "ponto" : "pontos"} acima` : "dentro da meta", falta));
     }
-    if (!blocos.length) return null;
-    // 009z41 (pedido do usuário): sem o quadro de descrições do lado (meta da cidade/geral, todas as cidades)
-    return el("section", { class: "hoje-meta dois", "aria-label": `Meta de ${mes}` }, ...blocos);
+    // a meta de entregas (009z39) volta para a tela inicial (decisão do usuário na spec da 0.10.0)
+    if (m.meta_entregas) {
+      const proj = (m.ent / m.dias) * fimMes, ruim = proj < m.meta_entregas;
+      cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Entregas no mês" }),
+        el("span", { class: "hq-duo" }, el("span", {}, el("small", { text: "até agora" }), el("b", { text: n0(m.ent) })), el("span", {}, el("small", { text: "meta" }), el("b", { text: n0(m.meta_entregas) }))),
+        barra(m.ent, m.meta_entregas, Math.max(m.meta_entregas, m.ent) * 1.05, false),
+        el("span", { class: "meta", text: `no ritmo de hoje, fecha em uns ${n0(proj)}` }), ruim ? null : el("span", { class: "pill ok", text: "no ritmo da meta" }),
+        ir("Ver no Calendário", () => App.monitoramento?.abrirCalendario(cid, null, { mes: m.ate }))));
+      if (contaOk && ruim) passos.push([`Entregas: faltam ${n0(m.meta_entregas - m.ent)} para a meta, cerca de ${n0((m.meta_entregas - m.ent) / resta)} por dia.`,
+        "Os parceiros que pararam ou estão chamando menos podem ajudar a recuperar.", "Ver os parceiros", () => App.semChamar?.abrir?.(cid)]);
+    }
+    if (!cards.length) return null;
+    return el("section", { class: "hoje-bloco hoje-meta-n", "aria-label": `Meta de ${mes}` },
+      el("div", { class: "hoje-cab-l hoje-cab-sp" }, el("h4", { text: `Meta do mês · ${mes}` }),
+        el("span", { class: "meta", text: `${cid === "*" ? "todas as cidades" : nomeCidade(cid)} · ${m.dias} de ${fimMes} dias${m.meta_cidade ? "" : " · meta geral"}` })),
+      el("div", { class: "hq-grade mm-grade" + (cards.length === 2 ? " dois" : "") }, ...cards),
+      contaOk && passos.length ? el("details", { class: "hoje-detalhes" }, el("summary", { text: "Detalhes" }),
+        el("ol", { class: "hoje-passos" }, ...passos.map(([t, sub, b, fn], k) => el("li", {}, el("span", { class: "hq-n", text: String(k + 1) }),
+          el("div", {}, el("b", { text: t }), sub ? el("small", { text: sub }) : null), b ? btnH(b, fn) : el("span")))))
+        : el("p", { class: "meta mm-pouco", text: resta > 0 ? "Poucos dias de dados no mês: a conta do que falta aparece a partir do 3º dia." : "Mês fechado." }));
   }
   function comoEsta() {
     const i = H.dados.indicadores, cid = H.cidade;

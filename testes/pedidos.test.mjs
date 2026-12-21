@@ -59,6 +59,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.0-como-foi-o-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.1-pedir-cadastros.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.2-previsao-x-aconteceu.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.10.0-inicio-telas-citadas.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1436,6 +1437,41 @@ await t("0.9.2: o que aconteceu no dia (pedidos, atrasos, associar, entregadores
   igual(await rpc(sup, "realizado_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() - 5, 'YYYY-MM-DD') d")).d }), null, "dia sem pedidos");
   await erro(rpc(fora, "realizado_dia", { p_cidade: cid, p_dia: d }), "");
   for (const tb of ["pedidos_resumo", "pedidos_resumo_entregador"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
+await t("0.10.0: quadro Entregadores novos da tela inicial, quem parou, dias rodados, mapa do associar e parceiros", async () => {
+  const cid = "INICIO - PE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const u = (await um("select to_char(hoje_brasilia() - 1, 'YYYY-MM-DD') d")).d;
+  for (let k = 0; k < 14; k++) {
+    await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, saidas, entregadores, n_associar, soma_associar) values ($1::date - $2::int, 19, $3, 10, 10, 2, 10, 30)", [u, k, cid]);
+    await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, saidas, entregadores, n_associar, soma_associar) values ($1::date - $2::int, 12, $3, 10, 10, 2, 10, 5)", [u, k, cid]);
+  }
+  for (let i = 0; i < 4; i++) for (const k of [0, 1, 2]) await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1::date - $2::int, $3, $4, $4, $5, 3)", [u, k, cid, "ini" + i, "Ativo " + i]);
+  await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso) values ($1::date - 20, $2, 'ipar1', 'ipar1', 'Parou Um', 10, 0), ($1::date - 21, $2, 'ipar1', 'ipar1', 'Parou Um', 4, 0)", [u, cid]);
+  await db.query("insert into pedidos_resumo_cancel (dia, hora, cidade, loja, bairro, etapa, n) values ($1, 19, $2, 'Loja X', 'CENTRO', 'sem_entregador', 3)", [u, cid]);
+  const r = await rpc(mon, "inicio_entregadores", { p_cidade: "inicio - pe" });
+  igual([r.ate, r.horas_acima, Number(r.assoc), r.piores.map((p) => [p.hora, Number(p.assoc)]), Number(r.pct_acima), Number(r.cancel_sem)],
+    [u, 7, 1.75, [[19, 3], [12, 0.5]], 50, 3], "período da tela inicial: horas acima do alvo, associar médio, piores horários, % acima e cancelados sem entregador");
+  igual([r.pararam, r.pararam_restricao], [1, 0], "quem parou, e quantos depois de uma restrição");
+  verdade(r.ativos != null && "por_ativo" in r && "aprove" in r && "aguardando" in r, "ativos, pedidos por ativo e a escada");
+  verdade((await rpc(sup, "inicio_entregadores", { p_cidade: cid })) != null, "suporte também lê");
+  igual(await rpc(mon, "inicio_entregadores", { p_cidade: "NAO EXISTE - XX" }), null, "cidade desconhecida");
+  await erro(rpc(fora, "inicio_entregadores", { p_cidade: cid }), "");
+  const p = await rpc(mon, "entregadores_pararam", { p_cidade: cid });
+  igual(p.map((x) => [x.nome, x.entregas, Number(x.dias_semana), x.restricao, x.contato]), [["Parou Um", 14, 1, false, null]], "última entrega, entregas, dias por semana, sem restrição e sem contato");
+  igual(p[0].dias, 20, "há quantos dias foi a última entrega");
+  const a = await rpc(mon, "entregadores_ativos_semana", { p_cidade: cid });
+  igual([a.length, a[0].dias, a[0].entregas, Number(a[0].sla), a.some((x) => x.id === "ipar1")], [4, 3, 9, 100, false], "dias que rodou nos últimos 7 dias, entregas e SLA");
+  const m = await rpc(mon, "cidade_associar", { p_cidade: cid, p_de: (await um("select to_char($1::date - 6, 'YYYY-MM-DD') d", [u])).d, p_ate: u });
+  const c19 = m.celulas.filter((c) => c.hora === 19);
+  igual([c19.length, Number(c19[0].assoc), Number(c19[0].entregadores)], [7, 3, 2], "uma célula por dia da semana × hora, com o associar e os entregadores ao mesmo tempo");
+  verdade(c19.every((c) => c.precisa == null || Number(c.precisa) >= 0), "quantos precisava");
+  const pc = await rpc(mon, "parceiros_contexto", { p_cidade: cid });
+  verdade(pc && "acordos" in pc && "contatos" in pc && Array.isArray(pc.bairros_demora), "contexto dos parceiros");
+  await erro(rpc(fora, "parceiros_contexto", { p_cidade: cid }), "");
+  for (const tb of ["pedidos_resumo_hora", "pedidos_resumo_entregador", "pedidos_resumo_cancel"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 

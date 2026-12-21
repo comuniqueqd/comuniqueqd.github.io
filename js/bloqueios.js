@@ -597,8 +597,18 @@
     if (!l) return box.replaceChildren(carregandoEl());
     preencher($("#bq-ativos-cidade"), opcCidades(l), "Todas as cidades");
     preencher($("#bq-ativos-inf"), opcInfracoes(), "Todas as infrações");
+    if (B.atCidadeIr) { $("#bq-ativos-cidade").value = B.atCidadeIr; B.atCidadeIr = null; }
     const q = $("#bq-q-ativos").value, cid = $("#bq-ativos-cidade").value, inf = $("#bq-ativos-inf").value;
-    const lista = l.filter((b) => buscaB(b, q) && (!cid || b.cidade === cid) && (!inf || String(b.infracao_id) === inf))
+    // 0.10.0 (spec B6): os mesmos filtros do quadro Restrições em andamento da tela inicial
+    const hojeK = App.u.diaChave(new Date());
+    const FIL = { tratativa: ["Tratativa pendente", (b) => b.tarefa?.status === "pendente"], preventiva: ["Preventiva", (b) => !!b.preventiva],
+      hoje: ["Terminam hoje", (b) => b.fim && App.u.diaChave(b.fim) === hojeK], todas: ["Todas", () => true] };
+    const base = l.filter((b) => buscaB(b, q) && (!cid || b.cidade === cid) && (!inf || String(b.infracao_id) === inf));
+    if (!B.atFil || !FIL[B.atFil]) B.atFil = "todas";
+    $("#bq-ativos-fils").replaceChildren(...Object.entries(FIL).map(([id, [t, fn]]) => { const n = base.filter(fn).length;
+      return id !== "todas" && !n ? null : el("button", { type: "button", class: "hoje-fil", "aria-pressed": String(B.atFil === id), onclick: () => { B.atFil = id; renderAtivos(); } },
+        t, el("span", { class: "hoje-fil-n", text: String(n) })); }).filter(Boolean));
+    const lista = base.filter(FIL[B.atFil][1])
       .sort((a, b) => (a.fim ? 0 : 1) - (b.fim ? 0 : 1) || String(a.fim || a.inicio).localeCompare(String(b.fim || b.inicio)));
     App.contador("c-ativos", l.length);
     if (!l.length) return box.replaceChildren(vazio("Ninguém com restrição agora", ""));
@@ -903,6 +913,16 @@
           podeCorrigir(b) ? el("button", { class: "btn quiet small", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir") : null, botaoAnexos(b)))), "")));
   }
   const MOD_TXT = { ativacao: "ATIVAÇÃO", bloqueios: "RESTRIÇÕES" };
+  // 0.10.0 (spec C): da ficha para a ativação, conforme o cadastro do ID
+  function botaoCadastroFicha(id, cad) {
+    if (!S.me?.papel) return null;
+    const esperando = cad.find((x) => x.status === "aguardando_analise"), contato = cad.find((x) => x.status === "aguardando_contato");
+    if (cad.some((x) => x.status === "aprovado")) return null;
+    const naFila = () => App.irFilaCadastros?.("", false, id);
+    if (contato) return el("button", { class: "btn small", type: "button", onclick: naFila }, "Reenviou os dados");
+    if (esperando) return el("button", { class: "btn small", type: "button", onclick: naFila }, "Ver o cadastro na fila");
+    return el("button", { class: "btn small", type: "button", onclick: () => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(id)) }, "Enviar para aprovação");
+  }
   function renderConsulta() {
     const box = $("#bq-consulta"), c = B.consulta;
     if (!c) return box.replaceChildren(el("p", { class: "meta", text: "Busque pelo ID do entregador (completo), ou por parte do nome. Em qualquer tela, clicar no nome de um entregador abre esta consulta." }));
@@ -929,6 +949,7 @@
             el("h3", {}, f.nome || "(sem nome no cadastro)", " ", App.u.copiavel(f.id_app, "ID " + f.id_app)),
             el("div", { class: "actions", style: "margin:0" },
               App.avisos ? App.avisos.botaoOlho(f.id_app) : null,
+              botaoCadastroFicha(f.id_app, cad),
               staff() ? el("button", { class: "btn small", type: "button", onclick: () => abrirEdicao(f, seus.filter((b) => !b.dados_pendentes).length) }, "Alterar dados") : null)),
           el("div", { class: "chips", style: "margin-bottom:10px" },
             el("span", { class: "chip", text: f.cidade || "Sem cidade" }),
@@ -1210,7 +1231,11 @@
   ].forEach((s) => $(s).addEventListener("input", render));
   ["#bq-q-hist", "#bq-hist-sit", "#bq-hist-cidade", "#bq-hist-inf", "#bq-hist-quem", "#bq-hist-tipo", "#bq-hist-meus"].forEach((s) => $(s).addEventListener("input", filtrarHist));
 
-  App.bloqueios = { aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
+  // 0.10.0 (spec B6): "Ver todas" do quadro da tela inicial abre Com restrição agora na cidade, com o filtro escolhido
+  const abrirAtivos = (cid, filtro) => { B.atCidadeIr = cid && cid !== "*" ? cid : ""; B.atFil = filtro || "todas";
+    const s0 = $("#bq-ativos-cidade"); if (s0) s0.value = B.atCidadeIr;
+    location.hash = "#bloqueios/novo/ativos"; };
+  App.bloqueios = { abrirAtivos, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),

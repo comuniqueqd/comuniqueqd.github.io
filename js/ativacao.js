@@ -60,7 +60,7 @@
     if (!S.lista.pendentes) return box.replaceChildren(carregandoEl());
     opcoesCidade($("#f-pend-cidade"), S.lista.pendentes);
     if (S.pendCidadeIr !== undefined) { const c = S.pendCidadeIr; delete S.pendCidadeIr;   // 0.1.4: vindo de "Ir para a fila" da tela inicial
-      $("#q-pend").value = ""; S.pendFiltro = "analise";
+      $("#q-pend").value = S.pendBuscaIr || ""; S.pendFiltro = S.pendBuscaIr ? "" : "analise"; S.pendBuscaIr = "";
       if (c && ![...$("#f-pend-cidade").options].some((o) => o.value === c)) $("#f-pend-cidade").append(el("option", { value: c, text: c }));
       $("#f-pend-cidade").value = c || ""; }
     const q = $("#q-pend").value, cid = $("#f-pend-cidade").value;
@@ -70,6 +70,16 @@
       "aria-pressed": String(fAtual === v), onclick: () => { S.pendFiltro = v; render(); } },
       el("span", { class: "k", text: rot }), el("span", { class: "v", text: base.filter(fn).length }))));
     const lista = base.filter(FILTROS_PEND.find(([v]) => v === fAtual)[2]);
+    // 0.10.0 (spec B7): vindo do quadro "Começam a rodar" da tela inicial, a barra das aprovações que faltam
+    const vm = S.veio?.mod === "ativacao" ? S.veio.meta : null;
+    $("#pend-falta")?.remove();
+    if (vm && vm.faltam > 0) {
+      const aguard = base.filter((c) => c.status === "aguardando_analise").length;
+      $("#queue").before(el("div", { id: "pend-falta", class: "pend-falta" },
+        el("b", { text: `Faltam ${App.u.plural(vm.faltam, "aprovação", "aprovações")} em ${vm.cidade || "sua cidade"}` }),
+        el("span", { class: "meta", text: `${App.u.plural(aguard, "cadastro aguardando", "cadastros aguardando")} análise nesta cidade${vm.missao ? " · conta para a missão da equipe" : ""}` }),
+        el("progress", { max: String(vm.faltam), value: String(Math.min(vm.faltam, vm.aprovados || 0)), "aria-label": "Aprovações feitas" })));
+    }
     if (!S.lista.pendentes.length) return box.replaceChildren(vazio("Nada em andamento", staff() ? "Nenhum cadastro esperando. Os novos aparecem aqui assim que forem enviados." : "Quando você enviar um cadastro, ele aparece aqui com a situação da análise."));
     if (!lista.length) return box.replaceChildren(vazio("Nenhum cadastro com esse filtro", "Limpe a busca ou troque os filtros."),
       el("button", { class: "btn small", type: "button", onclick: () => { $("#q-pend").value = ""; S.pendFiltro = ""; $("#f-pend-cidade").value = ""; render(); } }, "Limpar filtros"));  // 009y2 (A12-12)
@@ -323,7 +333,7 @@
   // janela para completar ou corrigir um cadastro (aberta pelo botão revisar, pela tarefa ou pela busca)
   // 0.1.4: a tela inicial leva para a fila já filtrada em "Aguardando análise" (e na cidade, quando escolhida)
   App.reenviouCadastro = abrirReenviou;   // 0.1.5: também no Atendimento (Cadastros que você enviou)
-  App.irFilaCadastros = (cidade) => { S.pendCidadeIr = cidade || ""; if (location.hash === "#ativacao/pendentes") render(); else location.hash = "#ativacao/pendentes"; };
+  App.irFilaCadastros = (cidade, _veio, busca) => { S.pendCidadeIr = cidade || ""; S.pendBuscaIr = busca || ""; if (location.hash === "#ativacao/pendentes") render(); else location.hash = "#ativacao/pendentes"; };
   App.abrirCadastro = async function abrirCadastro(id) {
     let c;
     try { c = await rpc("ver_cadastro", { p_cadastro: id }); } catch (e) { return toast(msgErro(e)); }

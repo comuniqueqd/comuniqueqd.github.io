@@ -1,6 +1,6 @@
 # Spec: tela inicial que leva às telas certas, ficha nova do entregador e Calendário com mais funções
 
-Interno (não faz parte do app). Montada com o usuário em 21/12/2026, a partir das prévias mandadas na conversa (dados fictícios): `inicio-novos`, `tudo3` (Meta do mês, Restrições em andamento, Ativos), `tudo4` (telas citadas), `ficha` e `calendario-ideias`. **Nada muda no app até o usuário aprovar esta spec.**
+Interno (não faz parte do app). Montada com o usuário em 21/12/2026, a partir das prévias mandadas na conversa (dados fictícios): `inicio-novos`, `tudo3` (Meta do mês, Restrições em andamento, Ativos), `tudo4` (telas citadas), `ficha` e `calendario-ideias`. **Aprovada pelo usuário em 21/12/2026, com as propostas das 5 dúvidas abertas.**
 
 A 0.9.2 (Previsão × o que aconteceu, gráfico dos avisos com todas as horas, quadros de planejar em linhas) já está feita no ramo `claude/v0.9.2` e sai antes. O resto sai em partes; a ordem está em "Entregas", no fim.
 

@@ -39,7 +39,13 @@
     if (r.avisos?.length) linhas.push(el("h4", { text: "Seus avisos" }), ...r.avisos.map((x) =>
       el("button", { type: "button", onclick: () => ir(() => (location.hash = x.link || "#avisos/para-mim")) },
         el("span", { text: corta(x.texto) }), el("span", { class: "meta", text: dt(x.criada_em) }))));
-    if (!linhas.length) linhas.push(el("p", { class: "meta", style: "margin:6px 8px", text: "Nada encontrado." }));
+    // 0.10.0 (spec C): sem resultado e com cara de ID, os dois caminhos para começar
+    const pareceId = /^[a-z0-9_-]{3,}$/i.test(q) && !/\s/.test(q);
+    if (!linhas.length) linhas.push(el("p", { class: "meta", style: "margin:6px 8px", text: "Nada encontrado." }),
+      ...(pareceId ? [el("button", { type: "button", class: "busca-acao", onclick: () => ir(() => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(q))) },
+          el("span", { text: "Enviar cadastro para aprovação" }), el("span", { class: "meta mono", text: `Novo cadastro com o ID ${q}` })),
+        bloq && App.cadastrarEntregador ? el("button", { type: "button", class: "busca-acao", onclick: () => ir(() => App.cadastrarEntregador(q)) },
+          el("span", { text: "Cadastrar entregador" }), el("span", { class: "meta mono", text: `Ficha nova com o ID ${q}` })) : null].filter(Boolean) : []));
     if (bloq) linhas.push(el("button", { type: "button", onclick: () => ir(() => App.abrirFicha(q)) }, el("span", { class: "meta", text: `Consultar “${q}” na tela Consultar entregador` })));
     res.replaceChildren(...linhas);
     App.u.grifar("busca-topo", res, q);  // 009l: grifa o termo nos resultados
@@ -118,10 +124,15 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.9.0";
+  const VERSAO = "0.9.2";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.9.2", tema: "Previsão e o que aconteceu", itens: [
+      ["Compare a previsão com o dia", "No Calendário, abra um dia que já passou: o quadro Previsão × o que aconteceu mostra pedidos, atrasos, entregadores e tempo até associar previstos ao lado do que aconteceu, com o turno que mais fugiu da previsão.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Os avisos com todas as horas", "Nos gráficos de convocação e atenção do Como foi o planejamento, aparecem todas as horas do dia; as horas do aviso ficam em destaque."],
+      ["Quadros de planejar em linhas", "Ativos, Bons para combinar, Começaram a rodar e Tarefas agendadas mostram cada entregador numa linha com um resumo em cima. Combinar abre os turnos ou Escolher horário, com das e às."],
+    ] },
     { versao: "0.9.0", tema: "Como foi o planejamento", itens: [
       ["Veja se os combinados rodaram", "No Calendário, abra um dia que já passou: o quadro Como foi o planejamento mostra cada entregador combinado, as horas em que fez entregas e se rodou no horário, só uma parte, fora do horário ou não rodou.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["A semana inteira de uma vez", "No botão da semana do Calendário, o mesmo quadro junta os dias que já passaram, com quantos combinados rodaram e quantas horas combinadas tiveram entrega. Copiar resumo leva tudo para a reunião."],

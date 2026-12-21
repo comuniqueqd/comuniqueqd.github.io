@@ -196,20 +196,29 @@
         x.semanas.map((v, i) => el("span", { class: "mon-barra" + (i === 7 ? " ultima " + cor : ""), style: `height:${Math.max(2, Math.round((v / max) * 36))}px` }))),
       el("span", { class: "meta mon-barras-leg", text: "8 semanas" }));
   }
+  // 0.10.0 (spec B3): último contato ou acordo, contato já pedido e bairro com demora para associar
+  const normN = (t) => App.u.norm(String(t || "")).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const ctx = (x) => { const c = P.ctx || {}, k = x.cidade + "|" + normN(x.loja), kb = (b) => x.cidade + "|" + b;
+    const bairro = (c.loja_bairro || {})[k];
+    return { acordo: (c.acordos || {})[k], contato: (c.contatos || {})[k], bairro, demora: !!bairro && (c.bairros_demora || []).includes(kb(bairro)) }; };
   function linhaParceiro(x, g) {
+    const cx = ctx(x);
     const ultimoTxt = x.dias === 0 ? "hoje" : x.dias === 1 ? "ontem" : `há ${x.dias} dias`;
     const varTxt = g.id === "voltou" ? `voltou depois de ${plural(x.parado_dias, "dia", "dias")} parado` : x.variacao != null ? `${x.variacao > 0 ? "+" : "−"}${Math.abs(x.variacao)}%` : "";
     const motivo = g.id === "parou" ? `Parou de chamar: último pedido em ${diaTxt(x.ultimo)}` : `Chamando menos: ${x.semana} pedidos na última semana, antes ${num1(x.media_semana)} por semana`;
     return el("li", { class: "mon-parceiro" },
       el("div", { class: "mon-parceiro-nome" },
         el("b", { text: x.loja }), x.parceiro ? el("span", { class: "tag", text: "Parceiro ativado" }) : null,
-        el("span", { class: "meta", text: `${x.cidade} · último pedido ${ultimoTxt}` })),
+        cx.demora ? el("span", { class: "tag warn", title: "Pode ser falta de entregador, e não do parceiro", text: "bairro com demora para associar" }) : null,
+        el("span", { class: "meta", text: `${x.cidade}${cx.bairro ? " · " + cx.bairro : ""} · último pedido ${ultimoTxt}` }),
+        el("span", { class: "meta", text: cx.acordo ? `Último acordo em ${App.u.dia(cx.acordo.em).slice(0, 5)}${cx.acordo.ajustado ? " (ajustado)" : ""}` : "Nenhum acordo registrado" })),
       barrasSemanas(x, g.cor),
       el("div", { class: "mon-parceiro-num" },
         el("span", { class: "meta", text: `Média: ${num1(x.media_semana ?? "—")} por semana` }),
         el("b", { class: "mon-cor-" + g.cor, text: `Última: ${x.semana}${varTxt ? " · " + varTxt : ""}` })),
       el("div", { class: "actions" }, g.ruim ? [
-        el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo) }, "Criar tarefa de contato"),
+        cx.contato ? el("span", { class: "tag", text: `contato pedido por ${String(cx.contato.por || "").split(" ")[0]}` })
+          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo) }, "Criar tarefa de contato"),
         el("button", { class: "btn small", type: "button", onclick: () => registrarAcordo(x.loja, x.cidade) }, "Registrar acordo")] : [
         el("button", { class: "btn small", type: "button", onclick: () => App.mensagens?.abrir("parceiro_agradecimento", { estabelecimento: x.loja }) }, "Mensagem de agradecimento"),
         el("button", { class: "btn small", type: "button", onclick: () => { location.hash = "#financeiro/acordos"; } }, "Ver acordos")]));
@@ -220,7 +229,8 @@
     if (!d) return box.replaceChildren(carregandoEl());
     const sel = $("#pa-sem-cidade"), atual = sel.value;
     sel.replaceChildren(el("option", { value: "", text: "Todas as cidades" }), ...d.cidades.map((c) => el("option", { value: c.cidade, text: c.cidade })));
-    sel.value = d.cidades.some((c) => c.cidade === atual) ? atual : "";
+    sel.value = d.cidades.some((c) => c.cidade === (P.cidadeIr || atual)) ? (P.cidadeIr || atual) : "";
+    P.cidadeIr = null;
     sel.hidden = d.cidades.length <= 1 && !sel.value;
     if (!d.cidades.length) {
       $("#pa-sem-grupos").replaceChildren(); $("#pa-sem-pedido-box").hidden = true;
@@ -247,7 +257,10 @@
   }
   $("#pa-sem-cidade")?.addEventListener("change", () => renderSemChamar());
   App.parceiroAcoes = { tarefaContato, registrarAcordo };   // 009z34: usadas também na tela inicial
-  App.semChamar = { carregar: async () => { P.sem = await rpc("monitor_parceiros", {}); }, render: renderSemChamar };
+  // 0.10.0: quem vem da tela inicial abre na cidade dela
+  App.semChamar = { carregar: async () => { [P.sem, P.ctx] = await Promise.all([rpc("monitor_parceiros", {}), rpc("parceiros_contexto", { p_cidade: null }).catch(() => null)]); },
+    render: renderSemChamar,
+    abrir: (cid) => { P.cidadeIr = cid; if (cid && P.grupo !== "parou" && P.grupo !== "menos") P.grupo = "parou"; location.hash = "#monitoramento/parceiros"; } };
   App.registrarAcordo = registrarAcordo; App.tarefaContato = tarefaContato;
 
   App.modulo({
