@@ -66,14 +66,15 @@
     if (S.d.todas) { S.dados = { todas: true }; pintar(); return; }
     const futuro = dia >= S.d.hoje;
     try {
-      const [det, ent, pl, tar, foi] = await Promise.all([
+      const [det, ent, pl, tar, foi, esc] = await Promise.all([
         rpc("detalhe_dia_calendario", { p_cidade: c, p_dia: dia }),
         futuro ? rpc("entregadores_do_dia", { p_cidade: c, p_dia: dia }).catch(() => null) : Promise.resolve(null),
         rpc("planejamento_do_dia", { p_cidade: c, p_dia: dia }),
         listarTarefas(),
-        futuro ? Promise.resolve(null) : rpc("como_foi_planejamento", { p_cidade: c, p_de: dia, p_ate: dia }).catch(() => null)]);
+        futuro ? Promise.resolve(null) : rpc("como_foi_planejamento", { p_cidade: c, p_de: dia, p_ate: dia }).catch(() => null),
+        futuro ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null)]);
       if (S.key !== key) return;
-      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi };
+      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
   }
@@ -472,9 +473,9 @@
       sem > 0 ? el("div", { class: "cd-aviso" }, `${plural(sem, "aprovado dos últimos 30 dias ainda não fez", "aprovados dos últimos 30 dias ainda não fizeram")} a 1ª entrega: um contato agora ajuda a não perder o cadastro.`) : null,
       sub("Quem fez a 1ª entrega nos últimos 20 dias (sai da lista ao completar 20 dias). Bom momento para engajar: chamar para o horário de atenção e acompanhar a 2ª semana."));
   }
-  function criarContato(c) {
+  function criarContato(c, detalhe) {
     escrever(async () => {
-      await rpc("criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: c.id, cidade: S.d.cidade, motivo: "Outro", detalhe: "Entregador novo: chamar para o horário de atenção e acompanhar a 2ª semana." }, p_para: [] });
+      await rpc("criar_tarefa", { p_tipo: "contato_entregador", p_campos: { id_app: c.id, cidade: S.d.cidade, motivo: "Outro", detalhe: detalhe || "Entregador novo: chamar para o horário de atenção e acompanhar a 2ª semana." }, p_para: [] });
       S.ui.criados[c.id] = true;
     }, "Contato criado. Aparece em Tarefas.");
   }
@@ -514,6 +515,44 @@
       el("button", { class: "link-ficha", type: "button", onclick: () => irQuadro(x.q) }, x.nome), `: ${x.motivo}.`);
   }
 
+  // 0.9.1: escada do "Entregadores novos" (cobrir as horas → trazer de volta → pedir cadastros), com a conta contida do banco
+  function horasEscada(H) {
+    const hs = [...(H || [])].map(Number).sort((a, b) => a - b), g = [];
+    for (const h of hs) { const u = g[g.length - 1]; if (u && h === u[1]) u[1] = h + 1; else g.push([h, h + 1]); }
+    return listaNomes(g.map(([a, b]) => `das ${faixa(a, b)}`));
+  }
+  const FONTE_TAXA = { cidade: "a cidade aprova", estado: "sem dados suficientes da cidade, a conta usa o estado, que aprova", todas: "sem dados suficientes da cidade e do estado, a conta usa todas as cidades, que aprovam", padrao: "ainda sem dados de aprovação, a conta considera" };
+  function escadaNovos(esc, sv, em10, conv) {
+    const k = esc.cadastros || {}, P = esc.pararam || [], bons = P.filter((z) => Number(z.sla) >= 90).length;
+    const horas = horasEscada(esc.horas), nSim = Math.max(1, Math.round(Number(sv?.falta_simult || 1)));
+    const ent = (q) => `${q} ${q === 1 ? "entregador" : "entregadores"}`;
+    const pedir = Number(k.pedir || 0), meta = Number(k.meta || 0), aguard = Number(k.aguardando || 0);
+    const em10t = Math.max(1, Math.round(Number(k.taxa || 0) / 10));
+    const degrau = (n, ...c) => el("li", {}, el("span", { class: "cd-esc-n", text: String(n) }), el("div", {}, ...c));
+    const lista = S.ui.verParou && P.length ? el("ul", { class: "cd-lista cd-parou" }, P.map((z) => el("li", { class: "cd-item" },
+      el("div", { class: "l1" }, el("b", { text: z.nome || z.id }), z.sla != null ? el("b", { class: "cd-sla-n " + (z.sla >= 90 ? "ok" : z.sla >= 80 ? "warn" : "bad"), text: `SLA ${fmt(z.sla, 0)}%` }) : null),
+      el("span", { class: "meta", text: `${plural(Number(z.entregas || 0), "entrega", "entregas")} · última em ${z.ultima ? ddmm(z.ultima) : "—"}` }),
+      el("div", { class: "acs" },
+        App.copiarId ? App.copiarId(z.id) : el("button", { class: "btn small", type: "button", onclick: () => navigator.clipboard?.writeText(z.id) }, "Copiar ID"),
+        el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[z.id], onclick: () => criarContato(z, "Parou de entregar: chamar de volta para as horas de mais movimento.") }, S.ui.criados[z.id] ? "Contato criado" : "Criar contato"))))) : null;
+    return [
+      el("ol", { class: "cd-escada" },
+        degrau(1, el("b", { text: "Cobrir as horas: " }), `combine ${ent(nSim)}${horas ? ` ${horas}` : " para as horas de mais movimento"}.`,
+          el("small", { text: semana() ? "Abra o dia no calendário para combinar: o combinado é de cada dia." : "Veja \"Bons para combinar o dia\" logo abaixo." })),
+        degrau(2, el("b", { text: "Trazer de volta: " }), P.length ? `${plural(P.length, "entregador parou", "entregadores pararam")} de entregar nas últimas 2 semanas${bons ? `; ${bons} ${bons === 1 ? "tinha" : "tinham"} SLA de 90% ou mais` : ""}.` : "ninguém parou de entregar nas últimas 2 semanas.",
+          el("small", { text: "Um contato com quem já conhece a cidade costuma ser mais rápido que um cadastro novo." })),
+        degrau(3, pedir > 0 ? el("b", { text: `Pedir mais ${plural(pedir, "cadastro", "cadastros")} nas próximas 2 semanas.` }) : el("b", { text: "Não precisa pedir cadastros agora." }),
+          el("small", { text: pedir > 0 ? `Para chegar a uns ${plural(meta, "aprovado", "aprovados")} até ${ddmm(k.meta_ate)}. Hoje ${aguard === 1 ? "há 1 aguardando" : `há ${aguard} aguardando`} análise.`
+            : `Os ${aguard} que aguardam análise já dão conta da meta de ${plural(meta, "aprovado", "aprovados")} até ${ddmm(k.meta_ate)}.` }))),
+      lista,
+      el("div", { class: "cd-conta" }, el("b", { text: `Como chegamos em ${pedir}: ` }),
+        `${FONTE_TAXA[k.taxa_fonte] || FONTE_TAXA.padrao} ${em10t} de cada 10 cadastros e leva ${plural(Math.max(1, Math.round(Number(k.dias_aprovar || 0))), "dia", "dias")}, em média, do envio à aprovação; para dar tempo de aprovar, peça até ${ddmm(k.prazo)}. `
+        + `A meta é o menor entre os ativos que faltam (${esc.faltam}) e uma vez e meia o que a cidade aprovou nas últimas 2 semanas (${k.aprovados_14}). `
+        + (k.teto != null ? `O número nunca passa do dobro dos cadastros que a cidade recebeu nas últimas 2 semanas (${k.enviados_14} × 2, mínimo 4).` : "")
+        + (em10 ? ` Para acompanhar: em ${cidadeNome()}, cerca de ${em10} em cada 10 aprovados começam a entregar em até 14 dias${conv?.provisorio ? " (ainda com poucos dados)" : ""}; isso não entra na conta.` : "")),
+    ];
+  }
+
   function quadroNovos() {
     const ent = dd().ent, n = ent?.novos;
     if (!n) return el("div", { class: "cd-bloco", "data-quadro": "novos" }, el("h4", { text: "Entregadores novos" }), el("p", { class: "meta cd-vazio", text: "Sem dados dos entregadores neste dia." }));
@@ -545,28 +584,35 @@
         : `${dem}, mas os pedidos são aceitos rápido e não se juntam nas mesmas rotas: não precisa aprovar agora.`)
       : `${dem}.${faltam > 0 ? ` Faltam cerca de ${faltam} entregadores ativos${ref != null ? ` para o tempo até associar voltar a ${min(ref)}` : ""}.` : ""}`)
       + (faltam > 0 && em10 ? ` Em ${cidadeNome()}, cerca de ${em10} em cada 10 aprovados começam a entregar em até 14 dias${ritmo ? `: ${ritmo}` : ""}${conv.provisorio ? " (estimativa, ainda com poucos dados)" : ""}.` : "");
+    const esc = dd().esc, escada = !!(sv && faltam > 0 && esc && esc.cadastros);
+    const vered = escada ? (melhorar ? "Dá para melhorar nas horas de mais movimento." : "Faltam entregadores nas horas de mais movimento.") : veredito;
+    const textoE = escada ? `${dem}. Faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo${esc.horas?.length ? `, ${horasEscada(esc.horas)}` : ""}, o que dá cerca de ${faltam} entregadores ativos a mais.` : texto;
     const sm = n.semanas || [], mx = Math.max(1, ...sm.map((s) => Math.max(s.comecaram, s.pararam)));
     const grafico = el("div", { class: "cd-fat cd-graf" },
       el("span", { class: "cd-rot" }, "Começaram e pararam por semana", el("span", { class: "cd-como", tabindex: "0", title: "Bom = nas últimas 2 semanas os pedidos são associados em até 1 min e saem com até 1,25 pedido por rota. Ruim = um dos dois passou do alvo; a falta vem das horas que passaram, pelo número de entregadores ao mesmo tempo que costuma manter o alvo com aquele movimento." }, "Como é medido")),
       el("div", { class: "cd-semanas" }, sm.map((s) => el("div", { class: "cd-sm", title: `Semana de ${ddmm(s.semana)}: ${plural(s.comecaram, "começou", "começaram")}, ${plural(s.pararam, "parou", "pararam")}` },
         el("div", { class: "cd-sm-barras" }, el("i", { class: "e", style: `height:${Math.round((s.comecaram / mx) * 100)}%` }), el("i", { class: "q", style: `height:${Math.round((s.pararam / mx) * 100)}%` })), el("span", { text: ddmm(s.semana) })))),
       el("span", { class: "meta" }, el("i", { class: "cd-lg e" }), " começaram ", el("i", { class: "cd-lg q" }), ` pararam · nas últimas ${sm.length} semanas entraram ${sm.reduce((s, z) => s + z.comecaram, 0)} e pararam ${sm.reduce((s, z) => s + z.pararam, 0)}`));
-    const qtdMissao = aprov || faltam;
+    const qtdMissao = escada ? Number(esc.cadastros.meta || 0) : aprov || faltam, pedir = escada ? Number(esc.cadastros.pedir || 0) : 0;
     return el("div", { class: "cd-bloco", "data-quadro": "novos" },
       el("h4", { class: "cd-tit-citar" }, "Entregadores novos", citarBtn("novos", () => [
-        `Demanda ${sinal(n.demanda_pct)}% e saldo ${sinal(n.saldo)}${sv ? `; associar em ${min(sv.assoc)} e ${fmt(sv.rota, 2)} pedido por rota` : ""}${faltam ? `: faltam cerca de ${faltam} entregadores ativos` : sv ? ": os entregadores dão conta" : ""}${em10 ? `; com cerca de ${em10} em cada 10 aprovados começando a entregar${ritmo ? `, ${ritmo}` : ""}` : ""}.`,
+        `Demanda ${sinal(n.demanda_pct)}% e saldo ${sinal(n.saldo)}${sv ? `; associar em ${min(sv.assoc)} e ${fmt(sv.rota, 2)} pedido por rota` : ""}${faltam ? `: faltam cerca de ${faltam} entregadores ativos` : sv ? ": os entregadores dão conta" : ""}${escada ? `; cobrir as horas de mais movimento, chamar de volta quem parou${pedir ? ` e pedir mais ${pedir} cadastros em 2 semanas` : ""}` : em10 ? `; com cerca de ${em10} em cada 10 aprovados começando a entregar${ritmo ? `, ${ritmo}` : ""}` : ""}.`,
         [["Começaram a entregar", `${n.comecaram} (antes ${n.comecaram_antes})`], ["Pararam", String(n.pararam)], ["Saldo de ativos", sinal(n.saldo)], ["Demanda", `${sinal(n.demanda_pct)}%`],
-          ...(em10 ? [["Conversão", `cerca de ${em10} em cada 10 aprovados começam em até 14 dias`]] : []), ...(ritmo ? [["Sugestão", ritmo]] : [])]])),
+          ...(escada ? [["Pararam nas últimas 2 semanas", String((esc.pararam || []).length)], ["Pedir cadastros", String(pedir)]]
+            : [...(em10 ? [["Conversão", `cerca de ${em10} em cada 10 aprovados começam em até 14 dias`]] : []), ...(ritmo ? [["Sugestão", ritmo]] : [])])]])),
       el("div", { class: "cd-prob" },
         el("div", { class: "cd-fat" }, fatorCab("Começaram a entregar (14 dias)"), el("b", { class: "v", text: inteiro(n.comecaram) }), sub(`14 dias antes: ${inteiro(n.comecaram_antes)} · pararam de entregar: ${inteiro(n.pararam)}`)),
         el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
         el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência"))),
-      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: veredito }), el("br"), texto, ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
+      el("div", { class: "cd-aviso" + ((sv ? demora && faltam > 0 : faltam > 0) ? " ruim" : " bom") }, el("b", { text: vered }), el("br"), textoE, ...(sv && faltam === 0 ? [linhaVerifique()].filter(Boolean) : []), ...(logica ? [el("span", { class: "cd-logica", text: logica })] : [])),
+      ...(escada ? escadaNovos(esc, sv, em10, conv) : []),
       grafico,
       el("div", { class: "acs" },
         pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)
-          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${veredito} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
+          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${vered} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
+        escada && pedir > 0 ? el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados["cad:" + S.d.cidade], onclick: () => criarBuscaCadastros(pedir, esc) }, S.ui.criados["cad:" + S.d.cidade] ? "Tarefa criada" : `Criar tarefa: buscar ${plural(pedir, "cadastro", "cadastros")}`) : null,
+        escada && (esc.pararam || []).length ? el("button", { class: "btn small", type: "button", "aria-expanded": String(!!S.ui.verParou), onclick: () => { S.ui.verParou = !S.ui.verParou; pintar(); } }, S.ui.verParou ? "Esconder quem parou" : "Ver quem parou") : null,
         el("button", { class: "btn small", type: "button", onclick: () => App.irFilaCadastros?.(S.d.cidade) }, S.ui.cadAguardando != null ? `Ver cadastros aguardando (${S.ui.cadAguardando})` : "Ver cadastros aguardando")));
   }
   async function contarCadastros() {
@@ -576,6 +622,13 @@
       const r = await rpc("listar_cadastros_pagina", { p_pagina: 1, p_por: 1, p_status: "aguardando_analise", p_cidade: S.d.cidade });
       S.ui.cadAguardando = r?.total ?? (r?.itens || []).length; pintar();
     } catch { S.ui.cadAguardando = null; }
+  }
+  function criarBuscaCadastros(qtd, esc) {
+    const motivo = `Pedir mais ${qtd} cadastros nas próximas 2 semanas (até ${ddmm(esc.cadastros.prazo)}), para chegar a uns ${esc.cadastros.meta} aprovados até ${ddmm(esc.cadastros.meta_ate)}.`;
+    escrever(async () => {
+      await rpc("criar_tarefa", { p_tipo: "procurar_entregador", p_campos: { cidade: S.d.cidade, ...(esc.horas?.length ? { horarios: horasEscada(esc.horas) } : {}), detalhe: motivo }, p_descricao: motivo, p_responsavel: true });
+      S.ui.criados["cad:" + S.d.cidade] = true;
+    }, "Tarefa criada. Aparece em Tarefas.");
   }
   function criarMissaoAprovar(qtd, motivo) {
     escrever(async () => {
@@ -589,13 +642,13 @@
   function cruzaMissao() {
     const m = missaoAberta(), n = dd().ent?.novos;
     if (!m || !n) return null;
-    const sug = Number(n.aprovacoes || 0) || Number(n.faltam || 0), feitos = Number(m.progresso || 0), resta = Math.max(0, m.meta - feitos);
+    const e = dd().esc?.cadastros, sug = Number(n.faltam || 0) > 0 && e ? Number(e.meta || 0) : Number(n.aprovacoes || 0) || Number(n.faltam || 0), feitos = Number(m.progresso || 0), resta = Math.max(0, m.meta - feitos);
     if (sug <= resta) return null;
     return { m, sug, feitos, resta, nova: Math.min(500, feitos + sug) };
   }
   function botaoAumentar(c, pequeno) {
     const ent = (q) => `${q} ${q === 1 ? "entregador" : "entregadores"}`;
-    const motivo = `a estimativa é de umas ${c.sug} aprovações em ${cidadeNome()} e a missão pedia mais ${c.resta}`;
+    const motivo = `a meta é de uns ${c.sug} aprovados em ${cidadeNome()} nas próximas 2 semanas e a missão pedia mais ${c.resta}`;
     const ir = () => escrever(async () => { await rpc("aumentar_missao", { p_id: c.m.id, p_meta: c.nova, p_motivo: cap(motivo) }); S.ui.missao = null; }, `Missão aumentada para ${ent(c.nova)}.`);
     if (pequeno) return el("button", { class: "btn small", type: "button", onclick: ir }, `Aumentar a missão para ${ent(c.nova)}`);
     return el("button", { class: "btn cd-missao-b cd-aumentar", type: "button", onclick: ir },
@@ -1266,15 +1319,16 @@
     if (S.d.todas) { S.dados = { todas: true }; pintar(); return; }
     const fim = somaDias(ini, 6), dEnt = S.d.hoje > ini ? (S.d.hoje <= fim ? S.d.hoje : null) : ini;
     try {
-      const [ds, sem, ent, tar, dias, foi] = await Promise.all([
+      const [ds, sem, ent, tar, dias, foi, esc] = await Promise.all([
         rpc("detalhe_semana_calendario", { p_cidade: c, p_dia: ini }),
         rpc("planejamento_da_semana", { p_cidade: c, p_dia: ini }),
         dEnt ? rpc("entregadores_do_dia", { p_cidade: c, p_dia: dEnt }).catch(() => null) : Promise.resolve(null),
         listarTarefas(), diasDaSemana(ini),
-        ini < S.d.hoje ? rpc("como_foi_planejamento", { p_cidade: c, p_de: ini, p_ate: fim }).catch(() => null) : Promise.resolve(null)]);
+        ini < S.d.hoje ? rpc("como_foi_planejamento", { p_cidade: c, p_de: ini, p_ate: fim }).catch(() => null) : Promise.resolve(null),
+        dEnt ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null)]);
       if (S.key !== key) return;
       S.x = juntarX(dias);
-      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [], foi,
+      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [], foi, esc,
         pl: { pode_planejar: !!sem?.pode_planejar, passou: !!sem?.passou, responsavel: sem?.responsavel, plano: null } };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();

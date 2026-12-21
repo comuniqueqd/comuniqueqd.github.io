@@ -125,6 +125,7 @@
     { versao: "0.9.0", tema: "Como foi o planejamento", itens: [
       ["Veja se os combinados rodaram", "No Calendário, abra um dia que já passou: o quadro Como foi o planejamento mostra cada entregador combinado, as horas em que fez entregas e se rodou no horário, só uma parte, fora do horário ou não rodou.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["A semana inteira de uma vez", "No botão da semana do Calendário, o mesmo quadro junta os dias que já passaram, com quantos combinados rodaram e quantas horas combinadas tiveram entrega. Copiar resumo leva tudo para a reunião."],
+      ["Cadastros na medida certa", "No quadro Entregadores novos de um dia que vem, quando faltam entregadores aparecem três passos: cobrir as horas de mais movimento, chamar de volta quem parou de entregar e quantos cadastros pedir nas próximas 2 semanas, com a conta explicada. Criar tarefa já leva o número."],
     ] },
     { versao: "0.8.1", tema: "O entregador ainda não sabe", itens: [
       ["Segure a mensagem da restrição", "Ao registrar uma restrição, marque “O entregador não pode saber da restrição ainda”. Também dá para marcar depois, na restrição. Com a marca, Gerar mensagem mostra um aviso para falar com o responsável antes, com a observação entre parênteses.", 'nav.modulos a[data-grupo="entregadores"]'],

@@ -130,6 +130,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.2-resolver-prevent
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.3-sla-comecaram.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.7-missao-com-cidade.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.0-como-foi-o-planejamento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1700,7 +1701,21 @@ try {
         }
       } else ok(true, "0.7.3: (sem resumo por hora para a cidade de teste)");
       if (/umas \d+ aprovações/.test(novos)) ok(/umas \d+ aprovações até \S+ \d{2}\/\d{2}, cerca de \d+ por dia/.test(novos) && !/aprovações, \d+ por semana/.test(novos), "0.7.3: a sugestão é por dia até o dia aberto (não por semana): " + (novos.match(/umas[^.]*/) || [""])[0]);
-      const aprov = +((novos.match(/umas (\d+) aprovações/) || novos.match(/Faltam cerca de (\d+)/) || [])[1] || 0);
+      const escada = await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-escada");
+      if (escada) {
+        ok(await m.$$eval("#cd-dia .cd-bloco[data-quadro=novos] .cd-escada > li", (l) => l.length) === 3 && /Cobrir as horas: combine \d+ entregador/.test(novos) && /Trazer de volta: /.test(novos)
+          && /Pedir mais \d+ cadastros? nas próximas 2 semanas|Não precisa pedir cadastros agora/.test(novos) && /Como chegamos em \d+: /.test(novos) && !/umas \d+ aprovações/.test(novos),
+          "0.9.1: Entregadores novos mostra a escada (cobrir as horas, trazer de volta, pedir cadastros) e a conta, sem as aprovações de antes");
+        const pd = +((novos.match(/Pedir mais (\d+) cadastro/) || [])[1] || 0);
+        if (pd) {
+          await m.click("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Criar tarefa: buscar')");
+          ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Tarefa criada')"), "0.9.1: Criar tarefa: buscar N cadastros");
+          const t = (await dc.query("select tipo, campos from atividades where tipo = 'procurar_entregador' and cidade = $1 order by criada_em desc limit 1", [CAL])).rows[0];
+          ok(t && new RegExp(`Pedir mais ${pd} cadastros`).test(t.campos.detalhe), "0.9.1: a tarefa leva a conta no detalhe");
+          await dc.query("delete from atividades where tipo = 'procurar_entregador' and cidade = $1", [CAL]);
+        }
+      } else ok(true, "0.9.1: (sem falta de entregadores neste banco de teste)");
+      const aprov = +(((escada ? novos.match(/(\d+) aprovados? até/) : novos.match(/umas (\d+) aprovações/) || novos.match(/Faltam cerca de (\d+)/)) || [])[1] || 0);
       if (aprov > 1) {
         ok(await esperar(m, "#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Aumentar a missão para')") && !(await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Criar missão')")),
           "0.7.2: com missão aberta e estimativa maior, Entregadores novos oferece aumentar (não criar outra)");

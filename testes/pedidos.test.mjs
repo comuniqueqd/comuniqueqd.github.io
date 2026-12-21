@@ -57,6 +57,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.0-semana-segunda.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.3-sla-comecaram.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.0-como-foi-o-planejamento.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.1-pedir-cadastros.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1382,6 +1383,42 @@ await t("0.9.0: como foi o planejamento: rodou no horário, parte, fora, não ro
   igual([a.dias[0].dados_antes, Number(a.assoc_alvo), a.dias[1].avisos[0].tipo, a.dias[1].combinados.length], [true, 1.5, "atencao", 1], "dia só com aviso também aparece");
   await db.query("delete from planejamento_faixas where cidade = $1", [cid]);
   for (const tb of ["planejamento_combinados", "pedidos_resumo_hora", "pedidos_resumo_entregador_hora"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
+await t("0.9.1: escada de Entregadores novos: horas, quem parou e pedir mais cadastros com a conta contida", async () => {
+  const cid = "ESCADA - PE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const u = (await um("select to_char(hoje_brasilia() - 1, 'YYYY-MM-DD') d")).d;
+  // 14 dias com a hora 19 lenta (associar 3 min) e 2 entregadores ao mesmo tempo; 10 ativos nos últimos 14 dias
+  for (let k = 0; k < 14; k++) {
+    await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, saidas, entregadores, n_associar, soma_associar) values ($1::date - $2::int, 19, $3, 10, 10, 2, 10, 30)", [u, k, cid]);
+    await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, saidas, entregadores, n_associar, soma_associar) values ($1::date - $2::int, 12, $3, 10, 10, 2, 10, 5)", [u, k, cid]);
+  }
+  for (let i = 0; i < 10; i++) await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1, $2, $3, $3, $4, 3)", [u, cid, "esc" + i, "Ativo " + i]);
+  // quem parou: entregou há 20 dias e não mais (um com SLA 100, outro com 50)
+  await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso) values ($1::date - 20, $2, 'par1', 'par1', 'Parou Bom', 10, 0), ($1::date - 20, $2, 'par2', 'par2', 'Parou Ruim', 4, 2)", [u, cid]);
+  // cadastros: 7 aprovados e 3 encerrados em 60 dias (taxa 70%); 2 aprovados nos últimos 14 dias; 1 aguardando
+  const quem = (await um("select gen_random_uuid() id")).id;
+  const cad = async (id, status, diasAtras, aprovEm) => {
+    const c = await um("insert into cadastros (id_app, cidade, status, enviado_por, enviado_em) values ($1, $2, $3, $4, now() - ($5 || ' days')::interval) returning id", [id, cid, status, quem, String(diasAtras)]);
+    if (aprovEm != null) await db.query("insert into eventos (cadastro_id, tipo, status_anterior, status_novo, por, em) values ($1, 'aprovado', 'aguardando_analise', 'aprovado', $2, now() - ($3 || ' days')::interval)", [c.id, quem, String(aprovEm)]);
+  };
+  for (const [i, d] of [[1, 40], [2, 38], [3, 35], [4, 30], [5, 25]]) await cad("apv" + i, "aprovado", d, d - 2);
+  await cad("apv6", "aprovado", 6, 4); await cad("apv7", "aprovado", 5, 3);
+  for (const i of [1, 2, 3]) await cad("enc" + i, "encerrado", 30, null);
+  await cad("agu1", "aguardando_analise", 1, null);
+  const r = await rpc(mon, "escada_entregadores", { p_cidade: cid });
+  igual([r.faltam > 0, r.horas], [true, [19]], "a hora lenta aparece como a hora em que faltou gente");
+  igual(r.pararam.map((p) => [p.nome, Number(p.sla)]), [["Parou Bom", 100], ["Parou Ruim", 50]], "quem parou, com o SLA");
+  const c = r.cadastros;
+  igual([c.aprovados_14, c.aguardando, c.taxa, c.taxa_fonte, Number(c.dias_aprovar)], [2, 1, 70, "cidade", 2], "números da cidade");
+  igual(c.meta, Math.min(r.faltam, 3), "meta = o menor entre a falta e 1,5 × as aprovações de 2 semanas");
+  igual(c.pedir, Math.min(c.teto, Math.max(0, Math.ceil(c.meta / 0.7) - 1)), "pedir = meta ÷ taxa − os que aguardam, até o teto");
+  verdade(c.pedir <= 2 * c.enviados_14 || c.pedir <= 4, "nunca passa do teto");
+  await erro(rpc(fora, "escada_entregadores", { p_cidade: cid }), "");
+  await db.query("delete from eventos where cadastro_id in (select id from cadastros where cidade = $1)", [cid]);
+  for (const tb of ["cadastros", "pedidos_resumo_hora", "pedidos_resumo_entregador"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 

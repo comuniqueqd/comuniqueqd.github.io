@@ -2,11 +2,19 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.9.1 (21/12/2026)
+
+`supabase/v0.9.1-pedir-cadastros.sql` (só função nova; pode rodar de novo). Sai junto com a 0.9.0.
+
+- **Entregadores novos com a conta contida** (prévia aprovada pelo usuário: em Carpina o quadro pedia 106 aprovações, 36 por dia): quando faltam entregadores, o quadro mostra três passos: (1) cobrir as horas em que faltou gente (as 3 horas com mais pedidos fora do alvo nas últimas 2 semanas); (2) trazer de volta quem parou de entregar nas últimas 2 semanas (lista com SLA, Copiar ID e Criar contato); (3) pedir mais X cadastros nas próximas 2 semanas. `escada_entregadores(p_cidade)`: meta = o menor entre os ativos que faltam e 1,5 × as aprovações da cidade nas últimas 2 semanas (mínimo 2); cadastros = meta ÷ taxa de aprovação (60 dias; cidade com 10+ decididos, senão o estado, senão todas; mínimo 20%) − os que aguardam análise, até o dobro dos cadastros recebidos em 2 semanas (mínimo 4); prazo para pedir = 14 dias − o tempo médio do envio à aprovação. A conversão (aprovados que começam a entregar) fica só como informação. "Criar tarefa: buscar X cadastros" (Buscar novos entregadores, com as horas e a conta) e a missão de aprovar usam a meta.
+
 ## 0.9.0 (21/12/2026)
 
 `supabase/v0.9.0-como-foi-o-planejamento.sql` (só função nova; pode rodar de novo).
 
-- **Como foi o planejamento** (prévia aprovada pelo usuário; os avisos de convocação/atenção ficam para depois): no Calendário, dia que já passou e semana com dias passados mostram cada entregador combinado, as horas com entrega (hora do chamado, de `pedidos_resumo_entregador_hora`) e a situação: rodou no horário (entrega em pelo menos metade das horas combinadas), rodou parte, rodou fora do horário, não rodou (com o valor do combinado, só para monitorador/moderador) e aguardando os dados. No dia, uma régua de horas das 6h à meia-noite; na semana, as horas combinadas de cada dia. "Copiar resumo" para a reunião. `como_foi_planejamento(p_cidade, p_de, p_ate)`; `comoFoi()` em `js/calendario-dia.js`.
+- **Como foi o planejamento** (prévia aprovada pelo usuário): no Calendário, dia que já passou e semana com dias passados mostram cada entregador combinado, as horas com entrega (hora do chamado, de `pedidos_resumo_entregador_hora`) e a situação: rodou no horário (entrega em pelo menos metade das horas combinadas), rodou parte, rodou fora do horário, não rodou (com o valor do combinado, só para monitorador/moderador) e aguardando os dados. No dia, uma régua de horas das 6h à meia-noite; na semana, as horas combinadas de cada dia. "Copiar resumo" para a reunião. `como_foi_planejamento(p_cidade, p_de, p_ate)`; `comoFoi()` em `js/calendario-dia.js`.
+- **Avisos do planejamento** (pedido do usuário, na mesma versão): cada convocação e atenção do dia ganha um gráfico por hora (barras deste dia × o mesmo dia da semana anterior; na atenção, a linha do alvo do tempo até associar) e o veredito ("+N entregadores", "Dentro do alvo", "Melhorou, ainda acima", "Piorou"); `como_foi_avisos()` (interna).
+
 
 ## 0.8.7 (15/12/2026, silenciosa)
 
