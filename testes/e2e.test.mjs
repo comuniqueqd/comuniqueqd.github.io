@@ -1706,6 +1706,8 @@ try {
         ok(await m.$$eval("#cd-dia .cd-bloco[data-quadro=novos] .cd-escada > li", (l) => l.length) === 3 && /Cobrir as horas: combine \d+ entregador/.test(novos) && /Trazer de volta: /.test(novos)
           && /Pedir mais \d+ cadastros? nas próximas 2 semanas|Não precisa pedir cadastros agora/.test(novos) && /Como chegamos em \d+: /.test(novos) && !/umas \d+ aprovações/.test(novos),
           "0.9.1: Entregadores novos mostra a escada (cobrir as horas, trazer de volta, pedir cadastros) e a conta, sem as aprovações de antes");
+        ok(/Horas sem gente/.test(novos) && /Pararam de entregar/.test(novos) && /Começam a rodar/.test(novos) && /Aprove \d+\?/.test(novos) && /Demanda [+−-]?\d+% · saldo de ativos/.test(novos)
+          && !/Saldo de entregadores ativos/.test(novos), "0.9.1: os quadrinhos seguem os passos (horas, quem parou, começam a rodar · aprove N) e saldo/demanda viram uma linha");
         const pd = +((novos.match(/Pedir mais (\d+) cadastro/) || [])[1] || 0);
         if (pd) {
           await m.click("#cd-dia .cd-bloco[data-quadro=novos] button:has-text('Criar tarefa: buscar')");

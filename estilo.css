@@ -2602,3 +2602,7 @@ tr.falta td { background: var(--warn-soft); }
 .cd-conta { margin-top: 10px; background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
 .cd-conta b { color: var(--ink); }
 .cd-parou { margin-top: 8px; }
+.cd-fat.cd-foco { background: var(--warn-soft); border-color: var(--ambar); }
+.cd-esc-n.p { display: inline-block; width: 20px; height: 20px; font-size: 12px; line-height: 20px; margin-right: 6px; vertical-align: 1px; }
+.cd-aprove { font-family: var(--font-titulo); font-size: 15px; margin-top: 4px; }
+.cd-secund { margin: 2px 0 10px; }

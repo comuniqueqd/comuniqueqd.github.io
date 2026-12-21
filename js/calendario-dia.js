@@ -553,6 +553,27 @@
     ];
   }
 
+  // 0.9.1 (prévia aprovada: "com a expectativa"): com falta de entregadores, os quadrinhos seguem os três passos
+  function cardsEscada(esc, sv, conv, assoc, ref, tend) {
+    const k = esc.cadastros || {}, P = esc.pararam || [], bons = P.filter((z) => Number(z.sla) >= 90).length;
+    const meta = Number(k.meta || 0), pedir = Number(k.pedir || 0), aguard = Number(k.aguardando || 0);
+    const apr = Math.round(Number(conv?.aprovados || 0)), com = Number(conv?.comecaram || 0), pct = Number(conv?.conversao || 0);
+    const espera = pct ? Math.max(1, Math.round((meta * pct) / 100)) : null;
+    const nSim = Math.max(1, Math.round(Number(sv?.falta_simult || 1)));
+    const cab = (n, t) => fatorCab(el("span", {}, el("span", { class: "cd-esc-n p" , text: String(n) }), t));
+    return el("div", { class: "cd-prob" },
+      el("div", { class: "cd-fat cd-foco" }, cab(1, "Horas sem gente"), el("b", { class: "v", text: esc.horas?.length ? horasEscada(esc.horas).replace(/das /g, "") : "—" }),
+        sub(`faltaram cerca de ${nSim} ${nSim === 1 ? "entregador" : "entregadores"} ao mesmo tempo nas últimas 2 semanas`)),
+      el("div", { class: "cd-fat" }, cab(2, "Pararam de entregar"), el("b", { class: "v", text: inteiro(P.length) }),
+        sub(`nas últimas 2 semanas${bons ? ` · ${bons} com SLA de 90% ou mais` : ""}`)),
+      el("div", { class: "cd-fat" }, cab(3, "Começam a rodar"), el("b", { class: "v", text: apr ? `${com} de ${apr}` : "—" }),
+        sub(apr ? `${apr === 1 ? "aprovado começou" : "aprovados começaram"} a rodar em até 14 dias` : "ainda sem aprovados na cidade"),
+        el("b", { class: "cd-aprove", text: `Aprove ${meta}?` }),
+        sub([espera ? `nesse ritmo, uns ${espera} ${espera === 1 ? "começa" : "começam"} a rodar` : null,
+          pedir ? `peça uns ${pedir} cadastros até ${ddmm(k.prazo)}` : `os ${aguard} aguardando já bastam`].filter(Boolean).join(" · "))),
+      el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência")));
+  }
+
   function quadroNovos() {
     const ent = dd().ent, n = ent?.novos;
     if (!n) return el("div", { class: "cd-bloco", "data-quadro": "novos" }, el("h4", { text: "Entregadores novos" }), el("p", { class: "meta cd-vazio", text: "Sem dados dos entregadores neste dia." }));
@@ -600,7 +621,9 @@
         [["Começaram a entregar", `${n.comecaram} (antes ${n.comecaram_antes})`], ["Pararam", String(n.pararam)], ["Saldo de ativos", sinal(n.saldo)], ["Demanda", `${sinal(n.demanda_pct)}%`],
           ...(escada ? [["Pararam nas últimas 2 semanas", String((esc.pararam || []).length)], ["Pedir cadastros", String(pedir)]]
             : [...(em10 ? [["Conversão", `cerca de ${em10} em cada 10 aprovados começam em até 14 dias`]] : []), ...(ritmo ? [["Sugestão", ritmo]] : [])])]])),
-      el("div", { class: "cd-prob" },
+      escada ? cardsEscada(esc, sv, conv, assoc, ref, tend) : null,
+      escada ? el("p", { class: "meta cd-secund", text: `Demanda ${sinal(n.demanda_pct)}% · saldo de ativos ${sinal(n.saldo)} (${inteiro(n.ativos)} entregaram em 14 dias) · ${inteiro(n.comecaram)} começaram e ${inteiro(n.pararam)} pararam em 14 dias` }) : null,
+      escada ? null : el("div", { class: "cd-prob" },
         el("div", { class: "cd-fat" }, fatorCab("Começaram a entregar (14 dias)"), el("b", { class: "v", text: inteiro(n.comecaram) }), sub(`14 dias antes: ${inteiro(n.comecaram_antes)} · pararam de entregar: ${inteiro(n.pararam)}`)),
         el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
