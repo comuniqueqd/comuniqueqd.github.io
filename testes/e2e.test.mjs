@@ -1830,7 +1830,7 @@ try {
     ok(await esperar(m, "#cd-dia .cd-cab") && !(await m.isVisible("#cd-dia button:text-is('Planejar este dia')")) && !(await m.isVisible("#cd-plano")), "0.5.0: dia que passou é só leitura (sem Planejar)");
     ok(await esperar(m, "#cd-foi .cd-foi-l:has-text('Rodou Teste') .etq:text-is('Rodou no horário')") && await m.isVisible("#cd-foi .cd-foi-l:has-text('Faltou Teste') .etq:text-is('Não rodou')"),
       "0.9.0: Como foi o planejamento mostra quem rodou no horário e quem não rodou");
-    ok(/6 entregas no horário · 1 fora \(17h\)/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Rodou Teste')")) && /Combinado com valor: R\$ ?40,00 por turno/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Faltou Teste')")),
+    ok(/6 entregas no horário · 1 fora \(17h\)/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Rodou Teste')")) && /Combinado com valor: R\$\s?40,00 por turno/.test(await texto(m, "#cd-foi .cd-foi-l:has-text('Faltou Teste')")),
       "0.9.0: entregas no horário, fora (com a hora) e o valor de quem não rodou: " + await texto(m, "#cd-foi"));
     ok(await m.$eval("#cd-foi .cd-foi-l:has-text('Rodou Teste') .cd-foi-regua", (r) => [...r.children].filter((c) => c.classList.contains("comb")).length) === 4
       && /1 de 2/.test(await texto(m, "#cd-foi .cd-rs-nums")), "0.9.0: a régua marca as 4 horas combinadas e o topo conta 1 de 2 combinados");
@@ -1873,16 +1873,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Segure a mensagem da restrição"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Veja se os combinados rodaram"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 57 && hs[0] === "Agora: O entregador ainda não sabe" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 58 && hs[0] === "Agora: Como foi o planejamento" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Segure a mensagem da restrição") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja se os combinados rodaram") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
