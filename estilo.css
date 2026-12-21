@@ -2718,3 +2718,22 @@ tr.falta td { background: var(--warn-soft); }
 @media (max-width: 760px) { .mm-grade, .mm-grade.dois { grid-template-columns: minmax(0, 1fr); } }
 .pend-falta { display: grid; gap: 4px; padding: 10px 14px; margin: 8px 0; background: var(--warn-soft); border-radius: 10px; }
 .pend-falta progress { width: 100%; }
+
+/* 0.10.1: entregador dedicado (ficha, calendários da tela inicial, A semana do suporte, Calendário) */
+.ded-faixa { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3); border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; margin: 10px 0 12px; }
+.ded-faixa .tx { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; }
+.ded-faixa .bts { display: flex; gap: 6px; margin-left: auto; }
+.ded-campo { display: grid; gap: 6px; }
+.ded-rot { font-weight: 600; font-size: 14px; }
+.ded-dias { display: flex; flex-wrap: wrap; gap: 6px; }
+.ded-turnos { display: grid; gap: 6px; }
+.ded-turno { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ded-turno select { width: auto; }
+.pd .ded, .wk-d .dd { font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 2px; min-height: 14px; }
+.pd .ded svg, .wk-d .dd svg { width: 12px; height: 12px; }
+.pd-ded { margin: var(--s2) 0 0; padding-top: var(--s2); border-top: 1px solid var(--line); }
+.pd-ded-cab { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.pd-ded-cab svg { width: 15px; height: 15px; }
+.wk-comb li .etq { font-size: 11px; }
+.cd-foi-h.livre { background: var(--gray-soft); border: 1px dashed var(--line-forte); }
+.cd-foi-h.cancel { outline: 2px solid var(--bad); outline-offset: -2px; }

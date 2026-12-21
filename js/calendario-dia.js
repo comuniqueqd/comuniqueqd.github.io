@@ -74,8 +74,11 @@
         futuro ? Promise.resolve(null) : rpc("como_foi_planejamento", { p_cidade: c, p_de: dia, p_ate: dia }).catch(() => null),
         futuro ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null),
         futuro ? Promise.resolve(null) : rpc("realizado_dia", { p_cidade: c, p_dia: dia }).catch(() => null)]);
+      // 0.10.1: entregadores dedicados (no dia que vem, quem; no que passou, como foi)
+      const ded = await (futuro ? rpc("dedicados_dias", { p_cidade: c, p_de: dia, p_ate: dia })
+        : rpc("como_foram_dedicados", { p_cidade: c, p_de: dia, p_ate: dia })).catch(() => null);
       if (S.key !== key) return;
-      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc, real };
+      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc, real, ded };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
   }
@@ -1412,6 +1415,75 @@
         sub("O número no quadrado é quantas entregas teve naquela hora.")) : null);
   }
 
+
+  // =====================================================================================================
+  // 0.10.1: entregadores dedicados. No dia que vem, quem está combinado e em que horário (sem precisar planejar);
+  // nos que passaram, a régua de cada um: horas com entrega, horas livres (tracejado) e cancelados sem
+  // entregador na cidade dentro do horário dele (contorno vermelho).
+  // =====================================================================================================
+  const turnosTxt = (ts) => (App.bloqueios?.turnosDed ? App.bloqueios.turnosDed(ts) : (ts || []).map((t) => `${t.de}h às ${t.ate}h`).join(" e "));
+  const noTurno = (ts, h) => (ts || []).some((t) => h >= t.de && h < t.ate);
+  function dedicadosDia() {
+    const r = dd().ded;
+    if (!r?.dedicados || semana()) return null;
+    const ids = r.dias?.[0]?.ids || [], l = r.dedicados.filter((d) => ids.includes(d.id_app));
+    if (!l.length) return null;
+    return el("section", { class: "panel cd-ded", "aria-label": "Entregadores dedicados" },
+      el("div", { class: "cd-cab" }, el("h3", { text: "Entregadores dedicados" })),
+      sub("Combinado fixo toda semana: aparece sozinho, sem precisar planejar."),
+      el("ul", { class: "wk-comb" }, l.map((d) => el("li", {}, el("b", { text: d.nome || d.id_app }),
+        el("span", { class: "wk-comb-h", text: turnosTxt(d.turnos) }),
+        el("span", { class: "etq etq-verde" }, App.ic("entregador"), "dedicado")))));
+  }
+  function textoDed(c) {
+    if (c.situacao === "aguardando") return "os pedidos deste dia ainda não chegaram do Tableau";
+    return [c.dentro || c.fora ? `${plural(c.dentro, "entrega", "entregas")} no horário` : "nenhuma entrega no dia",
+      c.total_horas ? `${plural(c.livres, "hora livre", "horas livres")} de ${c.total_horas}` : null,
+      c.fora ? `${c.fora} fora do horário` : null,
+      c.cancelados ? `${plural(c.cancelados, "pedido cancelado", "pedidos cancelados")} sem entregador no horário dele` : null].filter(Boolean).join(" · ");
+  }
+  function reguaDed(c, de, ate) {
+    return el("div", { class: "cd-foi-regua", style: `--n: ${ate - de}`, role: "img", "aria-label": `Horário dedicado ${turnosTxt(c.turnos)}. ${textoDed(c)}.` },
+      Array.from({ length: ate - de }, (_, k) => {
+        const h = de + k, n = Number(c.horas?.[h] || 0), dentro = noTurno(c.turnos, h), cn = Number(c.cancelados_horas?.[h] || 0);
+        const livre = dentro && !n && c.situacao !== "aguardando";
+        return el("span", { class: `cd-foi-h${dentro ? " comb" : ""}${livre ? " livre" : ""}${cn ? " cancel" : ""}${n >= 3 ? " e2" : n ? " e1" : ""}`,
+          title: `${hh(h)}: ${plural(n, "entrega", "entregas")}${livre ? ", hora livre" : ""}${cn ? `, ${plural(cn, "cancelado", "cancelados")} sem entregador` : ""}` }, n ? String(n) : cn ? "×" : "");
+      }));
+  }
+  function comoForamDed() {
+    const dias = (dd().ded?.dias || []).filter((d) => d.dedicados?.length && d.dedicados[0].situacao);
+    if (!dias.length) return null;
+    const naSemana = semana(), cs = dias.flatMap((d) => (d.dados ? d.dedicados : []));
+    const tot = cs.reduce((a, c) => a + Number(c.total_horas || 0), 0), cob = cs.reduce((a, c) => a + Number(c.cobertas || 0), 0);
+    const num = (rot, v) => el("div", {}, el("span", { class: "r" }, rot), el("b", { text: v }));
+    const rde = Math.min(6, ...cs.flatMap((c) => [...(c.turnos || []).map((t) => t.de), ...Object.keys(c.horas || {}).map(Number)]), ...dias.flatMap((d) => d.dedicados.flatMap((c) => (c.turnos || []).map((t) => t.de)))), rate = 24;
+    return el("section", { class: "panel cd-foi", id: "cd-foi-ded", "aria-label": "Como foram os dedicados" },
+      el("div", { class: "cd-cab" }, el("h3", { text: "Como foram os dedicados" })),
+      sub("Horas com entrega no horário combinado, horas livres e pedidos cancelados sem entregador na cidade dentro do horário dele (hora do chamado; os dados do Tableau chegam com 1 dia de atraso)."),
+      cs.length ? el("div", { class: "cd-rs-nums" },
+        num("Horas dedicadas com entrega", tot ? `${Math.round((100 * cob) / tot)}%` : "—"),
+        num("Horas livres", inteiro(tot - cob)),
+        num("Entregas no horário", inteiro(cs.reduce((a, c) => a + Number(c.dentro || 0), 0))),
+        num("Cancelados sem entregador no horário", inteiro(cs.reduce((a, c) => a + Number(c.cancelados || 0), 0)))) : null,
+      dias.map((d) => el("div", { class: "cd-foi-dia" },
+        naSemana ? el("h4", { text: cap(diaCurto(d.dia)) }) : null,
+        el("div", { class: "cd-foi-l cd-foi-topo", "aria-hidden": "true" }, el("span"),
+          el("div", { class: "cd-foi-regua", style: `--n: ${rate - rde}` }, Array.from({ length: rate - rde }, (_, j) => el("span", { class: "cd-foi-rot", text: (rde + j) % 2 ? "" : hh(rde + j) }))), el("span")),
+        el("ul", { class: "cd-foi-lista dia" }, d.dedicados.map((c) => {
+          const st = FOI[c.situacao] || FOI.aguardando;
+          return el("li", { class: "cd-foi-l" },
+            el("div", { class: "cd-foi-nome" }, el("b", { text: c.nome || c.id_app }), sub(`ID ${c.id_app} · dedicado ${turnosTxt(c.turnos)}`)),
+            reguaDed(c, rde, rate),
+            el("div", { class: "cd-foi-st" }, el("span", { class: `etq ${st[1]}`, text: st[0] }), sub(textoDed(c)),
+              c.valor_semanal != null && c.situacao === "nao" ? el("span", { class: "cd-foi-pago", text: `Dedicado com valor: ${brl(c.valor_semanal)} por semana` }) : null));
+        })))),
+      el("div", { class: "cd-foi-leg meta" },
+        el("span", {}, el("span", { class: "cd-foi-h comb e1" }, "2"), " entregas na hora"),
+        el("span", {}, el("span", { class: "cd-foi-h comb livre" }), " hora livre"),
+        el("span", {}, el("span", { class: "cd-foi-h comb livre cancel" }, "×"), " cancelado sem entregador no horário")));
+  }
+
   // ---------- montagem ----------
   function conteudo() {
     const partes = [...cabecalho()];
@@ -1437,7 +1509,7 @@
     const r = resumo();
     if (r) partes.push(r);
     else if (!pode() && !pl().passou && S.x.futuro) partes.push(el("p", { class: "meta", text: "Sem planejamento para este dia." }));
-    partes.push(comoFoi());
+    partes.push(dedicadosDia(), comoFoi(), comoForamDed());
     return partes;
   }
 
@@ -1475,9 +1547,10 @@
         listarTarefas(), diasDaSemana(ini),
         ini < S.d.hoje ? rpc("como_foi_planejamento", { p_cidade: c, p_de: ini, p_ate: fim }).catch(() => null) : Promise.resolve(null),
         dEnt ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null)]);
+      const ded = ini < S.d.hoje ? await rpc("como_foram_dedicados", { p_cidade: c, p_de: ini, p_ate: fim }).catch(() => null) : null;
       if (S.key !== key) return;
       S.x = juntarX(dias);
-      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [], foi, esc,
+      S.dados = { det: juntarDet(ds?.dias || [], dias, S.x), dets: ds?.dias || [], dias, sem, ent, tar: Array.isArray(tar) ? tar : [], foi, esc, ded,
         pl: { pode_planejar: !!sem?.pode_planejar, passou: !!sem?.passou, responsavel: sem?.responsavel, plano: null } };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
@@ -1723,7 +1796,7 @@
       contarCadastros();
       partes.push(el("h3", { class: "cd-tit-sec" }, "Para planejar a semana"), el("div", { class: "cd-grade" }, quadroAtivos(), quadroNovos(), quadroBons(), quadroComecaram(), quadroTarefas()));
     }
-    partes.push(comoFoi(), painelSemana());
+    partes.push(comoFoi(), comoForamDed(), painelSemana());
     return partes;
   }
 

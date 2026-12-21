@@ -923,6 +923,107 @@
     if (esperando) return el("button", { class: "btn small", type: "button", onclick: naFila }, "Ver o cadastro na fila");
     return el("button", { class: "btn small", type: "button", onclick: () => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(id)) }, "Enviar para aprovação");
   }
+
+  // 0.10.1: entregador dedicado (combinado fixo toda semana). Monitorador e moderador dedicam, ajustam e encerram;
+  // o valor semanal só aparece para eles.
+  const DIAS_DED = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const hh = (h) => `${h}h`;
+  const turnosTxt = (ts) => (ts || []).map((t) => `${hh(t.de)} às ${hh(t.ate)}`).join(" e ");
+  function diasTxt(ds) {
+    const l = [...(ds || [])].map(Number).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    if (l.length === 7) return "Todos os dias";
+    const seq = l.every((d, i) => !i || (l[i - 1] + 1) % 7 === d);
+    return seq && l.length > 2 ? `${cap(DIAS_DED[l[0]])} a ${DIAS_DED[l[l.length - 1]]}` : cap(l.map((d) => DIAS_DED[d]).join(", "));
+  }
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const brlDed = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  B.ded = B.ded || {};
+  function dedicado(id) {
+    if (!(id in B.ded)) {
+      B.ded[id] = null;
+      rpc("dedicado_do_entregador", { p_id_app: id }).then((r) => { B.ded[id] = r || { pode: false }; renderConsulta(); }).catch(() => { B.ded[id] = { pode: false }; });
+    }
+    return B.ded[id];
+  }
+  function botaoDedicar(f) {
+    const r = dedicado(f.id_app);
+    if (!r?.pode || r.dedicado) return null;
+    return el("button", { class: "btn small", type: "button", onclick: () => abrirDedicar(f, null) }, App.ic("entregador"), " Dedicar entregador");
+  }
+  function faixaDedicado(f) {
+    const d = dedicado(f.id_app)?.dedicado;
+    if (!d) return null;
+    const pode = B.ded[f.id_app].pode;
+    return el("div", { class: "ded-faixa" }, el("span", { class: "etq etq-verde" }, App.ic("entregador"), "Dedicado"),
+      el("div", { class: "tx" }, el("b", { text: `${diasTxt(d.dias)} · ${turnosTxt(d.turnos)}` }),
+        el("span", { class: "meta", text: [d.valor_semanal != null ? `${brlDed(d.valor_semanal)} por semana` : null, `desde ${App.u.dia(d.desde).slice(0, 5)}`,
+          d.por_nome ? `combinado por ${d.por_nome}` : null, d.observacao].filter(Boolean).join(" · ") })),
+      pode ? el("div", { class: "bts" },
+        el("button", { class: "btn small", type: "button", onclick: () => abrirDedicar(f, d) }, "Ajustar"),
+        el("button", { class: "btn small", type: "button", onclick: () => encerrarDedicado(f) }, "Encerrar")) : null);
+  }
+  function abrirDedicar(f, d) {
+    const nome = f.nome || f.id_app;
+    const dias = new Set((d?.dias || [1, 2, 3, 4, 5, 6]).map(Number));
+    const botoesDias = el("div", { class: "ded-dias", role: "group", "aria-label": "Dias da semana" }, [1, 2, 3, 4, 5, 6, 0].map((k) => {
+      const b = el("button", { type: "button", class: "chip", "aria-pressed": String(dias.has(k)), text: DIAS_DED[k] });
+      b.onclick = () => { dias.has(k) ? dias.delete(k) : dias.add(k); b.setAttribute("aria-pressed", String(dias.has(k))); };
+      return b;
+    }));
+    const horas = (v) => { const s = el("select", {}, Array.from({ length: 25 }, (_, h) => el("option", { value: String(h), text: hh(h) }))); s.value = String(v); return s; };
+    const linhas = el("div", { class: "ded-turnos" });
+    const addTurno = (de, ate) => {
+      if (linhas.children.length >= 3) return;
+      const a = horas(de), b = horas(ate);
+      const ln = el("div", { class: "ded-turno" }, el("span", { class: "meta", text: "Das" }), a, el("span", { class: "meta", text: "às" }), b,
+        el("button", { type: "button", class: "btn small link", onclick: () => { if (linhas.children.length > 1) ln.remove(); } }, "Tirar"));
+      linhas.append(ln);
+    };
+    (d?.turnos?.length ? d.turnos : [{ de: 11, ate: 15 }, { de: 18, ate: 22 }]).forEach((t) => addTurno(t.de, t.ate));
+    const cid = el("select", {}, ...opcoesCidade(d?.cidade || f.cidade)); cid.value = d?.cidade || f.cidade || "";
+    const valor = el("input", { inputmode: "decimal", placeholder: "Ex.: 450,00", autocomplete: "off" }); if (d?.valor_semanal != null) valor.value = String(d.valor_semanal).replace(".", ",");
+    const desde = el("input", { type: "date" }); desde.value = d?.desde || App.u.diaChave(new Date());
+    const obs = el("input", { maxlength: "200", autocomplete: "off", placeholder: "Opcional" }); obs.value = d?.observacao || "";
+    const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
+    const j = janela(d ? `Ajustar o combinado de ${nome}` : `Dedicar ${nome}`,
+      el("p", { class: "meta", style: "margin:0", text: "Combinado fixo toda semana, até alguém encerrar. Aparece sozinho nos calendários, sem precisar planejar." }),
+      el("div", { class: "ded-campo" }, el("span", { class: "ded-rot", text: "Dias" }), botoesDias),
+      el("div", { class: "ded-campo" }, el("span", { class: "ded-rot", text: "Horários" }), linhas,
+        el("button", { type: "button", class: "btn small link", style: "justify-self:start;padding-left:0", onclick: () => addTurno(18, 22) }, "+ Outro horário")),
+      el("label", {}, "Cidade", cid),
+      el("div", { class: "grid2" }, el("label", {}, "Valor semanal", valor), el("label", {}, "Começa em", desde)),
+      el("label", {}, "Observação", obs),
+      erro,
+      el("div", { class: "actions" },
+        el("button", { class: "btn primary", type: "button", onclick: async (e) => {
+          erro.hidden = true;
+          const turnos = [...linhas.children].map((ln) => { const [a, b] = ln.querySelectorAll("select"); return { de: Number(a.value), ate: Number(b.value) }; });
+          const v = valor.value.trim() ? Number(valor.value.replace(/\./g, "").replace(",", ".")) : null;
+          if (v != null && !Number.isFinite(v)) { erro.textContent = "Confira o valor semanal."; erro.hidden = false; return; }
+          const btn = e.currentTarget; btn.disabled = true;
+          try {
+            await rpc("dedicar_entregador", { p_id_app: f.id_app, p_cidade: cid.value || null, p_dias: [...dias], p_turnos: turnos, p_valor: v, p_desde: desde.value || null, p_observacao: obs.value.trim() || null });
+            j.close(); toast(d ? "Combinado ajustado." : `${nome} agora é dedicado.`);
+            delete B.ded[f.id_app]; renderConsulta();
+          } catch (err) { btn.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
+        } }, d ? "Salvar" : "Dedicar"),
+        el("button", { class: "btn link", type: "button", onclick: () => j.close() }, "Cancelar")));
+  }
+  function encerrarDedicado(f) {
+    const mot = el("input", { maxlength: "200", autocomplete: "off", placeholder: "Opcional. Ex.: não renovou o combinado." });
+    const erro = el("p", { class: "warn-msg", role: "alert", hidden: true });
+    const j = janela(`Encerrar o combinado de ${f.nome || f.id_app}`,
+      el("p", { class: "meta", style: "margin:0", text: "Ele deixa de aparecer nos calendários a partir de hoje. Os dias que já passaram continuam no Calendário." }),
+      el("label", {}, "Motivo", mot), erro,
+      el("div", { class: "actions" },
+        el("button", { class: "btn danger", type: "button", onclick: async (e) => {
+          const btn = e.currentTarget; btn.disabled = true;
+          try { await rpc("encerrar_dedicado", { p_id_app: f.id_app, p_motivo: mot.value.trim() || null }); j.close(); toast("Combinado encerrado."); delete B.ded[f.id_app]; renderConsulta(); }
+          catch (err) { btn.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
+        } }, "Encerrar"),
+        el("button", { class: "btn link", type: "button", onclick: () => j.close() }, "Cancelar")));
+  }
+
   function renderConsulta() {
     const box = $("#bq-consulta"), c = B.consulta;
     if (!c) return box.replaceChildren(el("p", { class: "meta", text: "Busque pelo ID do entregador (completo), ou por parte do nome. Em qualquer tela, clicar no nome de um entregador abre esta consulta." }));
@@ -950,6 +1051,7 @@
             el("div", { class: "actions", style: "margin:0" },
               App.avisos ? App.avisos.botaoOlho(f.id_app) : null,
               botaoCadastroFicha(f.id_app, cad),
+              botaoDedicar(f),
               staff() ? el("button", { class: "btn small", type: "button", onclick: () => abrirEdicao(f, seus.filter((b) => !b.dados_pendentes).length) }, "Alterar dados") : null)),
           el("div", { class: "chips", style: "margin-bottom:10px" },
             el("span", { class: "chip", text: f.cidade || "Sem cidade" }),
@@ -962,6 +1064,7 @@
             ? el("button", { class: "alerta-revisar bloco", type: "button", onclick: () => abrirNomesDiferentes(f, seus) },
                 `Este ID aparece com ${nomes.length} nomes nas restrições: ${nomes.join(", ")}. Corrigir os registros ›`)
             : el("p", { class: "alerta-revisar bloco", text: `Este ID aparece com ${nomes.length} nomes nas restrições: ${nomes.join(", ")}. Se forem pessoas diferentes, o monitoramento corrige o ID de cada registro.` })) : null,
+          faixaDedicado(f),
           f.atualizado_em ? el("p", { class: "meta", text: `Dados alterados por ${f.atualizado_por_nome} em ${dt(f.atualizado_em)}.` }) : null,
           cad.length ? el("div", {}, el("h4", { style: "margin:12px 0 6px", text: "Cadastro na ativação" }), el("ul", { style: "margin:0;padding-left:18px" }, cad.map(linhaCadastro))) : null,
           el("h4", { style: "margin:12px 0 6px", text: f.comentarios.length ? `Comentários (${f.comentarios.length})` : "Comentários" }),
@@ -1235,7 +1338,7 @@
   const abrirAtivos = (cid, filtro) => { B.atCidadeIr = cid && cid !== "*" ? cid : ""; B.atFil = filtro || "todas";
     const s0 = $("#bq-ativos-cidade"); if (s0) s0.value = B.atCidadeIr;
     location.hash = "#bloqueios/novo/ativos"; };
-  App.bloqueios = { abrirAtivos, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar };
+  App.bloqueios = { abrirAtivos, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar, diasDed: diasTxt, turnosDed: turnosTxt };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),

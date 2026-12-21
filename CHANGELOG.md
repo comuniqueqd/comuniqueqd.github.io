@@ -2,6 +2,15 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.10.1 (21/12/2026)
+
+`supabase/v0.10.1-entregador-dedicado.sql` (tabela e funções novas; pode rodar de novo). Prévias aprovadas pelo usuário em 21/12/2026.
+
+- **Entregador dedicado**: na ficha (Consultar entregador), monitorador e moderador têm "Dedicar entregador": dias da semana, até 3 horários, cidade, valor semanal, começa em e observação. Dedicado, a ficha mostra a faixa verde com Ajustar e Encerrar; o valor só aparece para monitorador e moderador.
+- **Nos calendários, como o planejamento**: os dias de risco da tela inicial e A semana em [cidade] do Atendimento mostram em cada dia quantos dedicados tem; a tela inicial lista quem e em que horário ("Dedicados nesta semana", e os dias sem dedicado); o suporte vê os dedicados do dia aberto junto do planejamento, sem valor e sem botões. No Calendário, o dia que vem lista os dedicados.
+- **Como foram os dedicados**: nos dias que já passaram (e na semana), a régua de cada dedicado com as entregas por hora, as horas livres (tracejado) e os pedidos cancelados sem entregador na cidade dentro do horário dele (contorno vermelho).
+- Banco: `entregadores_dedicados` (um ativo por ID), `dedicar_entregador` (também ajusta), `encerrar_dedicado`, `dedicado_do_entregador`, `dedicados_dias(p_cidade, p_de, p_ate)` (`*` = cidades da Regras de equipe) e `como_foram_dedicados(p_cidade, p_de, p_ate)`. Teste: `npm run test:dedicado` e o bloco 0.10.1 do e2e (print `n5-dedicado-ficha.png`).
+
 ## 0.10.0 (21/12/2026)
 
 `supabase/v0.10.0-inicio-telas-citadas.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (partes A, B e C), aprovada pelo usuário em 21/12/2026. Sai junto com a 0.9.2.

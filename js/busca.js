@@ -124,10 +124,15 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.10.0";
+  const VERSAO = "0.10.1";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.10.1", tema: "Entregador dedicado", itens: [
+      ["Dedique um entregador", "Na ficha do entregador, Dedicar entregador guarda os dias, os horários e o valor semanal de um combinado fixo, até alguém encerrar.", "nav.modulos a[data-grupo=\"entregadores\"]"],
+      ["Dedicados nos calendários", "Os dias de risco da tela inicial, A semana do Atendimento e o Calendário mostram quem é dedicado e em que horário, sem precisar planejar."],
+      ["Como foram os dedicados", "No Calendário, os dias que passaram mostram as horas com entrega, as horas livres e os pedidos cancelados sem entregador no horário de cada dedicado."],
+    ] },
     { versao: "0.10.0", tema: "Tela inicial que leva às telas certas", itens: [
       ["Quadrinhos que levam à tela certa", "Na tela inicial, o quadro Entregadores novos tem 8 quadrinhos: cada um abre a tela com o número, o porquê e o que está relacionado.", "nav.modulos a[data-mod=\"monitoramento\"]"],
       ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com quem ninguém aceitou em destaque. A conta do que falta fica em Detalhes."],

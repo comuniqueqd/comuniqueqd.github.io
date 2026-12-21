@@ -355,6 +355,9 @@
       }
       // 0.10.0: o quadro Entregadores novos da tela inicial
       H.novos = d.cidade === "*" ? null : await App.u.rpc("inicio_entregadores", { p_cidade: d.cidade }).catch(() => null);
+      // 0.10.1: entregadores dedicados nos 7 dias do quadro "Próximos dias de risco"
+      const fim7 = new Date(hoje + "T12:00:00"); fim7.setDate(fim7.getDate() + 6);
+      H.ded = await App.u.rpc("dedicados_dias", { p_cidade: d.cidade, p_de: hoje, p_ate: App.u.diaChave(fim7) }).catch(() => null);
       H.ent = v(ent); H.rest = v(rest); H.cads = v(cads)?.itens || null; H.par = v(par); H.cal = v(cal); H.ativ = v(ativ); H.trat = v(trat);
     } catch (e) { H.erro = App.u.msgErro(e); H.em = 0; }
   }
@@ -964,6 +967,23 @@
   // 009z41 (pedido do usuário): só a semana (7 dias, com o nível escrito e os ícones dentro de cada dia), o porquê de cada dia
   // de risco e uma linha com a semana que vem, para o quadro ficar da altura de Como a cidade está
   const NIVEL_SEM = { 1: ["de atenção", "de atenção"], 2: ["alto", "altos"], 3: ["crítico", "críticos"], 4: ["extremo", "extremos"] };
+  // 0.10.1: entregadores dedicados (combinado fixo toda semana), como o planejamento: quem e em que horário
+  const nDed = (dia) => (H.ded?.dias || []).find((d) => d.dia === dia)?.ids?.length || 0;
+  const plDed = (n) => (n ? App.u.plural(n, "entregador dedicado", "entregadores dedicados") : "sem dedicado");
+  function dedicadosSemana(dias) {
+    const l = H.ded?.dedicados || [];
+    if (!l.length) return null;
+    const DS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    const sem = dias.filter((x) => !nDed(x.dia)).map((x) => DS[new Date(x.dia + "T12:00:00").getDay()]);
+    return el("div", { class: "pd-ded" }, el("div", { class: "pd-ded-cab" }, App.ic("entregador"), "Dedicados nesta semana"),
+      el("ul", { class: "wk-comb" }, l.map((d) => el("li", {},
+        el("span", {}, el("b", { text: d.nome || d.id_app }), H.cidade === "*" ? el("span", { class: "meta", text: " · " + nomeCidade(d.cidade) }) : null,
+          el("br"), el("span", { class: "meta", text: App.bloqueios?.diasDed ? App.bloqueios.diasDed(d.dias) : "" })),
+        el("span", { class: "wk-comb-h", text: App.bloqueios?.turnosDed ? App.bloqueios.turnosDed(d.turnos) : "" }),
+        el("span", { class: "etq etq-verde" }, App.ic("entregador"), "dedicado")))),
+      sem.length ? el("p", { class: "meta", style: "margin:6px 0 0", text: `${cap1(sem.join(", ").replace(/, ([^,]*)$/, " e $1"))} sem dedicado.` }) : null);
+  }
+  const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   function diasRisco() {
     const hoje = App.u.diaChave(new Date()), vistos = new Set();
     const todos = [...(H.cal?.dias || []), ...(H.calProx?.dias || [])].filter((x) => x.dia >= hoje && !vistos.has(x.dia) && vistos.add(x.dia))
@@ -993,15 +1013,18 @@
           "aria-label": `${DIAS_H[t.getDay()]} ${App.u.dia(x.dia).slice(0, 5)}: ${NIVEL_H[nv]}${mk.length ? ", " + mk.map(([, t2]) => t2).join(", ") : ""}` },
           el("span", { class: "sem", text: x.dia === hoje ? "hoje" : DIAS_H[t.getDay()].slice(0, 3) }), el("span", { class: "num", text: String(t.getDate()) }),
           el("span", { class: "niv", text: NIVEL_H[nv] }),
-          el("span", { class: "ics", "aria-hidden": "true" }, ...mk.slice(0, 3).map(([k]) => App.ic(k)), mk.length > 3 ? el("small", { text: "+" + (mk.length - 3) }) : null));
+          el("span", { class: "ics", "aria-hidden": "true" }, ...mk.slice(0, 3).map(([k]) => App.ic(k)), mk.length > 3 ? el("small", { text: "+" + (mk.length - 3) }) : null),
+          H.ded?.dedicados?.length ? el("span", { class: "ded", title: plDed(nDed(x.dia)) }, nDed(x.dia) ? [App.ic("entregador"), String(nDed(x.dia))] : []) : null);
       })),
       risco.length ? el("ul", { class: "pd-lista" }, risco.map((x) => el("li", {},
         el("span", { class: `pd-tag t${x.nivel}`, text: maiusc(NIVEL_H[x.nivel]) }),
         el("span", {}, el("b", { text: maiusc(nomeDia(x)) }), el("span", { class: "pd-porque", text: porque(x) })))))
         : el("p", { class: "meta hoje-vazio", text: "Nenhum dia de risco nesta semana." }),
       semana,
+      dedicadosSemana(dias),
       el("div", { class: "pd-pe" },
-        el("span", { class: "pd-leg" }, NIVEL_H.map((n, i) => el("span", {}, el("i", { class: "f" + i }), n))),
+        el("span", { class: "pd-leg" }, NIVEL_H.map((n, i) => el("span", {}, el("i", { class: "f" + i }), n)),
+          H.ded?.dedicados?.length ? el("span", {}, App.ic("entregador"), "dedicados no dia") : null),
         el("button", { type: "button", class: "btn link small", onclick: () => abrir(null) }, "Ver no Calendário")));
   }
   // 009z36c (pedido do usuário): distância da meta do mês, logo abaixo das cidades

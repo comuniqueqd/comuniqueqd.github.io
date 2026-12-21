@@ -49,8 +49,10 @@
   async function buscar(cid) {
     const hoje = u.diaChave(new Date()), fim = somaDias(hoje, 6);
     const meses = [mesDe(hoje)]; if (mesDe(fim) !== meses[0]) meses.push(mesDe(fim));
-    const [sem, ...cals] = await Promise.all([rpc("semana_cidade", { p_cidade: cid }), ...meses.map((m) => rpc("monitor_calendario", { p_cidade: cid, p_mes: m }))]);
-    return { sem, cals };
+    const [sem, ded, ...cals] = await Promise.all([rpc("semana_cidade", { p_cidade: cid }),
+      rpc("dedicados_dias", { p_cidade: cid, p_de: hoje, p_ate: fim }).catch(() => null),   // 0.10.1: entregadores dedicados
+      ...meses.map((m) => rpc("monitor_calendario", { p_cidade: cid, p_mes: m }))]);
+    return { sem, cals, ded };
   }
   async function carregar(cid) {
     const seq = ++W.seq; W.carregando = true; W.erro = false; desenhar();
@@ -65,7 +67,7 @@
       }
       if (seq !== W.seq) return;
       const c = r.cals[0];
-      W.cid = r.sem.cidade || c.cidade; W.dados = r.sem; W.vazio = false; W.det = {};
+      W.cid = r.sem.cidade || c.cidade; W.dados = r.sem; W.ded = r.ded; W.vazio = false; W.det = {};
       W.cal = {}; for (const k of r.cals) for (const d of k.dias || []) W.cal[d.dia] = d;
       W.cidades = [...new Set([...(c.cidades || []), ...Object.keys(r.sem.niveis_hoje || {}), W.cid])];
       W.pior[W.cid] = Math.max(0, ...(r.sem.dias || []).map((d) => W.cal[d.dia]?.nivel || 0));
@@ -155,11 +157,23 @@
   function botaoDia(d, i) {
     const x = W.cal[d.dia] || { nivel: 0 }, t = new Date(d.dia + "T12:00:00"), hoje = d.dia === W.dados.hoje;
     const mk = marcasDia(x, !!d.plano), nv = x.nivel || 0;
-    const desc = `${nomeDia(d.dia)} ${u.dia(d.dia)}: ${NIVEIS[nv].toLowerCase()}${d.plano ? ", com planejamento" : ""}${mk.length ? " · " + mk.map((k) => TEXTO[k]).join(", ") : ""}`;
+    const nd = dedDia(d.dia).length;
+    const desc = `${nomeDia(d.dia)} ${u.dia(d.dia)}: ${NIVEIS[nv].toLowerCase()}${d.plano ? ", com planejamento" : ""}${nd ? `, ${u.plural(nd, "dedicado", "dedicados")}` : ""}${mk.length ? " · " + mk.map((k) => TEXTO[k]).join(", ") : ""}`;
     return el("button", { type: "button", role: "tab", id: `wk-d${i}`, class: `wk-d v${nv}${hoje ? " hoje" : ""}`, "aria-selected": String(i === W.sel), "aria-controls": "wk-det",
       tabindex: i === W.sel ? "0" : "-1", "data-wk": String(i), title: desc, "aria-label": desc },
       el("span", { class: "dw", text: DIAS_C[t.getDay()] }), el("span", { class: "dn", text: String(t.getDate()) }),
-      el("span", { class: "di", "aria-hidden": "true" }, mk.map((k) => App.ic(k))));
+      el("span", { class: "di", "aria-hidden": "true" }, mk.map((k) => App.ic(k))),
+      W.ded?.dedicados?.length ? el("span", { class: "dd", "aria-hidden": "true" }, dedDia(d.dia).length ? [App.ic("entregador"), String(dedDia(d.dia).length)] : []) : null);
+  }
+  // 0.10.1: dedicados do dia (combinado fixo toda semana): nome e horário, sem valor
+  const dedDia = (dia) => { const ids = (W.ded?.dias || []).find((x) => x.dia === dia)?.ids || []; return (W.ded?.dedicados || []).filter((d) => ids.includes(d.id_app)); };
+  function dedicados(dia) {
+    const l = dedDia(dia);
+    if (!l.length) return null;
+    return el("div", { class: "wk-sec" }, el("span", { class: "wk-rot", text: "Dedicados (todo dia combinado, sem precisar planejar)" }),
+      el("ul", { class: "wk-comb" }, l.map((d) => el("li", {}, el("b", { text: d.nome || d.id_app }),
+        el("span", { class: "wk-comb-h", text: App.bloqueios?.turnosDed ? App.bloqueios.turnosDed(d.turnos) : "" }),
+        el("span", { class: "etq etq-verde" }, App.ic("entregador"), "dedicado")))));
   }
 
   // ---- o dia aberto ----
@@ -284,6 +298,7 @@
         semDados ? null : olho(det, x),
         d.plano ? planejamento(d.plano)
           : el("span", { class: "meta", text: "Sem planejamento para este dia." + (d.aviso_responsavel ? " O responsável pela cidade foi avisado." : "") }),
+        dedicados(d.dia),
         citados(d.dia)].flat();
     }
     return [cab, linha, el("div", { class: "wk-mais", id: "wk-mais" }, ...corpo.filter(Boolean), duvida)];

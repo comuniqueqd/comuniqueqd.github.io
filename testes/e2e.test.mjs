@@ -133,6 +133,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.0-como-foi-o-plane
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-aconteceu.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-citadas.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedicado.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -724,6 +725,18 @@ try {
     ok(await m.locator("#bq-consulta .alerta-revisar.bloco").waitFor({ state: "detached", timeout: 8000 }).then(() => true, () => false), "009z14b: o aviso some depois da correção");
     await db.query("delete from eventos_bloqueio where bloqueio_id = $1", [copia]).catch(() => {});
     await db.query("delete from bloqueios where id = $1", [copia]); await db.end(); }
+  // 0.10.1: entregador dedicado na ficha (monitorador e moderador dedicam; o suporte só vê)
+  ok(await esperar(m, "#bq-consulta .ficha-topo button:has-text('Dedicar entregador')"), "0.10.1: a ficha tem Dedicar entregador para o monitoramento");
+  ok(!(await s.isVisible("#bq-consulta button:has-text('Dedicar entregador')")), "0.10.1: o suporte não vê Dedicar entregador");
+  await m.click("#bq-consulta .ficha-topo button:has-text('Dedicar entregador')");
+  ok(await esperar(m, "dialog[open] .ded-dias") && (await m.$$("dialog[open] .ded-turno")).length === 2, "0.10.1: a janela traz os dias e dois horários");
+  await m.selectOption("dialog[open] label:has-text('Cidade') select", "LAGARTO - SE");
+  await m.fill("dialog[open] label:has-text('Valor semanal') input", "450,00");
+  await m.click("dialog[open] button:text-is('Dedicar')");
+  ok(await esperar(m, "#bq-consulta .ded-faixa:has-text('Seg a sáb') >> text=11h às 15h e 18h às 22h") && (await texto(m, "#bq-consulta .ded-faixa")).replace(/\s/g, " ").includes("R$ 450,00"),
+    "0.10.1: depois de dedicar, a faixa verde mostra dias, horários e o valor: " + (await texto(m, "#bq-consulta .ded-faixa")));
+  ok(!(await m.isVisible("#bq-consulta .ficha-topo button:has-text('Dedicar entregador')")), "0.10.1: dedicado, o botão vira Ajustar/Encerrar na faixa");
+  await m.screenshot({ path: path.join(PRINTS, "n5-dedicado-ficha.png"), fullPage: true });
   // 008b: módulo Entregadores, cadastro avulso (sem ativação e sem bloqueio)
   ok(!(await s.isVisible("nav.grupo a[data-grupo-mod=entregadores]")), "009m: Cadastrar entregador saiu da barra de Entregadores (virou janela)");
   { const topo = await s.$$eval("nav.modulos a:not([hidden])", (as) => as.map((x) => x.textContent.trim()));
@@ -1319,6 +1332,9 @@ try {
           && (await m.$$("#inicio-hoje .hoje-risco .prox-dias .pd")).length >= 1 && n >= 0
           && !(await m.$("#inicio-hoje .hoje-espera")) && pares.every((x) => x[1] && x[3] < 1),
         "009z39/009z41b: dias de risco por último, a cidade em penúltimo, sem quadro de espera e os pares da mesma altura: " + tit.join(" | ") + " " + JSON.stringify(pares));
+      // 0.10.1: o entregador dedicado aparece nos dias (como o planejamento) e na lista com o horário
+      ok((await m.$$("#inicio-hoje .hoje-risco .pd .ded svg")).length >= 5 && (await texto(m, "#inicio-hoje .hoje-risco .pd-ded")).includes("11h às 15h e 18h às 22h"),
+        "0.10.1: dedicados nos dias de risco, com nome e horário: " + (await texto(m, "#inicio-hoje .hoje-risco .pd-ded")));
       // 0.10.0 (spec A1/A2/A4): as tabelas do SLA e dos parceiros saíram da tela inicial; no lugar, o quadro
       // Entregadores novos (quadrinhos que levam às telas certas) e as Restrições em andamento em linhas com Ações
       { const r3 = await m.evaluate(() => ({ sla: document.querySelectorAll("#inicio-hoje .hoje-sla, #inicio-hoje table.hoje-tab").length,
@@ -1885,16 +1901,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Quadrinhos que levam à tela certa"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Dedique um entregador"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 60 && hs[0] === "Agora: Tela inicial que leva às telas certas" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 61 && hs[0] === "Agora: Entregador dedicado" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Quadrinhos que levam à tela certa") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Dedique um entregador") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -2755,6 +2771,8 @@ try {
           ok(await w.$$eval("#atd-semana .wk-comb li", (l) => l.length > 0 && l.every((li) => getComputedStyle(li).display === "grid")), "0.8.3: combinados em colunas"); }
         ok(await w.isVisible("#atd-semana .wk-olho") || /Sem histórico suficiente/.test(tx), "0.7.0: Fique de olho em aparece sempre no detalhe (quando o dia tem histórico)");
         ok(await w.$eval("#atd-semana", (n) => { const h = n.querySelector(".wk-hoje"), d = n.querySelector(".wk-dias"); return !h || !!(d.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING); }), "0.7.0: Atenção hoje fica no fim do quadro");
+        if (/lagarto/i.test(await texto(w, "#atd-semana .wk-cab")))   // 0.10.1: os dedicados (do teste da ficha) nos dias do suporte
+          ok((await w.$$("#atd-semana .wk-d .dd svg")).length >= 5, "0.10.1: os dias da semana do suporte mostram os dedicados");
         await w.screenshot({ path: path.join(AQUI, "prints", "p6-semana-suporte.png"), fullPage: true });
         await w.click("#atd-semana .wk-min");
         ok(await esperar(w, "#atd-semana .wk-min:has-text('Ver detalhes')"), "0.5.0: Reduzir esconde os detalhes e vira Ver detalhes");
