@@ -131,6 +131,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.3-sla-comecaram.sq
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.8.7-missao-com-cidade.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.0-como-foi-o-planejamento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-aconteceu.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1856,10 +1857,17 @@ try {
     ok(await m.$eval("#cd-foi .cd-foi-l:has-text('Rodou Teste') .cd-foi-regua", (r) => [...r.children].filter((c) => c.classList.contains("comb")).length) === 4
       && /1 de 2/.test(await texto(m, "#cd-foi .cd-rs-nums")), "0.9.0: a régua marca as 4 horas combinadas e o topo conta 1 de 2 combinados");
     ok(/\+3 entregadores/.test(await texto(m, "#cd-foi .cd-av:has-text('Convocação 19h')")) && /Piorou/.test(await texto(m, "#cd-foi .cd-av:has-text('Atenção 20h')"))
-      && await m.$$eval("#cd-foi .cd-av:has-text('Convocação 19h') .cd-av-col", (l) => l.length) === 3 && await m.isVisible("#cd-foi .cd-av:has-text('Atenção 20h') .cd-av-alvo"),
+      && await m.$$eval("#cd-foi .cd-av:has-text('Convocação 19h') .cd-av-col.foco", (l) => l.length) === 3 && await m.$$eval("#cd-foi .cd-av:has-text('Atenção 20h') .cd-av-col.fora", (l) => l.length) >= 1 && await m.isVisible("#cd-foi .cd-av:has-text('Atenção 20h') .cd-av-alvo"),
       "0.9.0: avisos em gráfico: convocação com a hora antes e o veredito (+3), atenção com a linha do alvo (piorou): " + await texto(m, "#cd-foi .cd-av-bloco"));
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-foi")), "0.9.0: sem null/undefined/NaN");
     await m.locator("#cd-foi").screenshot({ path: path.join(PRINTS, "n4-como-foi.png") });
+    // 0.9.2: previsão × o que aconteceu no dia que passou
+    ok(await esperar(m, "#cd-dia [data-quadro=previsao] h4:text-is('Previsão × o que aconteceu')"), "0.9.2: dia que passou mostra Previsão × o que aconteceu");
+    { const pxa = await texto(m, "#cd-dia [data-quadro=previsao]");
+      ok(await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa", (l) => l.length) === 4 && /previsto/.test(pxa)
+        && await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa .pill", (l) => l.length) >= 2 && !/\bnull\b|undefined|NaN/.test(pxa),
+        "0.9.2: os 4 números com o previsto e o veredito, sem null: " + pxa.slice(0, 300));
+      await m.locator("#cd-dia [data-quadro=previsao]").screenshot({ path: path.join(PRINTS, "n6-previsao-x-aconteceu.png") }); }
     await m.setViewportSize({ width: 360, height: 800 });
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.9.0: Como foi o planejamento sem rolagem lateral a 360 px");
     await m.setViewportSize({ width: 1200, height: 900 });

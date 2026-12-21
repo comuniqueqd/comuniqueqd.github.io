@@ -2611,3 +2611,14 @@ tr.falta td { background: var(--warn-soft); }
 .cd-conta[open] summary { margin-bottom: 6px; }
 /* 0.9.1: Ativos e Bons para combinar terminam onde o conteúdo termina (sem espaço em branco embaixo) */
 .cd-grade > [data-quadro="ativos"], .cd-grade > [data-quadro="bons"] { align-self: start; }
+/* 0.9.2: previsão × o que aconteceu (dia que passou) */
+.cd-pxa-trio .cd-pxa b { font-size: 20px; }
+.cd-pxa .pill { align-self: flex-start; margin-top: 4px; }
+.cd-pxa-nota { display: block; }
+.cd-pxa-nota.ruim { color: var(--bad); font-weight: 600; }
+.cd-pxa-resumo { margin: 8px 0 0; color: var(--ink); }
+/* 0.9.2: o gráfico do aviso mostra o dia todo; as horas do aviso em destaque, as outras apagadas */
+.cd-av-graf { padding-top: 24px; }
+.cd-av-graf .cd-av-b { width: clamp(6px, 1.1vw, 16px); }
+.cd-av-graf .cd-av-col.fora { opacity: .4; }
+.cd-av-graf .cd-av-col.foco .cd-av-h { color: var(--ink); font-weight: 700; }

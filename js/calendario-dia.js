@@ -66,15 +66,16 @@
     if (S.d.todas) { S.dados = { todas: true }; pintar(); return; }
     const futuro = dia >= S.d.hoje;
     try {
-      const [det, ent, pl, tar, foi, esc] = await Promise.all([
+      const [det, ent, pl, tar, foi, esc, real] = await Promise.all([
         rpc("detalhe_dia_calendario", { p_cidade: c, p_dia: dia }),
         futuro ? rpc("entregadores_do_dia", { p_cidade: c, p_dia: dia }).catch(() => null) : Promise.resolve(null),
         rpc("planejamento_do_dia", { p_cidade: c, p_dia: dia }),
         listarTarefas(),
         futuro ? Promise.resolve(null) : rpc("como_foi_planejamento", { p_cidade: c, p_de: dia, p_ate: dia }).catch(() => null),
-        futuro ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null)]);
+        futuro ? rpc("escada_entregadores", { p_cidade: c }).catch(() => null) : Promise.resolve(null),
+        futuro ? Promise.resolve(null) : rpc("realizado_dia", { p_cidade: c, p_dia: dia }).catch(() => null)]);
       if (S.key !== key) return;
-      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc };
+      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc, real };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
   }
@@ -281,6 +282,84 @@
     const frase = `${semana() ? "Semana passada" : `${cap(DIAS[dow(x.dia)])} passada${mv.dia ? ` (${ddmm(mv.dia)})` : ""}`}: ${inteiro(mv.pedidos)} pedidos, ${pct(mv.sla)} em até 30 min${ps.length ? `, ${ps.length === 1 ? "pior horário" : "piores horários"}: ${psTxt}` : ""}${causa ? `; a maior parte dos atrasos veio de ${causa}` : ""}.`;
     return [frase, [["Pedidos", inteiro(mv.pedidos)], ["Entregues em até 30 min", pct(mv.sla)], [ps.length > 1 ? "Piores horários" : "Pior horário", ps.length ? psTxt : "—"],
       ["De onde veio o atraso", causa ? `${causa}${mv.causa_pct != null ? `, ${fmt(mv.causa_pct, 0)}% dos atrasos` : ""}` : "—"], ["Tempo até associar", min(mv.assoc)]]];
+  }
+
+
+  // ---------- 0.9.2: dia que passou: a previsão (recalculada pela regra de sempre) × o que aconteceu ----------
+  // Vereditos: pedidos e atrasos dentro/acima/abaixo da faixa; entregadores "como previsto" com diferença de até 2;
+  // tempo até associar "mais lento/mais rápido" com diferença acima de 0,2 min.
+  function previsaoPassado() {
+    const dt = det(), pv = dt.previsao || {}, rl = S.dados.real || {};
+    const hs = dt.horas_ref || [], ap = hs.filter((h) => h.assoc != null && h.pedidos > 0);
+    const assocPrev = ap.length ? ap.reduce((a, h) => a + h.assoc * h.pedidos, 0) / ap.reduce((a, h) => a + h.pedidos, 0) : null;
+    const faixaV = (v, de, ate, ruimAcima) => {
+      if (v == null || de == null) return null;
+      if (v >= de - 0.05 && v <= ate + 0.05) return ["ok", "Dentro do previsto"];
+      const acima = v > ate;
+      return [ruimAcima == null ? "warn" : acima === ruimAcima ? "bad" : "ok", acima ? "Acima do previsto" : "Abaixo do previsto"];
+    };
+    const entV = (v, p) => {
+      if (v == null || p == null) return null;
+      const dif = Math.round(v - p);
+      return Math.abs(dif) <= 2 ? ["ok", "Como previsto"] : dif > 0 ? ["ok", `${dif} a mais`] : ["bad", `${-dif} a menos`];
+    };
+    const assocV = (v, p) => {
+      if (v == null || p == null) return null;
+      const dif = v - p;
+      return dif > 0.2 ? ["bad", "Mais lento"] : dif < -0.2 ? ["ok", "Mais rápido"] : ["ok", "Como previsto"];
+    };
+    const intervalo = (a, b, un = "") => (a == null ? "—" : Math.round(a) === Math.round(b) ? `${fmt(a, 0)}${un}` : `${fmt(a, 0)}${un} a ${fmt(b, 0)}${un}`);
+    const caixa = (rot, real, prev, v) => el("div", { class: "cd-pxa" }, rot, el("b", { text: real }), el("span", { class: "meta", text: `previsto ${prev}` }),
+      v ? el("span", { class: `pill ${v[0]}`, text: v[1] }) : null);
+    const vPed = faixaV(rl.pedidos, pv.pedidos_de, pv.pedidos_ate, null), vEnt = entV(rl.entregadores, pv.entregadores),
+          vAss = assocV(rl.assoc, assocPrev), vAtr = faixaV(rl.atraso_pct, pv.atraso_de, pv.atraso_ate, true);
+    // turnos: pedidos e entregadores ao mesmo tempo na hora mais cheia do turno, no dia
+    const horas = dt.horas || [];
+    const linhas = (dt.turnos || []).map((z) => {
+      const t = TURNOS.find((u) => u[0] === z.turno), noT = horas.filter((h) => h.hora >= z.de && h.hora < z.ate);
+      const ped = noT.length ? noT.reduce((a, h) => a + Number(h.pedidos || 0), 0) : null;
+      const pico = noT.slice().sort((a, b) => b.pedidos - a.pedidos)[0];
+      const ent = pico ? pico.entregadores : null;
+      const difP = ped != null && z.pedidos != null ? Math.round(ped - z.pedidos) : null;
+      const tolP = z.pedidos != null ? Math.max(5, z.pedidos * 0.1) : 0;
+      const pedTxt = difP == null ? null : Math.abs(difP) <= tolP ? null : difP > 0 ? `${difP} pedidos a mais` : `${-difP} pedidos a menos`;
+      const difE = ent != null && z.precisa != null ? Math.round(ent - z.precisa) : null;
+      const entTxt = difE == null ? null : difE < -2 ? `faltaram ${-difE}` : difE > 2 ? `${difE} a mais` : "como previsto";
+      const assTxt = z.assoc != null && z.assoc_ref != null ? (z.assoc - z.assoc_ref > 0.2 ? "mais lento" : z.assoc - z.assoc_ref < -0.2 ? "mais rápido" : null) : null;
+      return { t, z, ped, ent, pedTxt, entTxt, assTxt, falta: difE != null && difE < -2, mais: difP != null && difP > tolP, lento: assTxt === "mais lento" };
+    });
+    const cel = (real, prev, nota, ruim) => el("td", {}, el("b", { text: real }), el("span", { class: "meta", text: ` previsto ${prev}` }),
+      nota ? el("span", { class: `meta cd-pxa-nota${ruim ? " ruim" : ""}`, text: nota }) : null);
+    const tabela = linhas.length ? el("div", { class: "tablewrap" }, el("table", {},
+      el("thead", {}, el("tr", {}, ["Turno", "Pedidos", "Entregadores ao mesmo tempo", "Até associar"].map((h) => el("th", { scope: "col", text: h })))),
+      el("tbody", {}, linhas.map((l) => el("tr", { class: l.falta ? "falta" : "" },
+        el("td", { text: `${l.t[1]} (${faixa(l.z.de, l.z.ate)})` }),
+        cel(inteiro(l.ped), inteiro(l.z.pedidos), l.pedTxt, false),
+        cel(inteiro(l.ent), inteiro(l.z.precisa), l.entTxt, l.falta),
+        cel(min(l.z.assoc), min(l.z.assoc_ref), l.assTxt, l.lento)))))) : null;
+    // resumo em uma frase
+    const nomes = (ls) => listaNomes(ls.map((l) => (l.t[0] === "manha" ? "de manhã" : l.t[0] === "tarde" ? "à tarde" : "à noite")));
+    const partesR = [];
+    if (vPed) partesR.push(vPed[1] === "Dentro do previsto" ? "o movimento ficou dentro do previsto" : vPed[1] === "Acima do previsto" ? "teve mais pedidos que o previsto" : "teve menos pedidos que o previsto");
+    const falt = linhas.filter((l) => l.falta), mais = linhas.filter((l) => l.mais);
+    if (falt.length) partesR.push(`faltaram entregadores ${nomes(falt)}`);
+    else if (vEnt && vEnt[0] === "bad") partesR.push("rodaram menos entregadores que o previsto");
+    const nomesA = (ls) => listaNomes(ls.map((l) => (l.t[0] === "manha" ? "a manhã" : l.t[0] === "tarde" ? "a tarde" : "a noite")));
+    if (mais.length && vPed && vPed[1] === "Dentro do previsto") partesR.push(`${nomesA(mais)} ${mais.length > 1 ? "tiveram" : "teve"} mais pedidos que o esperado`);
+    if (vAss && vAss[1] === "Mais lento") partesR.push((falt.length || mais.length ? "por isso " : "") + "o tempo até associar subiu");
+    if (vAtr && vAtr[0] === "bad") partesR.push("os atrasos passaram do previsto");
+    const frase = partesR.length ? `Resumo: ${partesR.join("; ")}.` : null;
+    return el("div", { class: "cd-bloco cd-cheio", "data-quadro": "previsao" },
+      el("h4", { text: "Previsão × o que aconteceu" }),
+      sub(`A previsão é a que o Comunique mostrava para este dia (o mesmo dia da semana nas ${plural(dt.semanas || 0, "semana", "semanas")} antes). O número grande é o que aconteceu.`),
+      pv.pedidos_de == null ? el("p", { class: "meta", text: "Sem histórico suficiente para comparar." }) : [
+        el("div", { class: "cd-trio quatro cd-pxa-trio" },
+          caixa("Pedidos", inteiro(rl.pedidos), intervalo(pv.pedidos_de, pv.pedidos_ate), vPed),
+          caixa("Entregadores", inteiro(rl.entregadores), pv.entregadores != null ? `cerca de ${inteiro(pv.entregadores)}` : "—", vEnt),
+          caixa("Até associar", min(rl.assoc), min(assocPrev), vAss),
+          caixa("Atrasos", pct(rl.atraso_pct), pv.atraso_de != null ? intervalo(pv.atraso_de, pv.atraso_ate, "%") : "—", vAtr)),
+        tabela,
+        frase ? el("p", { class: "cd-pxa-resumo", text: frase }) : null]);
   }
 
   // ---------- Previsão ----------
@@ -1231,7 +1310,7 @@
     const txt = (v) => (conv ? String(v) : dec(v));
     return el("div", { class: "cd-av-graf", role: "img", "aria-label": a.horas.map((h) => `${hh(h.hora)}: ${h[k] == null ? "sem dados" : txt(h[k])}${h[ka] != null ? `, semana passada ${txt(h[ka])}` : ""}`).join("; ") },
       conv ? null : el("span", { class: "cd-av-alvo", style: `bottom: calc(22px + (100% - 22px) * ${alvo / mx})` }, el("i", { text: `alvo ${dec(alvo)} min` })),
-      a.horas.map((h) => el("div", { class: "cd-av-col" },
+      a.horas.map((h) => el("div", { class: `cd-av-col${h.aviso === false ? " fora" : " foco"}` },
         el("div", { class: "cd-av-par" },
           h[ka] != null ? el("span", { class: "cd-av-b ant", style: alt(h[ka]) }, el("span", { text: txt(h[ka]) })) : el("span", { class: "cd-av-b vazio" }),
           h[k] != null ? el("span", { class: "cd-av-b hoje" + cor(h[k]), style: alt(h[k]) }, el("span", { text: txt(h[k]) })) : el("span", { class: "cd-av-b vazio" })),
@@ -1303,6 +1382,7 @@
     if (semDados) partes.push(el("p", { class: "meta", text: "Ainda não chegaram os pedidos deste dia." }));
     partes.push(el("div", { class: "cd-2col" }, colEsquerda(), colDireita()));
     if (S.x.futuro && S.x.dia >= S.d.hoje || dt.futuro) partes.push(previsao());
+    else if (S.dados.real) partes.push(previsaoPassado());
     if (pode()) {
       contarCadastros();
       const ps = el("div", { class: "cd-grade" }, quadroAtivos(), quadroNovos(), quadroBons(), quadroComecaram(), quadroTarefas());

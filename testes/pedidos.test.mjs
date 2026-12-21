@@ -58,6 +58,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.8.3-sla-comecaram.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.0-como-foi-o-planejamento.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.1-pedir-cadastros.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.2-previsao-x-aconteceu.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1378,8 +1379,8 @@ await t("0.9.0: como foi o planejamento: rodou no horário, parte, fora, não ro
   const a = await rpc(mon, "como_foi_planejamento", { p_cidade: cid, p_de: d3, p_ate: d2 });
   const av = a.dias[0].avisos;
   igual(av.map((x) => [x.tipo, x.de, x.ate]), [["convocacao", 18, 20], ["atencao", 19, 21]], "horas seguidas viram um aviso");
-  igual(av[0].horas.map((h) => [h.hora, h.ent, h.ent_antes]), [[17, 5, 5], [18, 9, 6], [19, 10, 7]], "convocação com a hora antes, no dia e na semana passada");
-  igual(av[1].horas.map((h) => [h.hora, Number(h.assoc), h.assoc_antes == null ? null : Number(h.assoc_antes)]), [[19, 2.1, 2.6], [20, 3, null]], "tempo até associar por hora");
+  igual(av[0].horas.map((h) => [h.hora, h.ent, h.ent_antes, h.aviso]), [[17, 5, 5, true], [18, 9, 6, true], [19, 10, 7, true], [20, 8, null, false]], "convocação com a hora antes, no dia e na semana passada; as outras horas do dia também (0.9.2)");
+  igual(av[1].horas.map((h) => [h.hora, h.assoc == null ? null : Number(h.assoc), h.assoc_antes == null ? null : Number(h.assoc_antes), h.aviso]), [[17, 1, 1, false], [18, 1.2, 1.4, false], [19, 2.1, 2.6, true], [20, 3, null, true]], "tempo até associar em todas as horas do dia, as do aviso marcadas (0.9.2)");
   igual([a.dias[0].dados_antes, Number(a.assoc_alvo), a.dias[1].avisos[0].tipo, a.dias[1].combinados.length], [true, 1.5, "atencao", 1], "dia só com aviso também aparece");
   await db.query("delete from planejamento_faixas where cidade = $1", [cid]);
   for (const tb of ["planejamento_combinados", "pedidos_resumo_hora", "pedidos_resumo_entregador_hora"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
@@ -1419,6 +1420,22 @@ await t("0.9.1: escada de Entregadores novos: horas, quem parou e pedir mais cad
   await erro(rpc(fora, "escada_entregadores", { p_cidade: cid }), "");
   await db.query("delete from eventos where cadastro_id in (select id from cadastros where cidade = $1)", [cid]);
   for (const tb of ["cadastros", "pedidos_resumo_hora", "pedidos_resumo_entregador"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
+await t("0.9.2: o que aconteceu no dia (pedidos, atrasos, associar, entregadores) para comparar com a previsão", async () => {
+  const cid = "REALIZADO - SE";
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const d = (await um("select to_char(hoje_brasilia() - 2, 'YYYY-MM-DD') d")).d, hj = (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d;
+  await db.query(`insert into pedidos_resumo (dia, hora, cidade, loja, pedidos, atraso, n_associar, soma_associar) values
+    ($1, 12, $2, 'Loja A', 60, 6, 60, 30), ($1, 19, $2, 'Loja B', 40, 6, 40, 50)`, [d, cid]);
+  for (const k of ["e1", "e2", "e3"]) await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1, $2, $3, $3, $3, 5)", [d, cid, k]);
+  const r = await rpc(mon, "realizado_dia", { p_cidade: "realizado - se", p_dia: d });
+  igual([Number(r.pedidos), Number(r.atraso_pct), Number(r.assoc), r.entregadores], [100, 12, 0.8, 3], "soma do dia, atraso em %, associar ponderado e entregadores distintos");
+  igual(await rpc(sup, "realizado_dia", { p_cidade: cid, p_dia: hj }), null, "hoje ainda não aconteceu");
+  igual(await rpc(sup, "realizado_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia() - 5, 'YYYY-MM-DD') d")).d }), null, "dia sem pedidos");
+  await erro(rpc(fora, "realizado_dia", { p_cidade: cid, p_dia: d }), "");
+  for (const tb of ["pedidos_resumo", "pedidos_resumo_entregador"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
