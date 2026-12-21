@@ -2609,3 +2609,5 @@ tr.falta td { background: var(--warn-soft); }
 .cd-prob.cd-prob-esc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cd-conta summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .cd-conta[open] summary { margin-bottom: 6px; }
+/* 0.9.1: Ativos e Bons para combinar terminam onde o conteúdo termina (sem espaço em branco embaixo) */
+.cd-grade > [data-quadro="ativos"], .cd-grade > [data-quadro="bons"] { align-self: start; }

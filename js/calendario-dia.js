@@ -421,8 +421,8 @@
       el("div", { class: "cd-seg", role: "group", "aria-label": "Ordenar" },
         [["entregas", "Mais entregas"], ["enc", "Encaixe no horário"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(S.ui.ord === k), class: S.ui.ord === k ? "on" : "", onclick: () => { S.ui.ord = k; pintar(); } }, t))),
       lista.length ? el("ul", { class: "cd-lista" }, V.map((a) => itemAtivo(a, at))) : el("p", { class: "meta cd-vazio", text: `Ninguém com entregas ${quando}.` }),
-      lista.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosAtivos = !S.ui.todosAtivos; pintar(); } }, S.ui.todosAtivos ? "Mostrar menos" : `Ver todos (${lista.length})`) : null,
-      sub("Semana de segunda a domingo. Encaixe = parte das entregas da semana que caiu no horário de atenção do dia."));
+      lista.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosAtivos = !S.ui.todosAtivos; pintar(); } }, S.ui.todosAtivos ? "Mostrar menos" : `Ver todos (${lista.length})`) : null
+    );
   }
 
   // ordenados pela nota de encaixe (6.3); fora quem já está combinado ou não pode no horário
@@ -451,7 +451,7 @@
         L.slice(0, 3).map((b) => [b.nome || b.id, `SLA ${fmt(b.sla, 0)}% · ${inteiro(b.entregas)} entregas em 30 dias`])])),
       L.length ? el("ul", { class: "cd-lista" }, V.map((b) => itemBom(b, at))) : el("p", { class: "meta cd-vazio", text: "Ninguém indicado agora: quem tem entregas já está combinado ou com restrição." }),
       L.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosBons = !S.ui.todosBons; pintar(); } }, S.ui.todosBons ? "Mostrar menos" : `Ver todos (${L.length})`) : null,
-      sub(semana() ? "Para combinar com um entregador, abra o dia no calendário: o combinado é de cada dia." : "Marque o turno que o entregador topou e clique em Combinar: abre o preenchimento do combinado no planejamento."));
+      semana() ? sub("Para combinar com um entregador, abra o dia no calendário: o combinado é de cada dia.") : null);
   }
 
   function quadroComecaram() {
