@@ -134,6 +134,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-aconteceu.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-citadas.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedicado.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1458,6 +1459,8 @@ try {
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Ver a fila')")
       && !(await m.isVisible("#inicio-hoje .hoje-equipe .hoje-sub-t:has-text('Com você')")), "009z34/0.2.0: frente Da equipe com Ver a fila e Nova tarefa, sem o Com você");
+    { const n = await m.$$eval("#inicio-hoje .hoje-equipe li.hoje-eq", (l) => l.filter((x) => /Eu faço/.test(x.textContent) && !/Aceitar/.test(x.textContent)).map((x) => /Pedir para alguém/.test(x.textContent)));
+      ok(n.every(Boolean), "0.10.1c: cada tarefa aberta da tela inicial tem Pedir para alguém (" + n.length + ")"); }
     // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
     { await esperar(m, "#inicio-hoje .hoje-cads");
       // as cidades dele são as das pílulas (responsável ou sub-responsável)

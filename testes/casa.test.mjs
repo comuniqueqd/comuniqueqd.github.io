@@ -368,6 +368,9 @@ await t("009x6: notícias rápidas = tarefas concluídas; parceiros têm a seman
   const n = await rpc(sup, "noticias_rapidas", { p_limite: 6 });
   verdade(n.length && n.every((x) => x.tipo === "tarefa"), "só tarefas: " + JSON.stringify(n.slice(0, 2)));
   verdade(n.some((x) => x.equipe), "a meta batida pela equipe aparece");
+  // 0.10.1c: a missão de aprovar diz quantos foram aprovados e a meta
+  const m = n.find((x) => x.equipe && x.aprovar);
+  verdade(m && Number.isInteger(m.feitos) && m.meta != null && m.feitos >= m.meta, "missão com feitos e meta: " + JSON.stringify(m));
   const p = await rpc(sup, "parceiros_semana");
   verdade(p.esta_semana >= 1 && p.ultimos.length >= 1 && p.ultimos.length <= 10 && "semana_passada" in p, JSON.stringify(p).slice(0, 200));
 });

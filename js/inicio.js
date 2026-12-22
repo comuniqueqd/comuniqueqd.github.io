@@ -1205,7 +1205,9 @@
       ["Missões da equipe", equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))],
       [abertasT.length > 3 ? `Abertas para a equipe (as 3 mais antigas de ${abertasT.length})` : "Abertas para a equipe",
         abertasT.slice(0, 3).map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null,
-          el("span", { class: "hoje-prazo", text: `criada há ${App.u.duracao(a.criada_em).txt}` }), [eufaco(a)]))],
+          el("span", { class: "hoje-prazo", text: `criada há ${App.u.duracao(a.criada_em).txt}` }),
+          // 0.10.1c (pedido do usuário): pedir a tarefa aberta para outra pessoa direto da tela inicial
+          [a.pode_pedir && App.pedirTarefa ? btnH("Pedir para alguém", () => { H.em = 0; App.pedirTarefa(a); }) : null, eufaco(a)]))],
     ];
     const nFila = App.modulos?.atividades?.totalPendencias?.() || 0;
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },

@@ -651,4 +651,5 @@
     totalPendencias,
   });
   App.devolverTarefa = janelaDevolver;
+  App.pedirTarefa = janelaPedir; // 0.10.1c: também nas abertas da tela inicial
 })();
