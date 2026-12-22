@@ -138,6 +138,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-a
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.0-ficha-do-entregador.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.1-tres-abas-do-monitoramento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.5-horarios-sem-gente.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1310,6 +1311,15 @@ try {
     ok(await esperar(m, "#inicio-hoje .hoje-meta-n") && (await m.$$("#inicio-hoje .hoje-meta-n .mm-c")).length >= 2
       && (await m.$$("#inicio-hoje .hoje-meta-n .mm-c .hq-duo")).length >= 2 && !(await m.isVisible("#inicio-hoje .hoje-meta-n .hoje-passos")),
       "0.10.0: meta do mês em cartões com no mês | meta e o detalhe escondido: " + (await texto(m, "#inicio-hoje .hoje-meta-n")).slice(0, 200));
+    // 0.11.5 (opção 1 "linha fina" escolhida pelo usuário): sem caixinhas, e a Meta do mês alinhada com o quadro de baixo
+    if (await m.$("#inicio-hoje .hoje-meta-n .mm-c")) {
+      const v = await m.evaluate(() => { const q = (s) => document.querySelector("#inicio-hoje " + s), lado = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+        const sp = [...document.querySelectorAll("#inicio-hoje .hq-duo > span")].map((x) => getComputedStyle(x));
+        const canc = [...document.querySelectorAll("#inicio-hoje .hoje-meta-n .mm-c")].find((x) => /^Cancelamentos/.test(x.textContent));
+        return { meta: lado(q(".hoje-meta-n .hq-grade")), baixo: lado(q(".hoje-frente")), caixas: sp.filter((x) => x.borderTopWidth !== "0px" || x.backgroundColor !== "rgba(0, 0, 0, 0)").length,
+          canc: canc?.querySelector(":scope > .meta")?.textContent || "" }; });
+      ok(String(v.meta) === String(v.baixo) && !v.caixas && /^(últimos 7 dias|no mês): [\d,]+%/.test(v.canc), "0.11.5: Meta alinhada com o quadro de baixo, sem caixinhas e Cancelamentos com a frase: " + JSON.stringify(v));
+    }
     if (await m.$("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')")) {
       await m.click("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')");
       ok(await esperar(m, "#v-mon-cidade .veio-faixa:has-text('cancelamentos')", 15000) && await esperar(m, "#v-mon-cidade .seg button[aria-pressed=true]:has-text('Cancelamentos')"),
@@ -1365,6 +1375,22 @@ try {
             await m.goto(m.url().replace(/#.*/, "#inicio")); await esperar(m, "#inicio-hoje .hq-grade");
           }
           await m.screenshot({ path: path.join(AQUI, "prints", "e12-inicio-tabelas.png"), fullPage: true });
+          // 0.11.5: o quadro Horários sem gente cheio (os dados do teste não têm 3 dias de falta: a resposta do banco é completada)
+          await m.route("**/rpc/inicio_entregadores", async (r) => { const x = await r.fetch(), j = await x.json();
+            await r.fulfill({ response: x, json: { ...j, horas_acima: 38, horarios: [[12, 5, 4.11], [13, 5, 3.73], [19, 4, 1.41], [8, 3, 3.22], [15, 3, 3.17], [14, 3, 2.36], [17, 3, 1.36]].map(([hora, dias, assoc]) => ({ hora, dias, assoc })), pararam: 9, comecaram: 5, aprove: 6 } }); });
+          await m.reload(); await esperar(m, "#inicio-hoje .hoje-entnovos .hq.foco", 15000);
+          const foco = (await texto(m, "#inicio-hoje .hoje-entnovos .hq.foco")).replace(/\s+/g, " ");
+          ok(/Horários sem gente\s?7 horários\s?em 3 dias ou mais na semana\s?mais vezes às 12h, 13h e 19h/.test(foco), "0.11.5: conta os horários que se repetem: " + foco);
+          await m.setViewportSize({ width: 1500, height: 900 });
+          await m.screenshot({ path: path.join(AQUI, "prints", "e16-linha-fina.png"), fullPage: true });
+          await m.setViewportSize({ width: 360, height: 800 });
+          ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "0.11.5: os quadros não rolam para o lado a 360 px");
+          await m.screenshot({ path: path.join(AQUI, "prints", "e16-linha-fina-celular.png"), fullPage: true });
+          await m.setViewportSize({ width: 1200, height: 900 });
+          await m.click("#inicio-hoje .hoje-entnovos .hq.foco");
+          ok(await esperar(m, "#v-mon-cidade .veio-faixa .veio-num:text-is('7 horários')", 15000) && await m.isVisible("#v-mon-cidade .veio-faixa dd:has-text('5 dias · 4,1 min')"), "0.11.5: a faixa mostra o mesmo número e cada horário com os dias");
+          await m.unroute("**/rpc/inicio_entregadores");
+          await m.goto(m.url().replace(/#.*/, "#inicio")); await m.reload(); await esperar(m, "#inicio-hoje .hq-grade");
         } else ok(await esperar(m, "#inicio-hoje >> text=Ainda sem dados do Tableau para os entregadores"), "0.10.0: sem dados por hora, o quadro avisa");
       }
       // 0.1.3 (proposta C aprovada): Restrição preventiva pelo botão do SLA, mensagem com o contato do responsável, Liberar

@@ -50,7 +50,8 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Parou de entregar** | Entregou nas últimas 4 semanas, mas nada nos últimos 14 dias. |
 | **Começou a rodar** | Fez a primeira entrega. Na lista do Calendário: aprovado há até 60 dias, com a primeira entrega há até 20. |
 | **Conversão** | A parte dos aprovados que faz a primeira entrega em até 14 dias. |
-| **Horas sem gente** | Horas em que o tempo até associar passou do alvo. |
+| **Horários sem gente** | Na tela inicial: os horários do dia em que o tempo até associar passou do alvo em 3 dias ou mais dos últimos 7. |
+| **Horas sem gente** | No Calendário: as horas com mais falta de entregador nas últimas 2 semanas. |
 | **Entregadores ao mesmo tempo** | Quantos estavam rodando na mesma hora. |
 | **De olho / Acompanhar** | Receber aviso de tudo o que acontece com aquele entregador. |
 | **Entregadores de atenção** | A lista antiga de quem estava perto do limite. Saiu da tela; não confundir com "atenção" do Calendário. |

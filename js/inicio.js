@@ -478,7 +478,12 @@
     const perdidos = Math.round((par.menos || []).reduce((s2, x) => s2 + Math.max(0, Number(x.media_semana) - Number(x.semana)), 0)
       + (par.parou || []).reduce((s2, x) => s2 + Number(x.media_dia) * 7, 0));
     const conv = n.conversao || {}, apr = Math.round(Number(conv.aprovados || 0)), com = Number(conv.comecaram || 0);
-    const horasTxt = (n.horas || []).map((h) => `${h}h`).join(", ");
+    // 0.11.5 (pedido do usuário): conta os horários do dia que passaram do alvo em 3 dias ou mais da semana, e não cada hora de cada dia.
+    // Enquanto o banco não tiver a v0.11.5, `horarios` não vem e fica a conta antiga.
+    const hs = n.horarios || null, tresMais = hs?.length ? hs.slice(0, 3).map((h) => h.hora).sort((a, b) => a - b) : n.horas || [];
+    const horasTxt = tresMais.map((h) => `${h}h`).join(", ").replace(/, (?=[^,]*$)/, " e ");
+    const nHorarios = hs ? App.u.plural(hs.length, "horário", "horários") : App.u.plural(n.horas_acima, "hora", "horas");
+    const vazio1 = hs ? !hs.length : !Number(n.horas_acima);
     const pior = (n.piores || [])[0];
     const varAt = n.ativos != null && n.ativos_antes != null ? n.ativos - n.ativos_antes : null;
     const pctAt = varAt != null && n.ativos_antes ? Math.round((varAt * 100) / n.ativos_antes) : null;
@@ -486,13 +491,13 @@
     const dataTxt = `últimos 7 dias, até ${App.u.dia(n.ate)}`;
     const cad = () => App.irFilaCadastros?.(cid);
     // a faixa de cada quadrado
-    const vAssoc = (de) => App.veio({ hash: "#monitoramento/cidade", de, numero: de === "Horas sem gente" ? App.u.plural(n.horas_acima, "hora", "horas") : minH(n.assoc),
-      sub: `tempo até associar acima de ${minH(n.alvo)} · ${dataTxt}`,
-      porque: (n.piores || []).map((p) => [`${p.hora}h`, minH(p.assoc), Number(p.assoc) > Number(n.alvo)]),
-      rel: [n.horas?.length ? { txt: `Combinar com quem costuma rodar às ${horasTxt}`, btn: "Ver no Calendário", fn: () => App.monitoramento?.abrirCalendario(cid, hoje) } : null,
+    const vAssoc = (de) => App.veio({ hash: "#monitoramento/cidade", de, numero: de === "Horários sem gente" ? nHorarios : minH(n.assoc),
+      sub: `tempo até associar acima de ${minH(n.alvo)}${hs && de === "Horários sem gente" ? " em 3 dias ou mais" : ""} · ${dataTxt}`,
+      porque: hs && de === "Horários sem gente" ? hs.slice(0, 5).map((h) => [`${h.hora}h`, `${App.u.plural(h.dias, "dia", "dias")} · ${minH(h.assoc)}`, true]) : (n.piores || []).map((p) => [`${p.hora}h`, minH(p.assoc), Number(p.assoc) > Number(n.alvo)]),
+      rel: [horasTxt ? { txt: `Combinar com quem costuma rodar às ${horasTxt}`, btn: "Ver no Calendário", fn: () => App.monitoramento?.abrirCalendario(cid, hoje) } : null,
         Number(n.cancel_sem) ? { txt: `${App.u.plural(n.cancel_sem, "pedido cancelado", "pedidos cancelados")} sem ninguém aceitar`, btn: "Ver os cancelados", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }) } : null,
         n.aguardando ? { txt: `${App.u.plural(n.aguardando, "cadastro aguardando", "cadastros aguardando")} em ${nomeCidade(cid)}`, btn: "Ver a fila", fn: cad } : null],
-      antes: () => irCidadeAssoc(cid, n.horas) });
+      antes: () => irCidadeAssoc(cid, hs?.length ? hs.map((h) => h.hora) : n.horas) });
     const vPararam = () => {
       if (n.pararam === 1 && n.pararam_lista?.[0]?.id) return App.abrirFicha?.(n.pararam_lista[0].id);
       App.veio({ hash: "#monitoramento/entregadores", de: "Pararam de entregar", numero: `${n.pararam} | ${n.comecaram ?? 0}`, sub: "pararam | começaram · últimas 2 semanas",
@@ -526,10 +531,10 @@
         () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }), "aceite"),
       () => q(null, "Atrasos por demora no aceite", [el("b", { class: "hq-v", text: String(n.at_aceite || 0) }), el("span", { class: "meta", text: "mais de 10 min até alguém aceitar" })], "Ver os motivos",
         () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", dias: 7, motivo: "aceite" }), "aceite")];
-    const vazio1 = !Number(n.horas_acima), vazio2 = !Number(n.pararam) && !Number(n.comecaram), vazio3 = !apr && !Number(n.aprove);
+    const vazio2 = !Number(n.pararam) && !Number(n.comecaram), vazio3 = !apr && !Number(n.aprove);
     const quads = [
-      vazio1 ? aceite[0]() : q(1, "Horas sem gente", [el("b", { class: "hq-v", text: App.u.plural(n.horas_acima, "hora", "horas") }),
-        el("span", { class: "meta", text: horasTxt ? `mais nas ${horasTxt}` : "associar acima do alvo" })], "Ver as horas", () => vAssoc("Horas sem gente"), "foco"),
+      vazio1 ? aceite[0]() : q(1, "Horários sem gente", [el("b", { class: "hq-v", text: nHorarios }), hs ? el("span", { class: "meta", text: "em 3 dias ou mais na semana" }) : "",
+        el("span", { class: "meta", text: horasTxt ? `mais vezes às ${horasTxt}` : "associar acima do alvo" })], "Ver os horários", () => vAssoc("Horários sem gente"), "foco"),
       vazio2 ? aceite[1]() : q(2, "Pararam de entregar", [duo(String(n.pararam || 0), "pararam", String(n.comecaram ?? 0), "começaram"), el("span", { class: "meta", text: "nas últimas 2 semanas" })],
         n.pararam === 1 ? "Ver a ficha" : "Ver quem parou", vPararam),
       vazio3 ? aceite[2]() : q(3, "Começam a rodar", [duo(apr ? `${com} de ${apr}` : "—", "rodando", String(n.aprove || 0), "aprove"),
@@ -537,7 +542,7 @@
       q(null, "Até associar · média", [duo(minH(n.assoc), "últimos 7 dias", minH(n.assoc_antes), "7 dias antes", Number(n.assoc) > Number(n.alvo) ? "ruim" : "")],
         "Ver o mapa", () => vAssoc("Até associar")),
       q(null, "Até associar · piores horários", [el("span", { class: "hq-horas" }, ...(n.piores || []).flatMap((p, k) => [el("span", { text: `${p.hora}h` }),
-        el("b", { class: k === 0 && Number(p.assoc) > Number(n.alvo) ? "ruim" : "", text: minH(p.assoc) })]))], "Ver no mapa", () => vAssoc("Horas sem gente")),
+        el("b", { class: k === 0 && Number(p.assoc) > Number(n.alvo) ? "ruim" : "", text: minH(p.assoc) })]))], "Ver no mapa", () => vAssoc(vazio1 ? "Até associar" : "Horários sem gente")),
       q(null, "Ativos", [duo(String(n.ativos ?? "—"), "agora", String(n.ativos_antes ?? "—"), "2 semanas antes"),
         el("span", { class: "meta" }, varAt != null ? el("b", { class: varAt > 0 ? "bom" : varAt < 0 ? "ruim" : "", text: `${varAt > 0 ? "+" : varAt < 0 ? "−" : ""}${Math.abs(varAt)}${pctAt != null ? ` (${pctAt > 0 ? "+" : ""}${pctAt}%)` : ""}` }) : null,
           n.por_ativo != null ? ` · ${n1h(n.por_ativo, 1)} pedidos por ativo (antes ${n1h(n.por_ativo_antes, 1)})` : "")], "Ver os entregadores", vAtivos),
@@ -546,10 +551,10 @@
         "Ver no Monitoramento", vParceiros)];
     // o que fazer, numerado, atrás de "Detalhes"
     const passos = [
-      !vazio1 && n.horas?.length ? [`Combinar com quem costuma rodar às ${horasTxt}.`, `Faltaram cerca de ${n1h(n.falta_simult || 1, 0)} entregadores ao mesmo tempo nessas horas.`, "Ver no Calendário", () => App.monitoramento?.abrirCalendario(cid, hoje)] : null,
+      !vazio1 && horasTxt ? [`Combinar com quem costuma rodar às ${horasTxt}.`, `Faltaram cerca de ${n1h(n.falta_simult || 1, 0)} entregadores ao mesmo tempo nesses horários.`, "Ver no Calendário", () => App.monitoramento?.abrirCalendario(cid, hoje)] : null,
       Number(n.pararam) ? [`Falar com ${n.pararam === 1 ? "quem parou" : `os ${n.pararam} que pararam`} de entregar.`, n.pararam_restricao ? `${App.u.plural(n.pararam_restricao, "parou", "pararam")} depois de uma restrição.` : "Pararam nas últimas 2 semanas.", "Ver quem parou", vPararam] : null,
       Number(n.aprove) ? [`Aprovar ${App.u.plural(n.aprove, "cadastro", "cadastros")}.`, `${App.u.plural(n.aguardando || 0, "cadastro aguardando", "cadastros aguardando")} análise${n.pedir ? `; peça uns ${n.pedir} cadastros nas próximas 2 semanas` : ""}.`, "Ver a fila", cad] : null].filter(Boolean);
-    const ok = !Number(n.faltam) && vazio1;
+    const ok = !Number(n.faltam) && !Number(n.horas_acima);
     return el("section", { class: "hoje-bloco larga hoje-entnovos" },
       el("div", { class: "hoje-cab-l" }, el("h4", { text: "Entregadores novos" }), ok ? el("span", { class: "pill ok", text: "Os entregadores dão conta" }) : null),
       el("p", { class: "meta hoje-sub", text: `${nomeCidade(cid)} · ${dataTxt}` }),
@@ -1124,7 +1129,11 @@
     const resta = Math.round((new Date(p.fim + "T12:00:00") - new Date(m.ate + "T12:00:00")) / 864e5), porDia = (x) => x / m.dias;
     const minimo = p.semana ? 2 : 3, contaOk = m.dias >= minimo && resta > 0;
     const n0 = (v) => Math.round(v).toLocaleString("pt-BR");
-    const s7 = somaDias(p.ds.slice(-7)), sla7 = s7 ? s7.sla : null;
+    const s7 = somaDias(p.ds.slice(-7));
+    // 0.11.5: a frase embaixo da barra, igual nos três cartões de porcentagem e tempo (antes Cancelamentos ficava com um vazio)
+    const recente = (campo, suf, folga) => { const v = (p.semana ? mesDados : s7)?.[campo]; if (v == null) return "";
+      if (p.semana) return `no mês: ${n1h(v)}${suf}`;
+      return `últimos 7 dias: ${n1h(v)}${suf}${v < m[campo] - folga ? " (caindo)" : v > m[campo] + folga ? " (subindo)" : ""}`; };
     const piores = [...p.ds].sort((x, y) => (100 - Number(y.sla ?? 100)) * Number(y.pedidos) - (100 - Number(x.sla ?? 100)) * Number(x.pedidos)).slice(0, 3);
     const barra = (val, meta, max, ruim, pct = true) => el("div", { class: "mm-barra", role: "img", "aria-label": pct ? `${n1h(val)}% para a meta de ${n1h(meta)}%` : `${n0(val)} para a meta de ${n0(meta)}` },
       el("i", { class: ruim ? "mal" : "", style: `width:${Math.max(0, Math.min(100, (val / max) * 100))}%` }), el("u", { style: `left:${Math.min(100, (meta / max) * 100)}%` }));
@@ -1135,9 +1144,8 @@
     const cards = [], passos = [];
     if (p.meta_tempo != null) {
       const ruim = m.sla < p.meta_tempo;
-      const linha = p.semana ? (mesDados ? `no mês: ${n1h(mesDados.sla)}%` : "") : sla7 != null ? `últimos 7 dias: ${n1h(sla7)}%${sla7 < m.sla - 0.3 ? " (caindo)" : sla7 > m.sla + 0.3 ? " (subindo)" : ""}` : "";
       cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Entregas em até 30 min" }), duo(`${n1h(m.sla)}%`, `${n1h(p.meta_tempo)}%`, ruim),
-        barra(m.sla, p.meta_tempo, 100, ruim), el("span", { class: "meta", text: linha }),
+        barra(m.sla, p.meta_tempo, 100, ruim), el("span", { class: "meta", text: recente("sla", "%", 0.3) }),
         ruim ? null : el("span", { class: "pill ok", text: "dentro da meta" }), ir("Ver no Calendário", () => o.ir.calendario(piores, R))));
       if (contaOk) {
         const entR = porDia(m.ent) * resta, permit = (1 - p.meta_tempo / 100) * (m.ent + entR) - m.atr, precisa = 100 - (permit * 100) / entR;
@@ -1150,7 +1158,7 @@
     if (p.meta_canc != null) {
       const ruim = m.cpct > p.meta_canc, max = Math.max(1, Math.ceil(Math.max(m.cpct, p.meta_canc) * 2)), canc = () => o.ir.cancelamentos(R);
       cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Cancelamentos" }), duo(`${n1h(m.cpct)}%`, `${n1h(p.meta_canc)}%`, ruim),
-        barra(m.cpct, p.meta_canc, max, ruim), ruim ? null : el("span", { class: "pill ok", text: "dentro da meta" }), ir("Ver os cancelamentos", canc)));
+        barra(m.cpct, p.meta_canc, max, ruim), el("span", { class: "meta", text: recente("cpct", "%", 0.1) }), ruim ? null : el("span", { class: "pill ok", text: "dentro da meta" }), ir("Ver os cancelamentos", canc)));
       if (contaOk) {
         const totR = porDia(m.ent + m.canc) * resta, permit = (p.meta_canc / 100) * (m.ent + m.canc + totR) - m.canc;
         passos.push(permit < 0 ? [`Cancelamentos: não dá mais para fechar ${fechar} na meta.`, "", null, null]
@@ -1173,7 +1181,7 @@
       cards.push(el("div", { class: "hq mm-c" }, el("span", { class: "hq-t", text: "Tempo até associar" }), duo(`${n1h(m.assoc)} min`, `${n1h(alvo)} min`, ruim, noP, "alvo"),
         el("div", { class: "mm-barra", role: "img", "aria-label": `${n1h(m.assoc)} min para o alvo de ${n1h(alvo)} min` },
           el("i", { class: ruim ? "mal" : "", style: `width:${Math.min(100, (m.assoc / (Math.max(m.assoc, alvo) * 1.5)) * 100)}%` }), el("u", { style: `left:${(alvo / (Math.max(m.assoc, alvo) * 1.5)) * 100}%` })),
-        ruim ? null : el("span", { class: "pill ok", text: "dentro do alvo" }), ir("Ver os horários", () => o.ir.associar(R))));
+        el("span", { class: "meta", text: recente("assoc", " min", 0.1) }), ruim ? null : el("span", { class: "pill ok", text: "dentro do alvo" }), ir("Ver os horários", () => o.ir.associar(R))));
     }
     if (!cards.length) return null;
     return moldura(el("div", { class: "hq-grade mm-grade" + (cards.length === 2 ? " dois" : cards.length === 4 ? " quatro" : "") }, ...cards),
