@@ -1188,7 +1188,7 @@
       contaOk && passos.length ? el("details", { class: "hoje-detalhes" }, el("summary", { text: "Detalhes" }),
         el("ol", { class: "hoje-passos" }, ...passos.map(([t, sub, b, fn], k) => el("li", {}, el("span", { class: "hq-n", text: String(k + 1) }),
           el("div", {}, el("b", { text: t }), sub ? el("small", { text: sub }) : null), b ? btnH(b, fn) : el("span")))))
-        : el("p", { class: "meta mm-pouco", text: resta > 0 ? `Poucos dias de dados ${noP}: a conta do que falta aparece a partir do ${minimo}º dia.` : p.semana ? "Semana fechada: a próxima aparece com o primeiro dia de dados." : "Mês fechado." }));
+        : resta > 0 ? null : el("p", { class: "meta mm-pouco", text: p.semana ? "Semana fechada: a próxima aparece com o primeiro dia de dados." : "Mês fechado." }));
   }
   App.quadroMeta = quadroMeta;
   // na tela inicial, os botões levam à tela certa com a faixa "Você veio da tela inicial"

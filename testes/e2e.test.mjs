@@ -1322,6 +1322,7 @@ try {
         return { meta: lado(q(".hoje-meta-n .hq-grade")), baixo: lado(q(".hoje-frente")), caixas: sp.filter((x) => x.borderTopWidth !== "0px" || x.backgroundColor !== "rgba(0, 0, 0, 0)").length,
           canc: canc?.querySelector(":scope > .meta")?.textContent || "" }; });
       ok(String(v.meta) === String(v.baixo) && !v.caixas && /^(últimos 7 dias|no mês): [\d,]+%/.test(v.canc), "0.11.5: Meta alinhada com o quadro de baixo, sem caixinhas e Cancelamentos com a frase: " + JSON.stringify(v));
+      ok(!/Poucos dias de dados/.test(await m.innerText("#v-inicio")), "0.11.5: a meta não traz a frase dos poucos dias de dados");
     }
     if (await m.$("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')")) {
       await m.click("#inicio-hoje .hoje-meta-n button:has-text('Ver os cancelamentos')");
