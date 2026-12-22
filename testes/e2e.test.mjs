@@ -2765,6 +2765,26 @@ try {
       ok(await esperar(t6, "#atd-mural :text('Aviso do mural e2e')", 10000), "0.3.0: o aviso publicado aparece no mural");
       ok(!(await t6.$("#atd-agora :text('Aviso do mural e2e')")), "0.3.0: e não repete no Acontecendo agora");
       await t6.close();
+      // 0.11.1: Notícias sobre parceiros no Atendimento, 5 e Ver mais; primeiro pedido antes e sem repetir
+      { for (let i = 1; i <= 6; i++) await dq3.query(`insert into parceiros (estabelecimento, cidade, criado_por, criado_por_nome, criado_em) select 'Loja Notícia ' || $1::int, 'TOBIAS BARRETO - SE', user_id, nome, now() - make_interval(mins => $1::int) from membros where email = 'suporte@x.com'`, [i]);
+        await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
+        const n = await abrir(sup, "#atendimento", { atendimento: true });
+        ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
+        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
+        const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
+        ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
+        const pp = cinco.map((x) => /Primeiro pedido/.test(x));
+        ok(!pp.includes(false) || !pp.slice(pp.indexOf(false)).includes(true), "0.11.1: os primeiros pedidos vêm antes dos parceiros novos");
+        await n.click("#atd-noticias button:has-text('Ver mais')"); const todas = await linhas();
+        ok(todas.length > 5 && todas.filter((x) => x.startsWith("Loja Notícia 6")).length === 1, "0.11.1: Ver mais mostra todas, sem repetir a loja do primeiro pedido (" + todas.length + ")");
+        ok(await n.isVisible("#atd-noticias button:text-is('Ver menos')"), "0.11.1: e vira Ver menos");
+        await esperar(n, "#atd-semana .wk-d.hoje");
+        ok(await n.$$eval("#atd-semana .wk-d", (l) => { const h = l.find((x) => x.classList.contains("hoje")).getBoundingClientRect(); return l.every((x) => { const r = x.getBoundingClientRect(); return Math.abs(r.top - h.top) < 1 && Math.abs(r.height - h.height) < 1; }); }), "0.11.1: em A semana, o dia de hoje tem a altura dos outros");
+        await n.screenshot({ path: path.join(AQUI, "prints", "p6-atendimento-noticias.png"), fullPage: true });
+        await n.setViewportSize({ width: 360, height: 800 });
+        ok(await n.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "0.11.1: em 360 px o Atendimento não rola para o lado");
+        await n.close(); await dq3.query("delete from parceiros where estabelecimento like 'Loja Notícia %'"); }
       // 0.5.0 (spec do Calendário, item 10): "A semana em [cidade]" na tela do suporte
       { await dq3.query(`insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, por_nome, observacao) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 18, 21, true, 'Responsável Teste', 'Chuva forte no fim da tarde') on conflict (cidade, dia) do update set atencao_de = 18, atencao_ate = 21, convocacao = true`);
         await dq3.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500a', 'Combinado Com Valor', 'noite', 18, 21, 17.5, 'turno'), ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500b', 'Combinado Sem Valor', 'noite', 18, 21, null, null) on conflict do nothing`);

@@ -405,6 +405,29 @@
       : el("p", { class: "meta", text: "Nenhum cadastro seu esperando." }));
   }
 
+  // ---------- 0.11.1 (pedido do usuário): Notícias sobre parceiros, as mesmas da tela inicial (parceiros_semana) ----------
+  const NOT_MIN = 5;
+  function renderNoticias() {
+    const sec = $("#atd-noticias"), box = $("#atd-not"), p = A.parceiros; if (!sec) return;
+    const prim = p?.primeiros || [], ja = new Set(prim.map((n) => n.id));
+    // quem já recebeu o primeiro pedido aparece uma vez só (não repete como parceiro novo)
+    const l = [...prim.map((n) => [n, true]), ...(p?.ultimos || []).filter((n) => !ja.has(n.id)).map((n) => [n, false])];
+    sec.hidden = !l.length;
+    if (!l.length) return box.replaceChildren();
+    const cidade = (c) => App.semana?.curta(c) || c;
+    const haDias = (dia) => { const n = Math.round((new Date(u.diaChave(new Date())) - new Date(dia)) / 864e5); return n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`; };
+    const ha = (iso) => { const t = u.duracao(iso).txt; return t === "0 min" ? "agora" : `há ${t}`; };
+    const mais = l.length > NOT_MIN ? btn(A.notMais ? "Ver menos" : `Ver mais (${l.length - NOT_MIN})`, () => { A.notMais = !A.notMais; renderNoticias(); $("#atd-not button")?.focus({ preventScroll: true }); }) : null;
+    mais?.setAttribute("aria-expanded", String(!!A.notMais));
+    box.replaceChildren(...[
+      el("p", { class: "atd-not-sem", text: `Ativados na semana: ${p.esta_semana} (na semana passada: ${p.semana_passada})` }),
+      el("ul", { class: "atd-not-lista" }, ...(A.notMais ? l : l.slice(0, NOT_MIN)).map(([n, primeiro]) => el("li", {},
+        el("b", { text: n.estabelecimento }), el("span", { class: "meta", text: primeiro ? haDias(n.dia) : ha(n.quando) }),
+        el("span", { class: "atd-not-det" }, primeiro ? el("b", { text: "Primeiro pedido" }) : "Parceiro novo",
+          ` · ${cidade(n.cidade)} · ativado por ${n.eu ? "você" : String(n.quem || "alguém").split(" ")[0]}`)))),
+      mais].filter(Boolean));
+  }
+
   // ---------- Avisos gerais (0.3.0, pedido do usuário; 0.5.0: mais fino, item 10 da spec do Calendário) ----------
   const DUR = [[0.25, "15 min"], [0.5, "30 min"], [1, "1 h"], [2, "2 h"], [4, "4 h"], [8, "8 h"], [12, "12 h"], [24, "24 h"]];
   const ateHora = (iso) => { const t = new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: u.FUSO }), [hh, mm] = t.split(":");
@@ -448,7 +471,7 @@
     renderMural(); App.semana?.render();
     if (!$("#atd-bairro").childElementCount && App.ferramentas?.consultaRapida) $("#atd-bairro").replaceChildren(App.ferramentas.consultaRapida());   // 0.1.0
     const volta = $("#atd-voltar"); if (volta) volta.hidden = App.inicioAtendimento?.() !== false;
-    renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros();
+    renderRestricoes(); renderRegistros(); renderAconteceu(); renderCadastros(); renderNoticias();
     const ag = $("#atd-acoes");
     if (ag) { const quer = !u.telaLarga?.(); if (quer && !ag.childElementCount) ag.replaceChildren(...(App.agora?.botoes() || [])); if (!quer) ag.replaceChildren(); }
     App.inicioRapidos?.($("#atd-agora"));
@@ -468,6 +491,7 @@
     ];
     if (S.me?.papel) t.push(rpc("listar_cadastros", { p_escopo: "pendentes" }).then((l) => (A.cads = (l || []).filter((c) => c.enviado_por === S.me.id)
       .sort((a, b) => (b.status === "aguardando_contato") - (a.status === "aguardando_contato") || String(b.enviado_em).localeCompare(String(a.enviado_em))))));
+    if (S.me?.papel) t.push(rpc("parceiros_semana").then((p) => (A.parceiros = p)));
     if (S.me?.papel_bloqueios) t.push(rpc("listar_bloqueios", { p_escopo: "ativos" }).then((l) => (A.ativos = (l || []).filter((b) => b.situacao === "bloqueado" && !b.leve)
       .sort((a, b) => String(a.fim || "9").localeCompare(String(b.fim || "9"))))));
     const r = await Promise.allSettled(t);
