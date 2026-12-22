@@ -1893,7 +1893,7 @@ try {
         && await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa .pill", (l) => l.length) >= 2 && !/\bnull\b|undefined|NaN/.test(pxa),
         "0.9.2: os 4 números com o previsto e o veredito, sem null: " + pxa.slice(0, 300));
       const erradas = await m.$$eval("#cd-dia [data-quadro=previsao] tbody tr td:nth-child(3)", (l) => l.map((x) => x.textContent).filter((t) => {
-        const [, r, p] = (t.match(/(\d+) previsto (\d+)/) || []).map(Number); return /como previsto/.test(t) && Math.abs(r - p) > Math.max(0, Math.min(2, Math.round(p * 0.1))); }));
+        const [, r, p] = (t.match(/(\d+) previsto (\d+)/) || []).map(Number); return /como previsto/.test(t) && Math.abs(r - p) > Math.max(0, Math.min(2, Math.floor(p * 0.1))); }));
       ok(!erradas.length, "0.10.1d: \"como previsto\" só com até 10% de diferença: " + erradas.join(" | "));
       await m.locator("#cd-dia [data-quadro=previsao]").screenshot({ path: path.join(PRINTS, "n6-previsao-x-aconteceu.png") }); }
     await m.setViewportSize({ width: 360, height: 800 });

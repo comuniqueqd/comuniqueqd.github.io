@@ -108,7 +108,7 @@
           const li = resto[n](); li.classList.add("cd-extra"); ul.append(li);
           if (q.offsetHeight > alvo) { li.remove(); break; }
         }
-        if (n) ul.classList.add("cheia");
+        if (n && n < resto.length) ul.classList.add("cheia");
         const mais = q.querySelector(":scope > .cd-mais");
         if (mais && n && n === resto.length) mais.hidden = true;
       }
@@ -332,9 +332,9 @@
 
 
   // ---------- 0.9.2: dia que passou: a previsão (recalculada pela regra de sempre) × o que aconteceu ----------
-  // Vereditos: pedidos e atrasos dentro/acima/abaixo da faixa; entregadores "como previsto" só até 10% de diferença (no máximo 2; com até 4 previstos, só o número igual);
+  // Vereditos: pedidos e atrasos dentro/acima/abaixo da faixa; entregadores "como previsto" só até 10% de diferença (no máximo 2; com menos de 10 previstos, só o número igual);
   // tempo até associar "mais lento/mais rápido" com diferença acima de 0,2 min.
-  const folgaEnt = (p) => Math.min(2, Math.round(p * 0.1));
+  const folgaEnt = (p) => Math.min(2, Math.floor(p * 0.1));
   function previsaoPassado() {
     const dt = det(), pv = dt.previsao || {}, rl = S.dados.real || {};
     const hs = dt.horas_ref || [], ap = hs.filter((h) => h.assoc != null && h.pedidos > 0);
