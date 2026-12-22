@@ -13,6 +13,16 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - No celular, a lista da busca não sai mais da tela.
 - Teste: `npm run test:busca` e o bloco 0.12.2 do e2e (prints `s1` a `s5`).
 
+## 0.11.5 (22/12/2026)
+
+`supabase/v0.11.5-horarios-sem-gente.sql` (refaz `inicio_entregadores` com um campo a mais; pode rodar de novo). Sai com o aviso de versão nova, porque a 0.11.4 saiu no mesmo dia.
+
+- **Quadros da tela inicial sem caixinhas**: os dois números ficam lado a lado, com uma linha fina entre eles (opção 1 da prévia, escolhida pelo usuário). Vale também para a meta na aba Cidade.
+- **Meta do mês** com a mesma largura do quadro de baixo, e Cancelamentos com a frase "últimos 7 dias: X% (subindo)".
+- **Horários sem gente** no lugar de "Horas sem gente": conta os horários do dia que passaram do alvo em 3 dias ou mais dos últimos 7. Antes somava cada hora de cada dia (Tobias Barreto: 38 horas viraram 7 horários). A faixa "Você veio da tela inicial" lista cada horário com os dias e o tempo.
+- Saiu a frase "Poucos dias de dados…" embaixo da meta, no mês e na semana (pedido do usuário).
+- Testes: `npm run test:pedidos` e o bloco 0.11.5 do e2e.
+
 ## 0.11.4 (22/12/2026)
 
 `supabase/v0.11.4-todas-as-cidades.sql` (pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 21/12/2026.
