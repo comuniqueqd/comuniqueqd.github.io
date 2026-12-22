@@ -2,6 +2,11 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.10.1e (22/12/2026)
+
+- O **Calendário** saiu das abas do Monitoramento e virou um item próprio do menu, logo abaixo dele (`#calendario/mes`; no celular, em Mais; também no Ctrl+K). Quem pode abrir continua igual: qualquer papel nas restrições.
+- Os links antigos continuam: `#monitoramento/calendario` e o dos avisos já gravados, `#monitoramento/calendario/<cidade>/<dia>`, abrem o Calendário na cidade e no dia certos. Sem mudança no banco.
+
 ## 0.10.1d (silenciosa, 22/12/2026)
 
 - Calendário, Para planejar o dia/a semana: os quadros da mesma linha terminam juntos. O mais baixo mostra mais entregadores até a altura do vizinho, sem espaço em branco; "Ver todos" continua para o resto.

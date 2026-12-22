@@ -1603,7 +1603,12 @@ try {
       await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
       await dbm.query("insert into metas_cidade (mes, cidade, entregas) values (date_trunc('month', public.hoje_brasilia())::date, 'LAGARTO - SE', 900000), (date_trunc('month', public.hoje_brasilia() - 30)::date, 'LAGARTO - SE', 900000) on conflict (mes, cidade) do update set entregas = 900000");
       await dbm.end(); }
-    await s.click('nav.tabs a[href="#monitoramento/calendario"]');
+    // 0.10.1e (pedido do usuário): o Calendário é item próprio do menu, fora das abas do Monitoramento
+    ok(!(await s.$$eval("nav.tabs a", (l) => l.map((x) => x.textContent))).some((t) => /Calendário/.test(t)), "0.10.1e: o Monitoramento não tem mais a aba Calendário");
+    await s.click('nav.modulos a[data-mod="calendario"]');
+    ok(await esperar(s, "#v-mon-calendario:not([hidden])") && await s.getAttribute('nav.modulos a[data-mod="calendario"]', "aria-current") === "page"
+      && await s.getAttribute('nav.modulos a[data-mod="monitoramento"]', "aria-current") === null && !(await s.isVisible("nav.tabs")) && !(await s.isVisible("#v-mon-calendario [data-mon-enviar]")),
+      "0.10.1e: o Calendário abre pelo menu e só ele fica marcado (sem barra de abas; o suporte sem Enviar dados)");
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
     ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
       "009z24: os dias não escrevem o nível (a cor já diz)");
@@ -1669,7 +1674,13 @@ try {
     const ontem = (await dc.query("select (public.hoje_brasilia() - 1)::text d")).rows[0].d;
     const rotDia = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}:`;
     const ABRIR = (cx, dia) => `#mk-corpo button.mon-dia[aria-label^="${rotDia(dia)}"]`;
+    // 0.10.1e: os links antigos continuam: o do aviso (cidade e dia, como o banco grava) e o da aba
+    await ir(m, `#monitoramento/calendario/${CAL.replace(/ /g, "%20")}/${amanha}`);
+    ok(await esperar(m, `${ABRIR("", amanha)}.on`) && await m.evaluate(() => location.hash) === "#calendario/mes" && await m.inputValue("#mk-cidade") === CAL
+      && await m.getAttribute('nav.modulos a[data-mod="calendario"]', "aria-current") === "page", "0.10.1e: o link do aviso abre o Calendário na cidade e no dia certos");
+    await ir(m, "#inicio"); await m.waitForTimeout(400);
     await ir(m, "#monitoramento/calendario");
+    ok(await esperar(m, "#v-mon-calendario:not([hidden])") && await m.evaluate(() => location.hash) === "#calendario/mes", "0.10.1e: o link antigo da aba leva ao Calendário");
     await esperar(m, "#mk-cidade");
     await m.selectOption("#mk-cidade", CAL);
     ok(await esperar(m, "#mk-corpo .mon-cal-grade button.mon-dia"), "0.5.0: o Calendário abre com a cidade de teste");
@@ -1933,16 +1944,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Dedique um entregador"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Abra o Calendário direto pelo menu"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 61 && hs[0] === "Agora: Entregador dedicado" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 62 && hs[0] === "Agora: Calendário no menu" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Dedique um entregador") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Abra o Calendário direto pelo menu") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -3042,6 +3053,7 @@ try {
     ok(alt <= 130, "009y1: o cabeçalho do celular é curto: " + Math.round(alt) + " px");
     await v.click("#barra-baixo [data-bb='mais']");
     ok(await esperar(v, "#bb-mais:popover-open a[href^='#parceiros']"), "009y1: Mais abre os outros destinos");
+    ok(await v.isVisible("#bb-mais a[href='#calendario']"), "0.10.1e: no celular, o Calendário fica em Mais");
     await v.click("#bb-mais a[href^='#parceiros']");
     ok(await esperar(v, "#barra-baixo [data-bb='mais'][aria-current='page']"), "009y1: Mais fica marcado quando a tela é de um destino dele");
     await v.close(); }

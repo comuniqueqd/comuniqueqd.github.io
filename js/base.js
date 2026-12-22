@@ -385,6 +385,8 @@
                      "bloqueios/pedidos": "monitoramento/atrasados", "monitoramento/pedidos": "monitoramento/atrasados",
                      // 009z18: Sem chamar virou a aba Parceiros do Monitoramento
                      "monitoramento/sem-chamar": "monitoramento/parceiros",
+                     // 0.10.1e: o Calendário virou item próprio do menu
+                     "monitoramento/calendario": "calendario/mes",
                      // 009z13b: Ativações entrou em Parceiros ativos; Sem chamar foi para o Monitoramento
                      "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros",
                      // 0.4.0: o Novo cadastro entrou em Cadastros (com os Pendentes embaixo); a Nova restrição e o
@@ -474,11 +476,13 @@
       if (m === "ficha") App.abrirFicha?.(alvo); else App.abrirCadastro?.(alvo);
       return;
     }
-    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>)
+    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>, o link que o banco grava;
+    // 0.10.1e: vale também #calendario/mes/<cidade>/<dia>)
     const resto = location.hash.split("/");
-    if (m === "monitoramento" && a === "calendario" && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
+    if (((m === "monitoramento" && a === "calendario") || (m === "calendario" && a === "mes")) && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
       App.monitoramento.abrirCalendario(decodeURIComponent(resto[2]), decodeURIComponent(resto[3]));
-      history.replaceState(null, "", "#monitoramento/calendario");
+      history.replaceState(null, "", "#calendario/mes");
+      m = "calendario"; a = "mes";
     }
     // 008c: telas que foram juntadas a outras continuam abrindo (links antigos, favoritos)
     const ap = APELIDOS[`${m}/${a}`] ?? (a ? null : APELIDOS[m]);
@@ -637,7 +641,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.10.1d";
+  const VERSAO_APP = "0.10.1e";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;
