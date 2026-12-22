@@ -1698,6 +1698,12 @@ try {
     ok(await esperar(m, "#cd-dia .cd-grade .cd-bloco[data-quadro=ativos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=comecaram]")
       && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
+    { // 0.10.1d: os dois quadros de cada linha começam e terminam juntos
+      const fora = await m.evaluate(() => { const q = (n) => document.querySelector(`#cd-dia .cd-bloco[data-quadro=${n}]`).getBoundingClientRect();
+        return [["ativos", "novos"], ["bons", "comecaram"]].map(([a, b]) => [Math.abs(q(a).top - q(b).top), Math.abs(q(a).bottom - q(b).bottom)]).flat(); });
+      ok(fora.every((d) => d <= 1), "0.10.1d: os quadros de Para planejar o dia terminam alinhados: " + fora.join(", "));
+      const nAt = await m.$$eval("#cd-dia .cd-bloco[data-quadro=ativos] .cd-lista > li", (l) => l.length);
+      ok(nAt > 4, "0.10.1d: Ativos mostra mais entregadores para chegar à altura do vizinho: " + nAt); }
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
       if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
         ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
@@ -1886,6 +1892,9 @@ try {
       ok(await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa", (l) => l.length) === 4 && /previsto/.test(pxa)
         && await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa .pill", (l) => l.length) >= 2 && !/\bnull\b|undefined|NaN/.test(pxa),
         "0.9.2: os 4 números com o previsto e o veredito, sem null: " + pxa.slice(0, 300));
+      const erradas = await m.$$eval("#cd-dia [data-quadro=previsao] tbody tr td:nth-child(3)", (l) => l.map((x) => x.textContent).filter((t) => {
+        const [, r, p] = (t.match(/(\d+) previsto (\d+)/) || []).map(Number); return /como previsto/.test(t) && Math.abs(r - p) > Math.max(0, Math.min(2, Math.round(p * 0.1))); }));
+      ok(!erradas.length, "0.10.1d: \"como previsto\" só com até 10% de diferença: " + erradas.join(" | "));
       await m.locator("#cd-dia [data-quadro=previsao]").screenshot({ path: path.join(PRINTS, "n6-previsao-x-aconteceu.png") }); }
     await m.setViewportSize({ width: 360, height: 800 });
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.9.0: Como foi o planejamento sem rolagem lateral a 360 px");
