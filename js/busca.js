@@ -46,7 +46,7 @@
           el("span", { text: "Enviar cadastro para aprovação" }), el("span", { class: "meta mono", text: `Novo cadastro com o ID ${q}` })),
         bloq && App.cadastrarEntregador ? el("button", { type: "button", class: "busca-acao", onclick: () => ir(() => App.cadastrarEntregador(q)) },
           el("span", { text: "Cadastrar entregador" }), el("span", { class: "meta mono", text: `Ficha nova com o ID ${q}` })) : null].filter(Boolean) : []));
-    if (bloq) linhas.push(el("button", { type: "button", onclick: () => ir(() => App.abrirFicha(q)) }, el("span", { class: "meta", text: `Consultar “${q}” na tela Consultar entregador` })));
+    if (bloq) linhas.push(el("button", { type: "button", onclick: () => ir(() => App.abrirFicha(q)) }, el("span", { class: "meta", text: `Procurar “${q}” nas fichas dos entregadores` })));
     res.replaceChildren(...linhas);
     App.u.grifar("busca-topo", res, q);  // 009l: grifa o termo nos resultados
     res.hidden = false;
@@ -67,7 +67,7 @@
       ["Nova ativação", "#ativacao/novo"], bloq ? ["Nova restrição", "#bloqueios/novo"] : null, bloq ? ["Cadastrar entregador", "#entregadores/cadastrar"] : null,
       ["Registrar adicional", "#financeiro/adicional"], ["Calculadora de bairro", "#ferramentas/calculadora"], ["Ativar parceiro", "#parceiros/novo"],
       ["Nova tarefa", "#atividades/nova"], ["Minha fila", "#atividades/pendencias"], ["Cadastros pendentes", "#ativacao/pendentes"],
-      bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Consultar entregador", "#bloqueios/consultar"] : null,
+      bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Ficha do entregador", "#ficha"] : null,
       ["Histórico da ativação", "#ativacao/historico"], bloq ? ["Histórico de restrições", "#bloqueios/historico"] : null,
       ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#financeiro/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
       bloq ? ["Calendário", "#calendario/mes"] : null, ["Avisos", "#avisos/para-mim"], ["Análises", "#analises/simples"], ["Início", "#inicio"],
@@ -124,10 +124,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.10.1e";
+  const VERSAO = "0.11.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.11.0", tema: "A página do entregador", itens: [
+      ["Abra a ficha de qualquer lugar", "A ficha virou a página do entregador: clique em qualquer nome, ou busque pelo ID ou nome no topo (Ctrl+K). A antiga Consultar entregador leva para ela.", "#q-topo"],
+      ["Veja o que precisa de atenção", "No começo da ficha, os problemas aparecem numerados, cada um com o botão para resolver: muitas entregas atrasadas, tratativa pendente, combinado não cumprido, parou de entregar e nomes diferentes."],
+      ["Confira as entregas", "SLA dele e da cidade, entregas por dia, horários e lojas, em 7 ou 30 dias. Em vermelho, os dias com mais atrasos e as horas em que a cidade precisa e ele quase nunca está."],
+      ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo. Dedicar entregador continua no topo."],
+      ["Filtre a linha do tempo", "Restrições, cadastro e planejamento juntos, com um filtro para cada um. Do lado, os comentários e quem responde pela cidade."],
+    ] },
     { versao: "0.10.1e", tema: "Calendário no menu", itens: [
       ["Abra o Calendário direto pelo menu", "O Calendário saiu das abas do Monitoramento e virou um item próprio, logo abaixo dele. No celular, fica em Mais. Os links e avisos antigos continuam abrindo o dia certo.", 'nav.modulos a[data-mod="calendario"]'],
     ] },

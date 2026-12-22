@@ -416,7 +416,7 @@
   const PREENCHER = {
     cadastro: { rota: "#ativacao/novo", campos: { id: "#f-idapp", nome: "#f-nome", cidade: "#f-cidade" }, foco: "#f-obs" },
     bloqueio: { rota: "#bloqueios/novo", campos: { id: "#bq-id", nome: "#bq-nome", cidade: "#bq-cidade" }, foco: "#bq-infracao" },
-    entregador: { rota: "#bloqueios/consultar", janela: (id) => App.cadastrarEntregador?.(id), campos: { id: "#en-id", nome: "#en-nome", cidade: "#en-cidade" }, foco: "#en-comentario" },
+    entregador: { rota: "#ficha", janela: (id) => App.cadastrarEntregador?.(id), campos: { id: "#en-id", nome: "#en-nome", cidade: "#en-cidade" }, foco: "#en-comentario" },
     adicional: { rota: "#financeiro/adicional", campos: { id: "#fi-id", nome: "#fi-nome", cidade: "#fi-cidade" }, foco: "#fi-entrega" },
   };
   function preencher(a) {
@@ -459,23 +459,26 @@
   function route() {
     if (!S.me) return;
     let { m, a } = lerRota();
-    // 009m: Cadastrar entregador virou janela: #entregadores/cadastrar abre a janela por cima do Consultar entregador
+    // 009m: Cadastrar entregador virou janela: #entregadores/cadastrar abre a janela por cima da ficha
     if (m === "entregadores") {
-      history.replaceState(null, "", "#bloqueios/consultar");
+      history.replaceState(null, "", "#ficha");
       route();
       App.cadastrarEntregador?.();
       return;
     }
     // 009t (extensão): #preencher/<ação>?id=…&nome=… abre o formulário já preenchido; quem confirma é a pessoa
     if (m === "preencher" && a) { preencher(a); return; }
-    // links dos avisos: #ficha/<ID> abre a ficha; #cadastro/<id> abre o cadastro por cima da tela atual
-    if ((m === "ficha" || m === "cadastro") && a) {
+    // links dos avisos: #cadastro/<id> abre o cadastro por cima da tela atual
+    if (m === "cadastro" && a) {
       const alvo = decodeURIComponent(a);
-      history.replaceState(null, "", m === "ficha" ? "#bloqueios/consultar" : App.atual.mod ? `#${App.atual.mod}/${App.atual.aba}` : "#inicio");
+      history.replaceState(null, "", App.atual.mod === "ficha" ? App.ficha.endereco() : App.atual.mod ? `#${App.atual.mod}/${App.atual.aba}` : "#inicio");
       route();
-      if (m === "ficha") App.abrirFicha?.(alvo); else App.abrirCadastro?.(alvo);
+      App.abrirCadastro?.(alvo);
       return;
     }
+    // 0.11.0: #ficha/<ID ou nome> é uma página própria (o endereço fica); a antiga Consultar entregador leva para ela
+    if (m === "bloqueios" && a === "consultar") { m = "ficha"; a = ""; history.replaceState(null, "", "#ficha"); }
+    if (m === "ficha") { let q = a || ""; try { q = decodeURIComponent(q); } catch { /* endereço escrito à mão */ } App.ficha?.escolher(q); }
     // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>, o link que o banco grava;
     // 0.10.1e: vale também #calendario/mes/<cidade>/<dia>)
     const resto = location.hash.split("/");
@@ -534,7 +537,7 @@
       } else x.hidden = !podeMod(x.dataset.mod) || x.dataset.mod === "atendimento";
       // 0.1.0: para o suporte, o Atendimento é o Início; 0.3.0 (pedido do usuário): o item Atendimento saiu da barra
       // para todos (monitoramento e moderador entram pelo botão "Visão de atendimento" da tela inicial), e o Início fica marcado
-      const daVez = mod.id === "atendimento" ? "inicio" : grupo || mod.id;
+      const daVez = mod.id === "atendimento" ? "inicio" : mod.id === "ficha" ? "entregadores" : grupo || mod.id;   // 0.11.0: a ficha é do Entregadores
       if ((g || x.dataset.mod) === daVez) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
     });
     // segunda barra do grupo
@@ -641,7 +644,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.10.1e";
+  const VERSAO_APP = "0.11.1";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;

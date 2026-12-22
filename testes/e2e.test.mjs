@@ -136,6 +136,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-ci
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedicado.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.0-ficha-do-entregador.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -528,7 +529,7 @@ try {
     ok(JSON.stringify(abasA) === JSON.stringify(["pendentes", "historico"]) && await s.isVisible("nav.tabs a[data-view=pendentes] .count") && (await texto(s, "nav.tabs a[data-view=pendentes]")).startsWith("Pendentes"), "0.4.1: Ativação abre em Pendentes, com o número dos pendentes: " + abasA);
     await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])"); }
   ok(JSON.stringify(abasB) === JSON.stringify(["novo", "tratativas", "historico"]), "0.4.0: Restrições, Tratativas e Histórico (sem Atenção e sem Consultar nas abas): " + abasB);
-  ok(await s.isVisible("#v-bq-novo #v-bq-ativos") && await s.isVisible("nav.tabs form.consulta-abas input"), "0.4.0: Com restrição agora embaixo da Nova restrição, e o campo Consultar na linha das abas");
+  ok(await s.isVisible("#v-bq-novo #v-bq-ativos") && !(await s.$("nav.tabs form")), "0.4.0/0.11.0: Com restrição agora embaixo da Nova restrição; o campo Consultar saiu das abas (a busca é a do topo)");
   await s.fill("#bq-id", "mal00001"); await s.fill("#bq-nome", "Fulano de Tal");
   await s.selectOption("#bq-cidade", "LAGARTO - SE"); await s.selectOption("#bq-infracao", { label: "Mal Uso Proposital do Aplicativo" });
   await s.fill("#bq-comentario", "Educado, mas costuma atrasar a coleta.");
@@ -683,38 +684,35 @@ try {
   await ir(s, "#bloqueios/painel");
   ok(await esperar(s, "#v-an-simples:not([hidden]) #as-cards h3:text-is('Restrições por dia')"), "o antigo Painel de restrições abre as Análises simples, com o gráfico por dia");
   await s.screenshot({ path: path.join(PRINTS, "b6-painel.png"), fullPage: true });
-  await ir(s, "#bloqueios/consultar");
-  await s.fill("#bq-q-consulta", "mal00001"); await s.click("#bq-f-consulta button[type=submit]");
-  ok(await esperar(s, "#bq-consulta >> text=1 restrição"), "consulta por ID");
-  ok(await s.isVisible("#bq-consulta .comentarios >> text=Educado, mas costuma atrasar a coleta."), "consulta mostra o comentário feito no registro");
-  ok(!(await texto(s, "#bq-consulta")).includes("null"), "consulta sem textos vazios (null)");
-  ok(!(await s.isVisible("#bq-consulta >> text=Alterar dados")) && await s.isVisible("#bq-consulta button:text-is('Corrigir')"), "suporte não altera a ficha, mas corrige a restrição que registrou (008b)");
-  await s.fill("#bq-consulta textarea", "Ligou pedindo para ser liberado.");
-  await s.selectOption("#bq-consulta select[data-lembrar]", "1h");   // 009z4 (NF-9)
-  await s.click("#bq-consulta >> text=Adicionar comentário");
-  ok(await esperar(s, "#bq-consulta .comentarios >> text=Ligou pedindo para ser liberado."), "suporte adiciona comentário na consulta");
+  await ir(s, "#ficha/mal00001");
+  ok(await esperar(s, "#ficha-corpo >> text=1 restrição"), "consulta por ID");
+  ok(await s.isVisible("#ficha-corpo .comentarios >> text=Educado, mas costuma atrasar a coleta."), "consulta mostra o comentário feito no registro");
+  ok(!(await texto(s, "#ficha-corpo")).includes("null"), "consulta sem textos vazios (null)");
+  ok(await s.click("#ficha-corpo .fic-rest button:text-is('Detalhes')").then(() => esperar(s, "#ficha-corpo .fic-det button:text-is('Corrigir')")) && !(await s.$("#ficha-corpo .acoes-it:text-is('Alterar dados')")), "suporte não altera a ficha, mas corrige a restrição que registrou (008b)");
+  await s.fill("#ficha-corpo textarea", "Ligou pedindo para ser liberado.");
+  await s.selectOption("#ficha-corpo select[data-lembrar]", "1h");   // 009z4 (NF-9)
+  await s.click("#ficha-corpo >> text=Adicionar comentário");
+  ok(await esperar(s, "#ficha-corpo .comentarios >> text=Ligou pedindo para ser liberado."), "suporte adiciona comentário na consulta");
   ok(await esperar(s, "#toast:has-text('Lembrete em')"), "009z4: comentário com “Lembrar de retornar” confirma o lembrete");
   await ir(s, "#atividades/pendencias");
   ok(await esperar(s, "#at-lista [data-lembrete]:has-text('Retornar a')"), "009z4: o retorno combinado aparece na Minha fila");
-  await ir(s, "#bloqueios/consultar");
-  await s.fill("#bq-q-consulta", "mal00001"); await s.click("#bq-f-consulta button[type=submit]");
-  await esperar(s, "#bq-consulta .ficha-topo");
+  await ir(s, "#ficha/mal00001");
+  await esperar(s, "#ficha-corpo .fic-topo");
   await s.screenshot({ path: path.join(PRINTS, "b6b-consulta.png"), fullPage: true });
   // 009j (copy-button): botão de copiar ao lado do ID na ficha
   await s.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: `http://127.0.0.1:${PORTA_SITE}` });
-  await s.hover("#bq-consulta .ficha-topo .copiavel");
-  await s.click("#bq-consulta .ficha-topo .btn-copiar");
-  ok(await esperar(s, "#bq-consulta .ficha-topo .copia-balao >> text=Copiado") && (await s.evaluate(() => navigator.clipboard.readText())) === "mal00001"
-      && (await s.getAttribute("#bq-consulta .ficha-topo .btn-copiar", "aria-label")) === "Copiar ID mal00001", "copiar o ID da ficha: vai para a área de transferência e avisa “Copiado”");
+  await s.hover("#ficha-corpo .fic-topo .copiavel");
+  await s.click("#ficha-corpo .fic-topo .btn-copiar");
+  ok(await esperar(s, "#ficha-corpo .fic-topo .copia-balao >> text=Copiado") && (await s.evaluate(() => navigator.clipboard.readText())) === "mal00001"
+      && (await s.getAttribute("#ficha-corpo .fic-topo .btn-copiar", "aria-label")) === "Copiar ID mal00001", "copiar o ID da ficha: vai para a área de transferência e avisa “Copiado”");
   // 009z14b: ID com nomes diferentes: o aviso amarelo abre a correção; "é a mesma pessoa" troca o nome nos registros
   { const db = new pg.Client({ connectionString: DB }); await db.connect();
     const [{ id: copia }] = (await db.query(`insert into bloqueios select (jsonb_populate_record(null::bloqueios, to_jsonb(b)
         || jsonb_build_object('id', gen_random_uuid(), 'nome_entregador', 'Outro Nome Qualquer', 'inicio', b.inicio - interval '3 days', 'fim', b.fim - interval '3 days'))).*
       from bloqueios b where id_app = 'mal00001' order by inicio limit 1 returning id`)).rows;
-    await ir(m, "#bloqueios/consultar");
-    await m.fill("#bq-q-consulta", "mal00001"); await m.click("#bq-f-consulta button[type=submit]");
-    ok(await esperar(m, "#bq-consulta button.alerta-revisar:has-text('Corrigir os registros')"), "009z14b: ID com 2 nomes: o aviso amarelo é um botão de correção");
-    await m.click("#bq-consulta button.alerta-revisar:has-text('Corrigir os registros')");
+    await ir(m, "#ficha/mal00001");
+    ok(await esperar(m, "#ficha-corpo .fic-atencao button:has-text('Corrigir os registros')"), "009z14b/0.11.0: ID com 2 nomes: Precisa de atenção traz Corrigir os registros");
+    await m.click("#ficha-corpo .fic-atencao button:has-text('Corrigir os registros')");
     ok(await esperar(m, "dialog[open] >> text=Nomes diferentes neste ID") && await m.isVisible("dialog[open] h4:has-text('Outro Nome Qualquer')")
       && await m.isVisible("dialog[open] .lista-nomes button:text-is('Corrigir')"), "009z14b: a janela agrupa os registros por nome, com Corrigir em cada um");
     await m.click("dialog[open] button:has-text('É a mesma pessoa')");
@@ -724,22 +722,23 @@ try {
     ok(await esperar(m, "#toast:has-text('1 registro corrigido')"), "009z14b: o nome da ficha vai para o registro diferente");
     const r = (await db.query("select nome_entregador nome from bloqueios where id = $1", [copia])).rows[0];
     ok(r.nome !== "Outro Nome Qualquer", "009z14b: o registro ficou com o nome da ficha: " + r.nome);
-    ok(await m.locator("#bq-consulta .alerta-revisar.bloco").waitFor({ state: "detached", timeout: 8000 }).then(() => true, () => false), "009z14b: o aviso some depois da correção");
+    ok(await m.locator("#ficha-corpo .fic-atencao button:has-text('Corrigir os registros')").waitFor({ state: "detached", timeout: 8000 }).then(() => true, () => false), "009z14b: o aviso some depois da correção");
     await db.query("delete from eventos_bloqueio where bloqueio_id = $1", [copia]).catch(() => {});
     await db.query("delete from bloqueios where id = $1", [copia]); await db.end(); }
   // 0.10.1: entregador dedicado na ficha (monitorador e moderador dedicam; o suporte só vê)
-  ok(await esperar(m, "#bq-consulta .ficha-topo button:has-text('Dedicar entregador')"), "0.10.1: a ficha tem Dedicar entregador para o monitoramento");
-  ok(!(await s.isVisible("#bq-consulta button:has-text('Dedicar entregador')")), "0.10.1: o suporte não vê Dedicar entregador");
-  await m.click("#bq-consulta .ficha-topo button:has-text('Dedicar entregador')");
+  ok(await esperar(m, "#ficha-corpo .fic-topo button:has-text('Dedicar entregador')"), "0.10.1: a ficha tem Dedicar entregador para o monitoramento");
+  ok(!(await s.isVisible("#ficha-corpo button:has-text('Dedicar entregador')")), "0.10.1: o suporte não vê Dedicar entregador");
+  await m.click("#ficha-corpo .fic-topo button:has-text('Dedicar entregador')");
   ok(await esperar(m, "dialog[open] .ded-dias") && (await m.$$("dialog[open] .ded-turno")).length === 2, "0.10.1: a janela traz os dias e dois horários");
   await m.selectOption("dialog[open] label:has-text('Cidade') select", "LAGARTO - SE");
   await m.fill("dialog[open] label:has-text('Valor semanal') input", "450,00");
   await m.click("dialog[open] button:text-is('Dedicar')");
-  ok(await esperar(m, "#bq-consulta .ded-faixa:has-text('Seg a sáb') >> text=11h às 15h e 18h às 22h") && (await texto(m, "#bq-consulta .ded-faixa")).replace(/\s/g, " ").includes("R$ 450,00"),
-    "0.10.1: depois de dedicar, a faixa verde mostra dias, horários e o valor: " + (await texto(m, "#bq-consulta .ded-faixa")));
-  ok(!(await m.isVisible("#bq-consulta .ficha-topo button:has-text('Dedicar entregador')")), "0.10.1: dedicado, o botão vira Ajustar/Encerrar na faixa");
+  ok(await esperar(m, "#ficha-corpo .ded-faixa:has-text('Seg a sáb') >> text=11h às 15h e 18h às 22h") && (await texto(m, "#ficha-corpo .ded-faixa")).replace(/\s/g, " ").includes("R$ 450,00"),
+    "0.10.1: depois de dedicar, a faixa verde mostra dias, horários e o valor: " + (await texto(m, "#ficha-corpo .ded-faixa")));
+  ok(!(await m.isVisible("#ficha-corpo .fic-topo button:has-text('Dedicar entregador')")), "0.10.1: dedicado, o botão vira Ajustar/Encerrar na faixa");
   await m.screenshot({ path: path.join(PRINTS, "n5-dedicado-ficha.png"), fullPage: true });
   // 008b: módulo Entregadores, cadastro avulso (sem ativação e sem bloqueio)
+  await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])");
   ok(!(await s.isVisible("nav.grupo a[data-grupo-mod=entregadores]")), "009m: Cadastrar entregador saiu da barra de Entregadores (virou janela)");
   { const topo = await s.$$eval("nav.modulos a:not([hidden])", (as) => as.map((x) => x.textContent.trim()));
     ok(topo.some((t) => t.startsWith("Entregadores")) && !topo.some((t) => /Ativação|Bloqueios|Casos/.test(t)), "menu de cima: Ativação e Restrições ficam dentro de Entregadores, e Casos não aparece: " + topo.join(", "));
@@ -747,9 +746,9 @@ try {
     ok(JSON.stringify(grupo) === JSON.stringify(["ativacao", "bloqueios"]), "barra de Entregadores: Ativação e Restrições (Cadastrar entregador é uma janela; Casos guardados): " + grupo);
     ok(await s.getAttribute("nav.modulos a[data-grupo=entregadores]", "aria-current") === "page", "Entregadores fica marcado no menu dentro dos Restrições"); }
   await s.screenshot({ path: path.join(PRINTS, "a1-menu-entregadores.png") });
-  await s.fill("#bq-q-consulta", "avulso01"); await s.click("#bq-f-consulta button[type=submit]");
-  ok(await esperar(s, "#bq-consulta >> text=Cadastrar este entregador"), "consulta sem resultado oferece cadastrar o entregador");
-  await s.click("#bq-consulta >> text=Cadastrar este entregador");
+  await ir(s, "#ficha/avulso01");
+  ok(await esperar(s, "#ficha-corpo >> text=Cadastrar este entregador"), "consulta sem resultado oferece cadastrar o entregador");
+  await s.click("#ficha-corpo >> text=Cadastrar este entregador");
   ok(await esperar(s, "#janela-cad-ent[open] #en-form"), "009m: o botão abre a janela Cadastrar entregador");
   await s.waitForTimeout(200);
   ok(await s.inputValue("#en-id") === "avulso01", "a tela já vem com o ID buscado");
@@ -768,22 +767,21 @@ try {
   await s.fill("#en-id", "avulso01"); await s.fill("#en-nome", "Outro Nome"); await s.click("#en-enviar");
   ok(await esperar(s, "#en-erro:has-text('já tem cadastro')"), "ID que já tem ficha: avisa e oferece abrir a ficha");
   await s.click("#en-erro >> text=Abrir a ficha");
-  ok(await esperar(s, "#bq-consulta h3:has-text('Avulso da Silva')") && await s.isVisible("#bq-consulta .comentarios >> text=Cadastrado pela tela nova.") && !(await s.$("#janela-cad-ent")), "'Abrir a ficha' fecha a janela e leva à ficha, com o comentário");
+  ok(await esperar(s, "#ficha-corpo h3:has-text('Avulso da Silva')") && await s.isVisible("#ficha-corpo .comentarios >> text=Cadastrado pela tela nova.") && !(await s.$("#janela-cad-ent")), "'Abrir a ficha' fecha a janela e leva à ficha, com o comentário");
   await ir(s, "#entregadores/cadastrar");
-  ok(await esperar(s, "#janela-cad-ent[open] #en-form") && await s.evaluate(() => location.hash) === "#bloqueios/consultar", "009m: o link antigo #entregadores/cadastrar abre a janela por cima do Consultar");
+  ok(await esperar(s, "#janela-cad-ent[open] #en-form") && await s.evaluate(() => location.hash) === "#ficha", "009m: o link antigo #entregadores/cadastrar abre a janela por cima da ficha");
   await ir(s, "#inicio");
   ok(await sumir(s, "#janela-cad-ent"), "009m: trocar de tela fecha a janela");
   // moderador altera o cadastro e aplica aos bloqueios
-  await ir(a, "#bloqueios/consultar");
-  await a.fill("#bq-q-consulta", "mal00001"); await a.click("#bq-f-consulta button[type=submit]");
-  await esperar(a, "#bq-consulta >> text=Alterar dados");
-  await a.click("#bq-consulta >> text=Alterar dados");
+  await ir(a, "#ficha/mal00001");
+  await esperar(a, "#ficha-corpo .fic-topo .acoes-btn"); await a.click("#ficha-corpo .fic-topo .acoes-btn");
+  await a.click("#ficha-corpo .acoes-it:text-is('Alterar dados')");
   await a.fill("dialog.janela input:not([type=checkbox])", "Fulano de Tal Souza");
   await a.check("dialog.janela input[type=checkbox]");
   await a.screenshot({ path: path.join(PRINTS, "b6c-alterar-dados.png") });
   await a.click("dialog.janela >> text=Salvar");
   ok(await esperar(a, "#toast:has-text('aplicados a 1 restrição')"), "alteração aplicada à restrição já registrado");
-  ok(await esperar(a, "#bq-consulta h3:has-text('Fulano de Tal Souza')") && await a.isVisible("#bq-consulta .comentarios .alteracao >> text=Fulano de Tal → Fulano de Tal Souza"), "consulta mostra o novo nome e a alteração no histórico");
+  ok(await esperar(a, "#ficha-corpo h3:has-text('Fulano de Tal Souza')") && await a.isVisible("#ficha-corpo .comentarios .alteracao >> text=Fulano de Tal → Fulano de Tal Souza"), "consulta mostra o novo nome e a alteração no histórico");
   await ir(a, "#bloqueios/historico"); await a.reload();
   ok(await esperar(a, "#bq-t-hist tbody tr:has-text('Fulano de Tal')"), "histórico de restrições para o moderador");
   ok((await texto(a, "#bq-hist-total")).startsWith("6 de 6"), "histórico com 6 restrições");
@@ -995,9 +993,8 @@ try {
   await s.fill("#rg-q", "Atrasildo"); await s.waitForTimeout(1200);
   ok((await s.$$("#rg-lista .feed li")).length >= 1 && !(await texto(s, "#rg-lista")).includes("Ladrão"), "busca nos registros");
   await s.click("#rg-lista .link-ficha >> nth=0");
-  ok(await esperar(s, "#v-bq-consultar:not([hidden]) #bq-consulta h3:has-text('Atrasildo')"), "clicar no entregador abre a ficha");
-  await s.click("#bq-consulta summary:has-text('Linha do tempo')");
-  ok(await esperar(s, "#bq-consulta .timeline >> text=Restrição: Mal Uso Proposital do Aplicativo"), "ficha mostra a linha do tempo");
+  ok(await esperar(s, "#v-ficha:not([hidden]) #ficha-corpo h3:has-text('Atrasildo')"), "clicar no entregador abre a ficha");
+  ok(await esperar(s, "#ficha-corpo .timeline >> text=Restrição: Mal Uso Proposital do Aplicativo"), "ficha mostra a linha do tempo");
   await s.screenshot({ path: path.join(PRINTS, "c4-ficha.png"), fullPage: true });
   // ativação: cidades vêm da tabela
   await ir(s, "#ativacao/novo");
@@ -1944,16 +1941,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Abra o Calendário direto pelo menu"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Abra a ficha de qualquer lugar"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 62 && hs[0] === "Agora: Calendário no menu" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 63 && hs[0] === "Agora: A página do entregador" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Abra o Calendário direto pelo menu") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Abra a ficha de qualquer lugar") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -2005,7 +2002,7 @@ try {
   ok(await m7.evaluate(() => !CSS.highlights || (CSS.highlights.get("busca-topo")?.size || 0) > 0), "009l: a busca rápida grifa o termo nos resultados");
   await m7.screenshot({ path: path.join(PRINTS, "f4-busca.png") });
   await m7.click("#busca-res button:has-text('Maria Sem Nome') >> nth=0");
-  ok(await esperar(m7, "#v-bq-consultar:not([hidden]) >> text=Maria Sem Nome"), "clicar na ficha abre Consultar entregador");
+  ok(await esperar(m7, "#v-ficha:not([hidden]) >> text=Maria Sem Nome"), "clicar na ficha abre a página do entregador");
   // ID com ficha de outro nome: revisar; monitorador confirma que está certo
   await ir(n7, "#ativacao/novo"); await esperar(n7, "#form");
   // 0.1.0: o formulário não pede mais o nome; o cadastro com nome (de outra origem) é enviado direto pelo banco
@@ -2049,7 +2046,7 @@ try {
   ok(await a8.waitForFunction(() => { const l = [...document.querySelectorAll("#at-avisos .aviso .tag")]; return l.length && l.every((x) => x.textContent === "RESTRIÇÕES"); }, null, { timeout: 8000 }).then(() => true, () => false), "filtro por tipo: só restrições");
   await a8.screenshot({ path: path.join(PRINTS, "h2-tela-avisos.png"), fullPage: true });
   await a8.click("#at-avisos .aviso a[href^='#ficha/']");
-  ok(await esperar(a8, "#v-bq-consultar:not([hidden]) #bq-consulta h3"), "clicar num aviso de restrição abre a ficha do entregador");
+  ok(await esperar(a8, "#v-ficha:not([hidden]) #ficha-corpo h3"), "clicar num aviso de restrição abre a ficha do entregador");
   // cidade sem responsável: o suporte pede, o moderador aprova nas Pendências
   const s8 = await abrir(sup, "#atividades/avisos");
   await esperar(s8, "#av-cidades summary"); await s8.click("#av-cidades summary");
@@ -2066,10 +2063,9 @@ try {
   await ir(s8, "#atividades/avisos"); await s8.reload();
   ok(await esperar(s8, `#at-avisos >> text=agora você é responsável por ${livre}`), "quem pediu é avisado da aprovação");
   // suporte corrige um registro "revisar" pela ficha
-  await ir(s8, "#bloqueios/consultar");
-  await s8.fill("#bq-q-consulta", "rev00008"); await s8.click("#bq-f-consulta button[type=submit]");
-  ok(await esperar(s8, "#bq-consulta button.alerta-revisar"), "o suporte vê o botão revisar no registro marcado");
-  await s8.click("#bq-consulta button.alerta-revisar");
+  await ir(s8, "#ficha/rev00008");
+  ok(await esperar(s8, "#ficha-corpo button.alerta-revisar"), "o suporte vê o botão revisar no registro marcado");
+  await s8.click("#ficha-corpo button.alerta-revisar");
   await esperar(s8, "dialog.janela");
   ok(await s8.isVisible("dialog.janela >> text=Motivo"), "a correção do suporte pede o motivo");
   await s8.keyboard.press("Escape");
@@ -2077,11 +2073,10 @@ try {
     ok(!ta.includes("undefined") && !ts.includes("null") && !ta.includes("null"), "telas da 008b sem textos vazios" + perto(ta, "undefined") + perto(ts, "null") + perto(ta, "null")); }
 
   // 19. 008d · de olho nele, seguir cidade, preferências, resumo do dia, revisar do suporte
-  await ir(s8, "#bloqueios/consultar");
-  await s8.fill("#bq-q-consulta", "mal00001"); await s8.click("#bq-f-consulta button[type=submit]");
-  ok(await esperar(s8, "#bq-consulta button.olho:has-text('Ficar de olho')"), "a ficha tem o botão Ficar de olho");
-  await s8.click("#bq-consulta button.olho");
-  ok(await esperar(s8, "#toast:has-text('Você está de olho')") && await esperar(s8, "#bq-consulta button.olho[aria-pressed=true]"), "Ficar de olho: o botão fica marcado");
+  await ir(s8, "#ficha/mal00001");
+  ok(await esperar(s8, "#ficha-corpo button.olho:has-text('Acompanhar')"), "a ficha tem o botão Acompanhar");
+  await s8.click("#ficha-corpo button.olho");
+  ok(await esperar(s8, "#toast:has-text('Você está de olho')") && await esperar(s8, "#ficha-corpo button.olho[aria-pressed=true]"), "Ficar de olho: o botão fica marcado");
   await s8.screenshot({ path: path.join(PRINTS, "i1-de-olho.png") });
   await ir(s8, "#atividades/avisos"); await s8.reload();
   await esperar(s8, "#av-prefs summary"); await s8.click("#av-prefs summary");
@@ -2770,6 +2765,26 @@ try {
       ok(await esperar(t6, "#atd-mural :text('Aviso do mural e2e')", 10000), "0.3.0: o aviso publicado aparece no mural");
       ok(!(await t6.$("#atd-agora :text('Aviso do mural e2e')")), "0.3.0: e não repete no Acontecendo agora");
       await t6.close();
+      // 0.11.1: Notícias sobre parceiros no Atendimento, 5 e Ver mais; primeiro pedido antes e sem repetir
+      { for (let i = 1; i <= 6; i++) await dq3.query(`insert into parceiros (estabelecimento, cidade, criado_por, criado_por_nome, criado_em) select 'Loja Notícia ' || $1::int, 'TOBIAS BARRETO - SE', user_id, nome, now() - make_interval(mins => $1::int) from membros where email = 'suporte@x.com'`, [i]);
+        await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
+        const n = await abrir(sup, "#atendimento", { atendimento: true });
+        ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
+        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
+        const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
+        ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
+        const pp = cinco.map((x) => /Primeiro pedido/.test(x));
+        ok(!pp.includes(false) || !pp.slice(pp.indexOf(false)).includes(true), "0.11.1: os primeiros pedidos vêm antes dos parceiros novos");
+        await n.click("#atd-noticias button:has-text('Ver mais')"); const todas = await linhas();
+        ok(todas.length > 5 && todas.filter((x) => x.startsWith("Loja Notícia 6")).length === 1, "0.11.1: Ver mais mostra todas, sem repetir a loja do primeiro pedido (" + todas.length + ")");
+        ok(await n.isVisible("#atd-noticias button:text-is('Ver menos')"), "0.11.1: e vira Ver menos");
+        await esperar(n, "#atd-semana .wk-d.hoje");
+        ok(await n.$$eval("#atd-semana .wk-d", (l) => { const h = l.find((x) => x.classList.contains("hoje")).getBoundingClientRect(); return l.every((x) => { const r = x.getBoundingClientRect(); return Math.abs(r.top - h.top) < 1 && Math.abs(r.height - h.height) < 1; }); }), "0.11.1: em A semana, o dia de hoje tem a altura dos outros");
+        await n.screenshot({ path: path.join(AQUI, "prints", "p6-atendimento-noticias.png"), fullPage: true });
+        await n.setViewportSize({ width: 360, height: 800 });
+        ok(await n.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "0.11.1: em 360 px o Atendimento não rola para o lado");
+        await n.close(); await dq3.query("delete from parceiros where estabelecimento like 'Loja Notícia %'"); }
       // 0.5.0 (spec do Calendário, item 10): "A semana em [cidade]" na tela do suporte
       { await dq3.query(`insert into planejamentos_dia (cidade, dia, atencao_de, atencao_ate, convocacao, por_nome, observacao) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 18, 21, true, 'Responsável Teste', 'Chuva forte no fim da tarde') on conflict (cidade, dia) do update set atencao_de = 18, atencao_ate = 21, convocacao = true`);
         await dq3.query(`insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, valor, forma) values ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500a', 'Combinado Com Valor', 'noite', 18, 21, 17.5, 'turno'), ('LAGARTO - SE', (now() at time zone 'America/Sao_Paulo')::date + 1, 'comb500b', 'Combinado Sem Valor', 'noite', 18, 21, null, null) on conflict do nothing`);
@@ -3071,6 +3086,113 @@ try {
   { const css = fs.readFileSync(path.join(RAIZ, "estilo.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     let d = 0, min = 0; for (const ch of css) { if (ch === "{") d++; else if (ch === "}") { d--; min = Math.min(min, d); } }
     ok(d === 0 && min === 0, `009y1: estilo.css com as chaves fechadas (sobra ${d})`); }
+  // 0.11.0 (spec parte E): a página do entregador, com dados fictícios completos numa cidade só dela
+  { const df = new pg.Client({ connectionString: DB }); await df.connect();
+    const CID = "PENEDO - AL", ID = "ficha1100", q = (s, v) => df.query(s, v);
+    const hj = (await q("select public.hoje_brasilia()::text d")).rows[0].d;
+    const D = (k) => { const x = new Date(hj + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };
+    await q("insert into cidades (nome, responsavel_email) values ($1, $2) on conflict (nome) do update set responsavel_email = $2", [CID, monitor.email]);
+    await q("insert into entregadores (id_app, nome, cidade) values ($1, 'Rafaela Exemplo Santos', $2) on conflict do nothing", [ID, CID]);
+    for (let k = 1; k <= 40; k++) {
+      await q("insert into pedidos_dia (dia, cidade, pedidos, cancelados) values ($1, $2, 90, 2) on conflict do nothing", [D(k), CID]);
+      for (const [h, n, a] of [[11, 8, 1], [12, 14, 2.4], [18, 20, 1.2], [19, 26, 2.8], [20, 22, 1.3]])
+        await q("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, n_associar, soma_associar) values ($1, $2, $3, $4::int, $4::int, $4::int * $5::numeric) on conflict do nothing", [D(k), h, CID, n, a]);
+      await q(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
+        values ($1, $2, 'outros1100', 'outros1100', 'Outros Entregadores', 80, 8, 1, 80, 1840) on conflict do nothing`, [D(k), CID]);
+      if (k > 26 || k % 6 === 5) continue;
+      const n = 8 + (k * 5) % 7, at = k <= 7 ? (k % 2 ? 4 : 2) : k % 4 === 0 ? 1 : 0;
+      await q(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, chegada, tela, n_total, soma_total)
+        values ($1, $2, $3, $3, 'Rafaela Exemplo Santos', $4::int, $5::int, $5::int, $6, $7, $4::int, $4::int * 27) on conflict do nothing`, [D(k), CID, ID, n, at, Math.ceil(at / 2), Math.floor(at / 2)]);
+      for (const [h, p] of [[18, Math.ceil(n / 2)], [20, Math.floor(n / 2)]])
+        await q("insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso) values ($1, $2, $3, $4, $4, 'Rafaela Exemplo Santos', $5, 0) on conflict do nothing", [D(k), CID, h, ID, p]);
+      for (const [l, p] of [["Pizzaria Modelo", Math.ceil(n / 2)], ["Lanchonete Exemplo", Math.floor(n / 2)]])
+        await q("insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values ($1, $2, $3, $4, $5::int, 0, $5::int, $5::int * 26) on conflict do nothing", [D(k), CID, ID, l, p]);
+    }
+    // ontem combinou para as 11h às 14h e não rodou nesse horário
+    await q("insert into planejamento_combinados (cidade, dia, id_app, nome, turno, de, ate, por_nome) values ($1, $2, $3, 'Rafaela Exemplo Santos', 'manha', 11, 14, 'Monitor Um')", [CID, D(1), ID]);
+    // só nas entregas do Tableau, sem ficha
+    await q("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total) values ($1, $2, 'sotab1100', 'sotab1100', 'Só no Tableau', 6, 0, 0, 6, 120) on conflict do nothing", [D(2), CID]);
+    const sf = await abrir(sup, "#inicio"), mf = await abrir(monitor, "#ficha/" + ID), C = "#ficha-corpo";
+    ok(await esperar(mf, `#v-ficha:not([hidden]) ${C} .fic-topo h3:has-text('Rafaela Exemplo Santos')`) && await mf.evaluate(() => location.hash) === "#ficha/" + ID, "0.11.0: #ficha/<id> abre a página do entregador e o endereço fica");
+    ok(await mf.getAttribute("nav.modulos a[data-grupo=entregadores]", "aria-current") === "page" && await mf.isHidden("nav.tabs"), "0.11.0: Entregadores fica marcado no menu, sem as abas de Restrições");
+    ok(await esperar(mf, `${C} .fic-ent .tl-nums`), "0.11.0: o bloco Entregas chega");
+    { const at = await texto(mf, `${C} .fic-atencao`);
+      ok(/Sugerido para restrição preventiva: \d+% das entregas atrasadas por culpa dele/.test(at) && /por chegar tarde na loja/.test(at) && /em tela/.test(at), "0.11.0: mais de 20% de atraso por culpa dele sugere a preventiva, com a etapa: " + at);
+      ok(/Não cumpriu o combinado de/.test(at) && /rodou fora do horário/.test(at), "0.11.0: o combinado não cumprido aparece em Precisa de atenção");
+      const en = await texto(mf, `${C} .fic-ent`);
+      ok(/cidade: [\d,]+%/.test(en) && /30 dias antes/.test(en) === false && /que mais tira/.test(en) && /Pizzaria Modelo/.test(en), "0.11.0: SLA dele e da cidade, posição no impacto e as lojas: " + en.slice(0, 260));
+      ok(/A cidade precisa e ele quase nunca está: 12h e 19h/.test(en) && (await mf.$$(`${C} .fic-ent .fic-col.ruim`)).length >= 3, "0.11.0: as horas em que a cidade precisa e ele não está ficam em vermelho");
+      ok(/Dias de mais atrasos/.test(en), "0.11.0: os dias de mais atrasos aparecem"); }
+    await mf.click(`${C} .fic-ent .seg button:text-is('7 dias')`);
+    ok(await mf.waitForFunction(() => document.querySelectorAll("#ficha-corpo .fic-ent .fic-graf")[0]?.children.length === 7, null, { timeout: 8000 }).then(() => true, () => false) && /7 dias antes/.test(await texto(mf, `${C} .fic-ent`)), "0.11.0: 7 dias mostra uma coluna por dia e o período anterior");
+    await mf.click(`${C} .fic-ent .seg button:text-is('30 dias')`);
+    // combinar, ajustar e tirar sem sair da ficha
+    await mf.click(`${C} .fic-topo button:text-is('Combinar horário')`);
+    await mf.click("dialog[open] .chip:has-text('Tarde')"); await mf.fill("dialog[open] label:has-text('Valor combinado') input", "60,00");
+    await mf.click("dialog[open] button:text-is('Confirmar combinado')");
+    ok(await esperar(mf, `${C} .fic-plan li:has-text('14h às 18h')`) && (await texto(mf, `${C} .fic-plan`)).replace(/\s/g, " ").includes("R$ 60,00 por turno") && await mf.isVisible(`${C} .fic-pils >> text=Combinado`), "0.11.0: Combinar horário grava, com o valor para quem planeja: " + await texto(mf, `${C} .fic-plan`));
+    await mf.click(`${C} .fic-plan button:text-is('Ajustar')`);
+    await mf.selectOption("dialog[open] label:has-text('Até') select", "20"); await mf.click("dialog[open] button:text-is('Salvar o horário')");
+    ok(await esperar(mf, `${C} .fic-plan li:has-text('14h às 20h')`), "0.11.0: Ajustar muda o horário do combinado");
+    // contato
+    await mf.click(`${C} .fic-topo button:text-is('Criar contato')`);
+    await mf.click("dialog[open] button:text-is('Criar contato')");
+    ok(await sumir(mf, "dialog[open]", 6000) && (await q("select 1 from atividades where tipo = 'contato_entregador' and campos->>'id_app' = $1 and cidade = $2", [ID, CID])).rows.length === 1, "0.11.0: Criar contato vira tarefa de contato com o entregador");
+    ok(await esperar(mf, `${C} .fic-atencao >> text=contato já criado por`), "0.11.0: com contato aberto, a ficha avisa em vez de criar outro");
+    await sumir(mf, "#toast", 8000); await mf.screenshot({ path: path.join(PRINTS, "q1-ficha-computador.png"), fullPage: true });
+    // preventiva (qualquer papel): o suporte registra pela ficha
+    await sf.fill("#q-topo", "Rafaela Exemplo"); await sf.click("#busca-res button:has-text('Rafaela Exemplo Santos')");
+    ok(await esperar(sf, `${C} .fic-topo h3:has-text('Rafaela Exemplo Santos')`), "0.11.0: a busca do topo abre a ficha");
+    ok(!(await sf.isVisible(`${C} button:text-is('Combinar horário')`)) && !(await texto(sf, `${C} .fic-plan`)).includes("R$"), "0.11.0: o suporte vê os combinados sem valor e sem botões de planejar");
+    await sf.click(`${C} .fic-atencao button:text-is('Restrição preventiva')`);
+    ok(await esperar(sf, "dialog[open] >> text=A tratativa vai para"), "0.11.0: a janela da preventiva diz para quem vai a tratativa");
+    await sf.click("dialog[open] button:text-is('Registrar restrição preventiva')");
+    ok(await esperar(sf, "#toast:has-text('Restrição preventiva registrada')"), "0.11.0: a preventiva é registrada pela ficha");
+    await sf.click("dialog[open] .fechar").catch(() => {});
+    ok(await esperar(sf, `${C} .fic-pils .pill.bad:has-text('preventiva')`) && await esperar(sf, `${C} .fic-atencao >> text=Tratativa pendente com`) && await sf.isVisible(`${C} .fic-topo button:text-is('Gerar mensagem')`)
+      && !(await sf.isVisible(`${C} .fic-topo button:text-is('Restrição preventiva')`)), "0.11.0: com a restrição, o topo mostra a situação e Gerar mensagem, e a tratativa entra em Precisa de atenção");
+    // restrições em linhas: Detalhes abre como no Histórico
+    await sf.click(`${C} .fic-rest button:text-is('Detalhes')`);
+    ok(await esperar(sf, `${C} .fic-det h4:has-text('O que aconteceu')`) && !(await sf.$(`${C} table`)), "0.11.0: Detalhes abre o registro como no Histórico, e a tabela larga saiu");
+    // comentário e linha do tempo com filtros
+    await sf.fill(`${C} .fic-com textarea`, "Prefere rodar à noite."); await sf.click(`${C} .fic-com button:text-is('Adicionar comentário')`);
+    ok(await esperar(sf, `${C} .comentarios >> text=Prefere rodar à noite.`), "0.11.0: comentar pela ficha");
+    await sf.click(`${C} .hoje-fil:text-is('Planejamento')`);
+    { const l = await texto(sf, `${C} .fic-tempo .timeline`); ok(/Combinado para/.test(l) && !/Restrição:/.test(l), "0.11.0: a linha do tempo filtra só o planejamento: " + l.slice(0, 120)); }
+    await sf.click(`${C} .hoje-fil:text-is('Restrições')`);
+    ok(/Restrição: /.test(await texto(sf, `${C} .fic-tempo .timeline`)), "0.11.0: e só as restrições");
+    ok(/Monitor Um/.test(await texto(sf, `${C} .fic-quem`)), "0.11.0: a coluna do lado diz quem é o responsável pela cidade");
+    { const t = await texto(sf, C); ok(!/null|undefined|NaN/.test(t), "0.11.0: ficha sem textos vazios" + perto(t, "null") + perto(t, "undefined") + perto(t, "NaN")); }
+    // só no Tableau, sem registro, busca por nome com vários, link antigo
+    await ir(sf, "#ficha/sotab1100");
+    ok(await esperar(sf, `${C} .fic-topo h3:has-text('Só no Tableau')`) && await sf.isVisible(`${C} button:text-is('Cadastrar este entregador')`) && await esperar(sf, `${C} .fic-ent .tl-nums`), "0.11.0: quem só aparece nas entregas também tem página, com Cadastrar este entregador");
+    await q("insert into entregadores (id_app, nome, cidade) values ('semtab1100', 'Sem Entregas Ainda', $1) on conflict do nothing", [CID]);
+    await ir(sf, "#ficha/semtab1100");
+    ok(await esperar(sf, `${C} .fic-ent >> text=Ainda sem entregas nos dados`), "0.11.0: sem dados do Tableau, Entregas vira uma linha");
+    await ir(sf, "#bloqueios/consultar");
+    ok(await esperar(sf, `${C} >> text=Busque um entregador`) && await sf.evaluate(() => location.hash) === "#ficha", "0.11.0: a antiga Consultar entregador leva para a página da ficha");
+    await sf.click(`${C} button:text-is('Buscar entregador')`);
+    ok(await esperar(sf, "dialog.paleta[open]"), "0.11.0: sem entregador, o botão abre a busca (Ctrl+K)");
+    await sf.keyboard.press("Escape");
+    // celular: uma coluna, na ordem da spec, sem rolar para o lado
+    await mf.close(); const cf = await abrir(monitor, "#ficha/" + ID);
+    await cf.setViewportSize({ width: 390, height: 844 }); await esperar(cf, `${C} .fic-ent .tl-nums`);
+    for (const w of [390, 320]) { await cf.setViewportSize({ width: w, height: 844 }); await cf.waitForTimeout(150);
+      ok(await cf.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `0.11.0: a ficha não rola para o lado a ${w} px`); }
+    await cf.setViewportSize({ width: 390, height: 844 });
+    { const ys = await cf.evaluate(() => ["topo", "atencao", "ent", "rest", "com", "plan", "cad", "tempo", "quem"].map((k) => Math.round(document.querySelector("#ficha-corpo .fic-" + k).getBoundingClientRect().top)));
+      ok(ys.every((y, i) => !i || y > ys[i - 1]), "0.11.0: no celular, topo, precisa de atenção, entregas, restrições, comentários e o resto: " + ys); }
+    await cf.screenshot({ path: path.join(PRINTS, "q2-ficha-celular.png"), fullPage: true });
+    // contraste e axe na ficha cheia, no claro e no escuro
+    await cf.setViewportSize({ width: 1200, height: 900 });
+    for (const tema of ["light", "dark"]) {
+      await cf.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await cf.waitForTimeout(300);
+      if (!(await cf.evaluate(() => !!window.axe))) await cf.evaluate(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "node_modules/axe-core/axe.min.js"), "utf8"));
+      const ax = await cf.evaluate(async () => (await window.axe.run(document.querySelector("#v-ficha"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } })).violations.filter((x) => ["serious", "critical"].includes(x.impact)).map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((z) => z.target).join(", ")}`));
+      ok(!ax.length, `0.11.0: axe na ficha (${tema})` + (ax.length ? ": " + ax.join(" | ") : ""));
+      if (tema === "dark") await cf.screenshot({ path: path.join(PRINTS, "q3-ficha-escuro.png"), fullPage: true });
+    }
+    await cf.close(); await sf.close(); await df.end(); }
 } finally {
   await b.close(); site.close(); await api.fechar();
 }
