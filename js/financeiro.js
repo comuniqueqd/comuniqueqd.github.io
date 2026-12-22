@@ -335,18 +335,26 @@
         } }, "Excluir") : null)))));
   }
 
+  // 0.11.3 (pedido do usuário): a tela Acordos é uma aba de Parceiros (js/parceiros.js)
+  App.acordos = {
+    async carregar() {
+      try {
+        if (!G.cidades) G.cidades = (await rpc("tarifas_bairros")).cidades.map((c) => c.nome);
+        G.acordos = await rpc("listar_acordos", { p_situacao: $("#fi-ac-filtro").value || null }); G.erro = null;
+      } catch (e) { G.erro = msgErro(e); throw e; }
+    },
+    render: renderAcordos,
+  };
   App.modulo({
     id: "financeiro", nome: "Financeiro",
     abas: [
       { id: "adicional", nome: "Registrar adicional", secao: "v-fi-adicional" },
-      { id: "acordos", nome: "Acordos", secao: "v-fi-acordos", contador: "c-fin-acordos", alerta: true },
       { id: "lancamentos", nome: "Lançamentos", secao: "v-fi-lancamentos", contador: "c-fin-pend", alerta: true },  // 009k: com os pendentes no topo
     ],
     async carregar(aba) {
       try {
         if (!G.cidades) G.cidades = (await rpc("tarifas_bairros")).cidades.map((c) => c.nome);
         if (aba === "adicional") G.meus = (await rpc("listar_lancamentos", { p_meus: true, p_dias: 7, p_limite: 8 })).itens;
-        else if (aba === "acordos") G.acordos = await rpc("listar_acordos", { p_situacao: $("#fi-ac-filtro").value || null });
         else {
           const dias = Number($("#fi-l-dias").value), cidade = $("#fi-l-cidade").value || null;
           const [l, r, p] = await Promise.all([
@@ -358,11 +366,10 @@
         G.erro = null;
       } catch (e) { G.erro = msgErro(e); throw e; }
     },
-    render: (aba) => (aba === "acordos" ? renderAcordos() : aba === "lancamentos" ? (renderPendentes(), renderLancamentos()) : renderAdicional()),
+    render: (aba) => (aba === "lancamentos" ? (renderPendentes(), renderLancamentos()) : renderAdicional()),
     contadores() {
       const n = S.resumo?.financeiro_pendentes || 0;
-      App.contador("c-fin", n + (S.resumo?.acordos_vencidos?.length || 0)); App.contador("c-fin-pend", n);
-      App.contador("c-fin-acordos", S.resumo?.acordos_vencidos?.length || 0);
+      App.contador("c-fin", n); App.contador("c-fin-pend", n);
     },
   });
 })();
