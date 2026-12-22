@@ -991,7 +991,7 @@
     const dias = todos.slice(0, 7), prox = todos.slice(7, 14);
     if (!dias.length) return null;
     const marcas = (x) => App.monitoramento?.marcasDia ? App.monitoramento.marcasDia(x).filter(([k]) => k !== "tarefa") : [];
-    const abrir = (dia) => App.monitoramento?.abrirCalendario ? App.monitoramento.abrirCalendario(H.cidade, dia) : (location.hash = "#monitoramento/calendario");
+    const abrir = (dia) => App.monitoramento?.abrirCalendario ? App.monitoramento.abrirCalendario(H.cidade, dia) : (location.hash = "#calendario/mes");
     const nomeDia = (x) => { const t = new Date(x.dia + "T12:00:00"); return `${DIAS_H[t.getDay()].slice(0, 3)} ${App.u.dia(x.dia).slice(0, 5)}`; };
     const maiusc = (s) => s.replace(/^./, (c) => c.toUpperCase());
     const porque = (x) => { const mk = marcas(x).filter(([k]) => k !== "alerta").map(([, t]) => t);
@@ -1061,7 +1061,7 @@
       el("span", {}, el("small", { text: "meta" }), el("b", { text: b })));
     const ir = (t, fn) => el("button", { type: "button", class: "btn link small mm-ir", onclick: fn }, t + " ›");
     const cards = [], passos = [];
-    const calVeio = () => App.veio({ hash: "#monitoramento/calendario", de: "Meta do mês · entregas em até 30 min", numero: `${n1h(m.sla)}%`, sub: `meta ${n1h(m.meta_tempo)}% · ${mes}`,
+    const calVeio = () => App.veio({ hash: "#calendario/mes", de: "Meta do mês · entregas em até 30 min", numero: `${n1h(m.sla)}%`, sub: `meta ${n1h(m.meta_tempo)}% · ${mes}`,
       porque: piores.map((d) => [App.u.dia(d.dia).slice(0, 5), `${n1h(d.sla)}%`, Number(d.sla) < m.meta_tempo]),
       rel: [{ txt: "Maiores motivos dos atrasos no mês", btn: "Ver os motivos", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", de: m.de, ate: m.ate }) }],
       antes: () => App.monitoramento?.abrirCalendario(cid, null, { mes: m.ate, piores: piores.map((d) => d.dia) }) });

@@ -70,7 +70,7 @@
       bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Ficha do entregador", "#ficha"] : null,
       ["Histórico da ativação", "#ativacao/historico"], bloq ? ["Histórico de restrições", "#bloqueios/historico"] : null,
       ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#financeiro/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
-      ["Avisos", "#avisos/para-mim"], ["Análises", "#analises/simples"], ["Início", "#inicio"],
+      bloq ? ["Calendário", "#calendario/mes"] : null, ["Avisos", "#avisos/para-mim"], ["Análises", "#analises/simples"], ["Início", "#inicio"],
       ["Pedir ajuda", () => App.agora?.pedirAjuda()], ["Trocar tema claro/escuro", () => App.trocarTema?.()],
     ].filter(Boolean).map(([nome, alvo]) => ({ nome, tipo: "Ação", ir: typeof alvo === "string" ? () => { location.hash = alvo; } : alvo }));
   }
@@ -135,6 +135,9 @@
       ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo. Dedicar entregador continua no topo."],
       ["Filtre a linha do tempo", "Restrições, cadastro e planejamento juntos, com um filtro para cada um. Do lado, os comentários e quem responde pela cidade."],
     ] },
+    { versao: "0.10.1e", tema: "Calendário no menu", itens: [
+      ["Abra o Calendário direto pelo menu", "O Calendário saiu das abas do Monitoramento e virou um item próprio, logo abaixo dele. No celular, fica em Mais. Os links e avisos antigos continuam abrindo o dia certo.", 'nav.modulos a[data-mod="calendario"]'],
+    ] },
     { versao: "0.10.1", tema: "Entregador dedicado", itens: [
       ["Dedique um entregador", "Na ficha do entregador, Dedicar entregador guarda os dias, os horários e o valor semanal de um combinado fixo, até alguém encerrar.", "nav.modulos a[data-grupo=\"entregadores\"]"],
       ["Dedicados nos calendários", "Os dias de risco da tela inicial, A semana do Atendimento e o Calendário mostram quem é dedicado e em que horário, sem precisar planejar."],
@@ -148,12 +151,12 @@
       ["Da busca para a ativação", "A busca do topo sem resultado e a ficha do entregador oferecem Enviar cadastro para aprovação."],
     ] },
     { versao: "0.9.2", tema: "Previsão e o que aconteceu", itens: [
-      ["Compare a previsão com o dia", "No Calendário, abra um dia que já passou: o quadro Previsão × o que aconteceu mostra pedidos, atrasos, entregadores e tempo até associar previstos ao lado do que aconteceu, com o turno que mais fugiu da previsão.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Compare a previsão com o dia", "No Calendário, abra um dia que já passou: o quadro Previsão × o que aconteceu mostra pedidos, atrasos, entregadores e tempo até associar previstos ao lado do que aconteceu, com o turno que mais fugiu da previsão.", 'nav.modulos a[data-mod="calendario"]'],
       ["Os avisos com todas as horas", "Nos gráficos de convocação e atenção do Como foi o planejamento, aparecem todas as horas do dia; as horas do aviso ficam em destaque."],
       ["Quadros de planejar em linhas", "Ativos, Bons para combinar, Começaram a rodar e Tarefas agendadas mostram cada entregador numa linha com um resumo em cima. Combinar abre os turnos ou Escolher horário, com das e às."],
     ] },
     { versao: "0.9.0", tema: "Como foi o planejamento", itens: [
-      ["Veja se os combinados rodaram", "No Calendário, abra um dia que já passou: o quadro Como foi o planejamento mostra cada entregador combinado, as horas em que fez entregas e se rodou no horário, só uma parte, fora do horário ou não rodou.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Veja se os combinados rodaram", "No Calendário, abra um dia que já passou: o quadro Como foi o planejamento mostra cada entregador combinado, as horas em que fez entregas e se rodou no horário, só uma parte, fora do horário ou não rodou.", 'nav.modulos a[data-mod="calendario"]'],
       ["A semana inteira de uma vez", "No botão da semana do Calendário, o mesmo quadro junta os dias que já passaram, com quantos combinados rodaram e quantas horas combinadas tiveram entrega. Copiar resumo leva tudo para a reunião."],
       ["Cadastros na medida certa", "No quadro Entregadores novos de um dia que vem, quando faltam entregadores aparecem três passos: cobrir as horas de mais movimento, chamar de volta quem parou de entregar e quantos cadastros pedir nas próximas 2 semanas, com a conta explicada. Criar tarefa já leva o número."],
     ] },
@@ -169,7 +172,7 @@
       ["Entregadores novos mais claros", "Com o tempo até associar abaixo de 1,5 min, o quadro diz que dá para melhorar, e não que falta gente. O número de aprovações fica como referência."],
     ] },
     { versao: "0.7.0", tema: "A semana planejada", itens: [
-      ["Planeje a semana inteira", "No Calendário, clique em Semana ao lado de cada linha do mês: os mesmos quadros do dia com os números da semana, o mapa de 7 dias por hora, a observação da semana e Salvar a semana.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Planeje a semana inteira", "No Calendário, clique em Semana ao lado de cada linha do mês: os mesmos quadros do dia com os números da semana, o mapa de 7 dias por hora, a observação da semana e Salvar a semana.", 'nav.modulos a[data-mod="calendario"]'],
       ["Gere os avisos pelo horário", "Clique num horário do mapa (ou num dos piores horários) e escolha Gerar aviso de convocação ou Pedir atenção na cidade. Dá para marcar vários no mesmo dia, e Marcar os piores horários da semana faz tudo de uma vez."],
       ["Repita o que funciona", "Os avisos podem se repetir nas próximas 2, 4 ou 8 semanas, ou até você tirar. Dá para tirar só de uma semana ou parar de repetir."],
       ["Cite qualquer quadro", "Todos os quadros têm Citar no planejamento, inclusive O que já temos. O que foi citado em qualquer dia aparece em Trabalhado nesta semana, também para o suporte."],
@@ -180,7 +183,7 @@
       ["Planejamento com os quadros alinhados", "No Calendário, os quadros para planejar o dia ficam da mesma altura e o título do Planejamento do dia voltou ao padrão das outras telas."],
     ] },
     { versao: "0.5.0", tema: "Calendário que planeja", itens: [
-      ["Planeje o dia pelo Calendário", "No Monitoramento, abra um dia no Calendário: veja a previsão, os entregadores para chamar e monte o planejamento com horário de atenção, convocação e combinados. Gerar planejamento abre direto o dia de atenção que vem pela frente.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Planeje o dia pelo Calendário", "Abra um dia no Calendário: veja a previsão, os entregadores para chamar e monte o planejamento com horário de atenção, convocação e combinados. Gerar planejamento abre direto o dia de atenção que vem pela frente.", 'nav.modulos a[data-mod="calendario"]'],
       ["Receba o aviso do dia de risco", "Em dia de risco sem planejamento, o responsável pela cidade recebe um aviso com o horário de mais problema. A convocação e o horário de atenção viram avisos gerais na hora certa."],
       ["Registre o adicional combinado", "No dia seguinte ao combinado, a Minha fila lembra de registrar o adicional, com Feito e Não foi preciso."],
       ["Veja a semana da cidade no Atendimento", "O suporte vê A semana em [cidade], com o nível de cada dia e o que foi planejado, e quadros mais finos para o ID, os Avisos gerais e o Valor do bairro."],
@@ -244,7 +247,7 @@
       ["Deixe a tratativa se resolver sozinha", "Quando a restrição termina, a tratativa pendente dela é concluída sozinha; encerramento de parceria continua esperando alguém."],
     ] },
     { versao: "009z24", tema: "Metas no calendário", itens: [
-      ["Veja os dias fora da meta do mês", "No Calendário do Monitoramento, cada dia ganha um ponto a mais quando fica abaixo da meta de entregas em até 30 min e outro quando os cancelamentos passam da meta.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Veja os dias fora da meta do mês", "No Calendário, cada dia ganha um ponto a mais quando fica abaixo da meta de entregas em até 30 min e outro quando os cancelamentos passam da meta.", 'nav.modulos a[data-mod="calendario"]'],
       ["Entenda o dia pelos ícones", "Os dias mostram um ícone para cada coisa que deu ponto (chuva, tempo de entrega, cancelamentos, meta) e um alerta nos dias críticos ou extremos; a cor continua dizendo o nível."],
       ["Veja os feriados no calendário", "Feriados nacionais, do estado e da cidade somam 1 ponto no dia; o detalhe avisa quando a comparação foi com um feriado. Monitorador e moderador cadastram os feriados da cidade no fim do Calendário."],
       ["Olhe todas as cidades juntas", "O seletor de cidade do Calendário tem Todas as cidades, com as cidades da Regras de equipe somadas."],

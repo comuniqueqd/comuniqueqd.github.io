@@ -385,6 +385,8 @@
                      "bloqueios/pedidos": "monitoramento/atrasados", "monitoramento/pedidos": "monitoramento/atrasados",
                      // 009z18: Sem chamar virou a aba Parceiros do Monitoramento
                      "monitoramento/sem-chamar": "monitoramento/parceiros",
+                     // 0.10.1e: o Calendário virou item próprio do menu
+                     "monitoramento/calendario": "calendario/mes",
                      // 009z13b: Ativações entrou em Parceiros ativos; Sem chamar foi para o Monitoramento
                      "parceiros/cidades": "parceiros/lista", "parceiros/sem-chamar": "monitoramento/parceiros",
                      // 0.4.0: o Novo cadastro entrou em Cadastros (com os Pendentes embaixo); a Nova restrição e o
@@ -477,11 +479,13 @@
     // 0.11.0: #ficha/<ID ou nome> é uma página própria (o endereço fica); a antiga Consultar entregador leva para ela
     if (m === "bloqueios" && a === "consultar") { m = "ficha"; a = ""; history.replaceState(null, "", "#ficha"); }
     if (m === "ficha") { let q = a || ""; try { q = decodeURIComponent(q); } catch { /* endereço escrito à mão */ } App.ficha?.escolher(q); }
-    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>)
+    // 0.5.0: o aviso do calendário abre o dia da cidade (#monitoramento/calendario/<cidade>/<dia>, o link que o banco grava;
+    // 0.10.1e: vale também #calendario/mes/<cidade>/<dia>)
     const resto = location.hash.split("/");
-    if (m === "monitoramento" && a === "calendario" && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
+    if (((m === "monitoramento" && a === "calendario") || (m === "calendario" && a === "mes")) && resto.length >= 4 && App.monitoramento?.abrirCalendario) {
       App.monitoramento.abrirCalendario(decodeURIComponent(resto[2]), decodeURIComponent(resto[3]));
-      history.replaceState(null, "", "#monitoramento/calendario");
+      history.replaceState(null, "", "#calendario/mes");
+      m = "calendario"; a = "mes";
     }
     // 008c: telas que foram juntadas a outras continuam abrindo (links antigos, favoritos)
     const ap = APELIDOS[`${m}/${a}`] ?? (a ? null : APELIDOS[m]);

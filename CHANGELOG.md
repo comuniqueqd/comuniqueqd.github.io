@@ -14,6 +14,16 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - Entregador que só aparece nas entregas do Tableau também tem página, com "Cadastrar este entregador".
 - Teste: `npm run test:ficha011` e o bloco 0.11.0 do e2e (prints `q1`, `q2` e `q3-ficha-*.png`).
 
+## 0.10.1e (22/12/2026)
+
+- O **Calendário** saiu das abas do Monitoramento e virou um item próprio do menu, logo abaixo dele (`#calendario/mes`; no celular, em Mais; também no Ctrl+K). Quem pode abrir continua igual: qualquer papel nas restrições.
+- Os links antigos continuam: `#monitoramento/calendario` e o dos avisos já gravados, `#monitoramento/calendario/<cidade>/<dia>`, abrem o Calendário na cidade e no dia certos. Sem mudança no banco.
+
+## 0.10.1d (silenciosa, 22/12/2026)
+
+- Calendário, Para planejar o dia/a semana: os quadros da mesma linha terminam juntos. O mais baixo mostra mais entregadores até a altura do vizinho, sem espaço em branco; "Ver todos" continua para o resto.
+- Previsão × o que aconteceu: "como previsto" para entregadores só até 10% de diferença (no máximo 2; com menos de 10 previstos, só o número igual). Antes aceitava sempre até 2, e 2 de 4 previstos saía como "como previsto"; agora diz "faltaram 2".
+
 ## 0.10.1c (silenciosa, 22/12/2026)
 
 `supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro) e `supabase/v0.10.1c2-feita-por-alguem.sql` (uma coluna e uma função novas). Os dois podem rodar de novo.
