@@ -69,7 +69,7 @@
       ["Nova tarefa", "#atividades/nova"], ["Minha fila", "#atividades/pendencias"], ["Cadastros pendentes", "#ativacao/pendentes"],
       bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Ficha do entregador", "#ficha"] : null,
       ["Histórico da ativação", "#ativacao/historico"], bloq ? ["Histórico de restrições", "#bloqueios/historico"] : null,
-      ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#financeiro/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
+      ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#parceiros/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
       bloq ? ["Calendário", "#calendario/mes"] : null, ["Avisos", "#avisos/para-mim"], ["Análises", "#analises/simples"], ["Início", "#inicio"],
       ["Pedir ajuda", () => App.agora?.pedirAjuda()], ["Trocar tema claro/escuro", () => App.trocarTema?.()],
     ].filter(Boolean).map(([nome, alvo]) => ({ nome, tipo: "Ação", ir: typeof alvo === "string" ? () => { location.hash = alvo; } : alvo }));
@@ -133,6 +133,13 @@
       ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
       ["Escolha um horário", "Clique num quadrado do mapa, como sábado 19h, e De onde vem mostra só aquele horário."],
       ["Vá direto resolver", "Cada origem tem um botão para a tela certa, já na cidade: entregadores, parceiros ou tempo até associar."],
+    ] },
+    { versao: "0.11.3", tema: "Monitoramento que mostra o porquê", itens: [
+      ["Veja quem ainda não chamou", "Em Monitoramento › Parceiros, os ativados sem pedido agora são o primeiro grupo. Quem parou ou está chamando menos mostra o motivo: demora para associar e em que horário, pedidos atrasados, cancelados.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Escolha a cidade uma vez", "A cidade vale para Entregadores, Parceiros e Cidade, até você trocar. No topo da Cidade fica a meta, com Mês ou Semana, também na tela inicial."],
+      ["Chame antes de parar", "Em Entregadores, os filtros Rodando menos e Novos. As etiquetas mostram combinado, dedicado, restrição e o que já foi visto ou resolvido hoje."],
+      ["Planeje a partir do mapa", "Na Cidade, o horário escolhido diz se já tem aviso planejado e se o último ajudou. Abaixo, os horários com mais falta de entregador, as rotas grandes e de quem a cidade depende."],
+      ["Encontre os Acordos em Parceiros", "A tela de Acordos saiu do Financeiro e virou uma aba de Parceiros.", 'nav.modulos a[data-mod="parceiros"]'],
     ] },
     { versao: "0.11.0", tema: "A página do entregador", itens: [
       ["Abra a ficha de qualquer lugar", "A ficha virou a página do entregador: clique em qualquer nome, ou busque pelo ID ou nome no topo (Ctrl+K). A antiga Consultar entregador leva para ela.", "#q-topo"],
