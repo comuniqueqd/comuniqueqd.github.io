@@ -397,17 +397,17 @@
   function posicionarMenu(btn, pop) {
     const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     const cima = r.bottom + 6 + h > innerHeight && r.top - 6 - h > 0;
-    pop.style.top = `${Math.round(cima ? r.top - 6 - h : r.bottom + 6)}px`;
+    pop.style.top = `${Math.round(cima ? r.top - 6 - h : Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8)))}px`;
     pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8)))}px`;
   }
-  // itens: [texto, função] (ou nulo); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
+  // itens: [texto, função] (ou nulo; "-" = linha que separa); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
   App.menuAcoes = (rotulo, itens) => menuAcoes(rotulo, itens);   // 0.4.0: também na tabela de Tratativas
   function menuAcoes(rotulo, itens, feitoDe) {
     const pop = el("div", { class: "acoes-pop", role: "menu", "aria-label": `Ações: ${rotulo}` });
     const temPop = typeof pop.showPopover === "function";
     const btn = el("button", { type: "button", class: "btn small acoes-btn", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `Ações: ${rotulo}` }, "Ações");
     const fechar = () => { if (temPop) { try { pop.hidePopover(); } catch {} } else { pop.classList.remove("aberto"); btn.setAttribute("aria-expanded", "false"); } };
-    pop.append(...itens.filter(Boolean).map(([t, fn]) => el("button", { type: "button", role: "menuitem", class: "acoes-it", onclick: (e) => { fechar(); fn(e); } }, t)));
+    pop.append(...itens.filter(Boolean).map((it) => it === "-" ? el("hr") : el("button", { type: "button", role: "menuitem", class: "acoes-it", onclick: (e) => { fechar(); it[1](e); } }, it[0])));
     if (feitoDe) pop.append(el("hr"), el("span", { class: "hoje-feito acoes-feito", role: "group", "aria-label": "Marcar" },
       el("button", { type: "button", role: "menuitem", class: "acoes-it", title: "Só tira do dia: não conta como tarefa", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "vi"); } }, "Vi"),
       el("button", { type: "button", role: "menuitem", class: "acoes-it ok", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "resolvido"); } }, "Resolvido")));

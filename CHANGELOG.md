@@ -2,6 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.11.2 (silenciosa, 22/12/2026)
+
+Só front, pedidos do usuário na página do entregador:
+
+- **Topo com um botão só:** Acompanhar e **Ações**. Tudo o que estava solto (mensagem, restrição, preventiva, adicional, contato, combinar, dedicar) entrou no menu, com uma linha separando o que leva para outras telas. O menu aberto não fecha mais quando chegam dados novos.
+- **Quem já tem nome não tem mais "Enviar para aprovação"** em lugar nenhum da página.
+- **Cadastro só enquanto importa:** sem nome, sem primeira entrega ou esperando a análise, a parte mostra a situação e o próximo passo. Nos outros casos ela é só **Financeiro**. Restrição registrada conta como quem já entregou.
+
 ## 0.11.0 (22/12/2026)
 
 `supabase/v0.11.0-ficha-do-entregador.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (parte E), aprovada pelo usuário em 21/12/2026.
