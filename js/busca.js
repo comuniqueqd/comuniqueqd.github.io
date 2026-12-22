@@ -124,10 +124,17 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.11.0";
+  const VERSAO = "0.12.0";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.12.0", tema: "Calendário mais útil", itens: [
+      ["Veja quem volta de restrição", "O dia do Calendário mostra quantos voltam. Abra o dia para ver quem e a que horas, gerar a mensagem ou combinar um horário.", 'nav.modulos a[data-mod="calendario"]'],
+      ["Convoque para as horas sem gente", "No planejamento do dia, Convocar traz as horas com falta e quem costuma rodar nelas. Copie a mensagem, mande no grupo e marque quem aceitou: todos entram nos combinados de uma vez."],
+      ["Confira a chuva por hora", "O dia mostra as horas com chuva prevista, e Marcar atenção nessas horas avisa a equipe."],
+      ["Compare com um dia parecido", "Em cada dia que vem, o dia passado mais parecido e como ele foi, com um botão para abrir."],
+      ["Imprima o resumo da semana", "Abra uma semana no Calendário e clique em Resumo da semana: números, dias de risco, o que foi planejado e a semana seguinte, para copiar ou imprimir."],
+    ] },
     { versao: "0.11.0", tema: "A página do entregador", itens: [
       ["Abra a ficha de qualquer lugar", "A ficha virou a página do entregador: clique em qualquer nome, ou busque pelo ID ou nome no topo (Ctrl+K). A antiga Consultar entregador leva para ela.", "#q-topo"],
       ["Veja o que precisa de atenção", "No começo da ficha, os problemas aparecem numerados, cada um com o botão para resolver: muitas entregas atrasadas, tratativa pendente, combinado não cumprido, parou de entregar e nomes diferentes."],

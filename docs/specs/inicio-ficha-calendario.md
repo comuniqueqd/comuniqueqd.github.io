@@ -347,5 +347,5 @@ A 0.9.2 (Previsão × o que aconteceu, gráfico dos avisos com todas as horas, q
 3. **0.10.1 Tarefas:** D1, D2 e D3.
 4. **0.11.0 Ficha do entregador:** E.
 5. **0.12.0 Calendário que antecipa:** F, em duas partes:
-   - 0.12.0: 1, 2, 3, 5 e 9;
+   - 0.12.0: 1, 2, 3, 5 e 9 (feita em 22/12/2026);
    - 0.12.1: 4, 6, 7 e 8.
