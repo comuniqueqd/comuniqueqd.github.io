@@ -1559,7 +1559,7 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .mon-legenda-tend .frase { flex-basis: 100%; }
 
 /* 009z34 "Tarefas para hoje" (tela inicial do monitoramento) */
-.hoje { margin: var(--s4) 0 var(--s5); }
+section.hoje { margin: var(--s4) 0 var(--s5); }
 .hoje-titulo { margin: 0 0 var(--s2); font-family: var(--font-titulo); }
 .hoje-cidades { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-bottom: var(--s4); }
 .hoje-pil { border: 1px solid var(--line-forte); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -1946,6 +1946,17 @@ nav.tabs a[aria-current="page"] { background: var(--ambar); border-color: var(--
 .atd-lista > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }
 .atd-lista > li:first-child { border-top: 0; }
 .atd-lista > li > div:first-child { min-width: 0; flex: 1 1 220px; }
+/* 0.11.1: Notícias sobre parceiros no Atendimento */
+#atd-noticias h3 { margin-bottom: 2px; }
+.atd-not-sem { margin: 0 0 var(--s2); font-size: 13px; color: var(--muted); }
+.atd-not-lista { list-style: none; margin: 0 0 var(--s2); padding: 0; }
+.atd-not-lista > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s3); align-items: baseline; padding: var(--s2) 0; border-top: 1px solid var(--line); font-size: 14px; }
+.atd-not-lista > li:first-child { border-top: 0; }
+.atd-not-lista > li > b { overflow-wrap: anywhere; }
+.atd-not-det, .atd-not-lista .meta { font-size: 13px; color: var(--muted); }
+.atd-not-lista .meta { white-space: nowrap; }
+.atd-not-det { grid-column: 1 / -1; }
+.atd-not-det b { color: var(--accent); }
 .atd-lista .tag.a { background: var(--warn-soft); color: var(--ink); }
 .atd-lista .tag.r { background: var(--bad-soft); color: var(--bad); }
 #atd-agora:empty { display: none; }

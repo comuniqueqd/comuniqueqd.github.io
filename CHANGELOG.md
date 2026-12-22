@@ -2,6 +2,13 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.11.1 (silenciosa, 22/12/2026)
+
+Sem SQL.
+
+- **Atendimento**: quadro "Notícias sobre parceiros" no fim da coluna da direita, com 5 notícias e "Ver mais". Os primeiros pedidos (14 dias) vêm antes, em verde, e depois os parceiros novos; quem já recebeu o primeiro pedido aparece uma vez só. Sem notícias, o quadro some.
+- **A semana em [cidade]** e **Próximos dias de risco**: o quadradinho de hoje tem a mesma altura e alinhamento dos outros dias (a margem do quadro `.hoje` da tela inicial pegava nele).
+
 ## 0.11.0 (22/12/2026)
 
 `supabase/v0.11.0-ficha-do-entregador.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (parte E), aprovada pelo usuário em 21/12/2026.
