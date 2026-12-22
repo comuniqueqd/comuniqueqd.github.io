@@ -14,6 +14,57 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - A cor e os pontos do dia não mudaram. Também: "nos últimos 4 domingos" (era "nas últimas"), "Dezembro de 2026" e os números do mapa de calor com mais contraste.
 - Teste: `npm run test:calendario012` e o bloco 0.12.0 do e2e (prints `r1` e `r2`).
 
+## 0.11.5 (22/12/2026)
+
+`supabase/v0.11.5-horarios-sem-gente.sql` (refaz `inicio_entregadores` com um campo a mais; pode rodar de novo). Sai com o aviso de versão nova, porque a 0.11.4 saiu no mesmo dia.
+
+- **Quadros da tela inicial sem caixinhas**: os dois números ficam lado a lado, com uma linha fina entre eles (opção 1 da prévia, escolhida pelo usuário). Vale também para a meta na aba Cidade.
+- **Meta do mês** com a mesma largura do quadro de baixo, e Cancelamentos com a frase "últimos 7 dias: X% (subindo)".
+- **Horários sem gente** no lugar de "Horas sem gente": conta os horários do dia que passaram do alvo em 3 dias ou mais dos últimos 7. Antes somava cada hora de cada dia (Tobias Barreto: 38 horas viraram 7 horários). A faixa "Você veio da tela inicial" lista cada horário com os dias e o tempo.
+- Saiu a frase "Poucos dias de dados…" embaixo da meta, no mês e na semana (pedido do usuário).
+- Testes: `npm run test:pedidos` e o bloco 0.11.5 do e2e.
+
+## 0.11.4 (22/12/2026)
+
+`supabase/v0.11.4-todas-as-cidades.sql` (pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 21/12/2026.
+
+- **Todas as cidades** na aba Cidade do Monitoramento: o mapa, os dias, o mês anterior e o tempo até associar somam as cidades da Regras de equipe. A tabela **Por cidade** mostra primeiro as mais longe da meta e abre a cidade; bairros e parceiros dizem de que cidade são.
+- **De onde vem**, logo abaixo de Quando acontece: motivos do atraso, cidades (ou parceiros, com uma cidade só) e etapas do cancelamento ligados por faixas. Escolher uma cidade mostra só o que é dela. No celular, em barras. Os maiores motivos saíram do quadro do mapa e ficam aqui.
+- Escolher um horário no mapa filtra De onde vem; cada origem tem o botão da tela em que se resolve, já na cidade certa; a frase "O que mais subiu" compara com o período anterior (só com diferença de 5 pedidos ou mais).
+- Vindo da tela inicial com "Todas as cidades", a aba Cidade abre em todas, no mesmo período.
+- Sem período escolhido, "Todas as cidades" abre nos últimos 7 dias (30 dias levam cerca de 4 segundos na primeira leitura). Dá para escolher outro período.
+- A escolha "Todas as cidades" vale para as três abas. Os quadros que são de uma cidade só (falta de entregador, rotas grandes, de quem a cidade depende e aviso planejado) aparecem ao escolher a cidade.
+- Nomes do glossário: "Entregador" (antes "Atraso do entregador") e "Demora no aceite" (antes "Demora para associar") nos motivos.
+- Teste: `npm run test:todas` e o bloco 0.11.4 do e2e (print `e9b-mon-todas.png`).
+
+## 0.11.3 (22/12/2026)
+
+`supabase/v0.11.3-tres-abas-do-monitoramento.sql` (só funções novas, de leitura; pode rodar de novo).
+
+- **Monitoramento, as três abas**: a cidade escolhida vale para Entregadores, Parceiros e Cidade.
+- **Parceiros**: "Ativados sem pedido" é o primeiro grupo, com o caminho da ativação até o primeiro pedido; pedidos perdidos na semana; menu Ações em toda linha. No lugar de "bairro com demora para associar", os **motivos** da loja nos 14 dias até o último pedido: demora para associar com os horários, % de atrasados contra a da cidade e cancelados. O bairro só aparece quando a demora se repete nele em 3 dos últimos 7 dias, acima do dobro da média daquele horário no mês e em 30% ou mais dos pedidos. A linha também diz o que aconteceu depois do último contato.
+- **Entregadores**: etiquetas de combinado, dedicado e "Entregador ainda não sabe"; motivo mais comum do atraso; últimos 7 dias contra os 7 anteriores; filtros **Rodando menos** e **Novos**.
+- **Cidade**: meta no topo, aviso planejado e resultado do último aviso no horário escolhido, "Planejar este horário", horários com mais falta de entregador, rotas com 3 pedidos ou mais e de quem a cidade depende.
+- **Meta com Mês ou Semana** na tela inicial e na aba Cidade.
+- **Vi e Resolvido** nas Ações de Entregadores e Parceiros, com a etiqueta de quem já marcou hoje; de cada loja, um atalho para o Tempo de um estabelecimento.
+- **Acordos** saiu do Financeiro e virou aba de Parceiros (`#parceiros/acordos`; o endereço antigo leva para lá). O número de acordos vencidos passou para o menu Parceiros.
+- Testes: `npm run test:pedidos` e o bloco 0.11.3 do e2e (prints `r1` a `r8`).
+
+## 0.11.2 (silenciosa, 22/12/2026)
+
+Só front, pedidos do usuário na página do entregador:
+
+- **Topo com um botão só:** Acompanhar e **Ações**. Tudo o que estava solto (mensagem, restrição, preventiva, adicional, contato, combinar, dedicar) entrou no menu, com uma linha separando o que leva para outras telas. O menu aberto não fecha mais quando chegam dados novos.
+- **Quem já tem nome não tem mais "Enviar para aprovação"** em lugar nenhum da página.
+- **Cadastro só enquanto importa:** sem nome, sem primeira entrega ou esperando a análise, a parte mostra a situação e o próximo passo. Nos outros casos ela é só **Financeiro**. Restrição registrada conta como quem já entregou.
+
+## 0.11.1 (silenciosa, 22/12/2026)
+
+Sem SQL.
+
+- **Atendimento**: quadro "Notícias sobre parceiros" no fim da coluna da direita, com 5 notícias e "Ver mais". Os primeiros pedidos (14 dias) vêm antes, em verde, e depois os parceiros novos; quem já recebeu o primeiro pedido aparece uma vez só. Sem notícias, o quadro some.
+- **A semana em [cidade]** e **Próximos dias de risco**: o quadradinho de hoje tem a mesma altura e alinhamento dos outros dias (a margem do quadro `.hoje` da tela inicial pegava nele).
+
 ## 0.11.0 (22/12/2026)
 
 `supabase/v0.11.0-ficha-do-entregador.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (parte E), aprovada pelo usuário em 21/12/2026.

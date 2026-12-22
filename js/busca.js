@@ -69,7 +69,7 @@
       ["Nova tarefa", "#atividades/nova"], ["Minha fila", "#atividades/pendencias"], ["Cadastros pendentes", "#ativacao/pendentes"],
       bloq ? ["Tratativas", "#bloqueios/tratativas"] : null, bloq ? ["Ficha do entregador", "#ficha"] : null,
       ["Histórico da ativação", "#ativacao/historico"], bloq ? ["Histórico de restrições", "#bloqueios/historico"] : null,
-      ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#financeiro/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
+      ["Lançamentos", "#financeiro/lancamentos"], ["Acordos", "#parceiros/acordos"], ["Mensagens prontas", "#ferramentas/mensagens"],
       bloq ? ["Calendário", "#calendario/mes"] : null, ["Avisos", "#avisos/para-mim"], ["Análises", "#analises/simples"], ["Início", "#inicio"],
       ["Pedir ajuda", () => App.agora?.pedirAjuda()], ["Trocar tema claro/escuro", () => App.trocarTema?.()],
     ].filter(Boolean).map(([nome, alvo]) => ({ nome, tipo: "Ação", ir: typeof alvo === "string" ? () => { location.hash = alvo; } : alvo }));
@@ -135,11 +135,24 @@
       ["Compare com um dia parecido", "Em cada dia que vem, o dia passado mais parecido e como ele foi, com um botão para abrir."],
       ["Imprima o resumo da semana", "Abra uma semana no Calendário e clique em Resumo da semana: números, dias de risco, o que foi planejado e a semana seguinte, para copiar ou imprimir."],
     ] },
+    { versao: "0.11.4", tema: "Todas as cidades", itens: [
+      ["Veja todas as cidades juntas", "No Monitoramento, a aba Cidade ganhou Todas as cidades. A tabela Por cidade mostra primeiro as mais longe da meta, e um clique abre a cidade.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
+      ["Escolha um horário", "Clique num quadrado do mapa, como sábado 19h, e De onde vem mostra só aquele horário."],
+      ["Vá direto resolver", "Cada origem tem um botão para a tela certa, já na cidade: entregadores, parceiros ou tempo até associar."],
+    ] },
+    { versao: "0.11.3", tema: "Monitoramento que mostra o porquê", itens: [
+      ["Veja quem ainda não chamou", "Em Monitoramento › Parceiros, os ativados sem pedido agora são o primeiro grupo. Quem parou ou está chamando menos mostra o motivo: demora para associar e em que horário, pedidos atrasados, cancelados.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Escolha a cidade uma vez", "A cidade vale para Entregadores, Parceiros e Cidade, até você trocar. No topo da Cidade fica a meta, com Mês ou Semana, também na tela inicial."],
+      ["Chame antes de parar", "Em Entregadores, os filtros Rodando menos e Novos. As etiquetas mostram combinado, dedicado, restrição e o que já foi visto ou resolvido hoje."],
+      ["Planeje a partir do mapa", "Na Cidade, o horário escolhido diz se já tem aviso planejado e se o último ajudou. Abaixo, os horários com mais falta de entregador, as rotas grandes e de quem a cidade depende."],
+      ["Encontre os Acordos em Parceiros", "A tela de Acordos saiu do Financeiro e virou uma aba de Parceiros.", 'nav.modulos a[data-mod="parceiros"]'],
+    ] },
     { versao: "0.11.0", tema: "A página do entregador", itens: [
       ["Abra a ficha de qualquer lugar", "A ficha virou a página do entregador: clique em qualquer nome, ou busque pelo ID ou nome no topo (Ctrl+K). A antiga Consultar entregador leva para ela.", "#q-topo"],
       ["Veja o que precisa de atenção", "No começo da ficha, os problemas aparecem numerados, cada um com o botão para resolver: muitas entregas atrasadas, tratativa pendente, combinado não cumprido, parou de entregar e nomes diferentes."],
       ["Confira as entregas", "SLA dele e da cidade, entregas por dia, horários e lojas, em 7 ou 30 dias. Em vermelho, os dias com mais atrasos e as horas em que a cidade precisa e ele quase nunca está."],
-      ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo. Dedicar entregador continua no topo."],
+      ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo, pelo botão Ações."],
       ["Filtre a linha do tempo", "Restrições, cadastro e planejamento juntos, com um filtro para cada um. Do lado, os comentários e quem responde pela cidade."],
     ] },
     { versao: "0.10.1e", tema: "Calendário no menu", itens: [

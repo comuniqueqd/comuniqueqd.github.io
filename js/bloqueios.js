@@ -866,10 +866,10 @@
   B.ded = B.ded || {};
   // a ficha já traz o combinado fixo (ficha_entregador().dedicado) e guarda em B.ded
   const dedicado = (id) => B.ded[id] || null;
-  function botaoDedicar(f) {
+  function acaoDedicar(f) {   // [texto, função] para o menu Ações da ficha
     const r = dedicado(f.id_app);
     if (!r?.pode || r.dedicado) return null;
-    return el("button", { class: "btn small", type: "button", onclick: () => abrirDedicar(f, null) }, App.ic("entregador"), " Dedicar entregador");
+    return ["Dedicar entregador", () => abrirDedicar(f, null)];
   }
   function faixaDedicado(f) {
     const d = dedicado(f.id_app)?.dedicado;
@@ -1197,7 +1197,7 @@
   App.bloqueios = { abrirAtivos, verNoHistorico, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar, diasDed: diasTxt, turnosDed: turnosTxt,
     // 0.11.0: o que a página da ficha usa
     EVB, pillSit, punicaoTxt, podeCorrigir, abrirCorrecao, alertaRevisar, botaoAnexos, detalheHist, alternarHist, abrirNomesDiferentes, opcoesCidade,
-    tratativaMinha, resolverTratativa, listaComentarios, abrirEdicao, botaoDedicar, faixaDedicado };
+    tratativaMinha, resolverTratativa, listaComentarios, abrirEdicao, acaoDedicar, faixaDedicado };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),

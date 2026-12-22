@@ -206,13 +206,18 @@
   // ---------- partes da página ----------
   const atrasaMuito = (s) => !!s && s.pedidos >= 10 && s.at_entregador / s.pedidos > 0.2;
 
-  function botaoCadastro(id, cad) {
-    if (!S.me?.papel) return null;
-    if (cad.some((x) => x.status === "aprovado")) return null;
+  // 0.11.2 (pedido do usuário): o cadastro só interessa enquanto o entregador não tem nome ou primeira entrega, ou espera a análise
+  const entregou = ({ x, seus }) => !!x?.tableau || seus.length > 0;
+  const naAnalise = ({ x, cad }) => x?.cadastro?.status === "aguardando_analise" || cad.some((c) => c.status === "aguardando_analise");
+  const mostraCadastro = (p) => !p.f.nome || !entregou(p) || naAnalise(p);
+  // o próximo passo do cadastro: [texto, função] ou nulo; com nome, nada de enviar para aprovação
+  function acaoCadastro(p) {
+    const { f, x, cad } = p, id = f.id_app;
+    if (!x || !S.me?.papel || !mostraCadastro(p) || cad.some((c) => c.status === "aprovado")) return null;
     const naFila = () => App.irFilaCadastros?.("", false, id);
-    if (cad.some((x) => x.status === "aguardando_contato")) return btn("Reenviou os dados", naFila);
-    if (cad.some((x) => x.status === "aguardando_analise")) return btn("Ver o cadastro na fila", naFila);
-    return btn("Enviar para aprovação", () => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(id)));
+    if (naAnalise(p)) return ["Ver o cadastro na fila", naFila];
+    if (cad.some((c) => c.status === "aguardando_contato")) return ["Reenviou os dados", naFila];
+    return f.nome || entregou(p) ? null : ["Enviar para aprovação", () => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(id))];
   }
   function acompanhar(id) {
     const b = App.avisos?.botaoOlho?.(id);
@@ -222,7 +227,7 @@
   }
 
   function topo(p) {
-    const { f, x, seus, ativa, encerrada, cad, semFicha } = p, t = x?.tableau, c = x?.cadastro;
+    const { f, x, seus, ativa, encerrada, semFicha } = p, t = x?.tableau, c = x?.cadastro;
     const roda = !x ? null : !t?.primeira ? "sem entregas nos dados do Tableau"
       : `roda há ${t.antes ? "mais de " : ""}${plural(Math.max(1, entre(t.primeira, hoje())), "dia", "dias")}${t.antes ? "" : ` (1ª entrega em ${ddmm(t.primeira)})`}`;
     const linha = [f.cidade ? nomeCidade(f.cidade) : "Sem cidade", c?.aprovado_em ? `aprovado em ${dia(c.aprovado_em)} (${haDias(diaChave(new Date(c.aprovado_em)))})` : null, roda].filter(Boolean).join(" · ");
@@ -235,30 +240,29 @@
       ativa?.sigilo ? BQ.etiquetaSigilo(ativa) : null,
       trat ? pil("warn", `Tratativa pendente com ${trat.tarefa.responsavel_nome || "os moderadores"}`) : null,
       prox ? pil("ok", `Combinado ${diaCurto(prox.dia)}, ${prox.de}h às ${prox.ate}h`) : null].filter(Boolean));
-    const jaEntregou = !!t || seus.length > 0;
-    const podePrev = jaEntregou && !ativa && !encerrada;
+    const podePrev = entregou(p) && !ativa && !encerrada;
     const nomes = { id: f.id_app, nome: f.nome || "", cidade: f.cidade || "" };
-    const acoes = semFicha ? [btn("Cadastrar este entregador", () => App.cadastrarEntregador(f.id_app), "btn small primary")] : [
-      ativa ? btn("Gerar mensagem", () => BQ.tratativaMinha(ativa) ? BQ.mensagemTratativa(ativa, ativa.tarefa) : BQ.gerarMensagem(ativa), "btn small primary") : null,
-      botaoCadastro(f.id_app, cad),
-      btn("Nova restrição", () => (location.hash = "#preencher/bloqueio?" + new URLSearchParams(nomes))),
-      podePrev ? btn("Restrição preventiva", () => abrirPreventiva(f)) : null,
-      S.me?.papel && App.financeiro?.abrirAdicional ? btn("Registrar adicional", () => App.financeiro.abrirAdicional("adicional", { id: f.id_app, cidade: f.cidade })) : null,
-      btn("Criar contato", () => abrirContato(f)),
-      planeja() ? btn("Combinar horário", () => abrirCombinar(f)) : null,
-      BQ.botaoDedicar(f)];
-    const mais = [
-      !semFicha && planeja() ? ["Alterar dados", () => BQ.abrirEdicao(f, seus.filter((b) => !b.dados_pendentes).length)] : null,
-      c && S.me?.papel ? ["Ver o cadastro na ativação", () => App.abrirCadastro?.(c.id)] : null,
+    // 0.11.2 (pedido do usuário): tudo num botão só; primeiro o que fazer, depois da linha onde ver mais
+    const fazer = (semFicha ? [["Cadastrar este entregador", () => App.cadastrarEntregador(f.id_app)]] : [
+      ativa ? ["Gerar mensagem", () => BQ.tratativaMinha(ativa) ? BQ.mensagemTratativa(ativa, ativa.tarefa) : BQ.gerarMensagem(ativa)] : null,
+      acaoCadastro(p),
+      ["Nova restrição", () => (location.hash = "#preencher/bloqueio?" + new URLSearchParams(nomes))],
+      podePrev ? ["Restrição preventiva", () => abrirPreventiva(f)] : null,
+      S.me?.papel && App.financeiro?.abrirAdicional ? ["Registrar adicional", () => App.financeiro.abrirAdicional("adicional", { id: f.id_app, cidade: f.cidade })] : null,
+      ["Criar contato", () => abrirContato(f)],
+      planeja() ? ["Combinar horário", () => abrirCombinar(f)] : null,
+      BQ.acaoDedicar(f),
+      planeja() ? ["Alterar dados", () => BQ.abrirEdicao(f, seus.filter((b) => !b.dados_pendentes).length)] : null]).filter(Boolean);
+    const ver = [
+      c && S.me?.papel && !acaoCadastro(p) ? ["Ver o cadastro na ativação", () => App.abrirCadastro?.(c.id)] : null,
       t ? ["Ver os pedidos atrasados", () => App.pedidos?.doEntregador({ id: f.id_app, nome: f.nome })] : null,
       t ? ["Ver no Monitoramento", noMonitoramento] : null,
       seus.length ? ["Ver no Histórico de restrições", () => BQ.verNoHistorico(f.id_app)] : null].filter(Boolean);
     return el("section", { class: "panel fic-topo", "aria-label": "Entregador" },
       el("div", { class: "fic-nome" },
         el("div", {}, el("h3", {}, f.nome || "(sem nome no cadastro)", " ", App.u.copiavel(f.id_app, "ID " + f.id_app, "mono meta", "ID " + f.id_app)), el("p", { class: "meta", text: linha })),
-        semFicha ? null : acompanhar(f.id_app)),
-      pils, BQ.faixaDedicado(f),
-      el("div", { class: "fic-acoes" }, ...acoes.filter(Boolean), mais.length && App.menuAcoes ? App.menuAcoes(f.nome || f.id_app, mais) : null));
+        el("div", { class: "fic-acoes" }, semFicha ? null : acompanhar(f.id_app), App.menuAcoes(f.nome || f.id_app, [...fazer, ver.length ? "-" : null, ...ver]))),
+      pils, BQ.faixaDedicado(f));
   }
   function noMonitoramento() {
     const t = F.extra?.tableau; if (!t) return;
@@ -385,21 +389,26 @@
         : el("p", { class: "meta", text: "Nenhum combinado nos próximos dias." }));
   }
 
-  function cadastroFinanceiro({ f, x, cad }) {
+  function cadastroFinanceiro(p) {
+    const { f, x, cad } = p;
     if (!x) return null;
-    const c = x.cadastro, fi = x.financeiro, l = [];
-    const add = (k, v) => v && l.push(el("dt", { text: k }), el("dd", {}, v));
+    const c = x.cadastro, fi = x.financeiro, cd = [], din = [], comCad = mostraCadastro(p), passo = comCad ? acaoCadastro(p) : null;
+    const add = (k, v, l = cd) => v && l.push(el("dt", { text: k }), el("dd", {}, v));
     const ult = cad[0];
-    if (c) {
+    if (comCad && c) {
       add("Situação", c.situacao + (ult?.motivo && c.status !== "aprovado" ? `: ${ult.motivo}` : ""));
       if (c.aprovado_em) add("Aprovado", `${dia(c.aprovado_em)}${c.aprovado_por_nome ? " por " + c.aprovado_por_nome : ""}`);
       add("Enviado", `${dia(c.enviado_em)}${c.enviado_por_nome ? " por " + c.enviado_por_nome : ""}`);
       add("Reprovado", c.reprovacoes ? plural(c.reprovacoes, "vez", "vezes") : "nenhuma vez");
-    } else add("Ativação", "Sem cadastro na ativação");
-    if (fi) add("Adicionais e ajustes do mês", fi.n ? `${brl(fi.total)} em ${plural(fi.n, "lançamento", "lançamentos")}` : "nenhum");
-    if (fi?.pendentes) add("Falta lançar", el("span", { class: "tl-pior", text: `${brl(fi.total_pendente)} em ${plural(fi.pendentes, "lançamento", "lançamentos")}` }));
-    if (f.atualizado_em) add("Dados alterados", `${dia(f.atualizado_em)} por ${f.atualizado_por_nome}`);
-    return el("section", { class: "panel fic-cad", "aria-label": "Cadastro e financeiro" }, el("h4", { text: fi ? "Cadastro e financeiro" : "Cadastro" }), el("dl", { class: "fic-dl" }, l));
+    } else if (comCad) add("Ativação", "Sem cadastro na ativação");
+    if (comCad && f.atualizado_em) add("Dados alterados", `${dia(f.atualizado_em)} por ${f.atualizado_por_nome}`);
+    if (fi) add("Adicionais e ajustes do mês", fi.n ? `${brl(fi.total)} em ${plural(fi.n, "lançamento", "lançamentos")}` : "nenhum", din);
+    if (fi?.pendentes) add("Falta lançar", el("span", { class: "tl-pior", text: `${brl(fi.total_pendente)} em ${plural(fi.pendentes, "lançamento", "lançamentos")}` }), din);
+    if (!cd.length && !din.length) return null;
+    const titulo = !comCad ? "Financeiro" : fi ? "Cadastro e financeiro" : "Cadastro";
+    return el("section", { class: "panel fic-cad", "aria-label": titulo }, el("h4", { text: titulo }),
+      cd.length ? el("dl", { class: "fic-dl" }, cd) : null, passo ? el("div", { class: "actions" }, btn(...passo)) : null,
+      din.length ? el("dl", { class: "fic-dl" }, din) : null);
   }
 
   function comentarios({ f, semFicha }) {
@@ -443,6 +452,10 @@
   // ---------- desenho ----------
   function render() {
     const box = $("#ficha-corpo"), d = F.dados, por = (...n) => box.replaceChildren(...n.filter(Boolean));
+    // com o menu Ações aberto, os dados que chegam esperam ele fechar (redesenhar fecharia o menu na mão da pessoa)
+    const menu = F.desenhado === F.q ? box.querySelector('.acoes-btn[aria-expanded="true"] + .acoes-pop[popover]') : null;
+    if (menu) { if (!menu.espera) { menu.espera = true; menu.addEventListener("toggle", (e) => { if (e.newState === "closed" && App.atual?.mod === "ficha") App.render(); }); } return; }
+    F.desenhado = F.q;
     if (!F.q) return por(vazio("Busque um entregador", "Digite o ID ou parte do nome na busca do topo (Ctrl+K). Em qualquer tela, clicar no nome de um entregador abre a ficha dele."),
       el("div", { class: "actions fic-vazio" }, btn("Buscar entregador", () => App.abrirPaleta?.(), "btn primary"), btn("Cadastrar entregador", () => App.cadastrarEntregador(), "btn")));
     if (F.erro) return por(el("p", { class: "err", role: "alert", text: F.erro }), el("div", { class: "actions" }, btn("Buscar entregador", () => App.abrirPaleta?.(), "btn")));
@@ -470,7 +483,7 @@
         el("div", { class: "fic-lado" }, ...[comentarios(p), linhaDoTempo(p), quemCuida(p)].filter(Boolean))));
   }
 
-  App.ficha = { F, escolher, endereco, reler };
+  App.ficha = { F, escolher, endereco, reler, combinar: (f) => abrirCombinar(f) };
   App.modulo({
     id: "ficha", nome: "Ficha do entregador",
     acesso: () => !!papel(),

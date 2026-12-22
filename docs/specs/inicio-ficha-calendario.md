@@ -228,7 +228,7 @@ A 0.9.2 (Previsão × o que aconteceu, gráfico dos avisos com todas as horas, q
   - nome, ID com Copiar, cidade, data da aprovação ("há N dias") e há quanto tempo roda;
   - pílulas de agora: restrição até, tratativa pendente com, combinado;
   - botão Acompanhar;
-  - ações: Gerar mensagem · Nova restrição · Restrição preventiva · Registrar adicional · Criar contato · Combinar horário · Ações. Cada ação aparece só para quem pode fazê-la hoje.
+  - ações (0.11.2, pedido do usuário): tudo num botão só, **Ações**, que abre a lista: Gerar mensagem · Nova restrição · Restrição preventiva · Registrar adicional · Criar contato · Combinar horário · Dedicar · Alterar dados · os "Ver…". Cada ação aparece só para quem pode fazê-la hoje.
 - **Precisa de atenção** (some quando não há nada): os problemas numerados, cada um com o botão para resolver.
   - % de entregas atrasadas por culpa dele acima de 20%, com a etapa (chegada na loja, em tela);
   - tratativa pendente;
