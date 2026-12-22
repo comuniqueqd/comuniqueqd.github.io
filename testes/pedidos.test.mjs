@@ -60,6 +60,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.1-pedir-cadastros.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.2-previsao-x-aconteceu.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.10.0-inicio-telas-citadas.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.11.5-horarios-sem-gente.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -1454,6 +1455,11 @@ await t("0.10.0: quadro Entregadores novos da tela inicial, quem parou, dias rod
   const r = await rpc(mon, "inicio_entregadores", { p_cidade: "inicio - pe" });
   igual([r.ate, r.horas_acima, Number(r.assoc), r.piores.map((p) => [p.hora, Number(p.assoc)]), Number(r.pct_acima), Number(r.cancel_sem)],
     [u, 7, 1.75, [[19, 3], [12, 0.5]], 50, 3], "período da tela inicial: horas acima do alvo, associar médio, piores horários, % acima e cancelados sem entregador");
+  // 0.11.5: conta o horário do dia que passou do alvo em 3 dias ou mais; o que passou só em 2 dias fica de fora
+  for (const k of [0, 1]) await db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, saidas, entregadores, n_associar, soma_associar) values ($1::date - $2::int, 15, $3, 10, 10, 2, 10, 40)", [u, k, cid]);
+  const r2 = await rpc(mon, "inicio_entregadores", { p_cidade: cid });
+  igual([r2.horas_acima, r2.horarios.map((h) => [h.hora, h.dias, Number(h.assoc)])], [9, [[19, 7, 3]]], "horários sem gente: só o que se repete em 3 dias ou mais");
+  await db.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 15", [cid]);
   igual([r.pararam, r.pararam_restricao], [1, 0], "quem parou, e quantos depois de uma restrição");
   verdade(r.ativos != null && "por_ativo" in r && "aprove" in r && "aguardando" in r, "ativos, pedidos por ativo e a escada");
   verdade((await rpc(sup, "inicio_entregadores", { p_cidade: cid })) != null, "suporte também lê");

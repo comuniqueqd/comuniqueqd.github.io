@@ -50,7 +50,8 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Parou de entregar** | Entregou nas últimas 4 semanas, mas nada nos últimos 14 dias. |
 | **Começou a rodar** | Fez a primeira entrega. Na lista do Calendário: aprovado há até 60 dias, com a primeira entrega há até 20. |
 | **Conversão** | A parte dos aprovados que faz a primeira entrega em até 14 dias. |
-| **Horas sem gente** | Horas em que o tempo até associar passou do alvo. |
+| **Horários sem gente** | Na tela inicial: os horários do dia em que o tempo até associar passou do alvo em 3 dias ou mais dos últimos 7. |
+| **Horas sem gente** | No Calendário: as horas com mais falta de entregador nas últimas 2 semanas. |
 | **Entregadores ao mesmo tempo** | Quantos estavam rodando na mesma hora. |
 | **De olho / Acompanhar** | Receber aviso de tudo o que acontece com aquele entregador. |
 | **Entregadores de atenção** | A lista antiga de quem estava perto do limite. Saiu da tela; não confundir com "atenção" do Calendário. |
@@ -98,6 +99,17 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Tratativa** | O contato com o entregador depois da restrição. Resolver a tratativa não libera a restrição, menos na preventiva. |
 | **O entregador ainda não sabe** | A marca que segura as mensagens até o responsável confirmar. |
 | **Pendência** | O aviso rápido de prestação de contas (retenção de valores). |
+
+## Calendário
+
+| Termo | O que é |
+|---|---|
+| **Volta de restrição** | O dia e a hora em que o prazo da restrição termina. A preventiva não conta: ela não tem prazo. |
+| **Horas sem gente** | No Calendário, as horas em que o tempo até associar ou o tamanho das rotas passou do alvo no mesmo dia das últimas 4 semanas. **Faltam N** = os que precisam rodar ao mesmo tempo menos os que costumam. |
+| **Convocar** | Copiar a mensagem para chamar entregadores. O app não envia nada. |
+| **Dia parecido** | O dia passado mais parecido com um dia que vem: mesmo dia da semana, movimento, chuva e feriado. |
+| **Chuva por hora** | A previsão em blocos de 3 horas. A etiqueta aparece com 40% de chance ou 1 mm ou mais. |
+| **Resumo da semana** | A página para imprimir ou copiar, de segunda a domingo, contra a semana anterior nos mesmos dias. |
 
 ## Cadastro e equipe
 

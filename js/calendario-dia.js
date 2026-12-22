@@ -32,6 +32,7 @@
   const diaExt = (iso) => `${DIAS[dow(iso)]} ${ddmm(iso)}`;
   const naDia = (iso) => `${[0, 6].includes(dow(iso)) ? "no" : "na"} ${diaExt(iso)}`;
   const diaPlural = (iso) => DIAS[dow(iso)] + "s";
+  const nasUltimas = (n, iso) => `n${[0, 6].includes(dow(iso)) ? "os últimos" : "as últimas"} ${n || 0} ${diaPlural(iso)}`;
   const somaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   const semanaDe = (iso) => somaDias(iso, -((dow(iso) + 6) % 7));   // 0.8.0: semana de segunda a domingo
   const listaNomes = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}` : l[0] || "");
@@ -49,6 +50,7 @@
   const novoUi = () => ({ sel: new Set(), ord: "entregas", todosAtivos: false, todosBons: false, todosNovos: false, turnos: {}, comb: null, busca: "", sug: false,
     f: null, hComb: null, missao: null, buscaT: null, trab: -1, mostrarSai: true, salvando: false, cadAguardando: null, criados: {}, esc: null, rep: 0, piores: null, obsSem: null });
 
+  const planejaPapel = () => ["moderador", "monitorador"].includes(S.ctx.papel());
   function detalhe(ctx, d, x) {
     S.ctx = ctx; S.d = d; S.x = x; S.modo = "dia"; S.ini = null;
     const key = `${d.cidade}|${x.dia}`;
@@ -77,8 +79,12 @@
       // 0.10.1: entregadores dedicados (no dia que vem, quem; no que passou, como foi)
       const ded = await (futuro ? rpc("dedicados_dias", { p_cidade: c, p_de: dia, p_ate: dia })
         : rpc("como_foram_dedicados", { p_cidade: c, p_de: dia, p_ate: dia })).catch(() => null);
+      // 0.12.0: quem volta de restrição, o dia parecido e a convocação (sem o SQL da 0.12.0, os blocos não aparecem)
+      const [voltam, parecido, convoca] = futuro ? await Promise.all([rpc("voltam_no_dia", { p_cidade: c, p_dia: dia }).catch(() => []),
+        rpc("dia_parecido", { p_cidade: c, p_dia: dia }).catch(() => null),
+        planejaPapel() ? rpc("convocacao_do_dia", { p_cidade: c, p_dia: dia }).catch(() => null) : null]) : [[], null, null];
       if (S.key !== key) return;
-      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc, real, ded };
+      S.dados = { det, ent, pl, tar: Array.isArray(tar) ? tar : [], foi, esc, real, ded, voltam: voltam || [], parecido, convoca };
     } catch (e) { if (S.key !== key) return; S.erro = msgErro(e); }
     pintar();
   }
@@ -241,7 +247,7 @@
         `${x.chance}% de chance${x.chuva_mm ? `, ${fmt(x.chuva_mm)} mm` : ""}${x.das ? `, das ${x.das} às ${x.ate}` : ""}`];
     const caixas = [];
     caixas.push(el("div", { class: "cd-fat" }, fatorCab("Clima", pt(x.p_clima || 0, "chuva", "chuva de 40% ou mais (ou 1 mm) soma 1 ponto; 70% ou mais (ou 5 mm), 2 pontos")),
-      el("b", { class: "v", text: clima[0] }), sub(clima[1])));
+      el("b", { class: "v", text: clima[0] }), sub(clima[1]), semana() ? null : chuvaPorHora()));
     const tempoMain = futuro ? x.s_tempo : x.tempo;
     caixas.push(el("div", { class: "cd-fat" }, fatorCab("Tempo de entrega (chamado até a entrega)", pt(x.p_tempo || 0, "tempo", "soma 1 ponto quando passa de 6 min acima do mesmo dia da semana passada e 1 acima do mesmo dia do mês passado")),
       el("b", { class: "v", text: min(tempoMain) }),
@@ -271,6 +277,24 @@
       sub(`Do chamado até um entregador aceitar.${piores.length ? ` ${piores.length === 1 ? "Pior horário" : "Piores horários"}: ${piores.map((h) => `${h.dia ? diaCurto(h.dia) + " " : ""}${hh(h.hora)} (${min(h.assoc)})`).join(", ")}.` : ""}`)));
     if (x.feriado) caixas.push(el("div", { class: "cd-fat" }, fatorCab("Feriado", pt(x.p_feriado || 0, "feriado", "dia de feriado soma 1 ponto")), el("b", { class: "v", text: x.feriado }), sub("dia de feriado")));
     return el("div", { class: "cd-col" }, el("h4", { class: "cd-tit-citar" }, "O que já temos", citarBtn("jatemos", fraseJaTemos)), ...caixas);
+  }
+
+  // 0.12.0 (F5): a chuva por hora, da tarde até a meia-noite, com o atalho para marcar atenção nas horas de chuva
+  function chuvaPorHora() {
+    const x = S.x; if (x.dia < S.d.hoje) return null;
+    const bl = S.ctx.horasClima(x.dia).filter((b) => b.h >= 15).sort((a, b) => a.h - b.h);
+    if (!bl.length) return null;
+    const F = S.ctx.faixasChuva(bl), horas = F.flatMap((f) => Array.from({ length: f.ate - f.de }, (_, k) => f.de + k)), fs = plano()?.faixas || [];
+    const falta = horas.filter((h) => !tem(fs, h, "atencao")), txt = listaNomes(F.map((f) => `das ${faixa(f.de, f.ate)}`));
+    return el("div", { class: "cd-chuva" },
+      el("div", { class: "cd-chuva-f", role: "list", "aria-label": "Chance de chuva por horário" }, bl.map((b) => {
+        const m = F.some((f) => b.h >= f.de && b.h < f.ate);
+        return el("div", { class: "cd-chuva-h" + (m ? " sim" : ""), role: "listitem" }, el("span", { text: `${b.h}h–${Math.min(24, b.h + 3)}h` }),
+          el("b", { text: `${fmt(b.chance, 0)}%` }), el("span", { text: Number(b.mm) ? `${fmt(b.mm)} mm` : "sem chuva" }));
+      })),
+      horas.length && pode() && S.dados ? (falta.length
+        ? el("button", { class: "btn small", type: "button", onclick: () => marcar(falta.map((h) => ({ dia: x.dia, hora: h, tipo: "atencao" })), true) }, "Marcar atenção nessas horas")
+        : sub(`Atenção marcada ${txt}.`)) : null);
   }
 
   function fraseJaTemos() {
@@ -307,7 +331,7 @@
     const atras = CAUSAS.map(([k, t]) => [t, Math.round((m[k] || 0) / div)]).filter((a) => a[1] > 0).sort((a, b) => b[1] - a[1]);
     const canc = Object.entries(dt.cancelados || {}).map(([k, n]) => [ETAPAS[k] || k, Math.round(n / div)]).filter((a) => a[1] > 0).sort((a, b) => b[1] - a[1]);
     const nAt = Math.round((m.atrasos || 0) / div), nCa = canc.reduce((s, a) => s + a[1], 0);
-    const quando = semana() ? (futuro ? "na semana, pela média de cada dia" : "nos dias que já passaram") : futuro ? `nas últimas ${dt.semanas || 0} ${diaPlural(x.dia)} (média por dia)` : `em ${diaCurto(x.dia)}`;
+    const quando = semana() ? (futuro ? "na semana, pela média de cada dia" : "nos dias que já passaram") : futuro ? `${nasUltimas(dt.semanas, x.dia)}, média por dia` : `em ${diaCurto(x.dia)}`;
     const motivos = el("div", { class: "cd-fat" }, fatorCab("Motivos dos problemas"),
       atras.length ? [sub(`De onde vieram os atrasos (${nAt} ${quando})`), barras(atras, false)] : sub("Sem atrasos registrados para este dia."),
       canc.length ? [sub(`Em que etapa os pedidos foram cancelados (${nCa})`), barras(canc, true)] : null);
@@ -1039,13 +1063,84 @@
       el("h3", { text: "Combinar com entregadores" }),
       el("div", { class: "cd-prob tres" },
         fatorBox("Sugestão", el("b", { class: "v", text: sg.turno ? `${sg.n > 0 ? "+" : ""}${sg.n} ${Math.abs(sg.n) === 1 ? "entregador" : "entregadores"}` : "—" }),
-          sub(sg.turno ? `${sg.n > 0 ? "a mais do que costuma rodar" : "já dá para o que costuma rodar"}: no pico da ${t[1].toLowerCase()} precisa de ${sg.turno.precisa} ao mesmo tempo e, nas últimas ${det().semanas || 0} ${diaPlural(S.x.dia)}, rodaram ${sg.turno.costumam}` : "sem histórico suficiente")),
+          sub(sg.turno ? `${sg.n > 0 ? "a mais do que costuma rodar" : "já dá para o que costuma rodar"}: no pico da ${t[1].toLowerCase()} precisa de ${sg.turno.precisa} ao mesmo tempo e, ${nasUltimas(det().semanas, S.x.dia)}, rodaram ${sg.turno.costumam}` : "sem histórico suficiente")),
         fatorBox("Serão convocados", el("span", { class: "v" }, conv), sub(`${plural(fe, "combinado", "combinados")}${tv ? ` · ${tv} com valor` : ""} · faltam ${falta}`)),
         fatorBox("Horário para combinar", el("b", { class: "v", text: faixa(at[0], at[1]) }), sub(porQue))),
       el("h4", { text: "Combinados com entregadores" }),
       listaCombinados(),
       formCombinar(),
       campoId());
+  }
+
+  // ---------- 0.12.0 (F1): voltam de restrição ----------
+  function voltaMensagem(v) {
+    const b = v.restricao;
+    App.bloqueios.gerarMensagem({ ...b, nome: b.nome || v.nome }, v.ja_voltou ? {} : { chave: "volta_restricao" });
+  }
+  function blocoVoltam() {
+    const l = dd().voltam || [];
+    if (!l.length) return null;
+    const comb = combinadosIds(), todos = S.ui.todosVoltam, vis = todos ? l : l.slice(0, 6);
+    return el("section", { class: "cd-bloco", id: "cd-voltam", "aria-label": "Voltam de restrição" },
+      el("h4", { text: "Voltam de restrição" }),
+      sub(`${plural(l.length, "entregador termina", "entregadores terminam")} a restrição ${S.x.dia === S.d.hoje ? "hoje" : "neste dia"}.`),
+      el("ul", { class: "cd-lista cd-duas" }, vis.map((v) => {
+        const ja = v.combinado || comb.has(String(v.id).toLowerCase()), msg = v.restricao && App.bloqueios?.gerarMensagem ? () => voltaMensagem(v) : null;
+        const combina = pode() && !ja;
+        return linhaEnt({ id: v.id, nome: v.nome, meta: `${v.ja_voltou ? "voltou" : "volta"} às ${horaMin(v.fim).replace(":", "h").replace(/h00$/, "h")}${v.entregas ? ` · ${plural(v.entregas, "entrega", "entregas")} em 30 dias, ${fmt(v.sla, 0)}% em até 30 min` : " · sem entregas em 30 dias"}`,
+          pill: ja ? ["ok", "combinado"] : null, combinar: combina,
+          acoes: [combina || !msg ? null : el("button", { class: "btn small", type: "button", onclick: msg }, "Gerar mensagem"),
+            App.menuAcoes ? App.menuAcoes(v.nome || v.id, [combina && msg ? ["Gerar mensagem", msg] : null, ["Ver a ficha", () => App.abrirFicha(v.id)],
+              ["Copiar ID", async () => { try { await navigator.clipboard.writeText(String(v.id)); toast("ID copiado."); } catch { toast("Não consegui copiar."); } }]]) : null].filter(Boolean) });
+      })),
+      l.length > 6 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosVoltam = !todos; pintar(); } }, todos ? "Mostrar menos" : `Ver todos (${l.length})`) : null);
+  }
+
+  // ---------- 0.12.0 (F3): o dia passado mais parecido e como ele foi ----------
+  function blocoParecido() {
+    const p = dd().parecido;
+    if (!p?.dia) return null;
+    const igual = [`também foi ${DIAS[dow(p.dia)]}, com ${inteiro(p.pedidos)} pedidos (a média ${[0, 6].includes(dow(p.dia)) ? "dos" : "das"} ${diaPlural(p.dia)} é ${inteiro(p.esperado)})`,
+      p.feriado ? `foi feriado (${p.feriado})` : null, p.mesma_chuva == null ? (p.chuva_dia >= 1 && p.chuva == null ? "sem dados de chuva daquele dia" : null) : p.mesma_chuva ? (p.chuva ? "também tinha previsão de chuva" : "também sem previsão de chuva") : p.chuva ? "tinha previsão de chuva" : "sem previsão de chuva"].filter(Boolean);
+    return el("section", { class: "cd-bloco cd-parecido", id: "cd-parecido", "aria-label": "Dia parecido" },
+      el("div", { class: "cd-tit-citar" }, el("h4", { text: `Dia parecido: ${diaExt(p.dia)}` }),
+        el("button", { class: "btn small", type: "button", onclick: () => S.ctx.verDia(p.dia) }, `Ver ${ddmm(p.dia)}`)),
+      trio(["Em até 30 min", pct(p.sla)], p.pior ? [`Associar na pior hora (${hh(p.pior.hora)})`, min(p.pior.assoc)] : null, ["Cancelados", `${inteiro(p.cancelados)} (${pct(p.canc_pct)})`]),
+      sub(cap(listaNomes(igual)) + "."));
+  }
+
+  // ---------- 0.12.0 (F2): convocação pronta ----------
+  function blocoConvocacao() {
+    const fx = dd().convoca?.faixas || [];
+    if (!fx.length || semana() || pl().passou) return null;
+    const c = (S.ui.conv ||= { i: 0, ids: new Set() }), f = fx[Math.min(c.i, fx.length - 1)], comb = combinadosIds();
+    const quem = (f.quem || []).filter((q) => !comb.has(String(q.id).toLowerCase())), n = quem.filter((q) => c.ids.has(q.id)).length;
+    const convocar = () => App.mensagens.abrir("convocacao", { cidade: cidadeNome(), dia: naDia(S.x.dia), horas: `das ${faixa(f.de, f.ate)}` }, `Convocar ${naDia(S.x.dia)}, das ${faixa(f.de, f.ate)}`,
+      quem.length ? { depois: { rotulo: "Marcar quem aceitou", fn: () => { setTimeout(() => { const a = $("#cd-convoca input[type=checkbox]"); a?.scrollIntoView({ block: "center" }); a?.focus({ preventScroll: true }); }, 60); return true; } } } : {});
+    const combinar = async (btn) => {
+      btn.disabled = true;
+      try {
+        const r = await rpc("combinar_em_lote", { p_cidade: S.d.cidade, p_dia: S.x.dia, p_ids: quem.filter((q) => c.ids.has(q.id)).map((q) => q.id), p_de: f.de, p_ate: f.ate });
+        toast([r.feitos ? `${plural(r.feitos, "combinado salvo", "combinados salvos")}.` : null, r.ja ? `${plural(r.ja, "já estava combinado", "já estavam combinados")}.` : null,
+          r.restritos?.length ? `Ainda com restrição nesse horário: ${listaNomes(r.restritos)}.` : null].filter(Boolean).join(" "));
+        c.ids.clear(); await atualizarPlano(); pintar(); S.ctx.recarregar();
+      } catch (e) { toast(msgErro(e)); btn.disabled = false; }
+    };
+    return el("div", { class: "cd-sec", id: "cd-convoca" },
+      el("h3", { text: "Convocar para as horas sem gente" }),
+      sub(`${cap(nasUltimas(dd().convoca.semanas, S.x.dia))}, o tempo até associar ou o tamanho das rotas passou do alvo nestas horas.`),
+      el("div", { class: "cd-seg", role: "group", "aria-label": "Horas sem gente" }, fx.map((z, i) => el("button", { type: "button", "aria-pressed": String(z === f), onclick: () => { c.i = i; c.ids.clear(); pintar(); } },
+        `${faixa(z.de, z.ate)} · ${z.falta === 1 ? "falta" : "faltam"} ${z.falta}`))),
+      quem.length ? [el("b", { class: "cd-conv-t", text: "Quem costuma rodar nessas horas (últimas 4 semanas)" }),
+        el("ul", { class: "cd-lista cd-duas" }, quem.filter((q, i) => c.todos || i < 8 || c.ids.has(q.id)).map((q) => el("li", { class: "cd-item cd-conv-i" }, el("label", {},
+          el("input", { type: "checkbox", checked: c.ids.has(q.id), onchange: (e) => { e.target.checked ? c.ids.add(q.id) : c.ids.delete(q.id); const id = q.id; pintar(); $(`#cd-convoca input[data-id="${CSS.escape(String(id))}"]`)?.focus({ preventScroll: true }); }, "data-id": q.id }),
+          el("span", { class: "cd-lin-t" }, el("b", { text: q.nome || q.id }),
+            sub(`${plural(q.dias, "dia", "dias")} · ${fmt(q.sla, 0)}% em até 30 min${q.volta ? ` · volta de restrição em ${ddmm(diaDe(q.volta))}` : ""}`)))))),
+        quem.length > 8 && !c.todos ? el("button", { class: "btn small", type: "button", onclick: () => { c.todos = true; pintar(); $("#cd-convoca li:nth-child(9) input")?.focus({ preventScroll: true }); } }, `Ver todos (${quem.length})`) : null]
+        : sub("Ninguém livre costuma rodar nessas horas: mande a convocação no grupo dos entregadores."),
+      el("div", { class: "acs" }, el("button", { class: "btn small" + (n ? "" : " primary"), type: "button", onclick: convocar }, "Convocar"),
+        quem.length ? el("button", { class: "btn small" + (n ? " primary" : ""), type: "button", disabled: !n, onclick: (e) => combinar(e.currentTarget) }, n ? `Combinar os marcados (${n})` : "Combinar os marcados") : null,
+        sub(n ? `Entram nos combinados das ${faixa(f.de, f.ate)}.` : "Copie a mensagem, mande no grupo e marque quem aceitou.")));
   }
 
   // ---------- missão ----------
@@ -1212,7 +1307,7 @@
       el("summary", {}, "Avisos que vão sair ", el("span", { class: "tag", text: String(G.length) })),
       el("div", { class: "cd-sai-corpo" }, G.length ? G.map((g) => linhaAviso(g, dia, editar)) : sub("Clique num horário do mapa (ou num dos piores horários) e escolha o aviso.")));
     return el("div", { class: "cd-sec", id: "cd-avisos" }, el("h3", { text: "Avisos para a equipe" }),
-      sub(`Atrasos por hora nas últimas ${dt.semanas || 0} ${diaPlural(dia)}. Clique num horário para gerar o aviso de convocação ou pedir atenção na cidade; dá para marcar vários no mesmo dia.`),
+      sub(`Atrasos por hora ${nasUltimas(dt.semanas, dia)}. Clique num horário para gerar o aviso de convocação ou pedir atenção na cidade; dá para marcar vários no mesmo dia.`),
       hs.length ? mapa : sub("Sem histórico por hora para este dia."),
       el("div", { class: "cd-leg" }, [["k0", "até 5%"], ["k1", "5 a 8%"], ["k2", "8 a 10%"], ["k3", "10 a 14%"], ["k4", "14% ou mais"]].map(([k, t]) => el("span", {}, el("i", { class: k }), t)),
         el("span", {}, el("i", { class: "k2 grave" }), "horário grave"), el("span", {}, el("em", { class: "alta", text: "1,3" }), `rota acima de ${fmt(alvo, 2)}`)),
@@ -1243,7 +1338,7 @@
   function painelPlano() {
     return el("section", { class: "cd-plano", id: "cd-plano", tabindex: "-1", "aria-label": "Planejamento do dia" },
       el("div", { class: "cd-plano-cab" }, el("h3", { text: `Planejamento do dia · ${diaCurto(S.x.dia)}` })),
-      el("div", { class: "cd-plano-corpo" }, blocoCombinar(), blocoMissao(), blocoAvisos(), blocoObs()));
+      el("div", { class: "cd-plano-corpo" }, blocoCombinar(), blocoConvocacao(), blocoMissao(), blocoAvisos(), blocoObs()));
   }
 
   // ---------- resumo ----------
@@ -1543,6 +1638,7 @@
     partes.push(el("div", { class: "cd-2col" }, colEsquerda(), colDireita()));
     if (S.x.futuro && S.x.dia >= S.d.hoje || dt.futuro) partes.push(previsao());
     else if (S.dados.real) partes.push(previsaoPassado());
+    partes.push(blocoParecido(), blocoVoltam());
     if (pode()) {
       contarCadastros();
       const ps = el("div", { class: "cd-grade" }, quadroAtivos(), quadroNovos(), quadroBons(), quadroComecaram(), quadroTarefas());
@@ -1688,6 +1784,7 @@
       S.dados ? el("span", { class: `pill ${x.nivel >= 3 ? "bad" : x.risco ? "warn" : "ok"}`, text: x.risco ? `${plural(x.risco, "dia de risco", "dias de risco")} · pior: ${nivelTxt(x.nivel)}` : "sem dias de risco" }) : null,
       el("span", { class: "cd-cab-botoes" },
         planeja ? el("button", { class: "btn primary small", type: "button", onclick: () => { S.irPlano = true; rolarPlano(); } }, algo ? "Editar a semana" : "Planejar esta semana") : null,
+        S.d.todas ? null : el("button", { class: "btn small", type: "button", onclick: () => App.resumoSemana.abrir(S.d.cidade, S.ini) }, "Resumo da semana"),
         el("button", { class: "btn small", type: "button", onclick: () => S.ctx.fechar() }, "Fechar")));
     const mista = S.dados && !x.futuro && fim >= S.d.hoje;
     return [topo, mista ? el("p", { class: "meta", text: "Os números desta semana são dos dias que já passaram; os dias que faltam entram na previsão." }) : null];
@@ -1842,5 +1939,5 @@
     return partes;
   }
 
-  App.calDia = { detalhe, semana: semanaDet, pedirPlano, rolarPlano, comAbertura };
+  App.calDia = { detalhe, semana: semanaDet, pedirPlano, rolarPlano, comAbertura, contaFoi, vereditoAviso, grupos, CAUSAS };
 })();

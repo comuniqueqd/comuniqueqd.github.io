@@ -97,7 +97,7 @@
     try { await App.mensagens.carregar(); } catch (e) { return toast(msgErro(e)); }
     if (b.sigilo) return abrirSigilo(b);
     const { chave, v } = varsMensagem(b, extra);
-    App.mensagens.abrir(chave, v);
+    App.mensagens.abrir(extra.chave || chave, v);   // 0.12.0: extra.chave = outro modelo (volta de restrição), com a mesma trava
   }
   // 009z4 (LG-3): mensagem a partir da tratativa; depois de copiar, "Contato feito: concluir a tratativa"
   async function mensagemTratativa(b, tarefa) {
