@@ -101,17 +101,7 @@ Quatro cantos: `r-1` 6, `r-2` 10, `r-3` 14, `pilula` 999. Nada de borda lateral 
 - Não faça: cartão dentro de cartão; faixa lateral; atalho que repete o menu; emoji; "bloqueio" em qualquer texto (na tela é "restrição"; para o entregador, "restrição temporária"); CPF em tela; código interno (`pendencia_resolvida`) em tela.
 
 ## Escrita
-1. **Glossário (uma palavra para cada coisa):**
-   - **Ativação**: pedido de entrada do entregador.
-   - **Ficha**: o registro do entregador.
-   - **Restrição**: o que antes se chamava bloqueio, em toda tela, aviso e extensão. Para o entregador, **restrição temporária**; o **encerramento de parceria** tem nome próprio.
-   - **Infração leve**: nunca "(aviso)" na tela da equipe.
-   - **Tarefa**: nunca "atividade" em texto.
-   - **Pegar**: assumir uma tarefa.
-   - **Aviso**: só o que chega no sino.
-   - **Pendência**: os avisos rápidos de prestação de contas.
-   - **Tratativa**: o contato depois da restrição.
-   - **Excluir** para registro; **Remover** para pessoa ou acesso.
+1. **Glossário (uma palavra para cada coisa):** está em [`docs/glossario.md`](docs/glossario.md), com o que cada número conta. Palavra nova na tela entra lá na mesma versão.
 2. **Botões:** verbo + objeto ("Registrar adicional", "Excluir acordo"). Nada de "OK", "Sim" ou "Enviar" sozinhos. Confirmação repete o verbo ("Confirmar exclusão").
 3. **Sucesso:** repete a palavra do botão no passado e diz só o que muda ("Adicional registrado. Falta lançar no sistema.").
 4. **Erro:** o que falhou + como resolver, sem culpar a pessoa. Nunca código, inglês ou nome de função.
