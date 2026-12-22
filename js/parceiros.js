@@ -153,13 +153,14 @@
     const d = janela("Criar tarefa de contato",
       el("p", { style: "margin:0", text: `${loja} · ${cidade}` }),
       el("label", {}, "Motivo", mot),
-      el("p", { class: "meta", text: "A tarefa \u201cFazer contato\u201d fica aberta para a equipe em Atividades → Tarefas." }), erro,
+      el("p", { class: "meta", text: "A tarefa \u201cContato com estabelecimento\u201d fica aberta para a equipe em Tarefas." }), erro,
       el("div", { class: "actions" },
         el("button", { class: "btn primary", type: "button", onclick: async (e) => {
           const bt = e.currentTarget; bt.disabled = true;
           try {
             await rpc("criar_tarefa", { p_tipo: "fazer_contato", p_campos: { contato: loja, cidade, motivo: mot.value.trim() || motivo }, p_para: [] });
             d.close(); toast("Tarefa de contato criada para a equipe.");
+            if (P.sem && App.atual?.mod === "monitoramento" && App.atual?.aba === "parceiros") { P.ctx = await rpc("parceiros_contexto", { p_cidade: null }).catch(() => P.ctx); renderSemChamar(); }
           } catch (err) { bt.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
         } }, "Criar tarefa"),
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
@@ -175,9 +176,13 @@
     setTimeout(tentar, 100);
   }
   // ---------- Monitoramento → Parceiros (009z18, desenho "Monitoramento: proposta das 4 abas") ----------
-  // Quatro grupos (monitor_parceiros): parou de chamar, chamando menos, voltou a chamar e chamando mais, cada loja com
-  // as barras das 8 semanas; e os ativados que ainda não chamaram.
+  // Cinco grupos: os ativados sem pedido (0.11.1: saíram do fim da tela para o 1º cartão, pedido do usuário) e os quatro
+  // de monitor_parceiros (parou de chamar, chamando menos, voltou a chamar e chamando mais), com as barras das 8 semanas.
+  const DIAS_ESPERA = 14;
   const GRUPOS = [
+    { id: "sem_pedido", rotulo: "Ativados sem pedido", cor: "warn",
+      sub: (l) => { const n = l.filter((x) => x.dias >= DIAS_ESPERA).length; return n ? `${n} há ${DIAS_ESPERA} dias ou mais` : `nenhum há ${DIAS_ESPERA} dias ou mais`; },
+      explica: "Já ativados, mas ainda sem o primeiro pedido. Primeiro quem espera há mais tempo." },
     { id: "parou", rotulo: "Parou de chamar", sub: "3 dias ou mais sem pedido", cor: "bad", ruim: true,
       explica: "Média de 1 pedido ou mais por dia e nenhum pedido nos últimos 3 dias." },
     { id: "menos", rotulo: "Chamando menos", sub: "última semana abaixo da metade", cor: "warn", ruim: true,
@@ -187,7 +192,7 @@
     { id: "mais", rotulo: "Chamando mais", sub: "última semana acima de 1,5 vez a média", cor: "ok",
       explica: "Última semana acima de 1,5 vez a média das 4 semanas anteriores." },
   ];
-  P.grupo = "parou";
+  P.grupo = null;   // 0.11.1: abre nos ativados sem pedido; sem nenhum, em Parou de chamar
   const num1 = (v) => String(v ?? "—").replace(".", ",");
   function barrasSemanas(x, cor) {
     const max = Math.max(1, ...x.semanas);
@@ -201,66 +206,101 @@
   const ctx = (x) => { const c = P.ctx || {}, k = x.cidade + "|" + normN(x.loja), kb = (b) => x.cidade + "|" + b;
     const bairro = (c.loja_bairro || {})[k];
     return { acordo: (c.acordos || {})[k], contato: (c.contatos || {})[k], bairro, demora: !!bairro && (c.bairros_demora || []).includes(kb(bairro)) }; };
+  const primeiroNome = (n) => String(n || "").split(" ")[0];
+  const contatoTag = (c) => el("span", { class: "tag cru", text: `Contato pedido por ${primeiroNome(c.por)}` });
+  const acordoTxt = (cx) => (cx.acordo ? `Último acordo em ${App.u.dia(cx.acordo.em).slice(0, 5)}${cx.acordo.ajustado ? " (ajustado)" : ""}` : "Nenhum acordo registrado");
+  // 0.11.1 (spec B3): pedidos perdidos (ou a mais) na semana. Quem parou compara com a média de quando chamava (as 4 semanas
+  // até o último pedido): a média das 4 semanas anteriores vai a zero em quem parou há mais tempo.
+  const mediaSem = (x, g) => (g.id === "parou" ? Number(x.media_dia) * 7 : x.media_semana == null ? null : Number(x.media_semana));
+  const difSem = (x, g) => { const m = mediaSem(x, g); return m == null ? null : Math.round(x.semana - m); };
+  function linhaSemPedido(x) {
+    const cx = ctx({ cidade: x.cidade, loja: x.estabelecimento });
+    return el("li", { class: "mon-parceiro sem" },
+      el("div", { class: "mon-parceiro-nome" }, el("b", { text: x.estabelecimento }),
+        el("span", { class: "meta", text: `${x.cidade}${x.por ? " · ativado por " + x.por : ""}` }),
+        cx.acordo ? el("span", { class: "meta", text: acordoTxt(cx) }) : null),
+      el("div", { class: "mon-parceiro-num" },
+        el("b", { class: x.dias >= DIAS_ESPERA ? "mon-cor-bad" : "", text: x.dias === 0 ? "ativado hoje" : `há ${plural(x.dias, "dia", "dias")}` }),
+        el("span", { class: "meta", text: "sem o primeiro pedido" })),
+      el("div", { class: "actions" },
+        cx.contato ? contatoTag(cx.contato)
+          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.estabelecimento, x.cidade, "Ativado e ainda sem o primeiro pedido") }, "Criar tarefa de contato"),
+        el("button", { class: "btn small", type: "button", onclick: () => registrarAcordo(x.estabelecimento, x.cidade) }, "Registrar acordo")));
+  }
+  // 0.11.1: o caminho da ativação até o primeiro pedido (ativados nos últimos 30 dias)
+  function caminhoAtivacao(cid) {
+    const l = (P.caminho || []).filter((x) => !cid || x.cidade === cid);
+    if (!l.length) return null;
+    const ja = l.filter((x) => x.primeiro).length, ds = l.filter((x) => x.dias != null).map((x) => x.dias);
+    const media = ds.length ? Math.round(ds.reduce((a, v) => a + v, 0) / ds.length) : null;
+    const passo = (n, t) => el("span", { class: "mon-passo" }, el("b", { text: n }), " ", t);
+    const seta = () => el("span", { class: "mon-passo-seta", "aria-hidden": "true", text: "›" });
+    return el("div", { class: "mon-caminho" },
+      passo(l.length, `${l.length === 1 ? "ativado" : "ativados"} em 30 dias`), seta(),
+      passo(ja, `já ${ja === 1 ? "chamou" : "chamaram"} (${Math.round((ja * 100) / l.length)}%)`),
+      ...(media == null ? [] : [seta(), passo(media === 0 ? "no mesmo dia" : plural(media, "dia", "dias"), "em média até o primeiro pedido")]));
+  }
   function linhaParceiro(x, g) {
     const cx = ctx(x);
     const ultimoTxt = x.dias === 0 ? "hoje" : x.dias === 1 ? "ontem" : `há ${x.dias} dias`;
-    const varTxt = g.id === "voltou" ? `voltou depois de ${plural(x.parado_dias, "dia", "dias")} parado` : x.variacao != null ? `${x.variacao > 0 ? "+" : "−"}${Math.abs(x.variacao)}%` : "";
+    const media = mediaSem(x, g), dif = difSem(x, g);
+    const pct = media ? Math.round(((x.semana - media) * 100) / media) : null;
+    const varTxt = g.id === "voltou" ? `depois de ${plural(x.parado_dias, "dia", "dias")} parado` : pct != null ? `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%` : "";
     const motivo = g.id === "parou" ? `Parou de chamar: último pedido em ${diaTxt(x.ultimo)}` : `Chamando menos: ${x.semana} pedidos na última semana, antes ${num1(x.media_semana)} por semana`;
+    const verCidade = ["Ver na aba Cidade", () => App.monitoramento?.abrirCidade(x.cidade, { loja: x.loja })];
+    const acordo = ["Registrar acordo", () => registrarAcordo(x.loja, x.cidade)];
     return el("li", { class: "mon-parceiro" },
       el("div", { class: "mon-parceiro-nome" },
         el("b", { text: x.loja }), x.parceiro ? el("span", { class: "tag", text: "Parceiro ativado" }) : null,
         cx.demora ? el("span", { class: "tag warn", title: "Pode ser falta de entregador, e não do parceiro", text: "bairro com demora para associar" }) : null,
         el("span", { class: "meta", text: `${x.cidade}${cx.bairro ? " · " + cx.bairro : ""} · último pedido ${ultimoTxt}` }),
-        el("span", { class: "meta", text: cx.acordo ? `Último acordo em ${App.u.dia(cx.acordo.em).slice(0, 5)}${cx.acordo.ajustado ? " (ajustado)" : ""}` : "Nenhum acordo registrado" })),
+        el("span", { class: "meta", text: acordoTxt(cx) })),
       barrasSemanas(x, g.cor),
+      el("div", { class: "mon-parceiro-dif" }, g.id === "voltou" || !dif ? null : [
+        el("b", { class: "mon-cor-" + (dif < 0 ? "bad" : "ok"), text: `${dif < 0 ? "−" : "+"}${plural(Math.abs(dif), "pedido", "pedidos")}` }),
+        el("span", { class: "meta", text: "na semana" })]),
       el("div", { class: "mon-parceiro-num" },
-        el("span", { class: "meta", text: `Média: ${num1(x.media_semana ?? "—")} por semana` }),
+        el("span", { class: "meta", text: media == null ? "Sem média ainda" : `Média: ${num1(Math.round(media * 10) / 10)} por semana` }),
         el("b", { class: "mon-cor-" + g.cor, text: `Última: ${x.semana}${varTxt ? " · " + varTxt : ""}` })),
-      el("div", { class: "actions" }, g.ruim ? [
-        cx.contato ? el("span", { class: "tag", text: `contato pedido por ${String(cx.contato.por || "").split(" ")[0]}` })
-          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo) }, "Criar tarefa de contato"),
-        el("button", { class: "btn small", type: "button", onclick: () => registrarAcordo(x.loja, x.cidade) }, "Registrar acordo")] : [
-        el("button", { class: "btn small", type: "button", onclick: () => App.mensagens?.abrir("parceiro_agradecimento", { estabelecimento: x.loja }) }, "Mensagem de agradecimento"),
-        el("button", { class: "btn small", type: "button", onclick: () => { location.hash = "#financeiro/acordos"; } }, "Ver acordos")]));
+      el("div", { class: "actions" }, g.ruim
+        ? (cx.contato ? contatoTag(cx.contato)
+          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo) }, "Criar tarefa de contato"))
+        : el("button", { class: "btn small", type: "button", onclick: () => App.mensagens?.abrir("parceiro_agradecimento", { estabelecimento: x.loja }) }, "Mensagem de agradecimento"),
+      App.menuAcoes(x.loja, [acordo, verCidade, cx.acordo ? ["Ver os acordos", () => { location.hash = "#financeiro/acordos"; }] : null])));
   }
   function renderSemChamar() {
     const box = $("#pa-sem-lista"), d = P.sem;
     if (P.erro && !d) return box.replaceChildren(el("p", { class: "err", text: P.erro }));
     if (!d) return box.replaceChildren(carregandoEl());
-    const sel = $("#pa-sem-cidade"), atual = sel.value;
-    sel.replaceChildren(el("option", { value: "", text: "Todas as cidades" }), ...d.cidades.map((c) => el("option", { value: c.cidade, text: c.cidade })));
-    sel.value = d.cidades.some((c) => c.cidade === (P.cidadeIr || atual)) ? (P.cidadeIr || atual) : "";
-    P.cidadeIr = null;
-    sel.hidden = d.cidades.length <= 1 && !sel.value;
+    const cid = App.cidadeMon.get();
+    App.cidadeMon.opcoes($("#pa-sem-cidade"), d.cidades.map((c) => c.cidade), true);
     if (!d.cidades.length) {
-      $("#pa-sem-grupos").replaceChildren(); $("#pa-sem-pedido-box").hidden = true;
-      return box.replaceChildren(vazio("Ainda não há pedidos do Tableau", "A lista sai dos arquivos que um moderador envia em Monitoramento → Enviar dados."));
+      $("#pa-sem-grupos").replaceChildren(); $("#pa-sem-dados").textContent = "";
+      return box.replaceChildren(vazio("Ainda não há pedidos do Tableau", "A lista sai dos arquivos que um moderador envia em Monitoramento, no botão Enviar dados."));
     }
-    const f = (l) => (l || []).filter((x) => !sel.value || x.cidade === sel.value);
-    $("#pa-sem-grupos").replaceChildren(...GRUPOS.map((g) => el("button", { type: "button", class: "mon-grupo", "aria-pressed": String(P.grupo === g.id),
-      onclick: () => { P.grupo = g.id; renderSemChamar(); } },
-      el("span", { class: "mon-grupo-rot" }, el("span", { class: "mon-ponto " + g.cor, "aria-hidden": "true" }), g.rotulo),
-      el("span", { class: "mon-grupo-n", text: f(d[g.id]).length }),
-      el("span", { class: "meta", text: g.sub }))));
-    const g = GRUPOS.find((x) => x.id === P.grupo), itens = f(d[g.id]);
-    const ref = d.cidades.filter((c) => !sel.value || c.cidade === sel.value).map((c) => `${c.cidade} até ${diaTxt(c.ate)}`);
+    const f = (g) => { const l = (d[g.id] || []).filter((x) => !cid || x.cidade === cid);
+      return g.ruim || g.id === "mais" ? l.sort((a, b) => (g.ruim ? 1 : -1) * ((difSem(a, g) || 0) - (difSem(b, g) || 0))) : l; };
+    if (!P.grupo) P.grupo = f(GRUPOS[0]).length ? "sem_pedido" : "parou";
+    $("#pa-sem-grupos").replaceChildren(...GRUPOS.map((g) => { const l = f(g);
+      return el("button", { type: "button", class: "mon-grupo", "data-grupo": g.id, "aria-pressed": String(P.grupo === g.id), onclick: () => { P.grupo = g.id; renderSemChamar(); } },
+        el("span", { class: "mon-grupo-rot" }, el("span", { class: "mon-ponto " + g.cor, "aria-hidden": "true" }), g.rotulo),
+        el("span", { class: "mon-grupo-n", text: l.length }),
+        el("span", { class: "meta", text: typeof g.sub === "function" ? g.sub(l) : g.sub })); }));
+    const g = GRUPOS.find((x) => x.id === P.grupo), itens = f(g), sem = g.id === "sem_pedido";
+    const ates = [...new Set(d.cidades.filter((c) => !cid || c.cidade === cid).map((c) => c.ate))].sort();
+    $("#pa-sem-dados").textContent = ates.length ? `Dados do Tableau até ${diaTxt(ates[ates.length - 1])}` : "";
     box.replaceChildren(el("section", { class: "panel mon-lista-parceiros" },
       el("div", { class: "mon-lista-cab" }, el("h3", { text: g.rotulo }), el("span", { class: "meta", text: g.explica })),
-      itens.length ? el("ul", {}, itens.map((x) => linhaParceiro(x, g))) : el("p", { class: "meta", text: "Nenhuma loja neste grupo." }),
-      el("p", { class: "meta", text: ref.length > 3 ? `Dados do Tableau de ${plural(ref.length, "cidade", "cidades")}.` : `Dados do Tableau: ${ref.join(" · ")}.` })));
-    const sem = f(d.sem_pedido);
-    $("#pa-sem-pedido-box").hidden = !sem.length;
-    $("#pa-sem-pedido-tit").textContent = `Ativados que ainda não chamaram (${sem.length})`;
-    $("#pa-sem-pedido").replaceChildren(el("ul", { class: "mon-sem-pedido-lista" }, sem.map((x) => el("li", {},
-      el("span", {}, el("b", { text: x.estabelecimento }), ` · ${x.cidade} · ativado há ${plural(x.dias, "dia", "dias")}${x.por ? ", por " + x.por : ""}`),
-      el("button", { class: "btn link", type: "button", onclick: () => tarefaContato(x.estabelecimento, x.cidade, "Ativado e ainda sem o primeiro pedido") }, "Criar tarefa de contato")))));
+      ...[sem ? caminhoAtivacao(cid) : null].filter(Boolean),
+      itens.length ? el("ul", {}, itens.map((x) => (sem ? linhaSemPedido(x) : linhaParceiro(x, g))))
+        : el("p", { class: "meta", text: sem ? "Todos os parceiros ativados já fizeram o primeiro pedido." : "Nenhuma loja neste grupo." })));
   }
-  $("#pa-sem-cidade")?.addEventListener("change", () => renderSemChamar());
+  $("#pa-sem-cidade")?.addEventListener("change", (e) => { App.cidadeMon.set(e.target.value); renderSemChamar(); });
   App.parceiroAcoes = { tarefaContato, registrarAcordo };   // 009z34: usadas também na tela inicial
   // 0.10.0: quem vem da tela inicial abre na cidade dela
-  App.semChamar = { carregar: async () => { [P.sem, P.ctx] = await Promise.all([rpc("monitor_parceiros", {}), rpc("parceiros_contexto", { p_cidade: null }).catch(() => null)]); },
+  App.semChamar = { carregar: async () => { [P.sem, P.ctx, P.caminho] = await Promise.all([rpc("monitor_parceiros", {}), rpc("parceiros_contexto", { p_cidade: null }).catch(() => null), rpc("parceiros_caminho", {}).catch(() => null)]); },
     render: renderSemChamar,
-    abrir: (cid) => { P.cidadeIr = cid; if (cid && P.grupo !== "parou" && P.grupo !== "menos") P.grupo = "parou"; location.hash = "#monitoramento/parceiros"; } };
+    abrir: (cid) => { App.cidadeMon.set(cid); if (P.grupo !== "parou" && P.grupo !== "menos") P.grupo = "parou"; location.hash = "#monitoramento/parceiros"; } };
   App.registrarAcordo = registrarAcordo; App.tarefaContato = tarefaContato;
 
   App.modulo({

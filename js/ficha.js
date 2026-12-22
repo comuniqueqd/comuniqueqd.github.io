@@ -470,7 +470,7 @@
         el("div", { class: "fic-lado" }, ...[comentarios(p), linhaDoTempo(p), quemCuida(p)].filter(Boolean))));
   }
 
-  App.ficha = { F, escolher, endereco, reler };
+  App.ficha = { F, escolher, endereco, reler, combinar: (f) => abrirCombinar(f) };
   App.modulo({
     id: "ficha", nome: "Ficha do entregador",
     acesso: () => !!papel(),

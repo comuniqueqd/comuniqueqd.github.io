@@ -414,17 +414,15 @@
       <div id="pa-historico" class="protege-foco"></div></details>
   </section>
   <section class="view" id="v-pa-sem" hidden>
-    <div class="inicio-topo"><h2>Parceiros</h2>
-      <select id="pa-sem-cidade" aria-label="Cidade" style="width:auto"><option value="">Todas as cidades</option></select><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
-    <p class="sub">Compara a última semana com a média das 4 semanas anteriores, até o último dia enviado de cada cidade. Escolha um grupo para ver a lista.</p>
+    <div class="inicio-topo"><h2>Parceiros</h2><p class="meta" id="pa-sem-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
+    <label class="mon-cidade-sel">Cidade <select id="pa-sem-cidade"><option value="">Todas as cidades</option></select><span class="meta">vale para as três abas</span></label>
     <div id="pa-sem-grupos" class="mon-grupos" role="group" aria-label="Grupos de parceiros"></div>
     <div id="pa-sem-lista" class="protege-foco"></div>
-    <details class="panel mon-sem-pedido" id="pa-sem-pedido-box"><summary id="pa-sem-pedido-tit">Ativados que ainda não chamaram</summary><div id="pa-sem-pedido"></div></details>
   </section>
   <section class="view" id="v-mon-cidade" hidden>
     <div class="inicio-topo"><h2>Cidade</h2><p class="meta" id="mc-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
+    <label class="mon-cidade-sel">Cidade <select id="mc-cidade"></select><span class="meta">vale para as três abas</span></label>
     <form class="panel mon-filtros" id="mc-filtros">
-      <label>Cidade <select id="mc-cidade"></select></label>
       <label>Bairro <input id="mc-bairro" type="search" placeholder="Nome do bairro"></label>
       <label>Data inicial <input id="mc-de" type="date"></label>
       <label>Data final <input id="mc-ate" type="date"></label>
@@ -454,9 +452,9 @@
   </section>
   <section class="view" id="v-mon-entregadores" hidden>
     <div class="inicio-topo"><h2>Entregadores</h2><p class="meta" id="me-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
+    <label class="mon-cidade-sel">Cidade <select id="me-cidade"><option value="">Todas as cidades</option></select><span class="meta">vale para as três abas</span></label>
     <form class="panel mon-filtros" id="me-filtros">
       <label>Entregador <input id="me-busca" type="search" placeholder="Nome ou ID"></label>
-      <label>Cidade <select id="me-cidade"><option value="">Todas as cidades</option></select></label>
       <label>Período <select id="me-dias"><option value="30">Últimos 30 dias</option><option value="7">Últimos 7 dias</option></select></label>
       <label>Mínimo de entregas <select id="me-min"><option value="30">30 ou mais</option><option value="10">10 ou mais</option><option value="0">Qualquer</option></select></label>
     </form>
@@ -468,6 +466,7 @@
         <button type="button" data-me-modo="ajuda" aria-pressed="false">Quem mais ajuda</button>
         <button type="button" data-me-modo="ativos" aria-pressed="false">Ativos</button>
         <button type="button" data-me-modo="pararam" aria-pressed="false">Pararam</button>
+        <button type="button" data-me-modo="novos" aria-pressed="false">Novos</button>
       </div>
       <span class="meta" id="me-contagem"></span>
     </div>

@@ -137,6 +137,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedi
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.0-ficha-do-entregador.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.1-tres-abas-do-monitoramento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1252,8 +1253,8 @@ try {
       && await s.isVisible("#ap-cards >> text=Soma de pequenas demoras"), "009z11: rótulos novos (até chegar na loja, soma de pequenas demoras)");
     await ir(s, "#parceiros/sem-chamar"); await s.reload();   // endereço antigo: leva ao Monitoramento → Parceiros
     ok(await esperar(s, 'nav.tabs a[href="#monitoramento/parceiros"][aria-current="page"]'), "009z18: Sem chamar virou a aba Parceiros do Monitoramento");
-    ok(await esperar(s, "#pa-sem-grupos button.mon-grupo:has-text('Parou de chamar')") && (await s.$$("#pa-sem-grupos button.mon-grupo")).length === 4
-      && await s.isVisible("#pa-sem-grupos button:has-text('Chamando mais')"), "009z18: Parceiros com os quatro grupos");
+    ok(await esperar(s, "#pa-sem-grupos button.mon-grupo:has-text('Parou de chamar')") && (await s.$$("#pa-sem-grupos button.mon-grupo")).length === 5
+      && await s.isVisible("#pa-sem-grupos button:has-text('Chamando mais')"), "0.11.1: Parceiros com os cinco grupos");
     await s.click("#pa-sem-grupos button:has-text('Chamando mais')");
     ok(await esperar(s, "#pa-sem-lista h3:text-is('Chamando mais')"), "009z18: escolher o grupo troca a lista");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-pa-sem")), "009z18: nada de null/undefined/NaN em Parceiros");
@@ -1263,7 +1264,7 @@ try {
     ok(await esperar(s, "#mc-corpo h3:has-text('Bairros com mais dificuldade para associar')") && await esperar(s, "#mc-corpo td:has-text('BREJO')"),
       "009z18: Cidade mostra os bairros com o tempo até associar");
     ok(await s.isVisible("#mc-corpo h3:text-is('Parceiros com mais pedidos atrasados')") && await s.isVisible("#mc-corpo h3:text-is('Quando acontece')"), "009z18: Cidade com as lojas e o mapa");
-    ok(await s.$eval("#mc-corpo", (x) => x.firstElementChild?.classList.contains("mon-mapa")), "29/11: a aba Cidade abre com Quando acontece no topo");
+    ok(await s.$eval("#mc-corpo", (x) => [...x.children].filter((n) => !n.matches(".mon-meta, .hoje-meta-n")).at(0)?.classList.contains("mon-mapa")), "0.11.1: a aba Cidade abre com a meta e, em seguida, Quando acontece");
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(await esperar(s, "#mc-corpo .mon-mapa .mon-motivos"), "009z27: abaixo do mapa, os motivos (no modo cancelamentos, as etapas)");
