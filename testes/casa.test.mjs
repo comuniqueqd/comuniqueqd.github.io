@@ -587,6 +587,15 @@ await t("009z5 (A13-22): ?v=, versao.txt e VERSAO_APP iguais; VERSAO = 1º bloco
   igual(versao, primeiro, "VERSAO = primeiro bloco de VERSOES");
 });
 
+// 0.12.2 (glossário): para o pedido, a palavra é uma só, "associar"; aceitar continua valendo para tarefa e ajuda
+await t("0.12.2: nenhuma tela diz aceite para o pedido", async () => {
+  const ruins = [];
+  for (const f of ["analises", "calendario-dia", "inicio", "monitoramento", "origem", "pedidos", "semana", "parceiros", "ficha"])
+    for (const l of arquivo(`../js/${f}.js`).replace(/^\s*\/\/.*$/gm, "").split("\n"))
+      if (/demora no aceite|ningu[eé]m aceit|depois de aceitar|at[eé] algu[eé]m aceitar|para algu[eé]m aceitar|\bdo aceite|entregador aceitar/i.test(l) || l.includes('"Aceite"')) ruins.push(f + ": " + l.trim().slice(0, 80));
+  igual(ruins, [], "trocar por associar (docs/glossario.md)");
+});
+
 // A7-01: as funções remendadas têm a versão atual escrita em supabase/funcoes/ e ela é igual à do banco
 await t("A7-01: cada arquivo de supabase/funcoes/ é igual à função que está no banco", async () => {
   const pasta = new URL("../supabase/funcoes/", import.meta.url);

@@ -13,8 +13,8 @@
   const TURNOS = [["manha", "Manhã", 10, 14], ["tarde", "Tarde", 14, 18], ["noite", "Noite", 18, 23], ["dia", "Dia todo", 10, 23]];
   const QUADROS = { jatemos: "O que já temos", movimento: "Movimento da cidade", previsao: "Previsão para o dia", comecaram: "Engajamento dos novos entregadores",
     bons: "Bons entregadores", tarefas: "Tarefas agendadas", novos: "Entregadores novos", ativos: "Entregadores ativos nesta semana" };
-  const CAUSAS = [["rota", "Rota com vários pedidos"], ["entregador", "Atraso do entregador"], ["outras", "Pequenas demoras"], ["loja", "Espera na loja"], ["aceite", "Demora no aceite"]];
-  const ETAPAS = { sem_entregador: "Ninguém aceitou", indo_para_loja: "A caminho da loja", na_loja: "Na loja", saiu_da_loja: "Saiu da loja", depois_de_entregar: "Depois de entregar" };
+  const CAUSAS = [["rota", "Rota com vários pedidos"], ["entregador", "Atraso do entregador"], ["outras", "Pequenas demoras"], ["loja", "Espera na loja"], ["aceite", "Demora para associar"]];
+  const ETAPAS = { sem_entregador: "Sem entregador", indo_para_loja: "A caminho da loja", na_loja: "Na loja", saiu_da_loja: "Saiu da loja", depois_de_entregar: "Depois de entregar" };
   const FORMAS = { turno: "por turno", hora: "por hora", entrega: "por entrega", garantia: "garantia" };
 
   // ---------- utilidades ----------
@@ -274,7 +274,7 @@
         const v = z.assoc ?? z.assoc_ref;
         return el("div", {}, `${cap(z.turno === "manha" ? "manhã" : z.turno)} `, el("b", { text: min(v) }), el("i", { style: `--w:${Math.round((Number(v) / mxT) * 100)}%` }));
       })) : null,
-      sub(`Do chamado até um entregador aceitar.${piores.length ? ` ${piores.length === 1 ? "Pior horário" : "Piores horários"}: ${piores.map((h) => `${h.dia ? diaCurto(h.dia) + " " : ""}${hh(h.hora)} (${min(h.assoc)})`).join(", ")}.` : ""}`)));
+      sub(`Do chamado até o pedido ter um entregador.${piores.length ? ` ${piores.length === 1 ? "Pior horário" : "Piores horários"}: ${piores.map((h) => `${h.dia ? diaCurto(h.dia) + " " : ""}${hh(h.hora)} (${min(h.assoc)})`).join(", ")}.` : ""}`)));
     if (x.feriado) caixas.push(el("div", { class: "cd-fat" }, fatorCab("Feriado", pt(x.p_feriado || 0, "feriado", "dia de feriado soma 1 ponto")), el("b", { class: "v", text: x.feriado }), sub("dia de feriado")));
     return el("div", { class: "cd-col" }, el("h4", { class: "cd-tit-citar" }, "O que já temos", citarBtn("jatemos", fraseJaTemos)), ...caixas);
   }
@@ -454,7 +454,7 @@
     const tur = dt.turnos || [];
     const falta = (z) => z.precisa != null && z.costumam != null && z.precisa > z.costumam;
     const aAlvo = dt.regras?.assoc_alvo ?? 1.5, rAlvo = S.d.regras?.rota_alvo ?? dt.regras?.rota_alvo ?? 1.25;
-    // sinais de falta de entregador no turno: o pedido demora a ser aceito ou cada um leva muitos pedidos de uma vez
+    // sinais de falta de entregador no turno: o pedido demora para associar ou cada um leva muitos pedidos de uma vez
     const sinais = (z) => [(z.assoc_ref ?? z.assoc) > aAlvo ? `associar em ${min(z.assoc_ref ?? z.assoc)}` : null,
       z.rota_turno > rAlvo ? `${fmt(z.rota_turno, 2)} pedidos por rota` : null].filter(Boolean);
     const tabela = el("div", { class: "tablewrap" }, el("table", {},
@@ -733,7 +733,7 @@
       lista,
       el("details", { class: "cd-conta" }, el("summary", { text: `Como chegamos em ${pedir}` }),
         `${FONTE_TAXA[k.taxa_fonte] || FONTE_TAXA.padrao} ${em10t} de cada 10 cadastros e leva ${plural(Math.max(1, Math.round(Number(k.dias_aprovar || 0))), "dia", "dias")}, em média, do envio à aprovação; para dar tempo de aprovar, peça até ${ddmm(k.prazo)}. `
-        + `A meta é o menor entre os ativos que faltam (${esc.faltam}) e uma vez e meia o que a cidade aprovou nas últimas 2 semanas (${k.aprovados_14}). `
+        + `A meta é o menor entre os entregadores que faltam (${esc.faltam}) e uma vez e meia o que a cidade aprovou nas últimas 2 semanas (${k.aprovados_14}). `
         + (k.teto != null ? `O número nunca passa do dobro dos cadastros que a cidade recebeu nas últimas 2 semanas (${k.enviados_14} × 2, mínimo 4).` : "")
         + (em10 ? ` Para acompanhar: em ${cidadeNome()}, cerca de ${em10} em cada 10 aprovados começam a entregar em até 14 dias${conv?.provisorio ? " (ainda com poucos dados)" : ""}; isso não entra na conta.` : "")),
     ];
@@ -772,7 +772,7 @@
     // ritmo: as aprovações divididas pelos dias de hoje até o dia escolhido (na semana, até o fim dela)
     const ateDia = semana() ? somaDias(S.ini, 6) : S.x.dia;
     const nDias = Math.round((new Date(ateDia + "T12:00:00") - new Date(S.d.hoje + "T12:00:00")) / 864e5) + 1;
-    // 0.8.0 (pedido do usuário): demora para ser aceito só a partir do alvo do turno (1,5 min); abaixo disso, com falta,
+    // 0.8.0 (pedido do usuário): demora para associar só a partir do alvo do turno (1,5 min); abaixo disso, com falta,
     // é "dá para melhorar" (diminuir ainda mais o associar e os pedidos por rota) e a meta fica só como referência, sem "por dia"
     const aAlvoT = det().regras?.assoc_alvo ?? 1.5;
     const demora = !!sv && Number(sv.assoc) >= aAlvoT, melhorar = !!sv && faltam > 0 && !demora;
@@ -786,35 +786,35 @@
     const texto = (sv
       ? (faltam > 0
         ? (melhorar
-          ? `${dem}. ${assocAcima ? `O tempo até associar está bom (${min(sv.assoc)} nas últimas 2 semanas), mas passou de ${min(sv.alvo)} em ${fmt(sv.pct_assoc, 0)}% dos pedidos. ` : ""}Para diminuir ${assocAcima ? "ainda mais o tempo de associação e a quantidade de pedidos por rota no mesmo entregador" : "a quantidade de pedidos por rota no mesmo entregador"}, faltou cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo nessas horas. Isso dá cerca de ${faltam} entregadores ativos a mais.`
-          : `${dem}. ${demora ? "Os pedidos demoram para ser aceitos" : "Os pedidos estão se juntando nas mesmas rotas"}: nas horas acima do alvo faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo, o que dá cerca de ${faltam} entregadores ativos a mais.`)
-        : `${dem}, mas os pedidos são aceitos rápido e não se juntam nas mesmas rotas: não precisa aprovar agora.`)
-      : `${dem}.${faltam > 0 ? ` Faltam cerca de ${faltam} entregadores ativos${ref != null ? ` para o tempo até associar voltar a ${min(ref)}` : ""}.` : ""}`)
+          ? `${dem}. ${assocAcima ? `O tempo até associar está bom (${min(sv.assoc)} nas últimas 2 semanas), mas passou de ${min(sv.alvo)} em ${fmt(sv.pct_assoc, 0)}% dos pedidos. ` : ""}Para diminuir ${assocAcima ? "ainda mais o tempo de associação e a quantidade de pedidos por rota no mesmo entregador" : "a quantidade de pedidos por rota no mesmo entregador"}, faltou cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo nessas horas. Isso dá cerca de ${faltam} entregadores a mais.`
+          : `${dem}. ${demora ? "Os pedidos demoram para associar" : "Os pedidos estão se juntando nas mesmas rotas"}: nas horas acima do alvo faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo, o que dá cerca de ${faltam} entregadores a mais.`)
+        : `${dem}, mas os pedidos associam rápido e não se juntam nas mesmas rotas: não precisa aprovar agora.`)
+      : `${dem}.${faltam > 0 ? ` Faltam cerca de ${faltam} entregadores${ref != null ? ` para o tempo até associar voltar a ${min(ref)}` : ""}.` : ""}`)
       + (faltam > 0 && em10 ? ` Em ${cidadeNome()}, cerca de ${em10} em cada 10 aprovados começam a entregar em até 14 dias${ritmo ? `: ${ritmo}` : ""}${conv.provisorio ? " (estimativa, ainda com poucos dados)" : ""}.` : "");
     const esc = dd().esc, escada = !!(sv && faltam > 0 && esc && esc.cadastros);
     const vered = escada ? (melhorar ? "Dá para melhorar nas horas de mais movimento." : "Faltam entregadores nas horas de mais movimento.") : veredito;
-    const textoE = escada ? `${dem}. Faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo${esc.horas?.length ? `, ${horasEscada(esc.horas)}` : ""}, o que dá cerca de ${faltam} entregadores ativos a mais.` : texto;
+    const textoE = escada ? `${dem}. Faltaram cerca de ${fmt(sv.falta_simult, 0)} ${Number(sv.falta_simult) > 1 ? "entregadores" : "entregador"} ao mesmo tempo${esc.horas?.length ? `, ${horasEscada(esc.horas)}` : ""}, o que dá cerca de ${faltam} entregadores a mais.` : texto;
     const sm = n.semanas || [], mx = Math.max(1, ...sm.map((s) => Math.max(s.comecaram, s.pararam)));
     const grafico = el("div", { class: "cd-fat cd-graf" },
-      el("span", { class: "cd-rot" }, "Começaram e pararam por semana", el("span", { class: "cd-como", tabindex: "0", title: "Bom = nas últimas 2 semanas os pedidos são associados em até 1 min e saem com até 1,25 pedido por rota. Ruim = um dos dois passou do alvo; a falta vem das horas que passaram, pelo número de entregadores ao mesmo tempo que costuma manter o alvo com aquele movimento." }, "Como é medido")),
+      el("span", { class: "cd-rot" }, "Começaram e pararam por semana", el("span", { class: "cd-como", tabindex: "0", title: "Bom = nas últimas 2 semanas os pedidos são associados em até 1,5 min e saem com até 1,25 pedido por rota. Ruim = um dos dois passou do alvo; a falta vem das horas que passaram, pelo número de entregadores ao mesmo tempo que costuma manter o alvo com aquele movimento." }, "Como é medido")),
       el("div", { class: "cd-semanas" }, sm.map((s) => el("div", { class: "cd-sm", title: `Semana de ${ddmm(s.semana)}: ${plural(s.comecaram, "começou", "começaram")}, ${plural(s.pararam, "parou", "pararam")}` },
         el("div", { class: "cd-sm-barras" }, el("i", { class: "e", style: `height:${Math.round((s.comecaram / mx) * 100)}%` }), el("i", { class: "q", style: `height:${Math.round((s.pararam / mx) * 100)}%` })), el("span", { text: ddmm(s.semana) })))),
       el("span", { class: "meta" }, el("i", { class: "cd-lg e" }), " começaram ", el("i", { class: "cd-lg q" }), ` pararam · nas últimas ${sm.length} semanas entraram ${sm.reduce((s, z) => s + z.comecaram, 0)} e pararam ${sm.reduce((s, z) => s + z.pararam, 0)}`));
     const qtdMissao = escada ? Number(esc.cadastros.meta || 0) : aprov || faltam, pedir = escada ? Number(esc.cadastros.pedir || 0) : 0;
     return el("div", { class: "cd-bloco", "data-quadro": "novos" },
       el("h4", { class: "cd-tit-citar" }, "Entregadores novos", citarBtn("novos", () => [
-        `Demanda ${sinal(n.demanda_pct)}% e saldo ${sinal(n.saldo)}${sv ? `; associar em ${min(sv.assoc)} e ${fmt(sv.rota, 2)} pedido por rota` : ""}${faltam ? `: faltam cerca de ${faltam} entregadores ativos` : sv ? ": os entregadores dão conta" : ""}${escada ? `; cobrir as horas de mais movimento, chamar de volta quem parou${pedir ? ` e pedir mais ${pedir} cadastros em 2 semanas` : ""}` : em10 ? `; com cerca de ${em10} em cada 10 aprovados começando a entregar${ritmo ? `, ${ritmo}` : ""}` : ""}.`,
-        [["Começaram a entregar", `${n.comecaram} (antes ${n.comecaram_antes})`], ["Pararam", String(n.pararam)], ["Saldo de ativos", sinal(n.saldo)], ["Demanda", `${sinal(n.demanda_pct)}%`],
+        `Demanda ${sinal(n.demanda_pct)}% e saldo ${sinal(n.saldo)}${sv ? `; associar em ${min(sv.assoc)} e ${fmt(sv.rota, 2)} pedido por rota` : ""}${faltam ? `: faltam cerca de ${faltam} entregadores` : sv ? ": os entregadores dão conta" : ""}${escada ? `; cobrir as horas de mais movimento, chamar de volta quem parou${pedir ? ` e pedir mais ${pedir} cadastros em 2 semanas` : ""}` : em10 ? `; com cerca de ${em10} em cada 10 aprovados começando a entregar${ritmo ? `, ${ritmo}` : ""}` : ""}.`,
+        [["Começaram a entregar", `${n.comecaram} (antes ${n.comecaram_antes})`], ["Pararam", String(n.pararam)], ["Saldo de entregadores", sinal(n.saldo)], ["Demanda", `${sinal(n.demanda_pct)}%`],
           ...(escada ? [["Pararam nas últimas 2 semanas", String((esc.pararam || []).length)], ["Pedir cadastros", String(pedir)]]
             : [...(em10 ? [["Conversão", `cerca de ${em10} em cada 10 aprovados começam em até 14 dias`]] : []), ...(ritmo ? [["Sugestão", ritmo]] : [])])]])),
       // 0.9.2 (pedido do usuário): a frase só aparece quando é positiva
       faltam > 0 ? null : pilulas([["ok", vered.replace(/[.:].*$/, "")]]),
       logica ? el("p", { class: "meta cd-logica", text: logica }) : null,
       escada ? cardsEscada(esc, sv, conv, assoc, ref, tend) : null,
-      escada ? el("p", { class: "meta cd-secund", text: `Demanda ${sinal(n.demanda_pct)}% · saldo de ativos ${sinal(n.saldo)} (${inteiro(n.ativos)} entregaram em 14 dias) · ${inteiro(n.comecaram)} começaram e ${inteiro(n.pararam)} pararam em 14 dias` }) : null,
+      escada ? el("p", { class: "meta cd-secund", text: `Demanda ${sinal(n.demanda_pct)}% · saldo de entregadores ${sinal(n.saldo)} (${inteiro(n.ativos)} entregaram em 14 dias) · ${inteiro(n.comecaram)} começaram e ${inteiro(n.pararam)} pararam em 14 dias` }) : null,
       escada ? null : el("div", { class: "cd-prob" },
         el("div", { class: "cd-fat" }, fatorCab("Começaram a entregar (14 dias)"), el("b", { class: "v", text: inteiro(n.comecaram) }), sub(`14 dias antes: ${inteiro(n.comecaram_antes)} · pararam de entregar: ${inteiro(n.pararam)}`)),
-        el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores ativos"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
+        el("div", { class: "cd-fat" }, fatorCab("Saldo de entregadores"), el("b", { class: "v", text: sinal(n.saldo) }), sub(`${inteiro(n.ativos)} entregaram nos últimos 14 dias`)),
         el("div", { class: "cd-fat" }, fatorCab("Demanda"), el("b", { class: "v", text: `${sinal(n.demanda_pct)}%` }), sub("pedidos das 2 últimas semanas contra as 2 anteriores")),
         el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência"))),
       escada ? null : el("p", { class: "cd-novos-txt" }, el("b", { text: vered }), " ", textoE),
@@ -823,7 +823,7 @@
       el("details", { class: "cd-conta cd-graf-d" }, el("summary", { text: "Começaram e pararam por semana" }), grafico),
       el("div", { class: "acs" },
         pode() && qtdMissao > 0 ? (missaoAberta() ? (cruzaMissao() ? botaoAumentar(cruzaMissao(), true) : null)
-          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${vered} Faltam cerca de ${faltam} entregadores ativos.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
+          : el("button", { class: "btn small", type: "button", onclick: () => criarMissaoAprovar(qtdMissao, `${vered} Faltam cerca de ${faltam} entregadores.`) }, `Criar missão: aprovar ${qtdMissao} ${qtdMissao === 1 ? "entregador" : "entregadores"}`)) : null,
         escada && pedir > 0 ? el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados["cad:" + S.d.cidade], onclick: () => criarBuscaCadastros(pedir, esc) }, S.ui.criados["cad:" + S.d.cidade] ? "Tarefa criada" : `Criar tarefa: buscar ${plural(pedir, "cadastro", "cadastros")}`) : null,
         escada && (esc.pararam || []).length ? el("button", { class: "btn small", type: "button", "aria-expanded": String(!!S.ui.verParou), onclick: () => { S.ui.verParou = !S.ui.verParou; pintar(); } }, S.ui.verParou ? "Esconder quem parou" : "Ver quem parou") : null,
         el("button", { class: "btn small", type: "button", onclick: () => App.irFilaCadastros?.(S.d.cidade) }, S.ui.cadAguardando != null ? `Ver cadastros aguardando (${S.ui.cadAguardando})` : "Ver cadastros aguardando")));

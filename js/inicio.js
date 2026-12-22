@@ -495,7 +495,7 @@
       sub: `tempo até associar acima de ${minH(n.alvo)}${hs && de === "Horários sem gente" ? " em 3 dias ou mais" : ""} · ${dataTxt}`,
       porque: hs && de === "Horários sem gente" ? hs.slice(0, 5).map((h) => [`${h.hora}h`, `${App.u.plural(h.dias, "dia", "dias")} · ${minH(h.assoc)}`, true]) : (n.piores || []).map((p) => [`${p.hora}h`, minH(p.assoc), Number(p.assoc) > Number(n.alvo)]),
       rel: [horasTxt ? { txt: `Combinar com quem costuma rodar às ${horasTxt}`, btn: "Ver no Calendário", fn: () => App.monitoramento?.abrirCalendario(cid, hoje) } : null,
-        Number(n.cancel_sem) ? { txt: `${App.u.plural(n.cancel_sem, "pedido cancelado", "pedidos cancelados")} sem ninguém aceitar`, btn: "Ver os cancelados", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }) } : null,
+        Number(n.cancel_sem) ? { txt: `${App.u.plural(n.cancel_sem, "pedido cancelado", "pedidos cancelados")} sem entregador`, btn: "Ver os cancelados", fn: () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }) } : null,
         n.aguardando ? { txt: `${App.u.plural(n.aguardando, "cadastro aguardando", "cadastros aguardando")} em ${nomeCidade(cid)}`, btn: "Ver a fila", fn: cad } : null],
       antes: () => irCidadeAssoc(cid, hs?.length ? hs.map((h) => h.hora) : n.horas) });
     const vPararam = () => {
@@ -509,7 +509,7 @@
       porque: [["aprove", String(n.aprove || 0)], ["aguardando análise", String(n.aguardando || 0)], n.pedir ? ["cadastros a pedir", String(n.pedir)] : null],
       rel: [missao ? { txt: `Missão da equipe: ${missao.titulo} (${missao.progresso ?? 0} de ${missao.meta ?? "?"})`, btn: "Ver a missão", fn: () => { location.hash = "#atividades/pendencias"; } } : null],
       meta: n.aprove ? { cidade: cid, faltam: n.aprove, missao } : null, antes: () => App.irFilaCadastros?.(cid, true) });
-    const vAtivos = () => App.veio({ hash: "#monitoramento/entregadores", de: "Ativos", numero: String(n.ativos ?? "—"), sub: `2 semanas antes: ${n.ativos_antes ?? "—"}`,
+    const vAtivos = () => App.veio({ hash: "#monitoramento/entregadores", de: "Ativos", numero: String(n.ativos ?? "—"), sub: `entregaram nos últimos 7 dias · 7 dias antes: ${n.ativos_antes ?? "—"}`,
       porque: [["variação", varAt == null ? "—" : `${varAt > 0 ? "+" : varAt < 0 ? "−" : ""}${Math.abs(varAt)}${pctAt != null ? ` (${pctAt > 0 ? "+" : ""}${pctAt}%)` : ""}`, varAt < 0],
         ["pedidos por ativo", `${n1h(n.por_ativo, 1)} (antes ${n1h(n.por_ativo_antes, 1)})`], ["começaram", String(n.comecaram ?? 0)], ["pararam", String(n.pararam ?? 0), n.pararam > (n.comecaram ?? 0)]],
       antes: () => App.monitoramento?.abrirEntregadores(cid, "ativos") });
@@ -527,9 +527,9 @@
     const duo = (a, ra, b, rb, clsA) => el("span", { class: "hq-duo" }, el("span", {}, el("small", { text: ra }), el("b", { class: clsA || "", text: a })), el("span", {}, el("small", { text: rb }), el("b", { text: b })));
     const aceite = [
       () => q(null, "Pedidos em horas acima do alvo", [el("b", { class: "hq-v", text: `${n1h(n.pct_acima || 0, 1)}%` }), el("span", { class: "meta", text: `associar acima de ${minH(n.alvo)}` })], "Ver o mapa", () => vAssoc("Até associar"), "aceite"),
-      () => q(null, "Cancelados sem entregador", [el("b", { class: "hq-v", text: String(n.cancel_sem || 0) }), el("span", { class: "meta", text: "ninguém aceitou" })], "Ver os cancelados",
+      () => q(null, "Cancelados sem entregador", [el("b", { class: "hq-v", text: String(n.cancel_sem || 0) }), el("span", { class: "meta", text: "antes de associar" })], "Ver os cancelados",
         () => App.monitoramento?.abrirCidade(cid, { modo: "cancelamentos", dias: 7 }), "aceite"),
-      () => q(null, "Atrasos por demora no aceite", [el("b", { class: "hq-v", text: String(n.at_aceite || 0) }), el("span", { class: "meta", text: "mais de 10 min até alguém aceitar" })], "Ver os motivos",
+      () => q(null, "Atrasos por demora para associar", [el("b", { class: "hq-v", text: String(n.at_aceite || 0) }), el("span", { class: "meta", text: "mais de 10 min até associar" })], "Ver os motivos",
         () => App.monitoramento?.abrirCidade(cid, { modo: "atrasos", dias: 7, motivo: "aceite" }), "aceite")];
     const vazio2 = !Number(n.pararam) && !Number(n.comecaram), vazio3 = !apr && !Number(n.aprove);
     const quads = [
@@ -543,7 +543,7 @@
         "Ver o mapa", () => vAssoc("Até associar")),
       q(null, "Até associar · piores horários", [el("span", { class: "hq-horas" }, ...(n.piores || []).flatMap((p, k) => [el("span", { text: `${p.hora}h` }),
         el("b", { class: k === 0 && Number(p.assoc) > Number(n.alvo) ? "ruim" : "", text: minH(p.assoc) })]))], "Ver no mapa", () => vAssoc(vazio1 ? "Até associar" : "Horários sem gente")),
-      q(null, "Ativos", [duo(String(n.ativos ?? "—"), "agora", String(n.ativos_antes ?? "—"), "2 semanas antes"),
+      q(null, "Ativos", [duo(String(n.ativos ?? "—"), "últimos 7 dias", String(n.ativos_antes ?? "—"), "7 dias antes"),
         el("span", { class: "meta" }, varAt != null ? el("b", { class: varAt > 0 ? "bom" : varAt < 0 ? "ruim" : "", text: `${varAt > 0 ? "+" : varAt < 0 ? "−" : ""}${Math.abs(varAt)}${pctAt != null ? ` (${pctAt > 0 ? "+" : ""}${pctAt}%)` : ""}` }) : null,
           n.por_ativo != null ? ` · ${n1h(n.por_ativo, 1)} pedidos por ativo (antes ${n1h(n.por_ativo_antes, 1)})` : "")], "Ver os entregadores", vAtivos),
       q(null, "Impacto no SLA dos entregadores", [duo(`−${n1h(impacto, 1)} pt`, "no SLA", String(ent20.length), "acima de 20%", impacto > 0 ? "ruim" : "")], "Ver no Monitoramento", vImpacto),

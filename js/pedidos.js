@@ -270,16 +270,16 @@
   // a frase que explica o caso (a primeira parte em negrito)
   function frase(p) {
     const r = P.dados?.regras || {};
-    if (p.sinal_chegada) return [`Levou ${min(p.t_chegada)} para chegar na loja depois de aceitar.`, ` O limite é ${Number(r.chegada_min)} min.`];
+    if (p.sinal_chegada) return [`Levou ${min(p.t_chegada)} para chegar na loja depois de associar.`, ` O limite é ${Number(r.chegada_min)} min.`];
     if (p.sinal_total && p.causa === "entregador") {
       const rota = p.saiu_em && p.entregue_em ? (new Date(p.entregue_em) - new Date(p.saiu_em)) / 60000 : null;
       return [`O pedido levou ${min(p.t_total)} do chamado até a entrega.`, rota != null
         ? ` A maior parte foi no caminho até o cliente (${min(rota)}${p.distancia_m != null ? ` para ${km(p.distancia_m)}` : ""}).`
-        : ` Do aceite à entrega foram ${min(p.t_entrega)}.`];
+        : ` De associar à entrega foram ${min(p.t_entrega)}.`];
     }
     if (p.sinal_total && p.causa === "rota") return [`Passou de ${Number(r.total_min)} min, mas saiu da loja junto com outros ${p.rota_n - 1} ${p.rota_n - 1 === 1 ? "pedido" : "pedidos"}.`, " A demora veio da rota."];
-    if (p.sinal_total && p.causa === "aceite") return [`Passou de ${Number(r.total_min)} min, mas o pedido esperou ${min(p.t_aceitar)} até alguém aceitar.`, " A demora não foi do entregador."];
-    if (p.sinal_total && p.causa === "loja") return [`A demora foi na loja: ele esperou ${min(p.t_espera)} pelo pedido.`, " Do aceite à loja e da loja ao cliente, ficou dentro do normal."];
+    if (p.sinal_total && p.causa === "aceite") return [`Passou de ${Number(r.total_min)} min, mas o pedido esperou ${min(p.t_aceitar)} até associar.`, " A demora não foi do entregador."];
+    if (p.sinal_total && p.causa === "loja") return [`A demora foi na loja: ele esperou ${min(p.t_espera)} pelo pedido.`, " Até a loja e da loja ao cliente, ficou dentro do normal."];
     if (p.sinal_total) return [`O pedido levou ${min(p.t_total)} do chamado até a entrega.`, " Foram várias demoras pequenas."];
     return [`Entregou, mas só finalizou ${min(p.t_finalizar)} depois.`, " Vale orientar o entregador."];
   }
@@ -287,7 +287,7 @@
   function barra(p) {
     const m = (x, y) => (x && y ? (new Date(y) - new Date(x)) / 60000 : null);
     const passos = [
-      ["Aceite", m(p.chamado_em, p.aceite_em), p.causa === "aceite" ? "estourou" : "ok"],
+      ["Associar", m(p.chamado_em, p.aceite_em), p.causa === "aceite" ? "estourou" : "ok"],
       ...(p.chegou_em ? [["Até a loja", m(p.aceite_em, p.chegou_em), p.sinal_chegada ? "estourou" : "ok"], ["Na loja", m(p.chegou_em, p.saiu_em), "loja"]]
                       : [["Até sair da loja", m(p.aceite_em, p.saiu_em), "ok"]]),
       ["Até o cliente", m(p.saiu_em, p.entregue_em), p.sinal_total && p.causa === "entregador" && !p.sinal_chegada ? "estourou" : "ok"],
@@ -307,7 +307,7 @@
     const B = App.bloqueios, g = p.sugestao;
     if (p.decisao) return null;
     let txt;
-    if (naoDoEntregador(p)) txt = "Não contar para o entregador" + (p.causa === "rota" ? " (rota com vários pedidos)" : p.causa === "aceite" ? " (demorou para alguém aceitar)" : p.causa === "loja" ? " (espera na loja)" : "");
+    if (naoDoEntregador(p)) txt = "Não contar para o entregador" + (p.causa === "rota" ? " (rota com vários pedidos)" : p.causa === "aceite" ? " (demora para associar)" : p.causa === "loja" ? " (espera na loja)" : "");
     else if (!p.sinal_chegada && !p.sinal_total) txt = "Orientar o entregador (finalização tardia)";
     else if (g) txt = `Atraso · ${B.ord(g.ocorrencia)} ocorrência${g.janela_dias ? ` em ${g.janela_dias} dias` : ""} · ${g.encerramento ? "encerramento de parceria" : "restrição de " + B.horasTxt(g.horas)}`;
     else txt = "Atraso (confira o ID para ver a punição)";
@@ -385,7 +385,7 @@
   function tempoDoEntregador(p) {
     if (!naoDoEntregador(p)) return null;
     const r = P.dados?.regras || {}, partes = [];
-    if (p.t_chegada != null) partes.push(`chegou na loja ${min(p.t_chegada)} depois de aceitar (limite ${Number(r.chegada_min || 15)} min)`);
+    if (p.t_chegada != null) partes.push(`chegou na loja ${min(p.t_chegada)} depois de associar (limite ${Number(r.chegada_min || 15)} min)`);
     if (p.t_entrega != null) partes.push(`ficou ${min(p.t_entrega)} com o pedido em tela${p.rota_n > 1 ? `, numa rota com ${p.rota_n} pedidos` : ` (limite ${Number(r.entrega_min || 30)} min)`}`);
     return el("p", { class: "ped-ok", role: "note" },
       el("b", { text: "O entregador fez os tempos dele. " }),
@@ -421,7 +421,7 @@
             // o total acima de 30 min fica vermelho
             x.t_total != null ? [" · total ", tempoTotal(x.t_total, `${Math.round(Number(x.t_total))} min`)] : null,
             // 009z15: o entregador demorou para chegar na loja (aceite → chegou acima de 15 min)
-            x.chegada ? el("span", { class: "pill bloqueado ped-rota-sinal", title: x.t_chegada != null ? `Chegou na loja ${Math.round(Number(x.t_chegada))} min depois de aceitar` : null, text: "chegou tarde na loja" }) : null),
+            x.chegada ? el("span", { class: "pill bloqueado ped-rota-sinal", title: x.t_chegada != null ? `Chegou na loja ${Math.round(Number(x.t_chegada))} min depois de associar` : null, text: "chegou tarde na loja" }) : null),
           !este && x.codigo ? copiarBtn(x.codigo, "Copiar", `Código ${x.codigo} copiado.`) : null);
       })),
       pos ? el("p", { class: "ped-rota-fim", text: `Este foi o ${pos}º de ${lista.length} entregas da rota.` }) : null);
@@ -462,7 +462,7 @@
     const de = (v) => (n.pedidos ? `de ${n.pedidos.toLocaleString("pt-BR")} pedidos (${((100 * v) / n.pedidos).toFixed(1).replace(".", ",")}%)` : "");
     const q = (k, v, sub) => el("div", { class: "tile ped-numero" }, el("div", { class: "k", text: k }), el("div", { class: "v", text: v.toLocaleString("pt-BR") }), el("div", { class: "meta", text: sub }));
     box.replaceChildren(q("Chegada na loja acima de 15 min", n.chegada, de(n.chegada)), q(`Pedidos acima de ${limiteTotal()} min`, n.total, de(n.total)),
-      q("A demora não foi do entregador", n.loja, "rota, espera na loja ou ninguém aceitou"),
+      q("A demora não foi do entregador", n.loja, "rota, espera na loja ou demora para associar"),
       el("div", { class: "tile ped-numero" }, el("div", { class: "k", text: "Decisões" }),
         el("div", { class: "v" }, String(n.confirmados), el("small", { text: n.confirmados === 1 ? " confirmada" : " confirmadas" })),
         el("div", { class: "meta", text: `${n.descartados} ${n.descartados === 1 ? "descartada" : "descartadas"} · ${n.esperando} esperando` })));
@@ -511,7 +511,7 @@
 
   // ---------- decidir ----------
   function comentarioPadrao(p) {
-    const partes = [p.sinal_chegada ? `chegou na loja ${min(p.t_chegada)} depois de aceitar` : null,
+    const partes = [p.sinal_chegada ? `chegou na loja ${min(p.t_chegada)} depois de associar` : null,
       p.sinal_total ? `${min(p.t_total)} do chamado até a entrega` : null,
       p.sinal_finalizacao ? `finalizou ${min(p.t_finalizar)} depois de entregar` : null].filter(Boolean);
     return `Pedido ${p.codigo || p.entrega_id} (${p.loja || "loja"}, ${p.chamado_em ? dt(p.chamado_em) : ""}): ${partes.join("; ")}.`;
@@ -585,7 +585,7 @@
     preparar();
   }
 
-  const MOTIVOS = [["loja", "Demora da loja"], ["rota", "Rota com vários pedidos"], ["aceite", "Demorou para alguém aceitar"],
+  const MOTIVOS = [["loja", "Demora da loja"], ["rota", "Rota com vários pedidos"], ["aceite", "Demora para associar"],
     ["app", "Problema no app"], ["cliente", "Problema com o cliente"], ["outro", "Outro"]];
   function abrirDescartar(p) {
     const sel = el("select", {}, el("option", { value: "", text: "Escolha o motivo" }), ...MOTIVOS.map(([v, t]) => el("option", { value: v, text: t })));

@@ -3,7 +3,7 @@
 A palavra certa para cada coisa e como cada número é contado. Interno: não é uma tela do app.
 
 - As definições saíram do código e das specs em 22/12/2026 (versão 0.10.1e). Quando o app mudar uma regra, mude aqui na mesma versão.
-- **(a confirmar)** marca o que o Lopes ainda precisa decidir. A lista está no fim.
+- As quatro dúvidas da primeira versão foram decididas pelo Lopes em 22/12/2026 e entraram na 0.12.2.
 - Vários limites ficam em tabelas de parâmetros do banco e podem ser mudados. O valor daqui é o que as migrações gravam.
 
 ## Tempo da entrega
@@ -13,11 +13,11 @@ O caminho de um pedido: **chamado → associado → chegou na loja → saiu da l
 | Termo | O que é |
 |---|---|
 | **Chamado** | A hora em que a loja pediu um entregador. É dela que sai o dia e a hora do pedido nos mapas. |
-| **Associar** | Um entregador aceitar o pedido. **Tempo até associar** = do chamado até o aceite. |
-| **Alvo do associar** | 1,5 min nos mapas e na tela inicial. O quadro Entregadores novos do Calendário usa 1 min. O dia ganha ponto no Calendário acima de 5 min. (a confirmar) |
-| **Coleta** | Do aceite até chegar na loja. Atrasada acima de 15 min. |
+| **Associar** | O pedido ganhar um entregador. **Tempo até associar** = do chamado até esse momento. Para pedido, não usar "aceite" nem "aceitar": essas palavras são só para tarefa e pedido de ajuda (e para o nome da infração "Reabrir Pedido Após Aceite", que vem da política). |
+| **Alvo do associar** | 1,5 min em todas as telas. O dia ganha ponto no Calendário só acima de 5 min. |
+| **Coleta** | De associar até chegar na loja. Atrasada acima de 15 min. |
 | **Espera na loja** | Da chegada até a saída da loja. Atrasada acima de 10 min. |
-| **Tempo em tela** | Do aceite até a entrega. Atrasado acima de 30 min, só quando o entregador saiu com um pedido só. |
+| **Tempo em tela** | De associar até a entrega. Atrasado acima de 30 min, só quando o entregador saiu com um pedido só. |
 | **Tempo de entrega** | Do chamado até a entrega. |
 | **Atrasado** | Entregue mais de 30 min depois do chamado. |
 | **SLA** | A % das entregas feitas em até 30 min do chamado. Pode ser da cidade, geral ou de um entregador. |
@@ -33,19 +33,19 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 |---|---|
 | **Entregador** ("por culpa dele") | Coleta acima de 15 min, ou tempo em tela acima de 30 min saindo sozinho. |
 | **Loja** | Espera na loja acima de 10 min. |
-| **Demora no aceite** | Mais de 10 min até alguém aceitar. |
+| **Demora para associar** | Mais de 10 min do chamado até associar. |
 | **Rota com vários pedidos** | Saiu com outro pedido e levou mais de 15 min da loja ao cliente. |
 | **Soma de pequenas demoras** | Atrasou, mas nenhuma etapa passou do limite dela. |
 
 - **Rota:** os pedidos do mesmo entregador que saíram com até 5 min de diferença. **Rota grande** = 3 pedidos ou mais.
-- **Cancelado sem entregador ("Ninguém aceitou"):** o pedido caiu antes de alguém aceitar.
+- **Cancelado sem entregador:** o pedido caiu antes de associar.
 
 ## Entregadores
 
 | Termo | O que é |
 |---|---|
 | **Entregador novo** | Quem começou a entregar há pouco. O quadro **Entregadores novos** também mostra quem parou e quantos aprovar. |
-| **Ativo** | Quem fez pelo menos uma entrega no período. O período muda conforme a tela. (a confirmar) |
+| **Ativo** | Quem fez pelo menos uma entrega nos últimos 7 dias. Em "Ativos nesta semana" e no Resumo da semana, os 7 dias são de segunda a domingo. Quando o período for outro, não chamar de ativo: dizer o período ("entregaram em 14 dias"). |
 | **Rodando menos** | Rodava 3 dias ou mais por semana (média das 4 semanas anteriores) e fez metade das entregas ou menos nos últimos 7 dias. |
 | **Parou de entregar** | Entregou nas últimas 4 semanas, mas nada nos últimos 14 dias. |
 | **Começou a rodar** | Fez a primeira entrega. Na lista do Calendário: aprovado há até 60 dias, com a primeira entrega há até 20. |
@@ -120,7 +120,7 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Encerrar a tentativa** | Desistir de um cadastro reprovado. Não é encerramento de parceria. |
 | **Tarefa** | Algo para alguém fazer. No texto da tela, nunca "atividade". |
 | **Missão da equipe** | A tarefa de aprovar entregadores ou parceiros que é de todos, tem meta e fecha sozinha. |
-| **Eu faço** | Assumir uma tarefa aberta. (a confirmar: ainda existe "Pegar a próxima") |
+| **Eu faço** | Assumir uma tarefa aberta. **Fazer a próxima** escolhe a tarefa por você. |
 | **Feita por alguém** | Concluir a tarefa no nome de quem fez, não de quem clicou. |
 | **Aviso** | O que chega no sino. O **aviso geral** é outra coisa: o recado que fica na tela de todos. |
 | **Responsável / sub-responsável** | Os dois recebem os avisos da cidade. As tratativas são só do responsável. |
@@ -130,9 +130,9 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Lançado** | Já colocado no sistema para o entregador receber. |
 | **Excluir / Remover** | **Excluir** para registro, **Remover** para pessoa ou acesso. |
 
-## Para o Lopes confirmar
+## Decisões do Lopes (22/12/2026)
 
-1. **Ativo.** Na tela inicial, "Ativos" conta quem entregou nos últimos **14 dias**, mas o clique abre uma lista do Monitoramento com os últimos **7 dias**. No Calendário vale a **semana** (segunda a domingo). Os números não batem. Proposta: "ativo" = 7 dias em todo lugar, e dizer o período quando for outro.
-2. **Alvo do associar.** 1,5 min nos mapas e na tela inicial, 1 min em Entregadores novos do Calendário. Proposta: 1,5 em tudo, ou dar outro nome ao de 1 min.
-3. **Associar, aceite ou "ninguém aceitou".** As telas usam os três para a mesma etapa. Proposta: **associar** para o tempo e **aceite** só na causa do atraso.
-4. **"Eu faço" ou "Pegar".** Os botões dizem "Eu faço", mas existe "Pegar a próxima". Proposta: ficar com "Eu faço" e "Fazer a próxima".
+1. **Ativo** = 7 dias em todo lugar. Quando o período for outro, dizer o período.
+2. **Alvo do associar** = 1,5 min em tudo.
+3. **Associar** é a única palavra para o pedido. "Aceite" e "aceitar" ficam só para tarefa e pedido de ajuda.
+4. **Fazer a próxima**, no lugar de "Pegar a próxima".
