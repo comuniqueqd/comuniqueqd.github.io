@@ -401,16 +401,18 @@
     pop.style.left = `${Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8)))}px`;
   }
   // itens: [texto, função] (ou nulo); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
-  App.menuAcoes = (rotulo, itens) => menuAcoes(rotulo, itens);   // 0.4.0: também na tabela de Tratativas
+  App.menuAcoes = (rotulo, itens, feitoDe) => menuAcoes(rotulo, itens, feitoDe);   // 0.4.0: também na tabela de Tratativas
+  // 0.11.1: feitoDe também pode ser uma função (resultado, botão), para marcar a partir das abas do Monitoramento
   function menuAcoes(rotulo, itens, feitoDe) {
+    const marcar = typeof feitoDe === "function" ? feitoDe : (res, b) => marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, res);
     const pop = el("div", { class: "acoes-pop", role: "menu", "aria-label": `Ações: ${rotulo}` });
     const temPop = typeof pop.showPopover === "function";
     const btn = el("button", { type: "button", class: "btn small acoes-btn", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": `Ações: ${rotulo}` }, "Ações");
     const fechar = () => { if (temPop) { try { pop.hidePopover(); } catch {} } else { pop.classList.remove("aberto"); btn.setAttribute("aria-expanded", "false"); } };
     pop.append(...itens.filter(Boolean).map(([t, fn]) => el("button", { type: "button", role: "menuitem", class: "acoes-it", onclick: (e) => { fechar(); fn(e); } }, t)));
     if (feitoDe) pop.append(el("hr"), el("span", { class: "hoje-feito acoes-feito", role: "group", "aria-label": "Marcar" },
-      el("button", { type: "button", role: "menuitem", class: "acoes-it", title: "Só tira do dia: não conta como tarefa", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "vi"); } }, "Vi"),
-      el("button", { type: "button", role: "menuitem", class: "acoes-it ok", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => { const b = e.currentTarget; fechar(); marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, "resolvido"); } }, "Resolvido")));
+      el("button", { type: "button", role: "menuitem", class: "acoes-it", title: "Só tira do dia: não conta como tarefa", onclick: (e) => { const b = e.currentTarget; fechar(); marcar("vi", b); } }, "Vi"),
+      el("button", { type: "button", role: "menuitem", class: "acoes-it ok", title: "Conta como tarefa concluída e aparece nas notícias", onclick: (e) => { const b = e.currentTarget; fechar(); marcar("resolvido", b); } }, "Resolvido")));
     if (temPop) {
       pop.setAttribute("popover", "auto");
       pop.addEventListener("toggle", (e) => { const aberto = e.newState === "open"; btn.setAttribute("aria-expanded", String(aberto)); if (aberto) { posicionarMenu(btn, pop); pop.querySelector("button")?.focus({ preventScroll: true }); } });
@@ -628,6 +630,15 @@
     catch (e) { TL.erro = App.u.msgErro(e); TL.dados = null; }
     TL.carregando = false; App.render();
   }
+  // 0.11.1: aberto a partir de uma loja do Monitoramento
+  App.tempoEstabelecimento = async (loja, cid) => {
+    const mudou = H.cidade !== cid;
+    Object.assign(H, { cidade: cid }); TL.vista = cid; TL.dados = null; TL.erro = null; TL.carregando = true; TL.escolha = { loja, cidade: cid };
+    if (mudou) { H.ent = H.par = H.cal = null; H.em = 0; }
+    location.hash = "#inicio";
+    await abrirTL(loja);
+    setTimeout(() => App.u.rolar?.(document.querySelector(".hoje-tl")), 300);
+  };
   // Destaque do quadro (pedido do usuário): borda âmbar sempre; o selo "Novo" até 22/12/2026
   const CLS_TL = "hoje-bloco larga hoje-tl protege-foco";
   // 0.7.1 (opção B aprovada pelo usuário): as duas buscas novas juntas num cartão próprio, solto do quadro de cima, com o selo "Novo"

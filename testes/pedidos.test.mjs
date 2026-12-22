@@ -1524,6 +1524,64 @@ await t("0.11.1: caminho até o 1º pedido, etiquetas, comparação, aprovados h
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
+await t("0.11.1: motivos da loja, bairro fora da média, contato feito, marcado hoje, rodando menos e extras da cidade", async () => {
+  const cid = "EXTRAS - SE", iso = async (n) => (await um("select to_char(hoje_brasilia() + $1::int, 'YYYY-MM-DD') d", [n])).d;
+  await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
+  const u = await iso(-1), quem = (await um("select gen_random_uuid() id")).id;
+  const res = (dia, hora, loja, ped, at, na, sa) => db.query("insert into pedidos_resumo (dia, hora, cidade, loja, pedidos, atraso, n_associar, soma_associar) values ($1, $2, $3, $4, $5, $6, $7, $8)", [dia, hora, cid, loja, ped, at, na, sa]);
+  const hr = (dia, hora, ped, at, o = {}) => db.query("insert into pedidos_resumo_hora (dia, hora, cidade, pedidos, atraso, rota3, rota3_atraso, sozinho, sozinho_atraso, n_associar, soma_associar) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $4, $10)", [dia, hora, cid, ped, at, o.r3 || 0, o.r3a || 0, o.s || 0, o.sa || 0, o.assoc ?? ped]);
+  await res(u, 19, "Lenta", 4, 0, 4, 20); await res(u, 20, "Lenta", 4, 0, 4, 12); await res(u, 12, "Lenta", 4, 0, 4, 2);
+  await res(await iso(-20), 21, "Lenta", 9, 9, 9, 90);
+  await res(u, 12, "Atrasada", 10, 4, 10, 5); await res(u, 12, "Normal", 10, 0, 10, 5); await res(u, 12, "Pouca", 3, 3, 3, 30);
+  await hr(u, 12, 90, 9, { r3: 20, r3a: 6, s: 50, sa: 2 }); await hr(u, 19, 10, 1, { r3: 5, r3a: 3 });
+  await db.query("insert into pedidos_dia (dia, cidade, pedidos) values ($1, $2, 100)", [u, cid]);
+  const lj = (loja) => ({ cidade: cid, loja, ultimo: u });
+  const m = await rpc(sup, "parceiros_motivos", { p_lojas: ["Lenta", "Atrasada", "Normal", "Pouca"].map(lj).concat([{ cidade: "NAO EXISTE - XX", loja: "Lenta", ultimo: u }]) });
+  igual(Object.keys(m).sort(), ["Atrasada", "Lenta", "Normal"].map((x) => `${cid}|${x}`), "menos de 5 pedidos ou cidade de fora: sem motivo");
+  igual([Number(m[cid + "|Lenta"].associar), m[cid + "|Lenta"].horas, m[cid + "|Lenta"].atraso ?? null], [2.8, [19, 20], null], "associar com os horários; o que passou de 14 dias não conta");
+  igual([m[cid + "|Atrasada"].atraso, m[cid + "|Atrasada"].atraso_cidade, m[cid + "|Atrasada"].associar ?? null], [40, 10, null], "atrasados contra a cidade");
+  igual(m[cid + "|Normal"].atraso ?? m[cid + "|Normal"].associar ?? null, null, "loja normal: nenhum motivo");
+  await erro(rpc(sup, "parceiros_motivos", { p_lojas: {} }), "Lista"); await erro(rpc(fora, "parceiros_motivos", { p_lojas: [] }), "");
+
+  // bairro: 3 dias com demora fora da média do horário entram; muita demora num dia só, não
+  const ultimo = (await um("select max(dia)::text d from pedidos_dia where pedidos > 0")).d;
+  const log = (id, dias, bairro, min) => db.query("insert into pedidos_log (entrega_id, codigo, cidade, loja, chamado_em, t_aceitar, bairro, status) values ($1, $1, $2, 'Lenta', (($3::date - $4::int) + time '12:30') at time zone 'America/Sao_Paulo', $5, $6, 'finalizado')", [id, cid, ultimo, dias, min, bairro]);
+  await hr(ultimo, 13, 1, 0);
+  for (const d of [0, 1, 2]) { await log("99000000000000000000000" + d, d, "REPETE", 6); await log("99000000000000000000001" + d, d, "NORMAL", 0.5); await log("99000000000000000000002" + d, 0, "UM DIA", 9); }
+  const b = await rpc(sup, "bairros_fora_da_media", {});
+  igual(Object.keys(b).filter((k) => k.startsWith(cid)), [cid + "|REPETE"], "só o bairro em que a demora se repete em 3 dias");
+  igual(b[cid + "|REPETE"], 3, "em quantos dias"); await erro(rpc(fora, "bairros_fora_da_media", {}), "");
+
+  const cont = (loja, dias) => db.query("insert into atividades (titulo, criada_por, criada_por_nome, status, concluida_por_nome, concluida_em, tipo, campos, cidade, modo) values ('Contato', $1, 'Ana', 'concluida', 'Bia', ($4::date + time '12:00') at time zone 'America/Sao_Paulo', 'fazer_contato', jsonb_build_object('contato', $2::text, 'cidade', $3::text), $3, 'registro')", [quem, loja, cid, dias]);
+  await res(await iso(-15), 12, "Volta", 5, 0, 5, 1); await res(await iso(-6), 12, "Volta", 5, 0, 5, 1); await cont("VOLTA", await iso(-8)); await cont("Lenta", await iso(-9));
+  const c = await rpc(sup, "parceiros_contatos", {});
+  const cv = c[cid + "|VOLTA"], cl = c[cid + "|LENTA"];
+  igual([cv.parado, cv.primeiro, cv.antes, cv.depois, cv.dias_dados, cv.por], [7, 2, 5, 5, 7, "Bia"], "voltou 2 dias depois do contato, com o nome escrito de outro jeito");
+  igual([cl.parado, cl.primeiro], [11, 8], "o primeiro pedido depois do contato"); await erro(rpc(fora, "parceiros_contatos", {}), "");
+
+  await rpc(mon, "marcar_feito_hoje", { p_cidade: cid, p_grupo: "menos", p_chave: "Lenta", p_titulo: "x", p_resultado: "vi" });
+  const f = (await rpc(sup, "feitos_de_hoje", {})).filter((x) => x.cidade === cid);
+  igual(f.map((x) => [x.grupo, x.chave, x.resultado, x.eu]), [["menos", "Lenta", "vi", false]], "o suporte vê o que já foi marcado"); await erro(rpc(fora, "feitos_de_hoje", {}), "");
+
+  const ent = (k, dia, ped) => db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1, $2, $3, $3, 'Nome ' || $3, $4)", [dia, cid, k, ped]);
+  for (const s of [1, 2, 3, 4]) for (const d of [0, 1, 2]) { await ent("ex1", await iso(-1 - 7 * s - d), 10); await ent("ex2", await iso(-1 - 7 * s - d), 10); if (s === 1) await ent("ex3", await iso(-1 - 7 * s - d), 10); }
+  await ent("ex1", u, 5); for (const d of [0, 1, 2]) await ent("ex2", await iso(-1 - d), 10);
+  const rm = await rpc(sup, "entregadores_rodando_menos", { p_cidade: cid });
+  igual(rm.map((x) => [x.id, x.dias, Number(x.dias_antes), Number(x.entregas), Number(x.entregas_antes), x.parado]), [["ex1", 1, 3, 5, 30, 0]], "metade ou menos; quem manteve e quem rodava pouco ficam fora");
+  await erro(rpc(fora, "entregadores_rodando_menos", { p_cidade: cid }), "");
+
+  await hr(await iso(-8), 12, 10, 5);
+  await db.query("insert into planejamento_faixas (cidade, dia, hora, tipo) values ($1, $2, 12, 'atencao'), ($1, $3, 15, 'atencao')", [cid, u, await iso(2)]);
+  const x = await rpc(sup, "cidade_extras", { p_cidade: cid, p_de: u, p_ate: u });
+  igual([x.rotas.pedidos, x.rotas.rota3, x.rotas.rota3_atraso, x.rotas.horas[0].hora].map(Number), [x.rotas.pedidos, 25, 9, 12].map(Number), "rotas de 3 ou mais");
+  igual([x.entregadores.itens.map((i) => i.id), x.entregadores.quantos, x.lojas.itens[0].nome, x.lojas.itens[0].n].map(String), ["ex2,ex1", "2", "Lenta", "12"], "quem mais entregou e de onde mais saiu");
+  igual(x.avisos.map((a) => [a.hora, a.pedidos, a.atraso, a.pedidos_antes, a.atraso_antes]), [[12, 90, 9, 10, 5]], "o aviso que já passou contra a semana anterior; o futuro não entra");
+  igual(await rpc(sup, "cidade_extras", { p_cidade: "NAO EXISTE - XX", p_de: u, p_ate: u }), null, "cidade de fora");
+  await erro(rpc(sup, "cidade_extras", { p_cidade: cid, p_de: u, p_ate: await iso(-5) }), "Período"); await erro(rpc(fora, "cidade_extras", { p_cidade: cid, p_de: u, p_ate: u }), "");
+  for (const tb of ["atividades", "feitos_hoje", "pedidos_log", "pedidos_dia", "pedidos_resumo", "pedidos_resumo_hora", "pedidos_resumo_entregador", "planejamento_faixas"]) await db.query(`delete from ${tb} where cidade = $1`, [cid]);
+  await db.query("delete from cidades where nome = $1", [cid]);
+});
+
 await t("Funções internas não são chamáveis pela API", async () => {
   for (const f of ["como_foi_combinados", "como_foi_avisos", "semana_de", "horas_graves", "faixas_de_horas", "faixas_json", "sincronizar_faixas", "estender_repeticoes", "planejamento_semana_json", "classificar_pedidos", "json_pedido", "minutos_entre", "resumir_pedidos_hora", "conversao_aprovados", "atualizar_associar_referencia", "ent_suficientes", "ent_suficientes_alvo", "servico_entregadores", "faixa_pedidos_hora", "decidir_aviso_calendario", "planejamento_json", "preparar_planejamento"]) {
     const r = await um(`select bool_or(has_function_privilege('authenticated', p.oid, 'execute')) pode from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and p.proname = $1`, [f]);

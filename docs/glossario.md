@@ -46,6 +46,7 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 |---|---|
 | **Entregador novo** | Quem começou a entregar há pouco. O quadro **Entregadores novos** também mostra quem parou e quantos aprovar. |
 | **Ativo** | Quem fez pelo menos uma entrega no período. O período muda conforme a tela. (a confirmar) |
+| **Rodando menos** | Rodava 3 dias ou mais por semana (média das 4 semanas anteriores) e fez metade das entregas ou menos nos últimos 7 dias. |
 | **Parou de entregar** | Entregou nas últimas 4 semanas, mas nada nos últimos 14 dias. |
 | **Começou a rodar** | Fez a primeira entrega. Na lista do Calendário: aprovado há até 60 dias, com a primeira entrega há até 20. |
 | **Conversão** | A parte dos aprovados que faz a primeira entrega em até 14 dias. |
@@ -63,6 +64,9 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **Chamando menos** | A última semana ficou abaixo da metade da média, com média de 7 ou mais pedidos por semana. |
 | **Chamando mais** | A última semana passou de 1,5 vez a média, com a mesma média mínima. |
 | **Voltou a chamar** | Pediu de novo depois de 7 dias ou mais parado. |
+| **Ativado sem pedido** | Parceiro ativado que ainda não aparece nos pedidos do Tableau. |
+| **Motivo da loja** | O que está fora do normal nos 14 dias até o último pedido dela: associar acima do alvo (com os horários), 20% ou mais de atrasados (ou 5 pontos acima da cidade) e cancelados. |
+| **Bairro fora da média do horário** | Em 3 dias ou mais dos últimos 7, pedidos do bairro demoraram para associar mais que o alvo e que o dobro da média daquele horário no mês, em 30% ou mais dos pedidos. |
 | **Acordo** | O combinado com a loja, com data para o ajuste. Com **entregador** a palavra é **combinado**. |
 
 ## Calendário e planejamento

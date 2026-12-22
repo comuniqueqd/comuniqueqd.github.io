@@ -2848,3 +2848,20 @@ tr.falta td { background: var(--warn-soft); }
   .mon-lista-topo .seg { flex-wrap: wrap; }
   .mm-grade.quatro { grid-template-columns: minmax(0, 1fr); }
 }
+
+.mon-motivos-loja { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.mon-motivos-loja .tag { white-space: normal; }
+.meta.mon-cor-ok { color: var(--ok); }
+.meta.mon-cor-bad { color: var(--bad); }
+.mon-aviso-res { display: block; margin-top: 4px; }
+.mon-extras { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s4); align-items: stretch; }
+.mon-extras > :only-child { grid-column: 1 / -1; }
+.mon-extra-corpo { padding: 0 var(--s5) var(--s4); }
+.mon-dep-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+.mon-dep-frase { margin: 0 0 var(--s2); }
+.mon-dep-frase b { font: 700 18px var(--font-titulo); }
+.mon-dep { margin: 0; padding-left: 20px; }
+.mon-dep li { margin: 4px 0; }
+.mon-dep li .meta { margin-left: 8px; }
+@media (max-width: 900px) { .mon-extras { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .mon-dep-duo { grid-template-columns: minmax(0, 1fr); } }

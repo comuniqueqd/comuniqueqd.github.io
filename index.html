@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=0.11.0">
+<link rel="stylesheet" href="estilo.css?v=0.11.1">
 </head>
 <body>
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -45,7 +45,7 @@
       <a href="#monitoramento" data-mod="monitoramento">Monitoramento</a>
       <a href="#calendario" data-mod="calendario">Calendário</a>
       <a href="#ativacao" data-grupo="entregadores">Entregadores <span class="count alert" id="c-grupo-entregadores" hidden title="Esperando por você">0</span></a>
-      <a href="#parceiros" data-mod="parceiros">Parceiros</a>
+      <a href="#parceiros" data-mod="parceiros">Parceiros <span class="count alert" id="c-pa-menu" hidden title="Acordos vencidos, esperando o ajuste">0</span></a>
       <a href="#atividades" data-mod="atividades">Tarefas <span class="count alert" id="c-at-menu" hidden title="Pendências com você e tarefas em aberto">0</span></a>
       <a href="#ferramentas" data-mod="ferramentas">Ferramentas</a>
       <a href="#financeiro" data-mod="financeiro">Financeiro <span class="count alert" id="c-fin" hidden title="Seus lançamentos que ainda não foram lançados no sistema">0</span></a>
@@ -413,7 +413,29 @@
     <details class="pa-hist-box"><summary>Ver o histórico por dia</summary>
       <div id="pa-historico" class="protege-foco"></div></details>
   </section>
-  <section class="view" id="v-pa-sem" hidden>
+   <section class="view" id="v-pa-acordos" hidden>
+    <h2>Acordos fechados</h2>
+    <p class="sub">Acordos com estabelecimentos parceiros. No dia do vencimento, o acordo aparece em destaque na tela inicial de todos até alguém fazer o ajuste.</p>
+    <div class="two" style="align-items:start">
+      <form class="panel" id="fi-ac-form" autocomplete="off" novalidate style="margin:0">
+        <h3>Novo acordo</h3>
+        <label>Estabelecimento parceiro<input id="fi-ac-estab" maxlength="150" placeholder="Ex.: Mercado Bom Preço" required></label>
+        <label>Cidade do estabelecimento<input id="fi-ac-cidade" list="fi-ac-cidades" maxlength="80" placeholder="CIDADE - UF" required></label>
+        <datalist id="fi-ac-cidades"></datalist>
+        <label>O que foi acordado<textarea id="fi-ac-texto" rows="4" maxlength="1500" placeholder="Ex.: taxa de entrega de R$ 3,99 em vez de R$ 5,99 por 30 dias" required></textarea></label>
+        <label>Vence em<input id="fi-ac-vence" type="date" required></label>
+        <p class="warn-msg" id="fi-ac-erro" role="alert" hidden></p>
+        <div class="actions"><button class="btn primary" type="submit" id="fi-ac-enviar">Registrar acordo</button><button class="btn" type="reset">Limpar</button></div>
+      </form>
+      <div class="panel" style="margin:0">
+        <div class="toolbar"><h3 style="margin:0">Acordos</h3>
+          <select id="fi-ac-filtro" aria-label="Quais acordos"><option value="abertos" selected>Em vigor e vencidos</option><option value="ajustados">Ajuste feito</option><option value="">Todos</option></select></div>
+        <div id="fi-ac-lista"></div>
+      </div>
+    </div>
+  </section>
+
+ <section class="view" id="v-pa-sem" hidden>
     <div class="inicio-topo"><h2>Parceiros</h2><p class="meta" id="pa-sem-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
     <label class="mon-cidade-sel">Cidade <select id="pa-sem-cidade"><option value="">Todas as cidades</option></select><span class="meta">vale para as três abas</span></label>
     <div id="pa-sem-grupos" class="mon-grupos" role="group" aria-label="Grupos de parceiros"></div>
@@ -465,6 +487,7 @@
         <button type="button" data-me-modo="pesa" aria-pressed="true">Quem mais pesa</button>
         <button type="button" data-me-modo="ajuda" aria-pressed="false">Quem mais ajuda</button>
         <button type="button" data-me-modo="ativos" aria-pressed="false">Ativos</button>
+        <button type="button" data-me-modo="menos" aria-pressed="false">Rodando menos</button>
         <button type="button" data-me-modo="pararam" aria-pressed="false">Pararam</button>
         <button type="button" data-me-modo="novos" aria-pressed="false">Novos</button>
       </div>
@@ -532,28 +555,6 @@
       <div class="panel" style="margin:0">
         <h3>Seus últimos registros</h3>
         <div id="fi-meus"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="v-fi-acordos" hidden>
-    <h2>Acordos fechados</h2>
-    <p class="sub">Acordos com estabelecimentos parceiros. No dia do vencimento, o acordo aparece em destaque na tela inicial de todos até alguém fazer o ajuste.</p>
-    <div class="two" style="align-items:start">
-      <form class="panel" id="fi-ac-form" autocomplete="off" novalidate style="margin:0">
-        <h3>Novo acordo</h3>
-        <label>Estabelecimento parceiro<input id="fi-ac-estab" maxlength="150" placeholder="Ex.: Mercado Bom Preço" required></label>
-        <label>Cidade do estabelecimento<input id="fi-ac-cidade" list="fi-ac-cidades" maxlength="80" placeholder="CIDADE - UF" required></label>
-        <datalist id="fi-ac-cidades"></datalist>
-        <label>O que foi acordado<textarea id="fi-ac-texto" rows="4" maxlength="1500" placeholder="Ex.: taxa de entrega de R$ 3,99 em vez de R$ 5,99 por 30 dias" required></textarea></label>
-        <label>Vence em<input id="fi-ac-vence" type="date" required></label>
-        <p class="warn-msg" id="fi-ac-erro" role="alert" hidden></p>
-        <div class="actions"><button class="btn primary" type="submit" id="fi-ac-enviar">Registrar acordo</button><button class="btn" type="reset">Limpar</button></div>
-      </form>
-      <div class="panel" style="margin:0">
-        <div class="toolbar"><h3 style="margin:0">Acordos</h3>
-          <select id="fi-ac-filtro" aria-label="Quais acordos"><option value="abertos" selected>Em vigor e vencidos</option><option value="ajustados">Ajuste feito</option><option value="">Todos</option></select></div>
-        <div id="fi-ac-lista"></div>
       </div>
     </div>
   </section>
@@ -907,30 +908,30 @@
 <script src="supabase-config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js" integrity="sha384-BWcjm9OdFth9TbhCxZPdm+gAOUMAzQy9nmTs12ioXdCcbVnJaPMn+fMUoQCLt60R" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="js/base.js?v=0.11.0"></script>
-<script src="js/icones.js?v=0.11.0"></script>
-<script src="js/inicio.js?v=0.11.0"></script>
-<script src="js/semana.js?v=0.11.0"></script>
-<script src="js/atendimento.js?v=0.11.0"></script>
-<script src="js/ativacao.js?v=0.11.0"></script>
-<script src="js/bloqueios.js?v=0.11.0"></script>
-<script src="js/ficha.js?v=0.11.0"></script>
-<script src="js/pedidos.js?v=0.11.0"></script>
-<script src="js/monitoramento.js?v=0.11.0"></script>
-<script src="js/calendario-dia.js?v=0.11.0"></script>
-<script src="js/entregadores.js?v=0.11.0"></script>
-<script src="js/atividades.js?v=0.11.0"></script>
-<script src="js/painel.js?v=0.11.0"></script>
-<script src="js/avisos.js?v=0.11.0"></script>
-<script src="js/analises.js?v=0.11.0"></script>
-<script src="js/registros.js?v=0.11.0"></script>
-<script src="js/equipe.js?v=0.11.0"></script>
-<script src="js/ferramentas.js?v=0.11.0"></script>
-<script src="js/financeiro.js?v=0.11.0"></script>
-<script src="js/parceiros.js?v=0.11.0"></script>
-<script src="js/busca.js?v=0.11.0"></script>
-<script src="js/sons.js?v=0.11.0"></script>
-<script src="js/agora.js?v=0.11.0"></script>
-<script src="js/veio.js?v=0.11.0"></script>
+<script src="js/base.js?v=0.11.1"></script>
+<script src="js/icones.js?v=0.11.1"></script>
+<script src="js/inicio.js?v=0.11.1"></script>
+<script src="js/semana.js?v=0.11.1"></script>
+<script src="js/atendimento.js?v=0.11.1"></script>
+<script src="js/ativacao.js?v=0.11.1"></script>
+<script src="js/bloqueios.js?v=0.11.1"></script>
+<script src="js/ficha.js?v=0.11.1"></script>
+<script src="js/pedidos.js?v=0.11.1"></script>
+<script src="js/monitoramento.js?v=0.11.1"></script>
+<script src="js/calendario-dia.js?v=0.11.1"></script>
+<script src="js/entregadores.js?v=0.11.1"></script>
+<script src="js/atividades.js?v=0.11.1"></script>
+<script src="js/painel.js?v=0.11.1"></script>
+<script src="js/avisos.js?v=0.11.1"></script>
+<script src="js/analises.js?v=0.11.1"></script>
+<script src="js/registros.js?v=0.11.1"></script>
+<script src="js/equipe.js?v=0.11.1"></script>
+<script src="js/ferramentas.js?v=0.11.1"></script>
+<script src="js/financeiro.js?v=0.11.1"></script>
+<script src="js/parceiros.js?v=0.11.1"></script>
+<script src="js/busca.js?v=0.11.1"></script>
+<script src="js/sons.js?v=0.11.1"></script>
+<script src="js/agora.js?v=0.11.1"></script>
+<script src="js/veio.js?v=0.11.1"></script>
 </body>
 </html>

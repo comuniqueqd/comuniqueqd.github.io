@@ -166,7 +166,7 @@
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
   }
   function registrarAcordo(loja, cidade) {
-    location.hash = "#financeiro/acordos";
+    location.hash = "#parceiros/acordos";
     let n = 0;
     const tentar = () => {   // a tela de Acordos é montada depois da troca de endereço
       const e = $("#fi-ac-estab"), c = $("#fi-ac-cidade");
@@ -201,12 +201,40 @@
         x.semanas.map((v, i) => el("span", { class: "mon-barra" + (i === 7 ? " ultima " + cor : ""), style: `height:${Math.max(2, Math.round((v / max) * 36))}px` }))),
       el("span", { class: "meta mon-barras-leg", text: "8 semanas" }));
   }
-  // 0.10.0 (spec B3): último contato ou acordo, contato já pedido e bairro com demora para associar
+  // 0.10.0 (spec B3): último contato ou acordo e contato já pedido
   const normN = (t) => App.u.norm(String(t || "")).toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   const ctx = (x) => { const c = P.ctx || {}, k = x.cidade + "|" + normN(x.loja), kb = (b) => x.cidade + "|" + b;
     const bairro = (c.loja_bairro || {})[k];
-    return { acordo: (c.acordos || {})[k], contato: (c.contatos || {})[k], bairro, demora: !!bairro && (c.bairros_demora || []).includes(kb(bairro)) }; };
+    return { acordo: (c.acordos || {})[k], contato: (c.contatos || {})[k], bairro, feito: P.contatos?.[k], dias_bairro: bairro ? P.bairrosFora?.[kb(bairro)] : null }; };
   const primeiroNome = (n) => String(n || "").split(" ")[0];
+  // 22/12 (pedido do usuário): os motivos de verdade no lugar de "bairro com demora para associar". O bairro só entra quando a
+  // demora se repete nele, fora da média daquele horário no mês (bairros_fora_da_media)
+  const horasTxt = (l) => (l || []).map((h) => `${h}h`).join(" e ");
+  function motivosDe(x, cx) {
+    const m = P.motivos?.[x.cidade + "|" + x.loja], l = [];
+    if (m?.associar) l.push(`Demora para associar${m.horas?.length ? " às " + horasTxt(m.horas) : ""} (média de ${num1(m.associar)} min)`);
+    if (m?.atraso) l.push(`${m.atraso}% dos pedidos atrasados${m.atraso_cidade != null ? ` (na cidade, ${m.atraso_cidade}%)` : ""}`);
+    if (m?.cancelados) l.push(plural(m.cancelados, "pedido cancelado", "pedidos cancelados"));
+    if (cx.dias_bairro) l.push(`Bairro ${cx.bairro} fora da média do horário em ${cx.dias_bairro} dos últimos 7 dias`);
+    return { l, sabe: !!m };
+  }
+  const linhaMotivos = ({ l, sabe }) => (l.length ? el("span", { class: "mon-motivos-loja", title: "Nos 14 dias até o último pedido da loja" }, l.map((t) => el("span", { class: "tag warn cru", text: t })))
+    : sabe ? el("span", { class: "meta", text: "Associar, atrasos e cancelamentos dentro do normal" }) : null);
+  // o que aconteceu depois do último contato concluído (parceiros_contatos; os dias contam até o último dado do Tableau)
+  function contatoFeito(c) {
+    if (!c) return null;
+    const quando = `Contato feito em ${App.u.dia(c.em).slice(0, 5)}`, d = (n) => plural(n, "dia", "dias");
+    if (!c.dias_dados) return el("span", { class: "meta", text: `${quando}: ainda sem dados depois dele` });
+    if (c.parado == null || c.parado >= 3) return c.primeiro != null
+      ? el("span", { class: "meta mon-cor-ok", text: `${quando}: voltou a chamar ${d(c.primeiro)} depois` })
+      : el("span", { class: "meta mon-cor-bad", text: `${quando}: ${d(c.dias_dados)} depois, ainda sem pedido` });
+    if (c.dias_dados < 7) return el("span", { class: "meta", text: `${quando}: a semana seguinte ainda não fechou` });
+    return el("span", { class: "meta " + (c.depois > c.antes ? "mon-cor-ok" : c.depois < c.antes ? "mon-cor-bad" : ""), text: `${quando}: ${plural(c.antes, "pedido", "pedidos")} na semana antes, ${c.depois} na semana depois` });
+  }
+  // Vi e Resolvido: os mesmos da tela inicial (feitos_hoje), para ninguém tratar o mesmo caso duas vezes no dia
+  const GRUPO_FEITO = { parou: "parados", menos: "menos", voltou: "subindo", mais: "subindo", sem_pedido: "sem_pedido" };
+  const marca = (cidade, grupo, loja) => App.feitos?.menu(cidade, GRUPO_FEITO[grupo], loja, `${GRUPOS.find((g) => g.id === grupo).rotulo}: ${loja}`);
+  const etqFeito = (cidade, loja) => App.feitos?.etiqueta(cidade, ["parados", "grandes", "menos", "subindo", "sem_pedido"], loja);
   const contatoTag = (c) => el("span", { class: "tag cru", text: `Contato pedido por ${primeiroNome(c.por)}` });
   const acordoTxt = (cx) => (cx.acordo ? `Último acordo em ${App.u.dia(cx.acordo.em).slice(0, 5)}${cx.acordo.ajustado ? " (ajustado)" : ""}` : "Nenhum acordo registrado");
   // 0.11.1 (spec B3): pedidos perdidos (ou a mais) na semana. Quem parou compara com a média de quando chamava (as 4 semanas
@@ -216,16 +244,16 @@
   function linhaSemPedido(x) {
     const cx = ctx({ cidade: x.cidade, loja: x.estabelecimento });
     return el("li", { class: "mon-parceiro sem" },
-      el("div", { class: "mon-parceiro-nome" }, el("b", { text: x.estabelecimento }),
+      el("div", { class: "mon-parceiro-nome" }, el("b", { text: x.estabelecimento }), etqFeito(x.cidade, x.estabelecimento),
         el("span", { class: "meta", text: `${x.cidade}${x.por ? " · ativado por " + x.por : ""}` }),
-        cx.acordo ? el("span", { class: "meta", text: acordoTxt(cx) }) : null),
+        cx.acordo ? el("span", { class: "meta", text: acordoTxt(cx) }) : null, contatoFeito(cx.feito)),
       el("div", { class: "mon-parceiro-num" },
         el("b", { class: x.dias >= DIAS_ESPERA ? "mon-cor-bad" : "", text: x.dias === 0 ? "ativado hoje" : `há ${plural(x.dias, "dia", "dias")}` }),
         el("span", { class: "meta", text: "sem o primeiro pedido" })),
       el("div", { class: "actions" },
         cx.contato ? contatoTag(cx.contato)
           : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.estabelecimento, x.cidade, "Ativado e ainda sem o primeiro pedido") }, "Criar tarefa de contato"),
-        el("button", { class: "btn small", type: "button", onclick: () => registrarAcordo(x.estabelecimento, x.cidade) }, "Registrar acordo")));
+        App.menuAcoes(x.estabelecimento, [["Registrar acordo", () => registrarAcordo(x.estabelecimento, x.cidade)]], marca(x.cidade, "sem_pedido", x.estabelecimento))));
   }
   // 0.11.1: o caminho da ativação até o primeiro pedido (ativados nos últimos 30 dias)
   function caminhoAtivacao(cid) {
@@ -247,14 +275,17 @@
     const pct = media ? Math.round(((x.semana - media) * 100) / media) : null;
     const varTxt = g.id === "voltou" ? `depois de ${plural(x.parado_dias, "dia", "dias")} parado` : pct != null ? `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%` : "";
     const motivo = g.id === "parou" ? `Parou de chamar: último pedido em ${diaTxt(x.ultimo)}` : `Chamando menos: ${x.semana} pedidos na última semana, antes ${num1(x.media_semana)} por semana`;
+    const mot = motivosDe(x, cx);
+    const tempo = App.tempoEstabelecimento && App.feitos?.pode() ? ["Tempo do estabelecimento", () => App.tempoEstabelecimento(x.loja, x.cidade)] : null;
     const verCidade = ["Ver na aba Cidade", () => App.monitoramento?.abrirCidade(x.cidade, { loja: x.loja })];
     const acordo = ["Registrar acordo", () => registrarAcordo(x.loja, x.cidade)];
     return el("li", { class: "mon-parceiro" },
       el("div", { class: "mon-parceiro-nome" },
         el("b", { text: x.loja }), x.parceiro ? el("span", { class: "tag", text: "Parceiro ativado" }) : null,
-        cx.demora ? el("span", { class: "tag warn", title: "Pode ser falta de entregador, e não do parceiro", text: "bairro com demora para associar" }) : null,
+        etqFeito(x.cidade, x.loja),
         el("span", { class: "meta", text: `${x.cidade}${cx.bairro ? " · " + cx.bairro : ""} · último pedido ${ultimoTxt}` }),
-        el("span", { class: "meta", text: acordoTxt(cx) })),
+        el("span", { class: "meta", text: acordoTxt(cx) }), contatoFeito(cx.feito),
+        g.ruim ? linhaMotivos(mot) : null),
       barrasSemanas(x, g.cor),
       el("div", { class: "mon-parceiro-dif" }, g.id === "voltou" || !dif ? null : [
         el("b", { class: "mon-cor-" + (dif < 0 ? "bad" : "ok"), text: `${dif < 0 ? "−" : "+"}${plural(Math.abs(dif), "pedido", "pedidos")}` }),
@@ -264,9 +295,9 @@
         el("b", { class: "mon-cor-" + g.cor, text: `Última: ${x.semana}${varTxt ? " · " + varTxt : ""}` })),
       el("div", { class: "actions" }, g.ruim
         ? (cx.contato ? contatoTag(cx.contato)
-          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo) }, "Criar tarefa de contato"))
+          : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.loja, x.cidade, motivo + (mot.l.length ? `. ${mot.l.join("; ")}` : "")) }, "Criar tarefa de contato"))
         : el("button", { class: "btn small", type: "button", onclick: () => App.mensagens?.abrir("parceiro_agradecimento", { estabelecimento: x.loja }) }, "Mensagem de agradecimento"),
-      App.menuAcoes(x.loja, [acordo, verCidade, cx.acordo ? ["Ver os acordos", () => { location.hash = "#financeiro/acordos"; }] : null])));
+      App.menuAcoes(x.loja, [acordo, tempo, verCidade, cx.acordo ? ["Ver os acordos", () => { location.hash = "#parceiros/acordos"; }] : null], marca(x.cidade, g.id, x.loja))));
   }
   function renderSemChamar() {
     const box = $("#pa-sem-lista"), d = P.sem;
@@ -296,9 +327,19 @@
         : el("p", { class: "meta", text: sem ? "Todos os parceiros ativados já fizeram o primeiro pedido." : "Nenhuma loja neste grupo." })));
   }
   $("#pa-sem-cidade")?.addEventListener("change", (e) => { App.cidadeMon.set(e.target.value); renderSemChamar(); });
+  // os motivos, os contatos feitos e o que já foi marcado hoje chegam depois da lista, para ela não esperar por eles
+  async function extrasParceiros() {
+    const d = P.sem, lojas = [...(d?.parou || []), ...(d?.menos || [])].slice(0, 1000).map((x) => ({ cidade: x.cidade, loja: x.loja, ultimo: x.ultimo }));
+    const tenta = (nome, args) => rpc(nome, args).catch((e) => { console.warn(nome, e); return null; });
+    await Promise.all([
+      lojas.length ? tenta("parceiros_motivos", { p_lojas: lojas }).then((r) => (P.motivos = r)) : null,
+      lojas.length ? tenta("bairros_fora_da_media", {}).then((r) => (P.bairrosFora = r)) : null,
+      tenta("parceiros_contatos", {}).then((r) => (P.contatos = r)), App.feitos?.carregar()]);
+    if (P.sem === d && App.atual?.mod === "monitoramento" && App.atual?.aba === "parceiros") App.render();
+  }
   App.parceiroAcoes = { tarefaContato, registrarAcordo };   // 009z34: usadas também na tela inicial
   // 0.10.0: quem vem da tela inicial abre na cidade dela
-  App.semChamar = { carregar: async () => { [P.sem, P.ctx, P.caminho] = await Promise.all([rpc("monitor_parceiros", {}), rpc("parceiros_contexto", { p_cidade: null }).catch(() => null), rpc("parceiros_caminho", {}).catch(() => null)]); },
+  App.semChamar = { carregar: async () => { [P.sem, P.ctx, P.caminho] = await Promise.all([rpc("monitor_parceiros", {}), rpc("parceiros_contexto", { p_cidade: null }).catch(() => null), rpc("parceiros_caminho", {}).catch(() => null)]); extrasParceiros(); },
     render: renderSemChamar,
     abrir: (cid) => { App.cidadeMon.set(cid); if (P.grupo !== "parou" && P.grupo !== "menos") P.grupo = "parou"; location.hash = "#monitoramento/parceiros"; } };
   App.registrarAcordo = registrarAcordo; App.tarefaContato = tarefaContato;
@@ -308,9 +349,11 @@
     abas: [
       { id: "novo", nome: "Ativar parceiro", secao: "v-pa-novo" },
       { id: "lista", nome: "Parceiros ativos", secao: "v-pa-lista" },
+      { id: "acordos", nome: "Acordos", secao: "v-pa-acordos", contador: "c-pa-acordos", alerta: true },   // 0.11.1 (pedido do usuário): saiu do Financeiro
     ],
     padrao: () => "novo",
     async carregar(aba) {
+      if (aba === "acordos") return App.acordos.carregar();
       try {
         if (aba === "lista") {
           // 009z13b: a lista + o que era a aba Ativações (resumo da semana, cidades e histórico; estes a cada 5 min)
@@ -327,7 +370,8 @@
         P.erro = null;
       } catch (e) { P.erro = msgErro(e); throw e; }
     },
-    render: (aba) => (aba === "lista" ? renderLista() : renderNovo()),
+    render: (aba) => (aba === "acordos" ? App.acordos.render() : aba === "lista" ? renderLista() : renderNovo()),
+    contadores() { const n = S.resumo?.acordos_vencidos?.length || 0; App.contador("c-pa-menu", n); App.contador("c-pa-acordos", n); },
   });
 
   // ---------- Notícias rápidas (tela inicial) ----------
