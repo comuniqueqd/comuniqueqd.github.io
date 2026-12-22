@@ -145,7 +145,7 @@
       ["Abra a ficha de qualquer lugar", "A ficha virou a página do entregador: clique em qualquer nome, ou busque pelo ID ou nome no topo (Ctrl+K). A antiga Consultar entregador leva para ela.", "#q-topo"],
       ["Veja o que precisa de atenção", "No começo da ficha, os problemas aparecem numerados, cada um com o botão para resolver: muitas entregas atrasadas, tratativa pendente, combinado não cumprido, parou de entregar e nomes diferentes."],
       ["Confira as entregas", "SLA dele e da cidade, entregas por dia, horários e lojas, em 7 ou 30 dias. Em vermelho, os dias com mais atrasos e as horas em que a cidade precisa e ele quase nunca está."],
-      ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo. Dedicar entregador continua no topo."],
+      ["Resolva sem sair da ficha", "Gerar mensagem, Restrição preventiva, Criar contato e Combinar horário abrem ali mesmo, pelo botão Ações."],
       ["Filtre a linha do tempo", "Restrições, cadastro e planejamento juntos, com um filtro para cada um. Do lado, os comentários e quem responde pela cidade."],
     ] },
     { versao: "0.10.1e", tema: "Calendário no menu", itens: [
