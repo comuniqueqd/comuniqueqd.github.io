@@ -698,7 +698,8 @@
 
   // 009z34: a tela inicial abre a aba Cidade já na cidade escolhida
   // 0.10.0 (spec B4): quem vem da tela inicial abre no mesmo período, no modo do mapa certo, com as horas marcadas
-  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid || ""; C.dados = null; C.cel = null;
+  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid && cid !== "*" ? cid : ""; // 0.10.1c: "Todas as cidades" abre na cidade com mais entregas (a aba Cidade é uma cidade por vez)
+    C.dados = null; C.cel = null;
     if (o.de) { C.f.de = o.de; C.f.ate = o.ate || ""; const de = $("#mc-de"), ate = $("#mc-ate"); if (de) de.value = o.de; if (ate) ate.value = o.ate || ""; }
     if (o.modo) C.modo = o.modo;
     C.horasMarca = o.horas || null;
