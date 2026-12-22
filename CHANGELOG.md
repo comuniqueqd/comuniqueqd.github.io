@@ -7,6 +7,7 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 `supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro; pode rodar de novo).
 
 - Notícias rápidas: a missão de aprovar entregadores/parceiros diz quantos foram aprovados ("A equipe bateu a meta: 36 entregadores aprovados em CARPINA - PE (a meta era 34).") e, quando foi encerrada antes, "Missão encerrada antes da meta: 28 de 34 entregadores aprovados em …".
+- Meta do mês: os Detalhes ficam num quadro branco, com uma linha entre os passos.
 - Tela inicial, Da equipe: as tarefas abertas para a equipe ganharam "Pedir para alguém" ao lado do "Eu faço".
 
 ## 0.10.1b (silenciosa, 22/12/2026)
