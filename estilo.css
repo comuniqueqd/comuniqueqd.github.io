@@ -2965,7 +2965,7 @@ tr.falta td { background: var(--warn-soft); }
   #me-lista .mon-linha > td[data-rot="Entregador"], #me-lista .mon-linha > td.mon-acoes { grid-column: 1 / -1; }
 }
 
-/* 0.12.2: busca do topo com um cartão por entregador, a situação e os botões da aprovação */
+/* 0.12.3: busca do topo com um cartão por entregador, a situação e os botões da aprovação */
 .busca-res { width: min(420px, calc(100vw - 32px)); }
 @media (max-width: 640px) { .busca-res { position: fixed; top: auto; left: 16px; right: 16px; width: auto; margin-top: 6px; } }
 .busca-pessoa { padding: var(--s2); display: grid; gap: 3px; min-width: 0; }

@@ -2049,7 +2049,7 @@ try {
   ok(await esperar(m7, "#f-historico >> text=Este ID já tem cadastro na ativação: Aprovado"), "e avisa quando o ID já tem cadastro");
   // busca rápida no topo
   await m7.fill("#q-topo", "Maria Sem");
-  ok(await esperar(m7, "#busca-res:not([hidden]) .busca-pessoa:has-text('Maria Sem Nome') .pill.aprovado") && await m7.locator("#busca-res .busca-pessoa").count() === 1, "0.12.2: a busca junta a ficha e o cadastro num cartão só");
+  ok(await esperar(m7, "#busca-res:not([hidden]) .busca-pessoa:has-text('Maria Sem Nome') .pill.aprovado") && await m7.locator("#busca-res .busca-pessoa").count() === 1, "0.12.3: a busca junta a ficha e o cadastro num cartão só");
   ok(await m7.evaluate(() => !CSS.highlights || (CSS.highlights.get("busca-topo")?.size || 0) > 0), "009l: a busca rápida grifa o termo nos resultados");
   await m7.screenshot({ path: path.join(PRINTS, "f4-busca.png") });
   await m7.click("#busca-res button:has-text('Maria Sem Nome') >> nth=0");
@@ -3346,7 +3346,7 @@ try {
     await mt.click(`#mc-corpo .mon-cel[aria-label^="${DN} 19h"]`); await mt.click("#mc-corpo .mon-aviso-cel button:text-is('Planejar este horário')");
     ok(await esperar(mt, "#v-mon-calendario:not([hidden]) .mon-dia-det", 15000), "0.11.3: Planejar este horário abre o Calendário no dia");
     await mt.close(); await dt.end(); }
-  // 0.12.2 (pedido do usuário): busca do topo com um cartão por entregador, a situação e os botões da aprovação
+  // 0.12.3 (pedido do usuário): busca do topo com um cartão por entregador, a situação e os botões da aprovação
   { const dt = new pg.Client({ connectionString: DB }); await dt.connect(); const q = (s, a) => dt.query(s, a), CID = "LAGARTO - SE";
     const quem = (await q("select user_id from membros where email = $1", [sup.email])).rows[0].user_id;
     const I = (k) => `64f0a1b2c3d4e5f60718${k}`;
@@ -3362,39 +3362,39 @@ try {
     const pil = async (k) => (await bp.$$eval(`${C(k)} .pill`, (l) => l.map((x) => x.textContent.replace(" ›", "")))).join();
     const botoes = async (p, k) => (await p.$$eval(`${C(k)} .btn`, (l) => l.map((x) => x.textContent))).join();
     await buscar(bp, I("0001")); await esperar(bp, C("0001"));
-    ok(await pil("0001") === "Aguardando análise" && await botoes(bp, "0001") === "Aprovar,Reprovar,Ver cadastro" && await bp.locator("#busca-res .busca-pessoa").count() === 1 && !(await texto(bp, "#busca-res")).includes("Procurar"), "0.12.2: aguardando análise: um cartão, com Aprovar e Reprovar: " + await botoes(bp, "0001"));
+    ok(await pil("0001") === "Aguardando análise" && await botoes(bp, "0001") === "Aprovar,Reprovar,Ver cadastro" && await bp.locator("#busca-res .busca-pessoa").count() === 1 && !(await texto(bp, "#busca-res")).includes("Procurar"), "0.12.3: aguardando análise: um cartão, com Aprovar e Reprovar: " + await botoes(bp, "0001"));
     await foto("s1-busca-analise.png");
     await bp.click(`${C("0001")} button.pill`);
-    ok(await esperar(bp, `#v-pendentes:not([hidden]) article[data-id-app='${I("0001")}'] .btn.approve`) && await bp.locator("#queue article").count() === 1, "0.12.2: clicar em Aguardando análise abre a fila só com esse cadastro, para aprovar ou reprovar");
+    ok(await esperar(bp, `#v-pendentes:not([hidden]) article[data-id-app='${I("0001")}'] .btn.approve`) && await bp.locator("#queue article").count() === 1, "0.12.3: clicar em Aguardando análise abre a fila só com esse cadastro, para aprovar ou reprovar");
     await buscar(bp, I("0001")); await esperar(bp, C("0001")); await bp.click(`${C("0001")} .btn.reject`);
     await esperar(bp, "dialog[open] .motivos-rep"); await bp.click("dialog[open] .motivos-rep label:has-text('Documento ilegível')"); await bp.click("dialog[open] button:text-is('Confirmar reprovação')");
-    ok(await esperar(bp, `${C("0001")} .pill.aguardando_contato`) && await botoes(bp, "0001") === "Reenviou os dados,Ver cadastro" && (await texto(bp, C("0001"))).includes("Documento ilegível"), "0.12.2: reprovar pede o motivo e a lista volta com Reprovado e Reenviou os dados");
+    ok(await esperar(bp, `${C("0001")} .pill.aguardando_contato`) && await botoes(bp, "0001") === "Reenviou os dados,Ver cadastro" && (await texto(bp, C("0001"))).includes("Documento ilegível"), "0.12.3: reprovar pede o motivo e a lista volta com Reprovado e Reenviou os dados");
     await foto("s2-busca-reprovado.png");
     await bp.click(`${C("0001")} .btn.primary`); await bp.click("dialog[open] #reenv-ok");
-    ok(await esperar(bp, `${C("0001")} .pill.aguardando_analise`), "0.12.2: Reenviou os dados devolve para análise");
+    ok(await esperar(bp, `${C("0001")} .pill.aguardando_analise`), "0.12.3: Reenviou os dados devolve para análise");
     await bp.click(`${C("0001")} .btn.approve`);
-    ok(await esperar(bp, `${C("0001")} .pill.aprovado`) && await botoes(bp, "0001") === "Ver cadastro", "0.12.2: Aprovar na busca; depois só Ver cadastro");
+    ok(await esperar(bp, `${C("0001")} .pill.aprovado`) && await botoes(bp, "0001") === "Ver cadastro", "0.12.3: Aprovar na busca; depois só Ver cadastro");
     await buscar(bp, "Exemplo"); await esperar(bp, C("0005"));
-    ok(await pil("0003") === "Aprovado" && await pil("0004") === "Restrito" && await pil("0005") === "Restrito,Entregador dedicado", "0.12.2: Restrito e Entregador dedicado no lugar de Aprovado: " + [await pil("0003"), await pil("0004"), await pil("0005")].join(" | "));
+    ok(await pil("0003") === "Aprovado" && await pil("0004") === "Restrito" && await pil("0005") === "Restrito,Entregador dedicado", "0.12.3: Restrito e Entregador dedicado no lugar de Aprovado: " + [await pil("0003"), await pil("0004"), await pil("0005")].join(" | "));
     await foto("s3-busca-varios.png");
     await bp.setViewportSize({ width: 360, height: 780 }); await buscar(bp, I("0005")); await esperar(bp, C("0005")); await sumir(bp, C("0003"));
-    ok(await bp.evaluate(() => { const r = document.querySelector("#busca-res"), b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && r.scrollWidth <= r.clientWidth + 1; }), "0.12.2: a lista cabe em 360 px");
+    ok(await bp.evaluate(() => { const r = document.querySelector("#busca-res"), b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && r.scrollWidth <= r.clientWidth + 1; }), "0.12.3: a lista cabe em 360 px");
     await foto("s4-busca-celular.png"); await bp.setViewportSize({ width: 1200, height: 900 });
     await buscar(bp, I("9999")); await esperar(bp, C("9999"));
-    ok(await pil("9999") === "Sem cadastro" && await botoes(bp, "9999") === "Enviar para aprovação,Cadastrar entregador", "0.12.2: ID sem cadastro: Enviar para aprovação: " + await botoes(bp, "9999"));
+    ok(await pil("9999") === "Sem cadastro" && await botoes(bp, "9999") === "Enviar para aprovação,Cadastrar entregador", "0.12.3: ID sem cadastro: Enviar para aprovação: " + await botoes(bp, "9999"));
     await bp.click(`${C("9999")} .btn.primary`);
-    ok(await bp.waitForFunction((id) => document.querySelector("#f-idapp")?.value === id, I("9999"), { timeout: 6000 }).then(() => true, () => false), "0.12.2: Enviar para aprovação abre o Novo cadastro com o ID");
+    ok(await bp.waitForFunction((id) => document.querySelector("#f-idapp")?.value === id, I("9999"), { timeout: 6000 }).then(() => true, () => false), "0.12.3: Enviar para aprovação abre o Novo cadastro com o ID");
     await buscar(bp, I("0004")); await esperar(bp, C("0004")); await bp.click(`${C("0004")} .busca-nome`);
-    ok(await esperar(bp, "#v-ficha:not([hidden]) >> text=Caio Exemplo"), "0.12.2: clicar no nome abre a página do entregador");
+    ok(await esperar(bp, "#v-ficha:not([hidden]) >> text=Caio Exemplo"), "0.12.3: clicar no nome abre a página do entregador");
     await bp.keyboard.press("Control+k"); await esperar(bp, "dialog.paleta[open] input"); await bp.keyboard.type(I("0002"));
-    ok(await esperar(bp, "dialog.paleta li >> text=Ver a aprovação") && await bp.locator("dialog.paleta li:has-text('Entregador ·')").count() === 1, "0.12.2: Ctrl+K com um resultado por entregador e Ver a aprovação");
+    ok(await esperar(bp, "dialog.paleta li >> text=Ver a aprovação") && await bp.locator("dialog.paleta li:has-text('Entregador ·')").count() === 1, "0.12.3: Ctrl+K com um resultado por entregador e Ver a aprovação");
     await foto("s5-busca-ctrlk.png"); await bp.close();
     const bs = await abrir(sup, "#avisos/para-mim"); await esperar(bs, "#busca-topo:not([hidden])");
     await q("update cadastros set status = 'aguardando_analise' where id_app = $1", [I("0001")]);
     await buscar(bs, I("0001")); await esperar(bs, C("0001"));
-    ok(await botoes(bs, "0001") === "Ver cadastro", "0.12.2: o suporte não tem Aprovar nem Reprovar");
+    ok(await botoes(bs, "0001") === "Ver cadastro", "0.12.3: o suporte não tem Aprovar nem Reprovar");
     await buscar(bs, I("0002")); await esperar(bs, C("0002"));
-    ok(await botoes(bs, "0002") === "Reenviou os dados,Ver cadastro", "0.12.2: o suporte informa que o entregador reenviou");
+    ok(await botoes(bs, "0002") === "Reenviou os dados,Ver cadastro", "0.12.3: o suporte informa que o entregador reenviou");
     await bs.close(); await dt.end(); }
 } finally {
   await b.close(); site.close(); await api.fechar();

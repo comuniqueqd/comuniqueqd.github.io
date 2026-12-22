@@ -1,4 +1,4 @@
-// Testes da 0.12.2 "Busca com aprovação" (supabase/v0.12.2-busca-com-aprovacao.sql). Dados fictícios.
+// Testes da 0.12.3 "Busca com aprovação" (supabase/v0.12.2-busca-com-aprovacao.sql). Dados fictícios.
 // Uso: DATABASE_URL=postgres://postgres@127.0.0.1:54329/teste node busca.test.mjs
 import pg from "pg";
 import { readFileSync } from "node:fs";

@@ -2,7 +2,7 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
-## 0.12.2 (22/12/2026)
+## 0.12.3 (22/12/2026)
 
 `supabase/v0.12.2-busca-com-aprovacao.sql` (só a função `busca_rapida`, de leitura; pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 22/12/2026.
 
@@ -11,7 +11,7 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - **Restrito**, **Entregador dedicado** e **Parceria encerrada** entram no lugar de "Aprovado" (juntas, quando for o caso).
 - **Ctrl+K** com um resultado por entregador; com um resultado só, "Ver a aprovação" ou "Enviar para aprovação" logo abaixo.
 - No celular, a lista da busca não sai mais da tela.
-- Teste: `npm run test:busca` e o bloco 0.12.2 do e2e (prints `s1` a `s5`).
+- Teste: `npm run test:busca` e o bloco 0.12.3 do e2e (prints `s1` a `s5`).
 
 ## 0.11.5 (22/12/2026)
 

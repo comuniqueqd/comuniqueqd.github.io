@@ -11,10 +11,10 @@
   let tempo = null, ultima = "";
   const fechar = () => { res.hidden = true; };
   const ir = (f) => { fechar(); campo.value = ""; ultima = ""; campo.blur(); f(); };
-  // 0.12.2: um cartão por entregador, com a situação e o próximo passo da aprovação (pedido e prévia aprovados pelo usuário)
+  // 0.12.3: um cartão por entregador, com a situação e o próximo passo da aprovação (pedido e prévia aprovados pelo usuário)
   const decide = () => ["moderador", "monitorador"].includes(S.me?.papel);
   const CAD = { aguardando_analise: "Aguardando análise", aguardando_contato: "Reprovado", aprovado: "Aprovado", encerrado: "Encerrado" };
-  // sem a v0.12.2 no banco, monta o básico com as listas antigas
+  // sem a v0.12.2-busca no banco, monta o básico com as listas antigas
   function pessoasDe(r) {
     if (r.pessoas) return r.pessoas;
     const m = new Map();
@@ -166,11 +166,11 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.12.2";
+  const VERSAO = "0.12.3";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
-    { versao: "0.12.2", tema: "Busca com aprovação", itens: [
+    { versao: "0.12.3", tema: "Busca com aprovação", itens: [
       ["Aprove ou reprove pela busca", "Busque o ID no topo: se o cadastro está aguardando análise, Aprovar e Reprovar ficam ali mesmo. Clicar em Aguardando análise abre o cadastro na fila.", "#q-topo"],
       ["Avise que ele reenviou", "Cadastro reprovado mostra o motivo e o botão Reenviou os dados, que devolve para análise."],
       ["Envie quem ainda não tem cadastro", "ID sem cadastro ganha o botão Enviar para aprovação, já com o ID preenchido."],
