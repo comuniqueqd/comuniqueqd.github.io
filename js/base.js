@@ -378,7 +378,7 @@
                      "bloqueios/meus": "bloqueios/historico", "bloqueios/painel": "analises/simples",
                      // 009k: telas que viraram parte de outra; o 3º pedaço é o [data-alvo] que abre/rola até a parte certa
                      "ferramentas/tarifas": "ferramentas/calculadora/tarifas", "financeiro/pendentes": "financeiro/lancamentos/pendentes",
-                     "financeiro/acordos": "parceiros/acordos",   // 0.11.1: os Acordos foram para Parceiros
+                     "financeiro/acordos": "parceiros/acordos",   // 0.11.3: os Acordos foram para Parceiros
                      // 009m: Avisos virou item do menu (Para mim + Toda a equipe = os Registros); o Painel das tarefas foi para as Análises
                      "atividades/avisos": "avisos/para-mim", "registros": "avisos/equipe", "registros/feed": "avisos/equipe",
                      "atividades/painel": "analises/tarefas",

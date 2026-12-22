@@ -402,7 +402,7 @@
   }
   // itens: [texto, função] (ou nulo); feitoDe = [grupo, chave, título] para o Vi e o Resolvido no fim
   App.menuAcoes = (rotulo, itens, feitoDe) => menuAcoes(rotulo, itens, feitoDe);   // 0.4.0: também na tabela de Tratativas
-  // 0.11.1: feitoDe também pode ser uma função (resultado, botão), para marcar a partir das abas do Monitoramento
+  // 0.11.3: feitoDe também pode ser uma função (resultado, botão), para marcar a partir das abas do Monitoramento
   function menuAcoes(rotulo, itens, feitoDe) {
     const marcar = typeof feitoDe === "function" ? feitoDe : (res, b) => marcarFeito(feitoDe[0], feitoDe[1], feitoDe[2], b, res);
     const pop = el("div", { class: "acoes-pop", role: "menu", "aria-label": `Ações: ${rotulo}` });
@@ -635,7 +635,7 @@
     catch (e) { TL.erro = App.u.msgErro(e); TL.dados = null; }
     TL.carregando = false; App.render();
   }
-  // 0.11.1: aberto a partir de uma loja do Monitoramento
+  // 0.11.3: aberto a partir de uma loja do Monitoramento
   App.tempoEstabelecimento = async (loja, cid) => {
     const mudou = H.cidade !== cid;
     Object.assign(H, { cidade: cid }); TL.vista = cid; TL.dados = null; TL.erro = null; TL.carregando = true; TL.escolha = { loja, cidade: cid };
@@ -1060,7 +1060,7 @@
   const segundaDe = (iso) => isoMais(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
   const nDiasMes = (iso) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)), 0).getDate();
 
-  // 0.11.1 (pedido do usuário): a meta pode ser vista por mês ou por semana (segunda a domingo). A semana usa as mesmas
+  // 0.11.3 (pedido do usuário): a meta pode ser vista por mês ou por semana (segunda a domingo). A semana usa as mesmas
   // porcentagens do mês; a meta de entregas é a parte dos 7 dias. Sem nenhum dia com dados na semana (segunda-feira, porque
   // os dados chegam com 1 dia de atraso), mostra a semana que acabou de fechar. A escolha fica guardada no navegador.
   const MT = { periodo: localStorage.getItem("comunique-meta-periodo") === "semana" ? "semana" : "mes", cals: {} };
@@ -1104,7 +1104,7 @@
   }
   // 0.10.0 (spec A3): Meta do mês no estilo dos quadros novos: no mês | meta separados, a barra com a marca da meta,
   // pílula só quando a meta está batida, botões para as telas certas e a conta do que falta atrás de "Detalhes".
-  // 0.11.1: o mesmo quadro no topo da aba Cidade. o = { cal, cid, alvoAssoc (mostra o tempo até associar),
+  // 0.11.3: o mesmo quadro no topo da aba Cidade. o = { cal, cid, alvoAssoc (mostra o tempo até associar),
   //   ir: { calendario(piores, m), motivos(m), cancelamentos(m), parceiros() } }
   function quadroMeta(o) {
     const { cal, cid } = o;

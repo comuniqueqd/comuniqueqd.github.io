@@ -11,9 +11,9 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - **Horários sem gente** no lugar de "Horas sem gente": conta os horários do dia que passaram do alvo em 3 dias ou mais dos últimos 7. Antes somava cada hora de cada dia (Tobias Barreto: 38 horas viraram 7 horários). A faixa "Você veio da tela inicial" lista cada horário com os dias e o tempo.
 - Testes: `npm run test:pedidos` e o bloco 0.11.5 do e2e.
 
-## 0.11.1 (22/12/2026)
+## 0.11.3 (22/12/2026)
 
-`supabase/v0.11.1-tres-abas-do-monitoramento.sql` (só funções novas, de leitura; pode rodar de novo).
+`supabase/v0.11.3-tres-abas-do-monitoramento.sql` (só funções novas, de leitura; pode rodar de novo).
 
 - **Monitoramento, as três abas**: a cidade escolhida vale para Entregadores, Parceiros e Cidade.
 - **Parceiros**: "Ativados sem pedido" é o primeiro grupo, com o caminho da ativação até o primeiro pedido; pedidos perdidos na semana; menu Ações em toda linha. No lugar de "bairro com demora para associar", os **motivos** da loja nos 14 dias até o último pedido: demora para associar com os horários, % de atrasados contra a da cidade e cancelados. O bairro só aparece quando a demora se repete nele em 3 dos últimos 7 dias, acima do dobro da média daquele horário no mês e em 30% ou mais dos pedidos. A linha também diz o que aconteceu depois do último contato.
@@ -22,7 +22,7 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 - **Meta com Mês ou Semana** na tela inicial e na aba Cidade.
 - **Vi e Resolvido** nas Ações de Entregadores e Parceiros, com a etiqueta de quem já marcou hoje; de cada loja, um atalho para o Tempo de um estabelecimento.
 - **Acordos** saiu do Financeiro e virou aba de Parceiros (`#parceiros/acordos`; o endereço antigo leva para lá). O número de acordos vencidos passou para o menu Parceiros.
-- Testes: `npm run test:pedidos` e o bloco 0.11.1 do e2e (prints `r1` a `r8`).
+- Testes: `npm run test:pedidos` e o bloco 0.11.3 do e2e (prints `r1` a `r8`).
 
 ## 0.11.0 (22/12/2026)
 

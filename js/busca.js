@@ -124,11 +124,11 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.11.1";
+  const VERSAO = "0.11.3";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
-    { versao: "0.11.1", tema: "Monitoramento que mostra o porquê", itens: [
+    { versao: "0.11.3", tema: "Monitoramento que mostra o porquê", itens: [
       ["Veja quem ainda não chamou", "Em Monitoramento › Parceiros, os ativados sem pedido agora são o primeiro grupo. Quem parou ou está chamando menos mostra o motivo: demora para associar e em que horário, pedidos atrasados, cancelados.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Escolha a cidade uma vez", "A cidade vale para Entregadores, Parceiros e Cidade, até você trocar. No topo da Cidade fica a meta, com Mês ou Semana, também na tela inicial."],
       ["Chame antes de parar", "Em Entregadores, os filtros Rodando menos e Novos. As etiquetas mostram combinado, dedicado, restrição e o que já foi visto ou resolvido hoje."],

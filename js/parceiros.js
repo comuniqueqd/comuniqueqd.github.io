@@ -176,7 +176,7 @@
     setTimeout(tentar, 100);
   }
   // ---------- Monitoramento → Parceiros (009z18, desenho "Monitoramento: proposta das 4 abas") ----------
-  // Cinco grupos: os ativados sem pedido (0.11.1: saíram do fim da tela para o 1º cartão, pedido do usuário) e os quatro
+  // Cinco grupos: os ativados sem pedido (0.11.3: saíram do fim da tela para o 1º cartão, pedido do usuário) e os quatro
   // de monitor_parceiros (parou de chamar, chamando menos, voltou a chamar e chamando mais), com as barras das 8 semanas.
   const DIAS_ESPERA = 14;
   const GRUPOS = [
@@ -192,7 +192,7 @@
     { id: "mais", rotulo: "Chamando mais", sub: "última semana acima de 1,5 vez a média", cor: "ok",
       explica: "Última semana acima de 1,5 vez a média das 4 semanas anteriores." },
   ];
-  P.grupo = null;   // 0.11.1: abre nos ativados sem pedido; sem nenhum, em Parou de chamar
+  P.grupo = null;   // 0.11.3: abre nos ativados sem pedido; sem nenhum, em Parou de chamar
   const num1 = (v) => String(v ?? "—").replace(".", ",");
   function barrasSemanas(x, cor) {
     const max = Math.max(1, ...x.semanas);
@@ -237,7 +237,7 @@
   const etqFeito = (cidade, loja) => App.feitos?.etiqueta(cidade, ["parados", "grandes", "menos", "subindo", "sem_pedido"], loja);
   const contatoTag = (c) => el("span", { class: "tag cru", text: `Contato pedido por ${primeiroNome(c.por)}` });
   const acordoTxt = (cx) => (cx.acordo ? `Último acordo em ${App.u.dia(cx.acordo.em).slice(0, 5)}${cx.acordo.ajustado ? " (ajustado)" : ""}` : "Nenhum acordo registrado");
-  // 0.11.1 (spec B3): pedidos perdidos (ou a mais) na semana. Quem parou compara com a média de quando chamava (as 4 semanas
+  // 0.11.3 (spec B3): pedidos perdidos (ou a mais) na semana. Quem parou compara com a média de quando chamava (as 4 semanas
   // até o último pedido): a média das 4 semanas anteriores vai a zero em quem parou há mais tempo.
   const mediaSem = (x, g) => (g.id === "parou" ? Number(x.media_dia) * 7 : x.media_semana == null ? null : Number(x.media_semana));
   const difSem = (x, g) => { const m = mediaSem(x, g); return m == null ? null : Math.round(x.semana - m); };
@@ -255,7 +255,7 @@
           : el("button", { class: "btn small primary", type: "button", onclick: () => tarefaContato(x.estabelecimento, x.cidade, "Ativado e ainda sem o primeiro pedido") }, "Criar tarefa de contato"),
         App.menuAcoes(x.estabelecimento, [["Registrar acordo", () => registrarAcordo(x.estabelecimento, x.cidade)]], marca(x.cidade, "sem_pedido", x.estabelecimento))));
   }
-  // 0.11.1: o caminho da ativação até o primeiro pedido (ativados nos últimos 30 dias)
+  // 0.11.3: o caminho da ativação até o primeiro pedido (ativados nos últimos 30 dias)
   function caminhoAtivacao(cid) {
     const l = (P.caminho || []).filter((x) => !cid || x.cidade === cid);
     if (!l.length) return null;
@@ -270,7 +270,8 @@
   }
   function linhaParceiro(x, g) {
     const cx = ctx(x);
-    const ultimoTxt = x.dias === 0 ? "hoje" : x.dias === 1 ? "ontem" : `há ${x.dias} dias`;
+    // os dias contam até o último dado do Tableau, não até hoje: por isso a data
+    const ultimoTxt = `em ${diaTxt(x.ultimo)}${g.id === "parou" ? ` (${plural(x.dias, "dia", "dias")} sem pedido)` : ""}`;
     const media = mediaSem(x, g), dif = difSem(x, g);
     const pct = media ? Math.round(((x.semana - media) * 100) / media) : null;
     const varTxt = g.id === "voltou" ? `depois de ${plural(x.parado_dias, "dia", "dias")} parado` : pct != null ? `${pct > 0 ? "+" : "−"}${Math.abs(pct)}%` : "";
@@ -349,7 +350,7 @@
     abas: [
       { id: "novo", nome: "Ativar parceiro", secao: "v-pa-novo" },
       { id: "lista", nome: "Parceiros ativos", secao: "v-pa-lista" },
-      { id: "acordos", nome: "Acordos", secao: "v-pa-acordos", contador: "c-pa-acordos", alerta: true },   // 0.11.1 (pedido do usuário): saiu do Financeiro
+      { id: "acordos", nome: "Acordos", secao: "v-pa-acordos", contador: "c-pa-acordos", alerta: true },   // 0.11.3 (pedido do usuário): saiu do Financeiro
     ],
     padrao: () => "novo",
     async carregar(aba) {

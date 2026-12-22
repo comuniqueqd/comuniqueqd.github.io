@@ -9,7 +9,7 @@
   const papel = () => S.me?.papel_bloqueios;
   const mod = () => papel() === "moderador";
   const plural = (n, um, varios) => App.u.plural(n, um, varios);
-  // 0.11.1: a cidade escolhida vale para as três abas, até a pessoa trocar. "" = todas as cidades ("*" vira "").
+  // 0.11.3: a cidade escolhida vale para as três abas, até a pessoa trocar. "" = todas as cidades ("*" vira "").
   // A aba Cidade mostra uma cidade por vez: com todas, ela abre na de mais entregas, sem mudar a escolha.
   const M = { cidade: "", ouvintes: [] };
   App.cidadeMon = {
@@ -24,7 +24,7 @@
     },
   };
   const comCidade = (f) => Object.defineProperty(f, "cidade", { enumerable: true, get: App.cidadeMon.get, set: App.cidadeMon.set });
-  // 0.11.1: Vi e Resolvido de hoje, os mesmos da tela inicial, nas abas Entregadores e Parceiros
+  // 0.11.3: Vi e Resolvido de hoje, os mesmos da tela inicial, nas abas Entregadores e Parceiros
   const F = { lista: null };
   App.feitos = {
     pode: () => ["moderador", "monitorador"].includes(papel()),
@@ -45,7 +45,7 @@
   const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
   // 0.10.0 (spec B1/B2): "Ativos" (dias que rodou na semana) e "Pararam" (última entrega, restrição, contato) são listas da cidade
-  // 0.11.1: "Novos" = aprovados nos últimos 30 dias (já rodou? primeira entrega, entregas, SLA)
+  // 0.11.3: "Novos" = aprovados nos últimos 30 dias (já rodou? primeira entrega, entregas, SLA)
   const LISTA_EXTRA = { ativos: "entregadores_ativos_semana", menos: "entregadores_rodando_menos", pararam: "entregadores_pararam", novos: "entregadores_novos" };
   const extra = () => !!LISTA_EXTRA[E.filtros.modo];
   const planeja = () => ["moderador", "monitorador"].includes(papel());
@@ -55,7 +55,7 @@
       p_min: f.min, p_modo: extra() ? "pesa" : f.modo, p_limite: extra() ? 10 : E.limite });
     E.lista2 = null;
     if (extra() && f.cidade) E.lista2 = await rpc(LISTA_EXTRA[f.modo], { p_cidade: f.cidade });
-    // 0.11.1: combinados e dedicados (etiquetas) e, no ranking, o motivo do atraso e os últimos 7 dias contra os 7 anteriores
+    // 0.11.3: combinados e dedicados (etiquetas) e, no ranking, o motivo do atraso e os últimos 7 dias contra os 7 anteriores
     const d = E.dados;
     [E.etq, E.comp] = await Promise.all([rpc("entregadores_etiquetas", {}).catch(() => null),
       f.modo === "pesa" && d && !d.vazio ? rpc("entregadores_comparar", { p_de: d.de, p_ate: d.ate, p_cidade: f.cidade || null }).catch(() => null) : null, App.feitos.carregar()]);
@@ -72,7 +72,7 @@
     return App.menuAcoes ? App.menuAcoes(x.nome || x.id || "entregador", [
       x.id && !restDe(x.id) && ["moderador", "monitorador"].includes(papel()) ? ["Restrição preventiva", () => App.preventivaNoInicio?.({ ...x, cidade: x.cidade || E.filtros.cidade })] : null,
       x.id ? ["Ver a ficha", () => App.abrirFicha?.(x.id)] : null,
-      x.chave ? ["Pedidos atrasados", () => App.pedidos.doEntregador(x)] : null,
+      x.chave ? ["Ver os pedidos atrasados", () => App.pedidos.doEntregador(x)] : null,
       x.id ? ["Copiar ID", () => App.copiarId?.(x.id)] : null],
       x.chave && x.cidade && E.filtros.modo === "pesa" ? App.feitos.menu(x.cidade, "sla", x.chave, `Entregador que mais pesa no SLA: ${x.nome || x.id}`) : null) : null;
   }
@@ -108,10 +108,11 @@
         el("td", { class: "mon-acoes" }, acoesEnt(x))))))));
   }
   const tagContato = (x) => el("span", { class: "tag cru", text: `Contato pedido por ${String(x.contato.por || "").split(" ")[0]}` });
-  // 0.11.1: quem ainda roda, mas fez metade das entregas ou menos: dá para chamar antes de a pessoa parar
+  // 0.11.3: quem ainda roda, mas fez metade das entregas ou menos: dá para chamar antes de a pessoa parar
   function renderMenos(box, l) {
     if (!l.length) return box.replaceChildren(vazio("Ninguém está rodando menos", "Aqui entra quem rodava 3 dias ou mais por semana e fez metade das entregas ou menos nos últimos 7 dias."));
     const cid = E.filtros.cidade;
+    const ultimaEm = (n) => (E.dados?.ate ? App.u.dia(somaDia(E.dados.ate, -n)).slice(0, 5) : `${plural(n, "dia", "dias")} antes do último dado`);
     box.replaceChildren(el("p", { class: "meta mon-nota", text: "Rodavam 3 dias ou mais por semana e fizeram metade das entregas ou menos nos últimos 7 dias, comparados com a média das 4 semanas anteriores." }),
       el("div", { class: "tablewrap mon-tabela" }, el("table", {},
         el("thead", {}, el("tr", {}, ["Entregador", "Dias que rodou", "Entregas na semana", "Diferença", "Última entrega", "", ""].map((h) => el("th", { scope: "col", text: h })))),
@@ -122,12 +123,12 @@
             el("td", {}, String(x.dias), el("span", { class: "meta mon-sub", text: `antes, ${n1(x.dias_antes)} por semana` })),
             el("td", {}, String(x.entregas), el("span", { class: "meta mon-sub", text: `antes, ${x.entregas_antes} por semana` })),
             el("td", {}, el("b", { class: "mon-cor-bad", text: `−${plural(Math.abs(dif), "entrega", "entregas")}` })),
-            el("td", { text: x.parado === 0 ? "no último dia dos dados" : `${plural(x.parado, "dia", "dias")} antes do último dado` }),
+            el("td", { text: ultimaEm(x.parado) }),
             el("td", {}, x.contato ? tagContato(x) : el("button", { class: "btn small primary", type: "button",
               onclick: () => App.contatoEntregador(x.id, cid, `Rodando menos: ${x.entregas} entregas nos últimos 7 dias, antes ${x.entregas_antes} por semana. Perguntar o que mudou.`) }, "Criar contato")),
             el("td", { class: "mon-acoes" }, acoesEnt({ ...x, cidade: cid }))); })))));
   }
-  // 0.11.1: quem foi aprovado há pouco: primeiro quem ainda não rodou, com o botão que resolve
+  // 0.11.3: quem foi aprovado há pouco: primeiro quem ainda não rodou, com o botão que resolve
   function renderNovos(box, l) {
     const cid = E.filtros.cidade, ja = l.filter((x) => x.primeira).length;
     if (!l.length) return box.replaceChildren(vazio("Ninguém foi aprovado nos últimos 30 dias", ""));
@@ -149,7 +150,7 @@
             : planeja() && !ruim ? el("button", { class: "btn small", type: "button", onclick: () => App.ficha?.combinar({ id_app: x.id, nome: x.nome, cidade: cid }) }, "Combinar horário")
               : el("button", { class: "btn small", type: "button", onclick: () => App.abrirFicha?.(x.id) }, "Ver a ficha"), acoesEnt({ ...x, chave: null, cidade: cid }))); })))));
   }
-  // 0.11.1: o motivo mais comum do atraso (no período) e os últimos 7 dias contra os 7 anteriores
+  // 0.11.3: o motivo mais comum do atraso (no período) e os últimos 7 dias contra os 7 anteriores
   const compDe = (x) => E.comp?.[x.cidade + "|" + x.chave];
   function celMotivo(x) {
     const c = compDe(x);
@@ -172,13 +173,14 @@
     const cid = E.filtros.cidade ? E.filtros.cidade.replace(/ - [A-Z]{2}$/, "") : null;
     const card = (rot, valor, sub, destaque) => el("div", { class: "mon-num" + (destaque ? " destaque" : "") },
       el("span", { class: "mon-num-rot", text: rot }), el("span", { class: "mon-num-val", text: valor }), el("span", { class: "meta", text: sub }));
-    $("#me-numeros").replaceChildren(
+    $("#me-numeros").classList.toggle("tres", extra());
+    $("#me-numeros").replaceChildren(...[
       card(cid ? `SLA de ${cid}` : "SLA de todas as cidades", `${n1(d.sla)}%`, `entregas em até ${d.limite} min`),
-      card(ajuda ? `Se ${l.length === 1 ? "este atrasasse" : `estes ${l.length} atrasassem`} como a média` : `Sem os atrasos ${l.length === 1 ? "deste" : `destes ${l.length}`}`,
+      extra() ? null : card(ajuda ? `Se ${l.length === 1 ? "este atrasasse" : `estes ${l.length} atrasassem`} como a média` : `Sem os atrasos ${l.length === 1 ? "deste" : `destes ${l.length}`}`,
         `${n1(ajuda ? d.sla - ganho : d.sla + ganho)}%`, `${ajuda ? "o SLA cairia" : "o SLA subiria"} ${n1(ganho)} ${Math.abs(ganho) === 1 ? "ponto" : "pontos"}`, true),
       card("Entregas no período", Number(d.pedidos).toLocaleString("pt-BR"), cid ? `só ${cid}` : plural(d.n_cidades, "cidade", "cidades")),
       card("Atrasos com causa no entregador", Number(d.at_entregador).toLocaleString("pt-BR"),
-        d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso"));
+        d.atraso ? `${Math.round((d.at_entregador * 100) / d.atraso)}% de todos os atrasos` : "nenhum atraso")].filter(Boolean));
   }
 
   function detalhe(x) {
@@ -220,6 +222,16 @@
   }
 
   function render() {
+    // a busca e o mínimo só valem para o ranking
+    ["#me-busca", "#me-min"].forEach((s) => { $(s).closest("label").hidden = extra(); });
+    desenhar();
+    // no celular cada linha vira um bloco, com o nome da coluna em cima do valor (estilo.css)
+    document.querySelectorAll("#me-lista table").forEach((t) => {
+      const cab = [...t.querySelectorAll("thead th")].map((h) => h.textContent);
+      t.querySelectorAll("tr.mon-linha").forEach((l) => [...l.cells].forEach((c, i) => { if (cab[i]) c.dataset.rot = cab[i]; }));
+    });
+  }
+  function desenhar() {
     const d = E.dados, box = $("#me-lista");
     if (!d) return box.replaceChildren(carregandoEl());
     App.cidadeMon.opcoes($("#me-cidade"), d.cidades || [], true);
@@ -258,7 +270,7 @@
         el("td", {}, el("div", { class: "mon-impacto" }, el("b", { class: "mon-cor-" + cor, text: sinal + n1(imp, 2) }),
           el("span", { class: "mon-imp-barra", "aria-hidden": "true" }, el("span", { class: cor, style: `width:${Math.round((imp / max) * 100)}%` }))),
           el("span", { class: "meta mon-sub", text: porCidade ? `${sinal}${n1(x.impacto_geral, 2)} no geral` : `${sinal}${n1(x.impacto_cidade, 2)} na cidade` })),
-        el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.pedidos.doEntregador(x) }, "Ver atrasados"), acoesEnt(x))));
+        el("td", { class: "mon-acoes" }, acoesEnt(x))));
       if (aberto) linhas.push(el("tr", { class: "mon-det-tr" }, detalhe(x)));
     });
     box.replaceChildren(el("div", { class: "tablewrap mon-tabela" }, el("table", {},
@@ -286,7 +298,7 @@
   async function carregarCidade() {
     const f = C.f;
     C.dados = await rpc("monitor_cidade", { p_cidade: f.cidade || null, p_de: f.de || null, p_ate: f.ate || null, p_comparar: f.comparar, p_min: f.min });
-    // 0.11.1: o resto da tela é buscado junto (antes era um pedido depois do outro); sem algum deles, a tela segue sem ele.
+    // 0.11.3: o resto da tela é buscado junto (antes era um pedido depois do outro); sem algum deles, a tela segue sem ele.
     //   motivos (009z27), mapa do mês anterior (009z32), tempo até associar (0.10.0, B4), a meta do mês e os avisos planejados
     Object.assign(C, { motivos: null, assoc: null, mapaMes: null, cal: null, avisos: null, extras: null });
     const d = C.dados;
@@ -298,7 +310,7 @@
     if (C.dados === d) Object.assign(C, { motivos, assoc, mapaMes, cal, avisos, extras });
   }
   async function recarregarCidade() { try { await carregarCidade(); } catch (e) { toast(msgErro(e)); } renderCidade(); }
-  // 0.11.1 (spec B4): a próxima vez daquele dia da semana e hora, e se já tem aviso planejado para ela
+  // 0.11.3 (spec B4): a próxima vez daquele dia da semana e hora, e se já tem aviso planejado para ela
   const hojeBr = () => App.u.diaChave(new Date());
   function proximaVez(dw, h) {
     const hoje = hojeBr(), agora = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: App.u.FUSO }));
@@ -326,7 +338,7 @@
         !av.length && planeja() ? el("button", { class: "btn small", type: "button", onclick: (e) => marcarAtencao(dia, h, e.currentTarget) }, "Marcar atenção") : null,
         el("button", { class: "btn small link", type: "button", onclick: () => abrirCalendario(C.dados.cidade, dia) }, planeja() ? "Planejar este horário" : "Ver no Calendário")));
   }
-  // 0.11.1: o último aviso que já saiu neste horário: os atrasos do dia do aviso contra os da semana anterior
+  // 0.11.3: o último aviso que já saiu neste horário: os atrasos do dia do aviso contra os da semana anterior
   function ultimoAviso(dw, h) {
     const a = (C.extras?.avisos || []).find((x) => x.dow === dw && x.hora === h);
     if (!a) return null;
@@ -336,7 +348,7 @@
     const res = dif == null ? "sem a semana anterior para comparar" : Math.abs(dif) < 3 ? `quase igual à semana anterior (${antes}%)` : `${dif < 0 ? "melhor" : "pior"} que na semana anterior (${antes}%)`;
     return el("span", { class: "meta mon-aviso-res" }, `Último aviso em ${d5}: ${agora}% de atraso, `, el("span", { class: dif == null || Math.abs(dif) < 3 ? "" : dif < 0 ? "mon-cor-ok" : "mon-cor-bad", text: res }));
   }
-  // 0.11.1: rotas de 3 ou mais pedidos e quanto a cidade depende de poucos
+  // 0.11.3: rotas de 3 ou mais pedidos e quanto a cidade depende de poucos
   function rotasGrandes(d) {
     const r = C.extras?.rotas;
     if (!r || !Number(r.pedidos)) return null;
@@ -365,7 +377,7 @@
     const l = [rotasGrandes(d), dependencia(d)].filter(Boolean);
     return l.length ? el("div", { class: "mon-extras" }, l) : null;
   }
-  // 0.11.1: os 5 horários em que mais faltou entregador (associar acima do alvo e menos gente do que precisava)
+  // 0.11.3: os 5 horários em que mais faltou entregador (associar acima do alvo e menos gente do que precisava)
   function faltaEntregador(d) {
     const A = C.assoc, alvo = Number(A?.alvo ?? 1.5);
     if (!A) return null;
@@ -401,7 +413,7 @@
         } }, "Criar tarefa"),
         el("button", { class: "btn link", type: "button", onclick: (e) => e.currentTarget.closest("dialog").close() }, "Cancelar")));
   }
-  // 0.11.1: a meta do mês (ou da semana) no topo, os mesmos números da tela inicial; os botões mexem nesta tela
+  // 0.11.3: a meta do mês (ou da semana) no topo, os mesmos números da tela inicial; os botões mexem nesta tela
   function metaCidade(d) {
     if (!C.cal || C.cal.vazio) return null;
     const ver = (modo) => (m) => { C.modo = modo; C.cel = null; C.f.de = m.de; C.f.ate = m.ate; $("#mc-de").value = m.de; $("#mc-ate").value = m.ate;
@@ -605,8 +617,8 @@
         el("td", { text: l.espera == null ? "—" : `${Math.round(l.espera)} min` }),
         el("td", { text: CAUSA[l.causa] || "—" }),
         el("td", {}, el("span", { class: "mon-dif " + (tend === "piorou" ? "bad" : tend === "melhorou" ? "ok" : ""), text: tend })),
-        el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, d.cidade) }, "Registrar acordo"),
-          planeja() && App.tempoEstabelecimento ? App.menuAcoes?.(l.loja, [["Tempo do estabelecimento", () => App.tempoEstabelecimento(l.loja, d.cidade)]]) : null));
+        el("td", { class: "mon-acoes" }, App.menuAcoes?.(l.loja, [["Registrar acordo", () => App.registrarAcordo?.(l.loja, d.cidade)],
+          planeja() && App.tempoEstabelecimento ? ["Tempo do estabelecimento", () => App.tempoEstabelecimento(l.loja, d.cidade)] : null])));
     };
     const corpoL = el("tbody");
     const avisoL = el("p", { class: "meta mon-busca-aviso", hidden: true });
@@ -630,7 +642,7 @@
         corpoL)) : el("p", { class: "meta", style: "padding:0 var(--s5) var(--s4)", text: "Nenhuma loja com 30 pedidos ou mais e atrasos no período." }));
     desenharLojas();
     // 29/11 (pedido do usuário): "Quando acontece" em destaque, no início da página
-    // 0.11.1: antes dele, a meta (os mesmos números da tela inicial)
+    // 0.11.3: antes dele, a meta (os mesmos números da tela inicial)
     box.replaceChildren(...[metaCidade(d), mapaCidade(d), faltaEntregador(d), extrasCidade(d), tabB, tabL].filter(Boolean));
   }
   function tarefaProcurar(cidade, b) {
@@ -918,7 +930,7 @@
     if (o.de) { C.f.de = o.de; C.f.ate = o.ate || ""; const de = $("#mc-de"), ate = $("#mc-ate"); if (de) de.value = o.de; if (ate) ate.value = o.ate || ""; }
     if (o.modo) C.modo = o.modo;
     C.horasMarca = o.horas || null;
-    C.buscaLoja = o.loja || "";   // 0.11.1: vindo de Parceiros, a loja já procurada no ranking
+    C.buscaLoja = o.loja || "";   // 0.11.3: vindo de Parceiros, a loja já procurada no ranking
     C.destaque = o.motivo || (o.modo === "cancelamentos" ? "sem_entregador" : null);
     if (location.hash !== "#monitoramento/cidade") location.hash = "#monitoramento/cidade"; };
   // 009z39: a tela inicial abre o Calendário da cidade, já no dia clicado
