@@ -2793,7 +2793,7 @@ try {
         await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
         const n = await abrir(sup, "#atendimento", { atendimento: true });
         ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
-        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        ok(await n.$eval("#atd-noticias", (x) => x === document.querySelectorAll(".atd-grade > .atd-col")[1].children[1] && !!x.previousElementSibling.querySelector("#atd-registros")), "0.12.2: Notícias sobre parceiros em segundo na coluna da direita, depois de Seus registros");
         const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
         const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
         ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
