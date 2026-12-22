@@ -2009,7 +2009,14 @@ try {
       for (const w of [390, 320]) { await m.setViewportSize({ width: w, height: 844 }); await m.waitForTimeout(150);
         ok(await m.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `0.12.0: o resumo não rola para o lado a ${w} px`); }
       await reabrir(m);
-      ok(await m.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), "0.12.0: o dia com os quadros novos não rola para o lado a 320 px");
+      const estica = () => m.evaluate(() => { const L = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= L + 1) return "";
+        const preso = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") return true; return false; };
+        return document.documentElement.scrollWidth + " px: " + [...document.querySelectorAll("body *")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right + scrollX > L + 1 && !preso(e)).slice(-3)
+          .map((e) => `${e.parentElement.className} > ${e.tagName}.${e.className} "${e.textContent.slice(0, 40)}"`).join(" | "); });
+      // nome de cidade comprido e letra larga (a fonte do GitHub é outra): o seletor encolhe em vez de esticar a página
+      await m.evaluate(() => { document.querySelector("#mk-cidade").append(new Option("CANINDÉ DE SÃO FRANCISCO DO NORTE - SE")); document.querySelector("#mk-cidade").parentElement.style.fontSize = "22px"; });
+      { const q = await estica(); ok(!q, "0.12.0: o dia com os quadros novos não rola para o lado a 320 px" + (q && ": " + q)); }
+      await m.evaluate(() => { document.querySelector("#mk-cidade").lastElementChild.remove(); document.querySelector("#mk-cidade").parentElement.style.fontSize = ""; });
       await m.setViewportSize({ width: 1200, height: 900 }); }
     // limpeza: tira a cidade de teste (e tudo o que ficou com ela)
     await dc.query(`do $$ declare r record; begin
