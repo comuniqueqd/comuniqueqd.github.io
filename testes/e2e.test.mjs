@@ -227,6 +227,8 @@ async function abrir(p, hash = "", { googleId = null, novidades = false, atendim
 const esperar = (p, sel, t = 10000) => p.waitForSelector(sel, { timeout: t }).then(() => true).catch(() => false);
 // 009j: janelas, tira e avisos saem com uma animação curta: esperar sumir em vez de conferir na hora
 const sumir = (p, sel, t = 3000) => p.waitForSelector(sel, { state: "hidden", timeout: t }).then(() => true).catch(() => false);
+// 0.11.2: as ações da ficha ficam no menu Ações do topo
+const acaoFicha = async (p, nome) => { await p.click("#ficha-corpo .fic-topo .acoes-btn"); await p.click(`#ficha-corpo .fic-topo .acoes-it:text-is('${nome}')`); };
 const texto = (p, sel) => p.textContent(sel).catch(() => "");
 // trecho em volta de uma palavra (para a mensagem de erro dizer onde apareceu "null"/"undefined")
 const perto = (t, w) => { const i = t.indexOf(w); return i < 0 ? "" : " → …" + t.slice(Math.max(0, i - 90), i + 20); };
@@ -726,16 +728,16 @@ try {
     await db.query("delete from eventos_bloqueio where bloqueio_id = $1", [copia]).catch(() => {});
     await db.query("delete from bloqueios where id = $1", [copia]); await db.end(); }
   // 0.10.1: entregador dedicado na ficha (monitorador e moderador dedicam; o suporte só vê)
-  ok(await esperar(m, "#ficha-corpo .fic-topo button:has-text('Dedicar entregador')"), "0.10.1: a ficha tem Dedicar entregador para o monitoramento");
-  ok(!(await s.isVisible("#ficha-corpo button:has-text('Dedicar entregador')")), "0.10.1: o suporte não vê Dedicar entregador");
-  await m.click("#ficha-corpo .fic-topo button:has-text('Dedicar entregador')");
+  ok(await m.waitForSelector("#ficha-corpo .acoes-it:text-is('Dedicar entregador')", { state: "attached", timeout: 8000 }).then(() => true, () => false), "0.10.1: a ficha tem Dedicar entregador para o monitoramento");
+  ok(!(await s.$("#ficha-corpo button:has-text('Dedicar entregador')")), "0.10.1: o suporte não vê Dedicar entregador");
+  await acaoFicha(m, "Dedicar entregador");
   ok(await esperar(m, "dialog[open] .ded-dias") && (await m.$$("dialog[open] .ded-turno")).length === 2, "0.10.1: a janela traz os dias e dois horários");
   await m.selectOption("dialog[open] label:has-text('Cidade') select", "LAGARTO - SE");
   await m.fill("dialog[open] label:has-text('Valor semanal') input", "450,00");
   await m.click("dialog[open] button:text-is('Dedicar')");
   ok(await esperar(m, "#ficha-corpo .ded-faixa:has-text('Seg a sáb') >> text=11h às 15h e 18h às 22h") && (await texto(m, "#ficha-corpo .ded-faixa")).replace(/\s/g, " ").includes("R$ 450,00"),
     "0.10.1: depois de dedicar, a faixa verde mostra dias, horários e o valor: " + (await texto(m, "#ficha-corpo .ded-faixa")));
-  ok(!(await m.isVisible("#ficha-corpo .fic-topo button:has-text('Dedicar entregador')")), "0.10.1: dedicado, o botão vira Ajustar/Encerrar na faixa");
+  ok(!(await m.$("#ficha-corpo .fic-topo button:has-text('Dedicar entregador')")), "0.10.1: dedicado, o botão vira Ajustar/Encerrar na faixa");
   await m.screenshot({ path: path.join(PRINTS, "n5-dedicado-ficha.png"), fullPage: true });
   // 008b: módulo Entregadores, cadastro avulso (sem ativação e sem bloqueio)
   await ir(s, "#bloqueios"); await esperar(s, "#v-bq-novo:not([hidden])");
@@ -3127,7 +3129,17 @@ try {
     ok(await mf.waitForFunction(() => document.querySelectorAll("#ficha-corpo .fic-ent .fic-graf")[0]?.children.length === 7, null, { timeout: 8000 }).then(() => true, () => false) && /7 dias antes/.test(await texto(mf, `${C} .fic-ent`)), "0.11.0: 7 dias mostra uma coluna por dia e o período anterior");
     await mf.click(`${C} .fic-ent .seg button:text-is('30 dias')`);
     // combinar, ajustar e tirar sem sair da ficha
-    await mf.click(`${C} .fic-topo button:text-is('Combinar horário')`);
+    // 0.11.2 (pedido do usuário): no topo só Acompanhar e Ações; com entregas, nada de cadastro nem de enviar para aprovação
+    { const vis = await mf.$$eval(`${C} .fic-topo .fic-acoes button`, (bs) => bs.filter((x) => x.checkVisibility()).map((x) => x.textContent.trim()));
+      ok(vis.join("|") === "Acompanhar|Ações", "0.11.2: o topo da ficha só tem Acompanhar e Ações: " + vis);
+      const it = await mf.$$eval(`${C} .fic-topo .acoes-it`, (bs) => bs.map((x) => x.textContent.trim()));
+      ok(["Nova restrição", "Restrição preventiva", "Registrar adicional", "Criar contato", "Combinar horário", "Dedicar entregador", "Alterar dados", "Ver no Monitoramento"].every((t) => it.includes(t)), "0.11.2: tudo dentro de Ações: " + it);
+      ok(!/aprovação/i.test(await mf.$eval(C, (x) => x.textContent)), "0.11.2: quem já entregou não tem nada sobre enviar para aprovação");
+      const cad = await texto(mf, `${C} .fic-cad`); ok(/^Financeiro/.test(cad) && !/Cadastro|Situação|Ativação/.test(cad), "0.11.2: quem já entregou só tem Financeiro: " + cad);
+      await mf.click(`${C} .fic-topo .acoes-btn`); await mf.evaluate(() => App.render()); await mf.waitForTimeout(200);
+      ok(await mf.isVisible(`${C} .fic-topo .acoes-it:text-is('Nova restrição')`), "0.11.2: dados que chegam não fecham o menu aberto");
+      await mf.screenshot({ path: path.join(PRINTS, "q4-ficha-acoes.png") }); await mf.keyboard.press("Escape"); await mf.waitForTimeout(250); }
+    await acaoFicha(mf, "Combinar horário");
     await mf.click("dialog[open] .chip:has-text('Tarde')"); await mf.fill("dialog[open] label:has-text('Valor combinado') input", "60,00");
     await mf.click("dialog[open] button:text-is('Confirmar combinado')");
     ok(await esperar(mf, `${C} .fic-plan li:has-text('14h às 18h')`) && (await texto(mf, `${C} .fic-plan`)).replace(/\s/g, " ").includes("R$ 60,00 por turno") && await mf.isVisible(`${C} .fic-pils >> text=Combinado`), "0.11.0: Combinar horário grava, com o valor para quem planeja: " + await texto(mf, `${C} .fic-plan`));
@@ -3135,7 +3147,7 @@ try {
     await mf.selectOption("dialog[open] label:has-text('Até') select", "20"); await mf.click("dialog[open] button:text-is('Salvar o horário')");
     ok(await esperar(mf, `${C} .fic-plan li:has-text('14h às 20h')`), "0.11.0: Ajustar muda o horário do combinado");
     // contato
-    await mf.click(`${C} .fic-topo button:text-is('Criar contato')`);
+    await acaoFicha(mf, "Criar contato");
     await mf.click("dialog[open] button:text-is('Criar contato')");
     ok(await sumir(mf, "dialog[open]", 6000) && (await q("select 1 from atividades where tipo = 'contato_entregador' and campos->>'id_app' = $1 and cidade = $2", [ID, CID])).rows.length === 1, "0.11.0: Criar contato vira tarefa de contato com o entregador");
     ok(await esperar(mf, `${C} .fic-atencao >> text=contato já criado por`), "0.11.0: com contato aberto, a ficha avisa em vez de criar outro");
@@ -3143,14 +3155,14 @@ try {
     // preventiva (qualquer papel): o suporte registra pela ficha
     await sf.fill("#q-topo", "Rafaela Exemplo"); await sf.click("#busca-res button:has-text('Rafaela Exemplo Santos')");
     ok(await esperar(sf, `${C} .fic-topo h3:has-text('Rafaela Exemplo Santos')`), "0.11.0: a busca do topo abre a ficha");
-    ok(!(await sf.isVisible(`${C} button:text-is('Combinar horário')`)) && !(await texto(sf, `${C} .fic-plan`)).includes("R$"), "0.11.0: o suporte vê os combinados sem valor e sem botões de planejar");
+    ok(!(await sf.$(`${C} button:text-is('Combinar horário')`)) && !(await texto(sf, `${C} .fic-plan`)).includes("R$"), "0.11.0: o suporte vê os combinados sem valor e sem botões de planejar");
     await sf.click(`${C} .fic-atencao button:text-is('Restrição preventiva')`);
     ok(await esperar(sf, "dialog[open] >> text=A tratativa vai para"), "0.11.0: a janela da preventiva diz para quem vai a tratativa");
     await sf.click("dialog[open] button:text-is('Registrar restrição preventiva')");
     ok(await esperar(sf, "#toast:has-text('Restrição preventiva registrada')"), "0.11.0: a preventiva é registrada pela ficha");
     await sf.click("dialog[open] .fechar").catch(() => {});
-    ok(await esperar(sf, `${C} .fic-pils .pill.bad:has-text('preventiva')`) && await esperar(sf, `${C} .fic-atencao >> text=Tratativa pendente com`) && await sf.isVisible(`${C} .fic-topo button:text-is('Gerar mensagem')`)
-      && !(await sf.isVisible(`${C} .fic-topo button:text-is('Restrição preventiva')`)), "0.11.0: com a restrição, o topo mostra a situação e Gerar mensagem, e a tratativa entra em Precisa de atenção");
+    ok(await esperar(sf, `${C} .fic-pils .pill.bad:has-text('preventiva')`) && await esperar(sf, `${C} .fic-atencao >> text=Tratativa pendente com`) && !!(await sf.$(`${C} .fic-topo .acoes-it:text-is('Gerar mensagem')`))
+      && !(await sf.$(`${C} .fic-topo button:text-is('Restrição preventiva')`)), "0.11.0: com a restrição, o topo mostra a situação e Gerar mensagem, e a tratativa entra em Precisa de atenção");
     // restrições em linhas: Detalhes abre como no Histórico
     await sf.click(`${C} .fic-rest button:text-is('Detalhes')`);
     ok(await esperar(sf, `${C} .fic-det h4:has-text('O que aconteceu')`) && !(await sf.$(`${C} table`)), "0.11.0: Detalhes abre o registro como no Histórico, e a tabela larga saiu");
@@ -3165,10 +3177,18 @@ try {
     { const t = await texto(sf, C); ok(!/null|undefined|NaN/.test(t), "0.11.0: ficha sem textos vazios" + perto(t, "null") + perto(t, "undefined") + perto(t, "NaN")); }
     // só no Tableau, sem registro, busca por nome com vários, link antigo
     await ir(sf, "#ficha/sotab1100");
-    ok(await esperar(sf, `${C} .fic-topo h3:has-text('Só no Tableau')`) && await sf.isVisible(`${C} button:text-is('Cadastrar este entregador')`) && await esperar(sf, `${C} .fic-ent .tl-nums`), "0.11.0: quem só aparece nas entregas também tem página, com Cadastrar este entregador");
+    ok(await esperar(sf, `${C} .fic-topo h3:has-text('Só no Tableau')`) && !!(await sf.$(`${C} .acoes-it:text-is('Cadastrar este entregador')`)) && await esperar(sf, `${C} .fic-ent .tl-nums`), "0.11.0: quem só aparece nas entregas também tem página, com Cadastrar este entregador");
     await q("insert into entregadores (id_app, nome, cidade) values ('semtab1100', 'Sem Entregas Ainda', $1) on conflict do nothing", [CID]);
     await ir(sf, "#ficha/semtab1100");
     ok(await esperar(sf, `${C} .fic-ent >> text=Ainda sem entregas nos dados`), "0.11.0: sem dados do Tableau, Entregas vira uma linha");
+    // 0.11.2: sem primeira entrega, a parte do cadastro aparece com a situação; com nome, sem enviar para aprovação
+    ok(await esperar(sf, `${C} .fic-cad h4:text-is('Cadastro e financeiro')`) && !/aprovação/i.test(await sf.$eval(C, (x) => x.textContent)), "0.11.2: sem entrega, o cadastro aparece, e com nome não há Enviar para aprovação");
+    await q("insert into cadastros (id_app, cidade, status, enviado_por) select 'analise1100', $1, 'aguardando_analise', enviado_por from cadastros limit 1", [CID]);
+    await ir(sf, "#ficha/analise1100");
+    ok(await esperar(sf, `${C} .fic-cad button:text-is('Ver o cadastro na fila')`) && /Situação/.test(await texto(sf, `${C} .fic-cad`)), "0.11.2: esperando a análise, a situação do cadastro aparece com o caminho para a fila: " + await texto(sf, `${C} .fic-cad`).catch(() => ""));
+    ok(!(await sf.$(`${C} .fic-topo .acoes-it:text-is('Ver o cadastro na ativação')`)) && await sf.$eval(`${C} .fic-cad .actions`, (x) => x.nextElementSibling?.textContent.startsWith("Adicionais")), "0.11.2: em análise, um caminho só para o cadastro, antes da parte do financeiro");
+    await sf.evaluate(() => document.querySelector("#toast")?.hidePopover?.());
+    await sf.screenshot({ path: path.join(PRINTS, "q5-ficha-em-analise.png"), fullPage: true });
     await ir(sf, "#bloqueios/consultar");
     ok(await esperar(sf, `${C} >> text=Busque um entregador`) && await sf.evaluate(() => location.hash) === "#ficha", "0.11.0: a antiga Consultar entregador leva para a página da ficha");
     await sf.click(`${C} button:text-is('Buscar entregador')`);
