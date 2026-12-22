@@ -124,10 +124,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.11.3";
+  const VERSAO = "0.11.4";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.11.4", tema: "Todas as cidades", itens: [
+      ["Veja todas as cidades juntas", "No Monitoramento, a aba Cidade ganhou Todas as cidades. A tabela Por cidade mostra primeiro as mais longe da meta, e um clique abre a cidade.", 'nav.modulos a[data-mod="monitoramento"]'],
+      ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
+      ["Escolha um horário", "Clique num quadrado do mapa, como sábado 19h, e De onde vem mostra só aquele horário."],
+      ["Vá direto resolver", "Cada origem tem um botão para a tela certa, já na cidade: entregadores, parceiros ou tempo até associar."],
+    ] },
     { versao: "0.11.3", tema: "Monitoramento que mostra o porquê", itens: [
       ["Veja quem ainda não chamou", "Em Monitoramento › Parceiros, os ativados sem pedido agora são o primeiro grupo. Quem parou ou está chamando menos mostra o motivo: demora para associar e em que horário, pedidos atrasados, cancelados.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Escolha a cidade uma vez", "A cidade vale para Entregadores, Parceiros e Cidade, até você trocar. No topo da Cidade fica a meta, com Mês ou Semana, também na tela inicial."],

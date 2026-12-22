@@ -2,6 +2,19 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.11.4 (22/12/2026)
+
+`supabase/v0.11.4-todas-as-cidades.sql` (pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 21/12/2026.
+
+- **Todas as cidades** na aba Cidade do Monitoramento: o mapa, os dias, o mês anterior e o tempo até associar somam as cidades da Regras de equipe. A tabela **Por cidade** mostra primeiro as mais longe da meta e abre a cidade; bairros e parceiros dizem de que cidade são.
+- **De onde vem**, logo abaixo de Quando acontece: motivos do atraso, cidades (ou parceiros, com uma cidade só) e etapas do cancelamento ligados por faixas. Escolher uma cidade mostra só o que é dela. No celular, em barras. Os maiores motivos saíram do quadro do mapa e ficam aqui.
+- Escolher um horário no mapa filtra De onde vem; cada origem tem o botão da tela em que se resolve, já na cidade certa; a frase "O que mais subiu" compara com o período anterior (só com diferença de 5 pedidos ou mais).
+- Vindo da tela inicial com "Todas as cidades", a aba Cidade abre em todas, no mesmo período.
+- Sem período escolhido, "Todas as cidades" abre nos últimos 7 dias (30 dias levam cerca de 4 segundos na primeira leitura). Dá para escolher outro período.
+- A escolha "Todas as cidades" vale para as três abas. Os quadros que são de uma cidade só (falta de entregador, rotas grandes, de quem a cidade depende e aviso planejado) aparecem ao escolher a cidade.
+- Nomes do glossário: "Entregador" (antes "Atraso do entregador") e "Demora no aceite" (antes "Demora para associar") nos motivos.
+- Teste: `npm run test:todas` e o bloco 0.11.4 do e2e (print `e9b-mon-todas.png`).
+
 ## 0.11.3 (22/12/2026)
 
 `supabase/v0.11.3-tres-abas-do-monitoramento.sql` (só funções novas, de leitura; pode rodar de novo).
