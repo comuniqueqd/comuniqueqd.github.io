@@ -11,6 +11,60 @@
   let tempo = null, ultima = "";
   const fechar = () => { res.hidden = true; };
   const ir = (f) => { fechar(); campo.value = ""; ultima = ""; campo.blur(); f(); };
+  // 0.12.2: um cartão por entregador, com a situação e o próximo passo da aprovação (pedido e prévia aprovados pelo usuário)
+  const decide = () => ["moderador", "monitorador"].includes(S.me?.papel);
+  const CAD = { aguardando_analise: "Aguardando análise", aguardando_contato: "Reprovado", aprovado: "Aprovado", encerrado: "Encerrado" };
+  // sem a v0.12.2 no banco, monta o básico com as listas antigas
+  function pessoasDe(r) {
+    if (r.pessoas) return r.pessoas;
+    const m = new Map();
+    for (const x of r.entregadores) m.set(x.id_app, { id_app: x.id_app, nome: x.nome, cidade: x.cidade, tem_ficha: true, entregou: true });
+    for (const c of r.cadastros) { const k = c.id_app ? c.id_app.toLowerCase() : c.id; m.set(k, { id_app: k === c.id ? null : k, nome: c.nome, cidade: c.cidade, ...m.get(k), cadastro: c }); }
+    return [...m.values()];
+  }
+  const novo = (p) => !p.cadastro && !p.nome && !p.entregou;     // o mesmo critério da página do entregador
+  // etiquetas: restrito, encerrada e dedicado entram no lugar de "Aprovado"
+  function situacoes(p) {
+    const s = p.cadastro?.status, outras = [p.restrito ? ["bloqueado", "Restrito"] : null, p.encerrada ? ["encerramento", "Parceria encerrada"] : null,
+      p.dedicado ? ["liberado_antes", "Entregador dedicado"] : null].filter(Boolean);
+    return [...(s && !(s === "aprovado" && outras.length) ? [[s, CAD[s]]] : []), ...outras, ...(novo(p) ? [["encerrado", "Sem cadastro"]] : [])];
+  }
+  const emAprovacao = (p) => ["aguardando_analise", "aguardando_contato"].includes(p.cadastro?.status);
+  // a fila de Pendentes no ID: mostra em que pé está a aprovação e decide; o suporte só tem ali os que enviou
+  const verAprovacao = (p) => p.id_app && (decide() || p.cadastro.enviado_por === S.me.id) ? App.irFilaCadastros("", false, p.id_app) : App.abrirCadastro(p.cadastro.id);
+  const abrirPessoa = (p) => p.id_app && S.me?.papel_bloqueios ? App.abrirFicha(p.id_app) : p.cadastro ? App.abrirCadastro(p.cadastro.id) : null;
+  const enviarCadastro = (p) => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(p.id_app));
+  function detalhe(c) {
+    if (c?.status === "aguardando_contato") return [c.motivo, c.detalhe, `reprovado em ${App.u.dia(c.status_desde)}, esperando reenviar`].filter(Boolean).join(" · ");
+    if (c?.status === "aguardando_analise") return `Enviado em ${dt(c.enviado_em)}${c.enviado_por_nome ? " por " + (c.enviado_por === S.me.id ? "você" : c.enviado_por_nome) : ""}`;
+    return null;
+  }
+  // depois de decidir, a lista volta com a situação nova
+  const reler = async () => { ultima = ""; await buscar(); res.querySelector("button")?.focus(); };
+  function cartaoPessoa(p) {
+    const c = p.cadastro, det = c?.status_desde ? detalhe(c) : null, abre = !novo(p);
+    const bt = (cls, txt, fn) => el("button", { type: "button", class: "btn " + cls, onclick: fn }, txt);
+    const nome = p.nome || "Sem nome ainda";
+    const ver = c ? bt("link busca-ver", "Ver cadastro", () => ir(() => App.abrirCadastro(c.id)))
+      : novo(p) && S.me?.papel_bloqueios && App.cadastrarEntregador ? bt("link busca-ver", "Cadastrar entregador", () => ir(() => App.cadastrarEntregador(p.id_app))) : null;
+    const acoes = [
+      novo(p) ? bt("small primary", "Enviar para aprovação", () => ir(() => enviarCadastro(p))) : null,
+      c?.status === "aguardando_analise" && decide() ? bt("small approve", "Aprovar", (e) => App.decidirCadastro.aprovar(c, e.currentTarget, reler)) : null,
+      c?.status === "aguardando_analise" && decide() ? bt("small reject", "Reprovar", () => { fechar(); App.decidirCadastro.reprovar(c, reler); }) : null,
+      c?.status === "aguardando_contato" ? bt("small primary", "Reenviou os dados", () => { fechar(); App.reenviouCadastro(c, () => { reler(); App.carregar(); }); }) : null].filter(Boolean);
+    return el("article", { class: "busca-pessoa", "data-id-app": p.id_app || null },
+      el("div", { class: "busca-linha" },
+        abre ? el("button", { type: "button", class: "busca-nome" + (p.nome ? "" : " sem"), onclick: () => ir(() => abrirPessoa(p)) }, nome, el("span", { class: "busca-seta", "aria-hidden": "true", text: "\u00A0›" }))
+          : el("b", { class: "busca-nome sem", text: nome }),
+        el("span", { class: "busca-sit" }, situacoes(p).map(([cls, txt]) => emAprovacao(p) && txt === CAD[c.status]
+          ? el("button", { type: "button", class: "pill " + cls, title: "Ver em que pé está a aprovação", onclick: () => ir(() => verAprovacao(p)) }, txt + " ›")
+          : el("span", { class: "pill " + cls, text: txt })))),
+      p.id_app ? App.u.copiavel(p.id_app, "ID " + p.id_app, "mono busca-id") : el("span", { class: "meta", text: "Sem ID" }),
+      // sem botão de aprovação, o "Ver cadastro" fica na linha da cidade
+      p.cidade || (ver && !acoes.length) ? el("div", { class: "busca-cid" }, el("span", { class: "meta", text: p.cidade || "Sem cidade" }), acoes.length ? null : ver) : null,
+      det ? el("div", { class: "busca-det", text: det }) : null,
+      acoes.length ? el("div", { class: "busca-acoes" }, acoes, ver) : null);
+  }
   async function buscar() {
     const q = campo.value.trim();
     if (q === ultima) return;
@@ -20,16 +74,7 @@
     App.uso?.("busca");
     try { r = await rpc("busca_rapida", { p_q: q }); } catch (e) { res.replaceChildren(el("p", { class: "meta", style: "margin:6px 8px", text: msgErro(e) })); res.hidden = false; return; }
     if (q !== campo.value.trim()) return;
-    const bloq = !!S.me?.papel_bloqueios;
-    const linhas = [];
-    if (r.entregadores.length) linhas.push(el("h4", { text: "Entregadores" }), ...r.entregadores.map((x) =>
-      el("button", { type: "button", onclick: () => ir(() => App.abrirFicha(x.id_app)) },
-        el("span", { text: x.nome || "(sem nome)" }),
-        el("span", { class: "meta mono", text: `${x.id_app} · ${x.cidade || "sem cidade"} · ${x.bloqueios} restrição(ões)` }))));
-    if (r.cadastros.length) linhas.push(el("h4", { text: "Cadastros da ativação" }), ...r.cadastros.map((x) =>
-      el("button", { type: "button", onclick: () => ir(() => App.abrirCadastro(x.id)) },
-        el("span", { text: x.nome || (x.id_app ? "ID " + x.id_app : "Sem ID") }),
-        el("span", { class: "meta mono", text: [x.id_app, x.cidade, x.situacao].filter(Boolean).join(" · ") }))));
+    const linhas = pessoasDe(r).map(cartaoPessoa);
     // lupa: comentários sobre entregadores e os seus avisos
     const corta = (t, n = 90) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
     if (r.comentarios?.length) linhas.push(el("h4", { text: "Comentários" }), ...r.comentarios.map((x) =>
@@ -39,14 +84,7 @@
     if (r.avisos?.length) linhas.push(el("h4", { text: "Seus avisos" }), ...r.avisos.map((x) =>
       el("button", { type: "button", onclick: () => ir(() => (location.hash = x.link || "#avisos/para-mim")) },
         el("span", { text: corta(x.texto) }), el("span", { class: "meta", text: dt(x.criada_em) }))));
-    // 0.10.0 (spec C): sem resultado e com cara de ID, os dois caminhos para começar
-    const pareceId = /^[a-z0-9_-]{3,}$/i.test(q) && !/\s/.test(q);
-    if (!linhas.length) linhas.push(el("p", { class: "meta", style: "margin:6px 8px", text: "Nada encontrado." }),
-      ...(pareceId ? [el("button", { type: "button", class: "busca-acao", onclick: () => ir(() => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(q))) },
-          el("span", { text: "Enviar cadastro para aprovação" }), el("span", { class: "meta mono", text: `Novo cadastro com o ID ${q}` })),
-        bloq && App.cadastrarEntregador ? el("button", { type: "button", class: "busca-acao", onclick: () => ir(() => App.cadastrarEntregador(q)) },
-          el("span", { text: "Cadastrar entregador" }), el("span", { class: "meta mono", text: `Ficha nova com o ID ${q}` })) : null].filter(Boolean) : []));
-    if (bloq) linhas.push(el("button", { type: "button", onclick: () => ir(() => App.abrirFicha(q)) }, el("span", { class: "meta", text: `Procurar “${q}” nas fichas dos entregadores` })));
+    if (!linhas.length) linhas.push(el("p", { class: "meta", style: "margin:6px 8px", text: "Nada encontrado." }));
     res.replaceChildren(...linhas);
     App.u.grifar("busca-topo", res, q);  // 009l: grifa o termo nos resultados
     res.hidden = false;
@@ -99,8 +137,12 @@
       try {
         const r = await rpc("busca_rapida", { p_q: q });
         if (entrada.value.trim() !== q) return;
-        itens = [...r.entregadores.map((x) => ({ nome: x.nome || "(sem nome)", tipo: "Entregador", extra: x.cidade || "", ir: () => App.abrirFicha(x.id_app) })),
-          ...r.cadastros.map((x) => ({ nome: x.nome || (x.id_app ? "ID " + x.id_app : "Sem ID"), tipo: "Cadastro", extra: [x.cidade, x.situacao].filter(Boolean).join(" · "), ir: () => App.abrirCadastro(x.id) })),
+        const ps = pessoasDe(r), um = ps.length === 1 ? ps[0] : null;
+        itens = [...ps.filter((p) => !novo(p)).map((p) => ({ nome: p.nome || (p.id_app ? "ID " + p.id_app : "Sem nome ainda"), tipo: "Entregador",
+            extra: [p.cidade, ...situacoes(p).map((x) => x[1])].filter(Boolean).join(" · "), ir: () => abrirPessoa(p) })),
+          // com um resultado só, o próximo passo da aprovação vem logo abaixo
+          ...(um && emAprovacao(um) ? [{ nome: "Ver a aprovação", tipo: CAD[um.cadastro.status], ir: () => verAprovacao(um) }] : []),
+          ...(um && novo(um) ? [{ nome: "Enviar para aprovação", tipo: "ID " + um.id_app, extra: "sem cadastro", ir: () => enviarCadastro(um) }] : []),
           ...acoes];
         sel = 0; desenhar();
       } catch (_) {}
@@ -124,10 +166,16 @@
   campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
 
   // ---------- o que há de novo ----------
-  const VERSAO = "0.11.4";
+  const VERSAO = "0.12.2";
   // 008, 008b e 008c saem como atualizações ligadas: cada uma no seu bloco, da mais nova para a mais antiga
   // (pedido do usuário: acrescentar as novas sem tirar as anteriores).
   const VERSOES = [
+    { versao: "0.12.2", tema: "Busca com aprovação", itens: [
+      ["Aprove ou reprove pela busca", "Busque o ID no topo: se o cadastro está aguardando análise, Aprovar e Reprovar ficam ali mesmo. Clicar em Aguardando análise abre o cadastro na fila.", "#q-topo"],
+      ["Avise que ele reenviou", "Cadastro reprovado mostra o motivo e o botão Reenviou os dados, que devolve para análise."],
+      ["Envie quem ainda não tem cadastro", "ID sem cadastro ganha o botão Enviar para aprovação, já com o ID preenchido."],
+      ["Veja a situação na hora", "Um resultado só por entregador, com a etiqueta Aprovado, Restrito ou Entregador dedicado."],
+    ] },
     { versao: "0.11.4", tema: "Todas as cidades", itens: [
       ["Veja todas as cidades juntas", "No Monitoramento, a aba Cidade ganhou Todas as cidades. A tabela Por cidade mostra primeiro as mais longe da meta, e um clique abre a cidade.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
