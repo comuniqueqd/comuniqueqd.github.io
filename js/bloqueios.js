@@ -9,8 +9,8 @@
   const S = App.S;
   const B = {
     regras: null, lista: { ativos: null, todos: null }, abertos: new Set(), eventos: {}, tarefas: { pendente: null, concluida: null },
-    metricas: null, previa: null, resultado: null, consulta: null, destaque: null,
-    tratVer: "pendente", caixa: {}, confirmar: {}, tipo: "normal", rascunho: {}, pagina: 1, atencao: null,
+    metricas: null, previa: null, resultado: null, destaque: null,
+    tratVer: "pendente", caixa: {}, confirmar: {}, tipo: "normal", pagina: 1, atencao: null,
   };
   const papel = () => S.me?.papel_bloqueios;
   const staff = () => ["moderador", "monitorador"].includes(papel());
@@ -196,7 +196,7 @@
           completar ? "Completar dados" : b.tarefa.tipo === "encerramento_parceria" ? "Marcar encerramento como tratado" : "Marcar tratativa como resolvida") : null,
         tarefaMinha && !completar ? el("button", { class: "btn", type: "button", onclick: () => mensagemTratativa(b, b.tarefa) }, "Gerar mensagem") : null,
         mod() && b.tarefa?.status === "pendente" && b.tarefa.tipo !== "completar_dados" ? el("button", { class: "btn link", type: "button", onclick: () => realocar(b.tarefa, b) }, "Realocar") : null,
-        el("button", { class: "btn link", type: "button", onclick: () => abrirFicha(b.id_app) }, "Consultar entregador"),
+        el("button", { class: "btn link", type: "button", onclick: () => abrirFicha(b.id_app) }, "Ver a ficha"),
         botaoAnexos(b),
         podeCorrigir(b) ? el("button", { class: "btn link", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir dados") : null,
         botaoSigilo(b),
@@ -240,7 +240,7 @@
         d.close();
         toast(soRevisado ? "Marcado como revisado." : "Restrição corrigida. A correção ficou no histórico.");
         await carregar();
-        if (B.consulta?.q) reconsultar();
+        App.ficha?.reler();
       } catch (e) { btn.disabled = false; erro.textContent = msgErro(e); erro.hidden = false; }
     }
     const d = janela(b.revisar ? "Revisar registro" : "Corrigir dados da restrição",
@@ -286,7 +286,7 @@
         d.close();
         toast(`${App.u.plural(trocar.length, "registro corrigido", "registros corrigidos")} com o nome ${f.nome}. A correção ficou no histórico.`);
         await carregar();
-        if (B.consulta?.q) reconsultar();
+        App.ficha?.reler();
       } catch (e) { btn.disabled = false; erro.textContent = msgErro(e); erro.hidden = false; }
     }
     const d = janela("Nomes diferentes neste ID",
@@ -450,11 +450,11 @@
   }
 
   // nome do entregador que abre a ficha
-  const linkFicha = (b, texto = b.nome) => el("button", { class: "link-ficha", type: "button", title: "Consultar entregador", onclick: (e) => { e.stopPropagation(); abrirFicha(b.id_app); } }, texto);
+  const linkFicha = (b, texto = b.nome) => el("button", { class: "link-ficha", type: "button", title: "Abrir a ficha do entregador", onclick: (e) => { e.stopPropagation(); abrirFicha(b.id_app); } }, texto);
+  // 0.11.0: a ficha é uma página própria (js/ficha.js); serve o ID ou parte do nome
   function abrirFicha(id) {
-    $("#bq-q-consulta").value = id;
-    if (location.hash !== "#bloqueios/consultar") location.hash = "#bloqueios/consultar";
-    consultar(id);
+    const h = "#ficha/" + encodeURIComponent(String(id ?? "").trim());
+    if (location.hash === h) App.ficha?.reler(); else location.hash = h;
     scrollTo({ top: 0 });
   }
   App.abrirFicha = abrirFicha;
@@ -637,13 +637,6 @@
       el("div", { class: "topo-mais" }, el("span", { class: "meta", text: l.length > MOSTRA ? `${l.length - MOSTRA} a mais hoje` : "" }),
         el("a", { href: "#bloqueios/historico", onclick: () => { $("#bq-hist-meus").checked = true; } }, "Ver no Histórico")));
   }
-  // 0.4.0: a Consultar saiu das abas e virou um campo no fim da linha das abas; abre a ficha (a tela da consulta)
-  function campoConsulta() {
-    const q = el("input", { type: "search", placeholder: "Consultar por ID ou nome", "aria-label": "Consultar entregador por ID ou nome", autocomplete: "off" });
-    return el("form", { class: "tabs-extra consulta-abas", role: "search", onsubmit: (e) => { e.preventDefault(); const v = q.value.trim(); if (v) abrirFicha(v); } },
-      q);
-  }
-
   // ---------- novo bloqueio ----------
   let tPrevia = null, seqPrevia = 0;
   function pedirPrevia() {
@@ -817,25 +810,7 @@
     finally { btn.disabled = false; }
   });
 
-  // ---------- consultar entregador: cadastro, comentários e bloqueios de cada ID ----------
-  async function consultar(q) {
-    B.consulta = { carregando: true, q };
-    renderConsulta();
-    try { B.consulta = { q, ...(await rpc("consultar_entregador", { p_busca: q })) }; }
-    catch (e) { B.consulta = { q, erro: msgErro(e) }; }
-    renderConsulta();
-  }
-  async function reconsultar() {
-    const q = B.consulta?.q;
-    if (!q) return;
-    try { B.consulta = { q, ...(await rpc("consultar_entregador", { p_busca: q })) }; } catch (e) { toast(msgErro(e)); }
-    render();
-  }
-  $("#bq-cadastrar-entregador").addEventListener("click", () => App.cadastrarEntregador());
-  $("#bq-f-consulta").addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    consultar($("#bq-q-consulta").value.trim());
-  });
+  // ---------- pedaços da ficha do entregador (a página está em js/ficha.js) ----------
   function listaComentarios(lista, aoApagar) {
     return el("ul", { class: "comentarios" }, lista.map((c) => el("li", { class: c.tipo === "alteracao" ? "alteracao" : null },
       el("div", { class: "quem" },
@@ -843,31 +818,6 @@
         aoApagar && c.tipo === "comentario" && (mod() || c.por === S.me.id)
           ? el("button", { class: "btn link", type: "button", style: "padding:0;font-size:12px", onclick: (e) => aoApagar(c, e.currentTarget) }, "Apagar") : null),
       el("div", { text: c.texto }))));
-  }
-  async function apagarComentario(c, btn) {
-    btn.disabled = true;
-    try { await rpc("excluir_comentario", { p_id: c.id }); toast("Comentário apagado."); await reconsultar(); }
-    catch (e) { btn.disabled = false; toast(msgErro(e)); }
-  }
-  async function comentar(idApp, btn) {
-    const txt = String(B.rascunho[idApp] || "").trim();
-    if (!txt) return toast("Escreva o comentário.");
-    btn.disabled = true;
-    const quando = lembrarEm(B.lembrar?.[idApp]);
-    try {
-      await rpc("comentar_entregador", { p_id_app: idApp, p_texto: txt, p_lembrar_em: quando });
-      delete B.rascunho[idApp]; if (B.lembrar) delete B.lembrar[idApp]; document.activeElement?.blur();
-      toast(quando ? `Comentário adicionado. Lembrete em ${dt(quando)}, na sua Minha fila.` : "Comentário adicionado."); await reconsultar();
-    }
-    catch (e) { btn.disabled = false; toast(msgErro(e)); }
-  }
-  // 009z4 (NF-9): "Lembrar de retornar" no comentário da ficha (horário de Brasília, sem horário de verão)
-  const LEMBRAR = [["", "Sem lembrete"], ["1h", "Em 1 hora"], ["3h", "Em 3 horas"], ["amanha", "Amanhã às 9h"], ["2d", "Em 2 dias, às 9h"], ["7d", "Em 1 semana, às 9h"]];
-  function lembrarEm(op) {
-    if (!op) return null;
-    if (op.endsWith("h")) return new Date(Date.now() + Number(op.slice(0, -1)) * 3600000).toISOString();
-    const dias = op === "amanha" ? 1 : Number(op.slice(0, -1));
-    return new Date(`${App.u.diaChave(Date.now() + dias * 86400000)}T09:00:00-03:00`).toISOString();
   }
   function abrirEdicao(f, qtdBloqueios) {
     const nome = el("input", { maxlength: "120", autocomplete: "off" }); nome.value = f.nome || "";
@@ -894,36 +844,12 @@
             const r = await rpc("salvar_entregador", { p_id_app: f.id_app, p_nome: nome.value.trim(), p_cidade: cid.value || null, p_aplicar: aplicar.checked, p_motivo: mot.value.trim() || null });
             d.close();
             toast(r.bloqueios_alterados ? `Dados salvos e aplicados a ${App.u.plural(r.bloqueios_alterados, "restrição", "restrições")}.` : "Dados do entregador salvos.");
-            await reconsultar(); carregar();
+            await App.ficha?.reler(); carregar();
           } catch (err) { btn.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
         } }, "Salvar"),
         el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
     nome.focus();
   }
-  function tabelaBloqueios(bl) {
-    return el("div", { class: "tablewrap" }, el("table", {}, ...tabela(
-      [["Data"], ["Nome registrado"], ["Infração"], ["Ocorr."], ["Punição"], ["Situação"], ["Registrado por"], ["Tratativa"], [""]],
-      bl.map((b) => el("tr", {}, el("td", { text: dt(b.inicio) }),
-        el("td", {}, b.nome, b.cidade ? el("div", { class: "meta", text: b.cidade }) : null, alertaRevisar(b, true)),
-        el("td", { text: b.infracao + (b.leve ? " (leve)" : "") }), el("td", { text: b.leve ? "—" : ord(b.ocorrencia) }), el("td", { text: punicaoTxt(b) }), el("td", {}, pillSit(b.situacao)),
-        el("td", { text: b.registrado_por_nome }), el("td", {}, bulletTratativa(b)),
-        el("td", { style: "white-space:nowrap" },
-          // pedido do usuário (06/12/2026): gerar a mensagem da restrição direto da ficha
-          el("button", { class: "btn quiet small", type: "button", onclick: () => tratativaMinha(b) && b.tarefa.tipo !== "completar_dados" ? mensagemTratativa(b, b.tarefa) : gerarMensagem(b) }, "Gerar mensagem"),
-          podeCorrigir(b) ? el("button", { class: "btn quiet small", type: "button", onclick: () => abrirCorrecao(b) }, "Corrigir") : null, botaoAnexos(b)))), "")));
-  }
-  const MOD_TXT = { ativacao: "ATIVAÇÃO", bloqueios: "RESTRIÇÕES" };
-  // 0.10.0 (spec C): da ficha para a ativação, conforme o cadastro do ID
-  function botaoCadastroFicha(id, cad) {
-    if (!S.me?.papel) return null;
-    const esperando = cad.find((x) => x.status === "aguardando_analise"), contato = cad.find((x) => x.status === "aguardando_contato");
-    if (cad.some((x) => x.status === "aprovado")) return null;
-    const naFila = () => App.irFilaCadastros?.("", false, id);
-    if (contato) return el("button", { class: "btn small", type: "button", onclick: naFila }, "Reenviou os dados");
-    if (esperando) return el("button", { class: "btn small", type: "button", onclick: naFila }, "Ver o cadastro na fila");
-    return el("button", { class: "btn small", type: "button", onclick: () => (location.hash = "#preencher/cadastro?id=" + encodeURIComponent(id)) }, "Enviar para aprovação");
-  }
-
   // 0.10.1: entregador dedicado (combinado fixo toda semana). Monitorador e moderador dedicam, ajustam e encerram;
   // o valor semanal só aparece para eles.
   const DIAS_DED = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -938,13 +864,8 @@
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const brlDed = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   B.ded = B.ded || {};
-  function dedicado(id) {
-    if (!(id in B.ded)) {
-      B.ded[id] = null;
-      rpc("dedicado_do_entregador", { p_id_app: id }).then((r) => { B.ded[id] = r || { pode: false }; renderConsulta(); }).catch(() => { B.ded[id] = { pode: false }; });
-    }
-    return B.ded[id];
-  }
+  // a ficha já traz o combinado fixo (ficha_entregador().dedicado) e guarda em B.ded
+  const dedicado = (id) => B.ded[id] || null;
   function botaoDedicar(f) {
     const r = dedicado(f.id_app);
     if (!r?.pode || r.dedicado) return null;
@@ -1004,7 +925,7 @@
           try {
             await rpc("dedicar_entregador", { p_id_app: f.id_app, p_cidade: cid.value || null, p_dias: [...dias], p_turnos: turnos, p_valor: v, p_desde: desde.value || null, p_observacao: obs.value.trim() || null });
             j.close(); toast(d ? "Combinado ajustado." : `${nome} agora é dedicado.`);
-            delete B.ded[f.id_app]; renderConsulta();
+            App.ficha?.reler();
           } catch (err) { btn.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
         } }, d ? "Salvar" : "Dedicar"),
         el("button", { class: "btn link", type: "button", onclick: () => j.close() }, "Cancelar")));
@@ -1018,75 +939,10 @@
       el("div", { class: "actions" },
         el("button", { class: "btn danger", type: "button", onclick: async (e) => {
           const btn = e.currentTarget; btn.disabled = true;
-          try { await rpc("encerrar_dedicado", { p_id_app: f.id_app, p_motivo: mot.value.trim() || null }); j.close(); toast("Combinado encerrado."); delete B.ded[f.id_app]; renderConsulta(); }
+          try { await rpc("encerrar_dedicado", { p_id_app: f.id_app, p_motivo: mot.value.trim() || null }); j.close(); toast("Combinado encerrado."); App.ficha?.reler(); }
           catch (err) { btn.disabled = false; erro.textContent = msgErro(err); erro.hidden = false; }
         } }, "Encerrar"),
         el("button", { class: "btn link", type: "button", onclick: () => j.close() }, "Cancelar")));
-  }
-
-  function renderConsulta() {
-    const box = $("#bq-consulta"), c = B.consulta;
-    if (!c) return box.replaceChildren(el("p", { class: "meta", text: "Busque pelo ID do entregador (completo), ou por parte do nome. Em qualquer tela, clicar no nome de um entregador abre esta consulta." }));
-    if (c.carregando) return box.replaceChildren(carregandoEl());
-    if (c.erro) return box.replaceChildren(el("p", { class: "err", text: c.erro }));
-    const fichas = c.entregadores || [], bl = c.bloqueios || [];
-    if (!fichas.length && !c.cadastros.length) return box.replaceChildren(vazio("Nenhum entregador encontrado", "Confira o ID ou tente outra parte do nome."),
-      el("div", { class: "actions" }, el("button", { class: "btn primary", type: "button", onclick: () => App.cadastrarEntregador(/^[A-Za-z0-9]{4,40}$/.test(c.q || "") ? c.q : "") }, "Cadastrar este entregador")));
-    const cadDe = (id) => c.cadastros.filter((x) => (x.id_app || "").toLowerCase() === id);
-    const soltos = c.cadastros.filter((x) => !fichas.some((f) => f.id_app === (x.id_app || "").toLowerCase()));
-    const linhaCadastro = (x) => el("li", { text: `${x.situacao} · ${x.cidade} · enviado por ${x.enviado_por_nome} em ${dt(x.enviado_em)}${x.decidido_em ? " · decidido em " + dt(x.decidido_em) : ""}${x.motivo ? " · " + x.motivo : ""}` });
-    box.replaceChildren(...[
-      fichas.length > 1 ? el("p", { class: "meta", text: `${fichas.length} IDs encontrados.` }) : null,
-      ...fichas.map((f) => {
-        const seus = bl.filter((b) => b.id_app.toLowerCase() === f.id_app);
-        const normais = seus.filter((b) => !b.leve), leves = seus.filter((b) => b.leve);
-        const nomes = f.nomes_usados || [];
-        const cad = cadDe(f.id_app);
-        const txt = el("textarea", { maxlength: "1500", rows: "2", placeholder: "Novo comentário sobre este entregador", "aria-label": "Novo comentário sobre " + (f.nome || f.id_app), oninput: (e) => (B.rascunho[f.id_app] = e.target.value) });
-        txt.value = B.rascunho[f.id_app] || "";
-        const tempo = f.linha_do_tempo || [];
-        return el("div", { class: "panel ficha" },
-          el("div", { class: "ficha-topo" },
-            el("h3", {}, f.nome || "(sem nome no cadastro)", " ", App.u.copiavel(f.id_app, "ID " + f.id_app)),
-            el("div", { class: "actions", style: "margin:0" },
-              App.avisos ? App.avisos.botaoOlho(f.id_app) : null,
-              botaoCadastroFicha(f.id_app, cad),
-              botaoDedicar(f),
-              staff() ? el("button", { class: "btn small", type: "button", onclick: () => abrirEdicao(f, seus.filter((b) => !b.dados_pendentes).length) }, "Alterar dados") : null)),
-          el("div", { class: "chips", style: "margin-bottom:10px" },
-            el("span", { class: "chip", text: f.cidade || "Sem cidade" }),
-            el("span", { class: "chip" + (seus.some((b) => b.situacao === "bloqueado") ? " x" : ""), text: seus.some((b) => b.situacao === "bloqueado") ? "Com restrição agora" : "Não está com restrição agora" }),
-            seus.some((b) => b.situacao === "encerramento") ? el("span", { class: "chip x", text: "Parceria encerrada" }) : null,
-            el("span", { class: "chip", text: App.u.plural(normais.length, "restrição", "restrições") }),
-            el("span", { class: "chip", text: App.u.plural(leves.length, "infração leve", "infrações leves") }),
-            el("span", { class: "chip", text: cad.length ? "Ativação: " + cad.map((x) => x.situacao).join(", ") : "Sem cadastro na ativação" })),
-          nomes.length > 1 ? (seus.some(podeCorrigir)
-            ? el("button", { class: "alerta-revisar bloco", type: "button", onclick: () => abrirNomesDiferentes(f, seus) },
-                `Este ID aparece com ${nomes.length} nomes nas restrições: ${nomes.join(", ")}. Corrigir os registros ›`)
-            : el("p", { class: "alerta-revisar bloco", text: `Este ID aparece com ${nomes.length} nomes nas restrições: ${nomes.join(", ")}. Se forem pessoas diferentes, o monitoramento corrige o ID de cada registro.` })) : null,
-          faixaDedicado(f),
-          f.atualizado_em ? el("p", { class: "meta", text: `Dados alterados por ${f.atualizado_por_nome} em ${dt(f.atualizado_em)}.` }) : null,
-          cad.length ? el("div", {}, el("h4", { style: "margin:12px 0 6px", text: "Cadastro na ativação" }), el("ul", { style: "margin:0;padding-left:18px" }, cad.map(linhaCadastro))) : null,
-          el("h4", { style: "margin:12px 0 6px", text: f.comentarios.length ? `Comentários (${f.comentarios.length})` : "Comentários" }),
-          f.comentarios.length ? listaComentarios(f.comentarios, apagarComentario) : el("p", { class: "meta", text: "Nenhum comentário ainda." }),
-          el("div", { style: "display:grid;gap:6px" }, txt,
-            el("div", { class: "actions" },
-              el("label", { class: "lembrar-sel" }, "Lembrar de retornar",
-                (() => { const sl = el("select", { "data-lembrar": f.id_app, onchange: (e) => { B.lembrar = { ...(B.lembrar || {}), [f.id_app]: e.target.value }; } }, LEMBRAR.map(([v, t]) => el("option", { value: v, text: t }))); sl.value = B.lembrar?.[f.id_app] || ""; return sl; })()),
-              el("button", { class: "btn small", type: "button", onclick: (e) => comentar(f.id_app, e.currentTarget) }, "Adicionar comentário"))),
-          tempo.length ? el("details", { style: "margin-top:14px", open: B.tempoAberto?.[f.id_app] ? true : null, ontoggle: (e) => { B.tempoAberto = { ...(B.tempoAberto || {}), [f.id_app]: e.target.open }; } },
-            el("summary", { style: "cursor:pointer;font-weight:600", text: `Linha do tempo (${tempo.length})` }),
-            el("ol", { class: "timeline", style: "margin-top:8px" }, tempo.map((x) => el("li", {},
-              el("b", { text: dt(x.em) }), " ", el("span", { class: "tag", text: MOD_TXT[x.modulo] }), ` ${App.u.restricao(x.texto)}${x.por_nome ? " · " + x.por_nome : ""}${x.detalhe ? " · " + App.u.restricao(x.detalhe) : ""}`)))) : null,
-          el("h4", { style: "margin:14px 0 6px", text: normais.length ? `Restrições (${normais.length})` : "Nenhuma restrição" }),
-          normais.length ? tabelaBloqueios(normais) : null,
-          leves.length ? el("h4", { style: "margin:14px 0 6px", text: `Infrações leves (${leves.length})` }) : null,
-          leves.length ? tabelaBloqueios(leves) : null);
-      }),
-      soltos.length ? el("div", { class: "panel" },
-        el("h3", { text: "Cadastros na ativação sem restrições" }),
-        el("ul", {}, soltos.map((x) => el("li", { text: `${x.id_app || "(sem ID)"} · ${x.situacao} · ${x.cidade} · enviado em ${dt(x.enviado_em)}${x.motivo ? " · " + x.motivo : ""}` })))) : null,
-    ].filter(Boolean));
   }
 
   // ---------- histórico ----------
@@ -1338,20 +1194,21 @@
   const abrirAtivos = (cid, filtro) => { B.atCidadeIr = cid && cid !== "*" ? cid : ""; B.atFil = filtro || "todas";
     const s0 = $("#bq-ativos-cidade"); if (s0) s0.value = B.atCidadeIr;
     location.hash = "#bloqueios/novo/ativos"; };
-  App.bloqueios = { abrirAtivos, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar, diasDed: diasTxt, turnosDed: turnosTxt };
+  App.bloqueios = { abrirAtivos, verNoHistorico, aguardando, fimRestricao, cardBloqueio, concluir, mensagemTratativa, gerarMensagem, avisoSigilo, marcarSigilo, etiquetaSigilo, botaoSigilo, caixaSigilo, aplicarSigilo, horasTxt, ord, termino, varsMensagem, B, TAREFA, realocar, abrirFicha, abrirRevisar, diasDed: diasTxt, turnosDed: turnosTxt,
+    // 0.11.0: o que a página da ficha usa
+    EVB, pillSit, punicaoTxt, podeCorrigir, abrirCorrecao, alertaRevisar, botaoAnexos, detalheHist, alternarHist, abrirNomesDiferentes, opcoesCidade,
+    tratativaMinha, resolverTratativa, listaComentarios, abrirEdicao, botaoDedicar, faixaDedicado };
   App.modulo({
     id: "bloqueios", nome: "Restrições",
     acesso: () => !!papel(),
     // 0.4.0 (prévia aprovada): Restrições = Nova restrição em cima e Com restrição agora embaixo; Tratativas em tabela;
-    // a Consultar virou o campo no fim da linha das abas (a tela dela abre como aba oculta); a lista Atenção saiu da tela
+    // 0.11.0: a Consultar saiu daqui e virou a página Ficha do entregador (js/ficha.js)
     abas: [
       { id: "novo", nome: "Restrições", secao: "v-bq-novo" },
       { id: "tratativas", nome: "Tratativas", secao: "v-bq-tratativas", contador: "c-trat", alerta: true },  // 009x6: todos veem; só leitura para o suporte
-      { id: "consultar", nome: "Consultar entregador", secao: "v-bq-consultar", oculta: true, dono: "novo" },
       { id: "historico", nome: "Histórico", secao: "v-bq-historico" },
       { id: "regras", nome: "Regras", secao: "v-bq-regras", pode: mod },
     ],
-    extraAbas: campoConsulta,
     padrao: () => "novo",
     async carregar(aba) {
       const t = [];
@@ -1369,7 +1226,7 @@
     },
     render(aba) {
       if (aba === "novo") { renderAtivos(); renderHoje(); }
-      ({ tratativas: renderTratativas, novo: renderNovo, consultar: renderConsulta,
+      ({ tratativas: renderTratativas, novo: renderNovo,
          historico: renderHist, regras: renderRegras })[aba]?.();
     },
     contadores() {

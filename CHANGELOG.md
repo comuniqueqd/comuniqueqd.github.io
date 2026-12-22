@@ -2,6 +2,18 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.11.0 (22/12/2026)
+
+`supabase/v0.11.0-ficha-do-entregador.sql` (só funções novas; pode rodar de novo). Spec `docs/specs/inicio-ficha-calendario.md` (parte E), aprovada pelo usuário em 21/12/2026.
+
+- **A ficha virou uma página própria** (`#ficha/<id>`), no lugar da Consultar entregador: abre pela busca do topo (Ctrl+K), por qualquer nome clicável e pelos avisos. O endereço antigo leva para ela.
+- **Topo**: situação de agora (restrição, tratativa, combinado, dedicado) e as ações do dia a dia (mensagem, aprovação, restrição, preventiva, adicional, contato, combinar horário, dedicar); o resto fica em Ações.
+- **Precisa de atenção**: numerado, cada item com o botão que resolve. Quem passou de 20% das entregas atrasadas por culpa dele nos últimos 7 dias aparece como "Sugerido para restrição preventiva", com a etapa que atrasou. Também tratativa pendente, combinado não cumprido, 14 dias ou mais sem entregar e nomes diferentes no mesmo ID.
+- **Entregas (Tableau)**, 7 ou 30 dias: SLA dele e da cidade, tempo médio, impacto, entregas por dia, horas em que roda (em vermelho as horas em que a cidade precisa e ele quase nunca está) e lojas.
+- **Restrições** em linhas curtas com Detalhes; **Planejamento** com os próximos combinados (Ajustar, Tirar) e quantos cumpriu no mês; **Cadastro e financeiro**; ao lado, comentários, linha do tempo com filtros, responsável pela cidade e quem acompanha.
+- Entregador que só aparece nas entregas do Tableau também tem página, com "Cadastrar este entregador".
+- Teste: `npm run test:ficha011` e o bloco 0.11.0 do e2e (prints `q1`, `q2` e `q3-ficha-*.png`).
+
 ## 0.10.1c (silenciosa, 22/12/2026)
 
 `supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro) e `supabase/v0.10.1c2-feita-por-alguem.sql` (uma coluna e uma função novas). Os dois podem rodar de novo.

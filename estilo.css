@@ -2747,3 +2747,66 @@ tr.falta td { background: var(--warn-soft); }
 .hoje-passos { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px var(--sombra-1); padding: 4px 16px; }
 .hoje-passos li { align-items: center; padding: 12px 0; }
 .hoje-passos li + li { border-top: 1px solid var(--line); }
+
+/* ---------- 0.11.0: a página do entregador (js/ficha.js) ---------- */
+.fic-topo { display: grid; gap: var(--s3); margin-bottom: var(--s4); }
+.fic-topo .ded-faixa { margin: 0; }
+.fic-nome { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); }
+.fic-nome h3 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.fic-nome p { margin: 4px 0 0; }
+.fic-pils, .fic-acoes, .fic-lin-d, .fic-at-bts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.fic-pils .pill { font-size: 13px; padding: 3px 11px; white-space: normal; }
+.fic-atencao { margin-bottom: var(--s4); }
+.fic-atencao h4 { margin: 0; }
+.fic-at-bts { justify-content: flex-end; }
+.fic-grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s4); align-items: start; }
+.fic-main, .fic-lado { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); min-width: 0; }
+.fic-grade .panel { margin: 0; min-width: 0; }
+.fic-grade .panel > h4, .fic-cab h4 { margin: 0; font-size: 16px; }
+.fic-grade .panel > h4 { margin-bottom: var(--s2); }
+.fic-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+.fic-per { margin: var(--s2) 0 0; }
+.fic-duas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
+.fic-bloco { min-width: 0; margin-bottom: var(--s3); }
+.fic-bloco h5 { margin: 0 0 var(--s2); }
+.fic-bloco > p { margin: var(--s2) 0 0; }
+.fic-graf { display: flex; align-items: stretch; gap: 3px; height: 132px; }
+.fic-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.fic-col::before { content: ""; flex: 1 1 0; min-height: 0; }
+.fic-barra { display: block; flex: 0 1 auto; border-radius: 3px 3px 0 0; background: var(--accent); }
+.fic-ent .tl-n { align-content: start; }
+.fic-col.ruim .fic-barra { background: var(--bad); }
+.fic-rot { height: 18px; flex: none; border-top: 1px solid var(--line); font-size: 11px; line-height: 17px; color: var(--muted); white-space: nowrap; text-align: center; overflow: visible; }
+.fic-col.ruim .fic-rot { color: var(--bad); font-weight: 600; }
+.fic-lista { list-style: none; margin: 0; padding: 0; }
+.fic-lista > li { padding: 10px 0; }
+.fic-lista > li + li { border-top: 1px solid var(--line); }
+.fic-lin { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.fic-lin > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.fic-lin .tag { margin-left: 6px; }
+.fic-lin-d { justify-content: flex-end; flex: none; }
+.fic-det { margin-top: var(--s2); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: 10px; }
+.fic-res { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 16px; }
+.fic-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px var(--s4); margin: 0; }
+.fic-dl dt { color: var(--muted); }
+.fic-dl dd { margin: 0; overflow-wrap: anywhere; }
+.fic-novo-com { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+.fic-com .comentarios { margin: 0; max-height: 420px; overflow: auto; }
+.fic-tempo .timeline { margin-top: var(--s3); }
+.fic-tempo .timeline li { overflow-wrap: anywhere; }
+.fic-quem p { margin: 0; }
+.fic-quem p + p { margin-top: 4px; }
+.fic-vazio { justify-content: center; margin-top: var(--s3); }
+@media (max-width: 1099px) {
+  /* uma coluna: topo, precisa de atenção, entregas, restrições, comentários e o resto */
+  .fic-grade { display: flex; flex-direction: column; align-items: stretch; }
+  .fic-main, .fic-lado { display: contents; }
+  .fic-ent { order: 1; } .fic-rest { order: 2; } .fic-com { order: 3; } .fic-plan { order: 4; } .fic-cad { order: 5; } .fic-tempo { order: 6; } .fic-quem { order: 7; }
+}
+@media (max-width: 760px) {
+  .fic-duas { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .fic-lin { flex-direction: column; align-items: stretch; gap: var(--s2); }
+  .fic-lin-d { justify-content: flex-start; }
+  .fic-atencao .hoje-passos li { grid-template-columns: 24px minmax(0, 1fr); }
+  .fic-at-bts { grid-column: 2; justify-content: flex-start; }
+}
