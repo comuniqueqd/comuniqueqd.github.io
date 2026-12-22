@@ -1475,7 +1475,7 @@ await t("0.10.0: quadro Entregadores novos da tela inicial, quem parou, dias rod
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
-await t("0.11.1: caminho até o 1º pedido, etiquetas, comparação, aprovados há pouco e avisos planejados", async () => {
+await t("0.11.3: caminho até o 1º pedido, etiquetas, comparação, aprovados há pouco e avisos planejados", async () => {
   const cid = "ABAS - SE", iso = async (n) => (await um("select to_char(hoje_brasilia() + $1::int, 'YYYY-MM-DD') d", [n])).d;
   await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
   const u = await iso(-1), quem = (await um("select gen_random_uuid() id")).id;
@@ -1524,7 +1524,7 @@ await t("0.11.1: caminho até o 1º pedido, etiquetas, comparação, aprovados h
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
-await t("0.11.1: motivos da loja, bairro fora da média, contato feito, marcado hoje, rodando menos e extras da cidade", async () => {
+await t("0.11.3: motivos da loja, bairro fora da média, contato feito, marcado hoje, rodando menos e extras da cidade", async () => {
   const cid = "EXTRAS - SE", iso = async (n) => (await um("select to_char(hoje_brasilia() + $1::int, 'YYYY-MM-DD') d", [n])).d;
   await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
   const u = await iso(-1), quem = (await um("select gen_random_uuid() id")).id;

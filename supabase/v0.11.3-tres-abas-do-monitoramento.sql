@@ -1,4 +1,4 @@
--- 0.11.1 "As três abas do Monitoramento" (proposta aprovada pelo usuário em 22/12/2026).
+-- 0.11.3 "As três abas do Monitoramento" (proposta aprovada pelo usuário em 22/12/2026).
 -- Só funções novas, só de leitura; não muda nem apaga nada. Pode rodar de novo.
 --   parceiros_caminho(): os parceiros ativados nos últimos 30 dias e quando cada um fez o primeiro pedido.
 --   entregadores_etiquetas(): quem tem horário combinado nos próximos 7 dias e quem é dedicado (sem o valor).

@@ -2809,7 +2809,7 @@ tr.falta td { background: var(--warn-soft); }
   .fic-at-bts { grid-column: 2; justify-content: flex-start; }
 }
 
-/* 0.11.1: as três abas do Monitoramento */
+/* 0.11.3: as três abas do Monitoramento */
 .tag.warn { color: var(--warn); background: var(--warn-soft); }
 .tag.bad { color: var(--bad); background: var(--bad-soft); }
 .tag.cru { text-transform: none; }
@@ -2856,7 +2856,7 @@ tr.falta td { background: var(--warn-soft); }
 .mon-aviso-res { display: block; margin-top: 4px; }
 .mon-extras { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s4); align-items: stretch; }
 .mon-extras > :only-child { grid-column: 1 / -1; }
-.mon-extra-corpo { padding: 0 var(--s5) var(--s4); }
+.mon-extra-corpo { padding: var(--s3) var(--s5) var(--s4); }
 .mon-dep-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); }
 .mon-dep-frase { margin: 0 0 var(--s2); }
 .mon-dep-frase b { font: 700 18px var(--font-titulo); }
@@ -2865,3 +2865,28 @@ tr.falta td { background: var(--warn-soft); }
 .mon-dep li .meta { margin-left: 8px; }
 @media (max-width: 900px) { .mon-extras { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 480px) { .mon-dep-duo { grid-template-columns: minmax(0, 1fr); } }
+/* a cidade e a data dos dados na mesma linha, sem o vão que o título deixou */
+@media (min-width: 1024px) {
+  .inicio-topo:has(> .titulo-no-topo):has(+ .mon-cidade-sel) { float: right; min-height: 44px; margin: var(--s3) 0; }
+  .inicio-topo:has(> .titulo-no-topo) + .mon-cidade-sel ~ * { clear: right; }
+}
+#v-pa-acordos #fi-ac-form { display: grid; gap: var(--s3); align-content: start; }
+.mon-filtros label { align-content: end; }
+@media (min-width: 1024px) and (max-width: 1360px) {
+  .mon-tabela table { min-width: 0; }
+  .mon-tabela th, .mon-tabela td { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 1023px) { .inicio-topo:has(+ .mon-cidade-sel) { justify-content: flex-start; } }
+@media (max-width: 760px) { .mon-lista-topo .seg { border: 0; gap: 6px; } .mon-lista-topo .seg button { border: 1px solid var(--line-forte); border-radius: 999px; } }
+.mon-numeros.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .mon-numeros.tres { grid-template-columns: minmax(0, 1fr); }
+  #me-lista .mon-tabela table { min-width: 0; }
+  #me-lista .mon-tabela table, #me-lista .mon-tabela tbody, #me-lista .mon-det-tr, #me-lista .mon-det { display: block; }
+  #me-lista .mon-tabela thead, #me-lista td[data-rot="#"] { display: none; }
+  #me-lista .mon-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px var(--s4); padding: var(--s4); border-bottom: 1px solid var(--line); }
+  #me-lista .mon-linha > td { display: block; padding: 0; border: 0; text-align: left; }
+  #me-lista .mon-linha > td[data-rot]::before { content: attr(data-rot); display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+  #me-lista .mon-linha > td[data-rot="Entregador"]::before { display: none; }
+  #me-lista .mon-linha > td[data-rot="Entregador"], #me-lista .mon-linha > td.mon-acoes { grid-column: 1 / -1; }
+}

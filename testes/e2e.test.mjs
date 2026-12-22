@@ -137,7 +137,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedi
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.0-ficha-do-entregador.sql"), "utf8"));
-await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.1-tres-abas-do-monitoramento.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.3-tres-abas-do-monitoramento.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1254,7 +1254,7 @@ try {
     await ir(s, "#parceiros/sem-chamar"); await s.reload();   // endereço antigo: leva ao Monitoramento → Parceiros
     ok(await esperar(s, 'nav.tabs a[href="#monitoramento/parceiros"][aria-current="page"]'), "009z18: Sem chamar virou a aba Parceiros do Monitoramento");
     ok(await esperar(s, "#pa-sem-grupos button.mon-grupo:has-text('Parou de chamar')") && (await s.$$("#pa-sem-grupos button.mon-grupo")).length === 5
-      && await s.isVisible("#pa-sem-grupos button:has-text('Chamando mais')"), "0.11.1: Parceiros com os cinco grupos");
+      && await s.isVisible("#pa-sem-grupos button:has-text('Chamando mais')"), "0.11.3: Parceiros com os cinco grupos");
     await s.click("#pa-sem-grupos button:has-text('Chamando mais')");
     ok(await esperar(s, "#pa-sem-lista h3:text-is('Chamando mais')"), "009z18: escolher o grupo troca a lista");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-pa-sem")), "009z18: nada de null/undefined/NaN em Parceiros");
@@ -1264,7 +1264,7 @@ try {
     ok(await esperar(s, "#mc-corpo h3:has-text('Bairros com mais dificuldade para associar')") && await esperar(s, "#mc-corpo td:has-text('BREJO')"),
       "009z18: Cidade mostra os bairros com o tempo até associar");
     ok(await s.isVisible("#mc-corpo h3:text-is('Parceiros com mais pedidos atrasados')") && await s.isVisible("#mc-corpo h3:text-is('Quando acontece')"), "009z18: Cidade com as lojas e o mapa");
-    ok(await s.$eval("#mc-corpo", (x) => [...x.children].filter((n) => !n.matches(".mon-meta, .hoje-meta-n")).at(0)?.classList.contains("mon-mapa")), "0.11.1: a aba Cidade abre com a meta e, em seguida, Quando acontece");
+    ok(await s.$eval("#mc-corpo", (x) => [...x.children].filter((n) => !n.matches(".mon-meta, .hoje-meta-n")).at(0)?.classList.contains("mon-mapa")), "0.11.3: a aba Cidade abre com a meta e, em seguida, Quando acontece");
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     ok(await esperar(s, "#mc-corpo .mon-mapa .mon-motivos"), "009z27: abaixo do mapa, os motivos (no modo cancelamentos, as etapas)");
@@ -1954,7 +1954,7 @@ try {
   ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja quem ainda não chamou") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
-  // 0.11.1: dois passos (os itens com "Mostrar onde": Monitoramento e Parceiros)
+  // 0.11.3: dois passos (os itens com "Mostrar onde": Monitoramento e Parceiros)
   await n7.click("#tour-passo >> text=Próximo", { timeout: 5000 }).catch(() => {});
   ok(await esperar(n7, "#tour-passo:popover-open >> text=Encontre os Acordos em Parceiros") && !(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): dois");
   await n7.click("#tour-passo >> text=Entendi");
@@ -2347,7 +2347,7 @@ try {
   ok(await s8.evaluate(() => [...document.querySelectorAll("#av-prefs [data-som], #av-prefs [data-pref]")].every((x) => x.hasAttribute("switch") && x.getAttribute("role") === "switch")), "009l: preferências de avisos e sons viraram interruptores");
 
   // acordos fechados com parceiros: no vencimento, destaque na tela inicial de todos até o ajuste
-  await ir(a8, "#financeiro/acordos"); await a8.reload();   // 0.11.1: o endereço antigo leva a Parceiros → Acordos
+  await ir(a8, "#financeiro/acordos"); await a8.reload();   // 0.11.3: o endereço antigo leva a Parceiros → Acordos
   await esperar(a8, "#fi-ac-form");
   const hojeBR = await a8.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
   await a8.fill("#fi-ac-estab", "Mercado Bom Preço"); await a8.fill("#fi-ac-cidade", "LAGARTO - SE");
@@ -3175,7 +3175,7 @@ try {
       if (tema === "dark") await cf.screenshot({ path: path.join(PRINTS, "q3-ficha-escuro.png"), fullPage: true });
     }
     await cf.close(); await sf.close(); await df.end(); }
-  // 0.11.1: as três abas do Monitoramento, os Acordos em Parceiros e as ligações com a tela inicial (dados fictícios, cidade só dela)
+  // 0.11.3: as três abas do Monitoramento, os Acordos em Parceiros e as ligações com a tela inicial (dados fictícios, cidade só dela)
   { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
     const CID = "NEOPOLIS - SE", q = (s, v) => dt.query(s, v), hj = (await q("select public.hoje_brasilia()::text d")).rows[0].d;
     const D = (k) => { const x = new Date(hj + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() - k); return x.toISOString().slice(0, 10); };
@@ -3202,60 +3202,62 @@ try {
     await q("insert into planejamento_faixas (cidade, dia, hora, tipo) values ($1, $2, 19, 'atencao')", [CID, D(3)]);
     await q("update pedidos_resumo_hora set atraso = 12 where cidade = $1 and dia = $2 and hora = 19", [CID, D(10)]);
     const mt = await abrir(monitor, "#monitoramento/parceiros"), L = "#pa-sem-lista", foto = (n) => mt.screenshot({ path: path.join(PRINTS, n), fullPage: true });
-    ok(await esperar(mt, "#pa-sem-grupos button.mon-grupo"), "0.11.1: Parceiros abre");
+    ok(await esperar(mt, "#pa-sem-grupos button.mon-grupo"), "0.11.3: Parceiros abre");
     await mt.selectOption("#pa-sem-cidade", CID);
     await mt.click("#pa-sem-grupos button:has-text('Ativados sem pedido')");
     ok(await esperar(mt, `${L} .mon-parceiro:has-text('Sorvete Novo') >> text=há 18 dias`) && (await texto(mt, `${L} .mon-caminho`)).includes("3 ativados em 30 dias") && await mt.$$eval("#pa-sem-grupos .mon-grupo", (l) => l[0].dataset.grupo) === "sem_pedido",
-      "0.11.1: os ativados sem pedido são o primeiro grupo, com o caminho até o 1º pedido");
+      "0.11.3: os ativados sem pedido são o primeiro grupo, com o caminho até o 1º pedido");
     await foto("r1-parceiros-sem-pedido.png");
     await mt.click("#pa-sem-grupos button:has-text('Chamando menos')");
-    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Pizza da Praça') .tag:has-text('Demora para associar às 19h (média de 3,4 min)')`), "0.11.1: o motivo é o problema com o horário, não o bairro: " + await texto(mt, `${L} .mon-parceiro:has-text('Pizza da Praça')`));
-    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Mercado Central') .tag:has-text('dos pedidos atrasados (na cidade, 15%)')`) && !/bairro com demora/i.test(await texto(mt, L)), "0.11.1: a % de pedidos atrasados contra a da cidade; o texto antigo do bairro saiu: " + await texto(mt, `${L} .mon-parceiro:has-text('Mercado Central')`));
+    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Pizza da Praça') .tag:has-text('Demora para associar às 19h (média de 3,4 min)')`), "0.11.3: o motivo é o problema com o horário, não o bairro: " + await texto(mt, `${L} .mon-parceiro:has-text('Pizza da Praça')`));
+    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Mercado Central') .tag:has-text('dos pedidos atrasados (na cidade, 15%)')`) && !/bairro com demora/i.test(await texto(mt, L)), "0.11.3: a % de pedidos atrasados contra a da cidade; o texto antigo do bairro saiu: " + await texto(mt, `${L} .mon-parceiro:has-text('Mercado Central')`));
     await foto("r2-parceiros-menos.png");
     await mt.click("#pa-sem-grupos button:has-text('Parou de chamar')");
-    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Padaria Aurora') >> text=ainda sem pedido`), "0.11.1: o resultado do contato: feito, e a loja ainda não voltou");
-    ok(await mt.isVisible(`${L} .mon-parceiro:has-text('Padaria Aurora') >> text=dentro do normal`), "0.11.1: sem problema nos números, a linha diz isso");
+    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Padaria Aurora') >> text=ainda sem pedido`), "0.11.3: o resultado do contato: feito, e a loja ainda não voltou");
+    ok(await mt.isVisible(`${L} .mon-parceiro:has-text('Padaria Aurora') >> text=dentro do normal`), "0.11.3: sem problema nos números, a linha diz isso");
     await mt.click(`${L} .mon-parceiro:has-text('Padaria Aurora') .acoes-btn`); await mt.click(".acoes-pop:popover-open button:text-is('Vi')");
-    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Padaria Aurora') .tag:has-text('Visto hoje por você')`), "0.11.1: Vi marca o parceiro hoje");
+    ok(await esperar(mt, `${L} .mon-parceiro:has-text('Padaria Aurora') .tag:has-text('Visto hoje por você')`), "0.11.3: Vi marca o parceiro hoje");
     await mt.click(`${L} .mon-parceiro:has-text('Padaria Aurora') .acoes-btn`);
-    ok(!(await mt.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')")), "0.11.1: já marcado hoje, o menu não oferece de novo");
+    ok(!(await mt.isVisible(".acoes-pop:popover-open button:text-is('Resolvido')")), "0.11.3: já marcado hoje, o menu não oferece de novo");
     await mt.click(".acoes-pop:popover-open button:text-is('Tempo do estabelecimento')");
-    ok(await esperar(mt, "#inicio-hoje .hoje-tl.aberto >> text=Padaria Aurora", 15000) && await mt.isVisible(".hoje-tl.aberto .tl-nums"), "0.11.1: da loja direto para o Tempo de um estabelecimento");
+    ok(await esperar(mt, "#inicio-hoje .hoje-tl.aberto >> text=Padaria Aurora", 15000) && await mt.isVisible(".hoje-tl.aberto .tl-nums"), "0.11.3: da loja direto para o Tempo de um estabelecimento");
     // Acordos: agora em Parceiros
     await ir(mt, "#financeiro/acordos");
     ok(await esperar(mt, "#v-pa-acordos:not([hidden]) #fi-ac-form") && await mt.evaluate(() => location.hash) === "#parceiros/acordos"
-      && (await mt.$$eval("nav.tabs a", (l) => l.map((x) => x.dataset.view))).join() === "novo,lista,acordos", "0.11.1: Acordos é uma aba de Parceiros e o endereço antigo leva para ela");
+      && (await mt.$$eval("nav.tabs a", (l) => l.map((x) => x.dataset.view))).join() === "novo,lista,acordos", "0.11.3: Acordos é uma aba de Parceiros e o endereço antigo leva para ela");
     await q("insert into acordos (estabelecimento, cidade, acordo, vence_em, criado_por, criado_por_nome) values ('Padaria Aurora', $1, 'Taxa menor por 30 dias', public.hoje_brasilia(), $2, 'Suporte Um')", [CID, quem]);
     await mt.reload(); await esperar(mt, "#fi-ac-lista .acordo.vencido");
-    ok(await esperar(mt, "nav.modulos #c-pa-menu:not([hidden])") && !(await mt.isVisible("nav.modulos #c-fin")), "0.11.1: o número de acordos vencidos fica no menu Parceiros, não no Financeiro");
+    ok(await esperar(mt, "nav.modulos #c-pa-menu:not([hidden])") && !(await mt.isVisible("nav.modulos #c-fin")), "0.11.3: o número de acordos vencidos fica no menu Parceiros, não no Financeiro");
     await foto("r3-acordos.png");
     // Entregadores: a cidade escolhida continua, motivo, comparação, marcado hoje, Rodando menos
     await ir(mt, "#monitoramento/entregadores"); await esperar(mt, "#me-lista"); await mt.selectOption("#me-cidade", CID);
-    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Bento Exemplo') >> text=Chega tarde na loja"), "0.11.1: o motivo mais comum na linha");
-    const idb = (await q("insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, horas, inicio, fim, ocorrencia, registrado_por, registrado_por_nome, sigilo) select 'mon1101', 'Bento Exemplo', $1, (select id from infracoes where not leve order by id limit 1), 24, now(), now() + interval '24 hours', 1, $2, 'Suporte Um', true returning id", [CID, quem]).catch((e) => (console.log("restrição de teste:", e.message), { rows: [] }))).rows[0]?.id;
+    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Bento Exemplo') >> text=Chega tarde na loja"), "0.11.3: o motivo mais comum na linha");
+    const idb = (await q("insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, horas, inicio, fim, ocorrencia, ocorrencia_total, registrado_por, registrado_por_nome, sigilo) select 'mon1101', 'Bento Exemplo', $1, i.id, i.nome, 24, now(), now() + interval '24 hours', 1, 1, $2, 'Suporte Um', true from infracoes i where not i.leve order by i.id limit 1 returning id", [CID, quem]).catch((e) => (console.log("restrição de teste:", e.message), { rows: [] }))).rows[0]?.id;
     await mt.reload(); await esperar(mt, "#me-lista"); await mt.selectOption("#me-cidade", CID);
-    ok(!!idb && await esperar(mt, "#me-lista tr.mon-linha:has-text('Bento Exemplo') .tag.sigilo"), "0.11.1: a etiqueta Entregador ainda não sabe no ranking");
+    ok(!!idb && await esperar(mt, "#me-lista tr.mon-linha:has-text('Bento Exemplo') .tag.sigilo"), "0.11.3: a etiqueta Entregador ainda não sabe no ranking");
     await mt.click("#me-lista tr.mon-linha:has-text('Clara Modelo') .acoes-btn"); await mt.click(".acoes-pop:popover-open button:text-is('Resolvido')");
-    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Clara Modelo') .tag:has-text('Resolvido hoje por você')"), "0.11.1: Resolvido no ranking de entregadores");
+    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Clara Modelo') .tag:has-text('Resolvido hoje por você')"), "0.11.3: Resolvido no ranking de entregadores");
     await foto("r4-entregadores.png");
     await mt.click("[data-me-modo=menos]");
-    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Davi Fictício') >> text=antes, 70 por semana") && !(await mt.isVisible("#me-lista tr:has-text('Clara Modelo')")), "0.11.1: Rodando menos mostra só quem caiu para a metade ou menos");
+    ok(await esperar(mt, "#me-lista tr.mon-linha:has-text('Davi Fictício') >> text=antes, 70 por semana") && !(await mt.isVisible("#me-lista tr:has-text('Clara Modelo')")), "0.11.3: Rodando menos mostra só quem caiu para a metade ou menos");
+    ok(!(await mt.isVisible("#me-min")) && !(await mt.isVisible("#me-busca")) && !(await mt.isVisible("#me-numeros .destaque")), "0.11.3: fora do ranking, somem a busca, o mínimo e o “Sem os atrasos destes”");
     await foto("r5-rodando-menos.png");
     // Cidade
     await mt.click('nav.tabs a[href="#monitoramento/cidade"]');
-    ok(await esperar(mt, "#mc-corpo .mon-extra >> text=Rotas com 3 pedidos ou mais", 15000) && await mt.inputValue("#mc-cidade") === CID, "0.11.1: a cidade escolhida vale nas três abas; o quadro das rotas grandes");
-    ok(/são de 3 entregadores/.test(await texto(mt, ".mon-dep-duo")) && /saem de 5 lojas/.test(await texto(mt, ".mon-dep-duo")), "0.11.1: de quem a cidade depende: " + await texto(mt, ".mon-dep-duo"));
+    ok(await esperar(mt, "#mc-corpo .mon-extra >> text=Rotas com 3 pedidos ou mais", 15000) && await mt.inputValue("#mc-cidade") === CID, "0.11.3: a cidade escolhida vale nas três abas; o quadro das rotas grandes");
+    ok(/são de 3 entregadores/.test(await texto(mt, ".mon-dep-duo")) && /saem de 5 lojas/.test(await texto(mt, ".mon-dep-duo")), "0.11.3: de quem a cidade depende: " + await texto(mt, ".mon-dep-duo"));
     const dw = new Date(D(3) + "T12:00:00Z").getUTCDay(), DN = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][dw];
     await mt.click(`#mc-corpo .mon-cel[aria-label^="${DN} 19h"]`);
-    ok(await esperar(mt, "#mc-corpo .mon-aviso-res >> text=25% de atraso") && await mt.isVisible("#mc-corpo .mon-aviso-res >> text=melhor que na semana anterior (60%)"), "0.11.1: o que mudou depois do último aviso: " + await texto(mt, "#mc-corpo .mon-aviso-cel"));
+    ok(await esperar(mt, "#mc-corpo .mon-aviso-res >> text=25% de atraso") && await mt.isVisible("#mc-corpo .mon-aviso-res >> text=melhor que na semana anterior (60%)"), "0.11.3: o que mudou depois do último aviso: " + await texto(mt, "#mc-corpo .mon-aviso-cel"));
     await foto("r6-cidade.png");
     for (const w of [390, 320]) for (const a of ["parceiros", "entregadores", "cidade"]) { await mt.setViewportSize({ width: w, height: 844 }); await ir(mt, "#monitoramento/" + a); await mt.waitForTimeout(700);
-      ok(await mt.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `0.11.1: ${a} não rola para o lado a ${w} px`);
+      ok(await mt.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `0.11.3: ${a} não rola para o lado a ${w} px`);
+      if (a === "entregadores") ok(await mt.$$eval("#me-lista .acoes-btn", (l) => l.length > 0 && l.every((x) => x.getBoundingClientRect().right <= innerWidth && x.getBoundingClientRect().left >= 0)), `0.11.3: o botão Ações cabe na tela a ${w} px`);
       if (w === 390) await foto(`r7-${a}-celular.png`); }
     await mt.setViewportSize({ width: 1440, height: 900 }); await mt.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
     await ir(mt, "#monitoramento/cidade"); await esperar(mt, "#mc-corpo .mon-extra"); await foto("r8-cidade-escuro.png");
     await mt.click(`#mc-corpo .mon-cel[aria-label^="${DN} 19h"]`); await mt.click("#mc-corpo .mon-aviso-cel button:text-is('Planejar este horário')");
-    ok(await esperar(mt, "#v-mon-calendario:not([hidden]) .mon-dia-det", 15000), "0.11.1: Planejar este horário abre o Calendário no dia");
+    ok(await esperar(mt, "#v-mon-calendario:not([hidden]) .mon-dia-det", 15000), "0.11.3: Planejar este horário abre o Calendário no dia");
     await mt.close(); await dt.end(); }
 } finally {
   await b.close(); site.close(); await api.fechar();

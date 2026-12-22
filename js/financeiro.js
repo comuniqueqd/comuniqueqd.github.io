@@ -335,7 +335,7 @@
         } }, "Excluir") : null)))));
   }
 
-  // 0.11.1 (pedido do usuário): a tela Acordos é uma aba de Parceiros (js/parceiros.js)
+  // 0.11.3 (pedido do usuário): a tela Acordos é uma aba de Parceiros (js/parceiros.js)
   App.acordos = {
     async carregar() {
       try {
