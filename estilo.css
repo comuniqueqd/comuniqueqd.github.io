@@ -2743,3 +2743,7 @@ tr.falta td { background: var(--warn-soft); }
 .hq.foco { background: var(--warn-soft); }
 .hq-duo > span { background: var(--bg); border: 1px solid var(--line); }
 .hq .btn.link.mm-ir { padding-left: 0; padding-right: 0; }
+/* 0.10.1c: os Detalhes da Meta do mês num quadro, como os cartões de cima */
+.hoje-passos { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px var(--sombra-1); padding: 4px 16px; }
+.hoje-passos li { align-items: center; padding: 12px 0; }
+.hoje-passos li + li { border-top: 1px solid var(--line); }
