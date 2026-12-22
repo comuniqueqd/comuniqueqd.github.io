@@ -482,6 +482,19 @@
         await acaoAtividade("pedir_tarefa_para", { p_id: a.id, p_para: sel.value }, e.currentTarget, "Pedido enviado. A pessoa tem 24 horas para aceitar."); d.close();
       } }, "Pedir"), el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
   }
+  // 0.10.1c (pedido do usuário): concluir a tarefa aberta no nome de quem fez, e não de quem clicou.
+  // antes: chamado na hora de marcar (a tela inicial usa para buscar a lista de novo)
+  function janelaFeitaPor(a, antes) {
+    const sel = el("select", { "aria-label": "Quem fez" }, el("option", { value: "", text: "Escolha quem fez" }),
+      ...S.pessoas.filter((p) => p.id !== S.me.id).map((p) => el("option", { value: p.id, text: p.nome })));
+    const d = App.u.janela("Feita por alguém", el("p", { style: "margin-top:0", text: a.titulo }), sel,
+      el("p", { class: "meta", text: "A tarefa fica concluída no nome dessa pessoa, que recebe um aviso." }),
+      el("div", { class: "actions" }, el("button", { class: "btn primary", type: "button", onclick: async (e) => {
+        if (!sel.value) return sel.focus();
+        antes?.();
+        await acaoAtividade("concluir_por_alguem", { p_id: a.id, p_quem: sel.value }, e.currentTarget, `Tarefa concluída por ${sel.selectedOptions[0].text}.`); d.close();
+      } }, "Marcar como feita"), el("button", { class: "btn link", type: "button", onclick: () => d.close() }, "Cancelar")));
+  }
   async function janelaComentarios(a) {
     const lista = el("div", { class: "comentarios-tarefa" }, carregandoEl());
     const txt = el("textarea", { rows: 3, maxlength: 1000, placeholder: "Escreva… use @ e o nome para avisar alguém", id: "at-comentario" });
@@ -651,4 +664,5 @@
     totalPendencias,
   });
   App.devolverTarefa = janelaDevolver;
+  App.tarefaFeitaPor = janelaFeitaPor;
 })();

@@ -368,6 +368,9 @@ await t("009x6: notícias rápidas = tarefas concluídas; parceiros têm a seman
   const n = await rpc(sup, "noticias_rapidas", { p_limite: 6 });
   verdade(n.length && n.every((x) => x.tipo === "tarefa"), "só tarefas: " + JSON.stringify(n.slice(0, 2)));
   verdade(n.some((x) => x.equipe), "a meta batida pela equipe aparece");
+  // 0.10.1c: a missão de aprovar diz quantos foram aprovados e a meta
+  const m = n.find((x) => x.equipe && x.aprovar);
+  verdade(m && Number.isInteger(m.feitos) && m.meta != null && m.feitos >= m.meta, "missão com feitos e meta: " + JSON.stringify(m));
   const p = await rpc(sup, "parceiros_semana");
   verdade(p.esta_semana >= 1 && p.ultimos.length >= 1 && p.ultimos.length <= 10 && "semana_passada" in p, JSON.stringify(p).slice(0, 200));
 });
@@ -620,6 +623,23 @@ await t("009z12: aprovar para todos vira missão da equipe; pedida para uma pess
   igual(pa.automatica, true, "aprovar parceiros para todos também é da equipe");
   await rpc(sup, "registrar_parceiro", { p_estabelecimento: "Padaria Gravatá", p_cidade: "GRAVATA - PE" });
   igual((await um("select status from atividades where id = $1", [pa.id])).status, "concluida", "ativar o parceiro bateu a meta da missão");
+});
+
+await t("0.10.1c: feita por alguém conclui no nome de quem fez, guarda quem marcou, avisa e respeita as recusas", async () => {
+  const recusa = async (quem, args) => { try { await rpc(quem, "concluir_por_alguem", args); return ""; } catch (e) { return e.message; } };
+  const a = await rpc(admin, "criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: "Separar as bags novas" });
+  verdade(/Escolha quem fez/.test(await recusa(sup, { p_id: a.id, p_quem: "00000000-0000-0000-0000-000000000000" })), "precisa ser alguém da equipe");
+  await rpc(admin, "concluir_por_alguem", { p_id: a.id, p_quem: uSup });
+  const x = await um("select status, aceita_por, concluida_por, concluida_marcada_por, aceita_em from atividades where id = $1", [a.id]);
+  igual([x.status, x.aceita_por, x.concluida_por, x.concluida_marcada_por, x.aceita_em], ["concluida", uSup, uSup, uAdmin, null]);
+  verdade(await um("select 1 from notificacoes where para = $1 and texto like '%marcou como feita por você%Separar as bags novas'", [uSup]), "quem fez é avisado");
+  verdade((await rpc(sup, "noticias_rapidas", { p_limite: 20 })).some((n) => n.titulo === "Separar as bags novas" && n.eu), "a notícia é de quem fez");
+  verdade(/já foi concluída/.test(await recusa(admin, { p_id: a.id, p_quem: uSup })), "não conclui duas vezes");
+  const so = await rpc(admin, "criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: "Só do suporte", p_para: [uSup] });
+  verdade(/pedida para outra pessoa/.test(await recusa(admin, { p_id: so.id, p_quem: uSup })), "a pessoal não se fecha por fora");
+  const mi = await rpc(admin, "criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { cidade: "GRAVATA - PE", quantidade: 5 } });
+  verdade(/conta sozinha/.test(await recusa(admin, { p_id: mi.id, p_quem: uSup })), "a missão conta sozinha");
+  await db.query("delete from atividades where id = any ($1)", [[a.id, so.id, mi.id]]);
 });
 
 console.log(`\n${n - falhas}/${n} ok`);

@@ -2,6 +2,29 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.10.1e (22/12/2026)
+
+- O **Calendário** saiu das abas do Monitoramento e virou um item próprio do menu, logo abaixo dele (`#calendario/mes`; no celular, em Mais; também no Ctrl+K). Quem pode abrir continua igual: qualquer papel nas restrições.
+- Os links antigos continuam: `#monitoramento/calendario` e o dos avisos já gravados, `#monitoramento/calendario/<cidade>/<dia>`, abrem o Calendário na cidade e no dia certos. Sem mudança no banco.
+
+## 0.10.1d (silenciosa, 22/12/2026)
+
+- Calendário, Para planejar o dia/a semana: os quadros da mesma linha terminam juntos. O mais baixo mostra mais entregadores até a altura do vizinho, sem espaço em branco; "Ver todos" continua para o resto.
+- Previsão × o que aconteceu: "como previsto" para entregadores só até 10% de diferença (no máximo 2; com menos de 10 previstos, só o número igual). Antes aceitava sempre até 2, e 2 de 4 previstos saía como "como previsto"; agora diz "faltaram 2".
+
+## 0.10.1c (silenciosa, 22/12/2026)
+
+`supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro) e `supabase/v0.10.1c2-feita-por-alguem.sql` (uma coluna e uma função novas). Os dois podem rodar de novo.
+
+- Notícias rápidas: a missão de aprovar entregadores/parceiros diz quantos foram aprovados ("A equipe bateu a meta: 36 entregadores aprovados em CARPINA - PE (a meta era 34).") e, quando foi encerrada antes, "Missão encerrada antes da meta: 28 de 34 entregadores aprovados em …".
+- Com "Todas as cidades", os botões da Meta do mês que abrem a aba Cidade (cancelamentos, o que mais atrasa) abrem na cidade com mais entregas; antes a tela ficava vazia.
+- Meta do mês: os Detalhes ficam num quadro branco, com uma linha entre os passos.
+- Tela inicial, Da equipe: as tarefas abertas para a equipe ganharam "Feita por alguém" ao lado do "Eu faço": escolhe a pessoa e a tarefa fica concluída no nome dela, não de quem clicou. A pessoa e quem criou a tarefa recebem um aviso.
+
+## 0.10.1b (silenciosa, 22/12/2026)
+
+- Quadros da tela inicial (Meta do mês, Entregadores novos) com fundo branco e sombra leve, números em caixinhas com borda e os links alinhados ao texto.
+
 ## 0.10.1 (21/12/2026)
 
 `supabase/v0.10.1-entregador-dedicado.sql` (tabela e funções novas; pode rodar de novo). Prévias aprovadas pelo usuário em 21/12/2026.

@@ -301,6 +301,19 @@
   ];
   const primeiro = (n) => String(n || "Alguém").split(" ")[0];
   const ha = (q) => App.u.duracao(q).txt === "0 min" ? "agora" : "há " + App.u.duracao(q).txt;
+  // 0.10.1c (pedido do usuário): a missão de aprovar diz quantos foram aprovados, batendo a meta ou encerrada antes
+  const textoTarefa = (n) => {
+    const quem = n.eu ? "Você" : primeiro(n.quem);
+    if (!n.aprovar || n.feitos == null) return n.equipe ? `A equipe bateu a meta: ${n.titulo}.` : `${quem} concluiu: ${n.titulo}.`;
+    const ent = n.aprovar === "entregadores", f = Number(n.feitos), m = n.meta == null ? null : Number(n.meta);
+    const qtd = App.u.plural(f, ent ? "entregador aprovado" : "parceiro ativado", ent ? "entregadores aprovados" : "parceiros ativados");
+    const onde = n.cidade ? ` em ${n.cidade}` : "";
+    if (n.equipe) {
+      if (m == null || f >= m) return `A equipe bateu a meta: ${qtd}${onde}` + (m != null && f > m ? ` (a meta era ${m}).` : ".");
+      return `Missão encerrada antes da meta: ${f} de ${m} ${ent ? (m === 1 ? "entregador aprovado" : "entregadores aprovados") : (m === 1 ? "parceiro ativado" : "parceiros ativados")}${onde}.`;
+    }
+    return `${quem} concluiu: ${n.titulo} (${qtd}).`;
+  };
   // 009x6 (pedido do usuário): Notícias rápidas = tarefas concluídas nos últimos 7 dias
   App.noticias = {
     async carregar() {
@@ -314,7 +327,7 @@
         box.replaceChildren(...(l.length ? [el("h2", { class: "rapidos-titulo", icone: "noticias" }, "Notícias rápidas"),
           el("ul", { class: "noticias" }, l.map((n) => el("li", { class: "noticia" },
             el("span", { class: "noticia-texto", text: n.tipo === "acordo" ? `Acordo novo com ${n.titulo}${n.cidade ? " (" + n.cidade + ")" : ""}, registrado por ${n.eu ? "você" : primeiro(n.quem)}.`
-              : n.equipe ? `A equipe bateu a meta: ${n.titulo}.` : `${n.eu ? "Você" : primeiro(n.quem)} concluiu: ${n.titulo}.` }),
+              : textoTarefa(n) }),
             el("span", { class: "meta", text: ha(n.quando) }))))] : []));
       }
       // 009x6: os parceiros ganharam um bloco só deles: a semana (com o + ou − da passada) e os 10 últimos

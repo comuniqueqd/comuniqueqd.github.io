@@ -87,7 +87,49 @@
     const [pl, tar] = await Promise.all([rpc("planejamento_do_dia", { p_cidade: c, p_dia: dia }), listarTarefas()]);
     if (S.dados) { S.dados.pl = pl; S.dados.tar = Array.isArray(tar) ? tar : []; }
   }
-  const pintar = () => { if (S.raiz) { S.raiz.replaceChildren(...(semana() ? conteudoSemana() : conteudo()).filter(Boolean)); if (S.irPlano && S.dados && !S.dados.todas) rolarPlano(); } };
+  const pintar = () => { if (S.raiz) { S.raiz.replaceChildren(...(semana() ? conteudoSemana() : conteudo()).filter(Boolean)); alinharQuadros(); vigiarQuadros(); if (S.irPlano && S.dados && !S.dados.todas) rolarPlano(); } };
+  // 0.10.1d: os quadros de cada linha de "Para planejar" terminam juntos. O mais baixo mostra mais entregadores
+  // (os que estariam atrás de "Ver todos") até a altura do vizinho, para não sobrar espaço em branco.
+  function alinharQuadros() {
+    for (const g of S.raiz?.querySelectorAll(".cd-grade") || []) {
+      const qs = [...g.children].filter((q) => !q.classList.contains("cd-cheio"));
+      g.querySelectorAll("li.cd-extra").forEach((li) => li.remove());
+      g.querySelectorAll(".cd-lista.cheia").forEach((u) => u.classList.remove("cheia"));
+      g.querySelectorAll(".cd-mais").forEach((b) => { b.hidden = false; });
+      if (!g.isConnected || !g.offsetWidth) continue;
+      g.classList.add("medindo");
+      for (let i = 0; i + 1 < qs.length; i += 2) {
+        const [a, b] = [qs[i], qs[i + 1]];
+        if (a.offsetTop !== b.offsetTop) continue;  // uma coluna só (celular)
+        const [q, alvo] = a.offsetHeight < b.offsetHeight ? [a, b.offsetHeight] : [b, a.offsetHeight];
+        const ul = q.querySelector(":scope > .cd-lista"), resto = ul?._resto || [];
+        let n = 0;
+        for (; n < resto.length; n++) {
+          const li = resto[n](); li.classList.add("cd-extra"); ul.append(li);
+          if (q.offsetHeight > alvo) { li.remove(); break; }
+        }
+        if (n && n < resto.length) ul.classList.add("cheia");
+        const mais = q.querySelector(":scope > .cd-mais");
+        if (mais && n && n === resto.length) mais.hidden = true;
+      }
+      g.classList.remove("medindo");
+    }
+  }
+  let vigia = null, larguraVigia = 0;
+  function vigiarQuadros() {
+    if (vigia?.alvo === S.raiz) return;
+    vigia?.disconnect(); larguraVigia = S.raiz.offsetWidth;
+    vigia = new ResizeObserver(() => { const w = S.raiz?.offsetWidth || 0; if (w !== larguraVigia) { larguraVigia = w; alinharQuadros(); } });
+    vigia.alvo = S.raiz; vigia.observe(S.raiz);
+    S.raiz.addEventListener("toggle", (e) => { if (e.target.closest?.(".cd-grade")) alinharQuadros(); }, true);
+  }
+  // lista de um quadro: os 4 primeiros (ou até o que está com o Combinar aberto); o resto fica guardado para alinharQuadros
+  function listaQuadro(itens, todos, desenha) {
+    const n = todos ? itens.length : Math.max(4, itens.findIndex((x) => x.id === S.ui.abComb) + 1);
+    const ul = el("ul", { class: "cd-lista" }, itens.slice(0, n).map(desenha));
+    ul._resto = itens.slice(n).map((x) => () => desenha(x));
+    return ul;
+  }
   async function escrever(fn, ok) {
     try { await fn(); if (ok) toast(ok); await (semana() ? atualizarSemana() : atualizarPlano()); }
     catch (e) { toast(msgErro(e)); }
@@ -290,8 +332,9 @@
 
 
   // ---------- 0.9.2: dia que passou: a previsão (recalculada pela regra de sempre) × o que aconteceu ----------
-  // Vereditos: pedidos e atrasos dentro/acima/abaixo da faixa; entregadores "como previsto" com diferença de até 2;
+  // Vereditos: pedidos e atrasos dentro/acima/abaixo da faixa; entregadores "como previsto" só até 10% de diferença (no máximo 2; com menos de 10 previstos, só o número igual);
   // tempo até associar "mais lento/mais rápido" com diferença acima de 0,2 min.
+  const folgaEnt = (p) => Math.min(2, Math.floor(p * 0.1));
   function previsaoPassado() {
     const dt = det(), pv = dt.previsao || {}, rl = S.dados.real || {};
     const hs = dt.horas_ref || [], ap = hs.filter((h) => h.assoc != null && h.pedidos > 0);
@@ -304,8 +347,8 @@
     };
     const entV = (v, p) => {
       if (v == null || p == null) return null;
-      const dif = Math.round(v - p);
-      return Math.abs(dif) <= 2 ? ["ok", "Como previsto"] : dif > 0 ? ["ok", `${dif} a mais`] : ["bad", `${-dif} a menos`];
+      const dif = Math.round(v) - Math.round(p);
+      return Math.abs(dif) <= folgaEnt(p) ? ["ok", "Como previsto"] : dif > 0 ? ["ok", `${dif} a mais`] : ["bad", `${-dif} a menos`];
     };
     const assocV = (v, p) => {
       if (v == null || p == null) return null;
@@ -327,10 +370,10 @@
       const difP = ped != null && z.pedidos != null ? Math.round(ped - z.pedidos) : null;
       const tolP = z.pedidos != null ? Math.max(5, z.pedidos * 0.1) : 0;
       const pedTxt = difP == null ? null : Math.abs(difP) <= tolP ? null : difP > 0 ? `${difP} pedidos a mais` : `${-difP} pedidos a menos`;
-      const difE = ent != null && z.precisa != null ? Math.round(ent - z.precisa) : null;
-      const entTxt = difE == null ? null : difE < -2 ? `faltaram ${-difE}` : difE > 2 ? `${difE} a mais` : "como previsto";
+      const difE = ent != null && z.precisa != null ? Math.round(ent) - Math.round(z.precisa) : null, folga = folgaEnt(z.precisa || 0);
+      const entTxt = difE == null ? null : difE < -folga ? `${difE === -1 ? "faltou" : "faltaram"} ${-difE}` : difE > folga ? `${difE} a mais` : "como previsto";
       const assTxt = z.assoc != null && z.assoc_ref != null ? (z.assoc - z.assoc_ref > 0.2 ? "mais lento" : z.assoc - z.assoc_ref < -0.2 ? "mais rápido" : null) : null;
-      return { t, z, ped, ent, pedTxt, entTxt, assTxt, falta: difE != null && difE < -2, mais: difP != null && difP > tolP, lento: assTxt === "mais lento" };
+      return { t, z, ped, ent, pedTxt, entTxt, assTxt, falta: difE != null && difE < -folga, mais: difP != null && difP > tolP, lento: assTxt === "mais lento" };
     });
     const cel = (real, prev, nota, ruim) => el("td", {}, el("b", { text: real }), el("span", { class: "meta", text: ` previsto ${prev}` }),
       nota ? el("span", { class: `meta cd-pxa-nota${ruim ? " ruim" : ""}`, text: nota }) : null);
@@ -525,7 +568,7 @@
   function quadroAtivos() {
     const ent = dd().ent, at = faixaAvisos(), lista = (ent?.ativos || []).map((a) => ({ ...a, _n: noIntervalo(a.horas, at), _p: a.entregas ? noIntervalo(a.horas, at) / a.entregas : 0 }));
     lista.sort((a, b) => (S.ui.ord === "enc" ? b._p - a._p || b.entregas - a.entregas : b.entregas - a.entregas || b._p - a._p));
-    const costumam = lista.filter((a) => a._p >= 0.5).length, V = S.ui.todosAtivos ? lista : lista.slice(0, 4);
+    const costumam = lista.filter((a) => a._p >= 0.5).length;
     // 0.8.0: a semana atual ainda sem entregas (os dados chegam com 1 dia de atraso) = o banco manda a última semana com dados
     const iniA = ent?.semana_de, passada = !!(iniA && iniA < semanaDe(S.d.hoje));
     const fimA = passada ? [somaDias(iniA, 6), ent.ultimo_dado].filter(Boolean).sort()[0] : null;
@@ -539,7 +582,7 @@
         (() => { const f = lista.filter((a) => a._n === 0).length; return f ? ["warn", `${f} só fora do horário`] : null; })()]),
       el("div", { class: "cd-seg", role: "group", "aria-label": "Ordenar" },
         [["entregas", "Mais entregas"], ["enc", "Encaixe no horário"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(S.ui.ord === k), class: S.ui.ord === k ? "on" : "", onclick: () => { S.ui.ord = k; pintar(); } }, t))),
-      lista.length ? el("ul", { class: "cd-lista" }, V.map((a) => itemAtivo(a, at))) : el("p", { class: "meta cd-vazio", text: `Ninguém com entregas ${quando}.` }),
+      lista.length ? listaQuadro(lista, S.ui.todosAtivos, (a) => itemAtivo(a, at)) : el("p", { class: "meta cd-vazio", text: `Ninguém com entregas ${quando}.` }),
       lista.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosAtivos = !S.ui.todosAtivos; pintar(); } }, S.ui.todosAtivos ? "Mostrar menos" : `Ver todos (${lista.length})`) : null
     );
   }
@@ -560,7 +603,7 @@
       pill: [pillEnc(e[1]), `encaixe ${e[0]}`], combinar: !semana() });
   }
   function quadroBons() {
-    const at = faixaComb(), L = listaBons(), V = S.ui.todosBons ? L : L.slice(0, 4);
+    const at = faixaComb(), L = listaBons();
     return el("div", { class: "cd-bloco", "data-quadro": "bons" },
       el("h4", { class: "cd-tit-citar" }, "Bons para combinar o dia", citarBtn("bons", () => [
         // 0.8.4: texto do usuário
@@ -568,14 +611,13 @@
           : "Visualizando os entregadores bons na semana para ajustar combinados e horários: ninguém novo para combinar agora.",
         L.slice(0, 3).map((b) => [b.nome || b.id, `SLA ${fmt(b.sla, 0)}% · ${inteiro(b.entregas)} entregas em 30 dias`])])),
       pilulas([L.length ? ["ok", plural(L.length, "indicado", "indicados")] : null, combinadosIds().size ? ["cinza", `${combinadosIds().size} já ${combinadosIds().size === 1 ? "combinado" : "combinados"}`] : null]),
-      L.length ? el("ul", { class: "cd-lista" }, V.map((b) => itemBom(b, at))) : el("p", { class: "meta cd-vazio", text: "Ninguém indicado agora: quem tem entregas já está combinado ou com restrição." }),
+      L.length ? listaQuadro(L, S.ui.todosBons, (b) => itemBom(b, at)) : el("p", { class: "meta cd-vazio", text: "Ninguém indicado agora: quem tem entregas já está combinado ou com restrição." }),
       L.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosBons = !S.ui.todosBons; pintar(); } }, S.ui.todosBons ? "Mostrar menos" : `Ver todos (${L.length})`) : null,
       semana() ? sub("Para combinar com um entregador, abra o dia no calendário: o combinado é de cada dia.") : null);
   }
 
   function quadroComecaram() {
     const ent = dd().ent, C = ent?.comecaram || [], sem = ent?.sem_primeira || 0;
-    const V = S.ui.todosNovos ? C : C.slice(0, 4);
     return el("div", { class: "cd-bloco", "data-quadro": "comecaram" },
       el("h4", { class: "cd-tit-citar" }, "Começaram a rodar", citarBtn("comecaram", () => [
         `${plural(C.length, "entregador começou", "entregadores começaram")} a rodar nos últimos 20 dias${C.length ? ` (${C.slice(0, 3).map((c) => c.nome || c.id).join(", ")})` : ""}${sem ? ` e ${plural(sem, "aprovado ainda não fez", "aprovados ainda não fizeram")} a 1ª entrega` : ""}: chamar os novos para o horário de atenção e acompanhar a 2ª semana.`,
@@ -584,11 +626,11 @@
       pilulas([C.length ? ["cinza", plural(C.length, "novo", "novos")] : null,
         (() => { const l = C.filter((c) => c.sla != null); if (!l.length) return null; const m = l.reduce((a, c) => a + Number(c.sla), 0) / l.length; return [m >= 90 ? "ok" : m >= 80 ? "warn" : "bad", `SLA médio ${fmt(m, 0)}%`]; })(),
         sem ? ["warn", `${sem} sem a 1ª entrega`] : null]),
-      C.length ? el("ul", { class: "cd-lista" }, V.map((c) => linhaEnt({ id: c.id, nome: c.nome,
+      C.length ? listaQuadro(C, S.ui.todosNovos, (c) => linhaEnt({ id: c.id, nome: c.nome,
         meta: `1ª entrega ${c.primeira ? ddmm(c.primeira) : "—"} · ${plural(c.entregas, "entrega", "entregas")}${c.aprovado_em ? ` · aprovado em ${App.u.dia(diaDe(c.aprovado_em))}` : ""}`,
         pill: c.sla != null ? [c.sla >= 90 ? "ok" : c.sla >= 80 ? "warn" : "bad", `SLA ${fmt(c.sla, 0)}%`] : null,
         combinar: !semana(),
-        acoes: [el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato")] }))) :
+        acoes: [el("button", { class: "btn small", type: "button", disabled: !!S.ui.criados[c.id], onclick: () => criarContato(c) }, S.ui.criados[c.id] ? "Contato criado" : "Criar contato")] })) :
         el("p", { class: "meta cd-vazio", text: "Ninguém fez a 1ª entrega nos últimos 20 dias." }),
       C.length > 4 ? el("button", { class: "btn small cd-mais", type: "button", onclick: () => { S.ui.todosNovos = !S.ui.todosNovos; pintar(); } }, S.ui.todosNovos ? "Mostrar menos" : `Ver todos (${C.length})`) : null,
       sem > 0 ? sub(`${plural(sem, "aprovado dos últimos 30 dias ainda não fez", "aprovados dos últimos 30 dias ainda não fizeram")} a 1ª entrega: um contato agora ajuda a não perder o cadastro.`) : null);
@@ -690,7 +732,7 @@
         sub(apr ? `${apr === 1 ? "aprovado começou" : "aprovados começaram"} a rodar em até 14 dias` : "ainda sem aprovados na cidade"),
         el("b", { class: "cd-aprove", text: `Aprove ${meta}?` }),
         sub([espera ? (espera === 1 ? "nesse ritmo, 1 começa a rodar" : `nesse ritmo, uns ${espera} começam a rodar`) : null,
-          pedir ? `peça uns ${pedir} cadastros até ${ddmm(k.prazo)}` : `os ${aguard} aguardando já bastam`].filter(Boolean).join(" · "))),
+          pedir ? `peça ${pedir === 1 ? "1 cadastro" : `uns ${pedir} cadastros`} até ${ddmm(k.prazo)}` : `os ${aguard} aguardando já bastam`].filter(Boolean).join(" · "))),
       el("div", { class: "cd-fat" }, fatorCab("Tempo até associar"), el("b", { class: "v", text: min(assoc) }), sub(ref != null ? `média de 4 semanas ${min(ref)}${tend ? ` · ${tend}` : ""}` : "sem referência")));
   }
 

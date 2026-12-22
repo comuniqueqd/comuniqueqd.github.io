@@ -134,6 +134,8 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.1-pedir-cadastros.
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-aconteceu.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-citadas.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedicado.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1458,6 +1460,27 @@ try {
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Ver a fila')")
       && !(await m.isVisible("#inicio-hoje .hoje-equipe .hoje-sub-t:has-text('Com você')")), "009z34/0.2.0: frente Da equipe com Ver a fila e Nova tarefa, sem o Com você");
+    // 0.10.1c: uma tarefa aberta de verdade, criada por outra pessoa, para conferir o "Feita por alguém" na tela inicial
+    { const dp = new pg.Client({ connectionString: DB }); await dp.connect();
+      const TIT = "Conferir as sacolas da Padaria Lua", card = `#inicio-hoje .hoje-equipe li.hoje-eq:has-text('${TIT}')`;
+      await s.evaluate((t) => App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: t }), TIT);
+      await m.reload(); await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe", 20000);
+      ok(await esperar(m, card), "0.10.1c: a tarefa aberta aparece em Da equipe na tela inicial");
+      const n = await m.$$eval("#inicio-hoje .hoje-equipe li.hoje-eq", (l) => l.filter((x) => /Eu faço/.test(x.textContent)).map((x) => /Feita por alguém/.test(x.textContent)));
+      ok(n.length >= 1 && n.every(Boolean), "0.10.1c: cada tarefa aberta da tela inicial tem Feita por alguém ao lado do Eu faço (" + n.length + ")");
+      await m.click(card + " button:text-is('Feita por alguém')");
+      ok(await esperar(m, `dialog.janela[open]:has-text('${TIT}') select[aria-label='Quem fez']`), "0.10.1c: abre a janela com o título da tarefa e a lista de pessoas");
+      // a tela pode se atualizar sozinha com a janela aberta; mesmo assim, depois de marcar, a lista tem de mudar na hora
+      await m.evaluate(() => App.carregar());
+      await m.selectOption("dialog.janela[open] select[aria-label='Quem fez']", { label: "Suporte Um" });
+      await m.click("dialog.janela[open] button:text-is('Marcar como feita')");
+      ok(await esperar(m, "#toast:has-text('Tarefa concluída por Suporte Um')"), "0.10.1c: o aviso diz quem concluiu");
+      const a = (await dp.query("select status, concluida_por::text, concluida_por_nome nome, aceita_por::text, concluida_marcada_por::text marcou from atividades where titulo = $1", [TIT])).rows[0];
+      ok(a?.status === "concluida" && a.nome === "Suporte Um" && a.concluida_por === sup.sub && a.aceita_por === sup.sub && a.marcou === monitor.sub,
+        "0.10.1c: concluída no nome de quem fez, e não de quem clicou: " + JSON.stringify(a));
+      ok(await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.10.1c: a tarefa feita sai das abertas na hora");
+      ok(await m.waitForSelector(`#inicio-noticias .noticia:has-text('Suporte concluiu: ${TIT}')`, { timeout: 8000 }).then(() => true, () => false), "0.10.1c: a notícia diz que foi a pessoa que concluiu");
+      await dp.query("delete from atividades where titulo = $1", [TIT]); await dp.end(); }
     // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
     { await esperar(m, "#inicio-hoje .hoje-cads");
       // as cidades dele são as das pílulas (responsável ou sub-responsável)
@@ -1580,7 +1603,12 @@ try {
       await dbm.query("insert into metas_mes (mes, tempo_pct, canc_pct) values (date_trunc('month', public.hoje_brasilia())::date, 100, 0), (date_trunc('month', public.hoje_brasilia() - 30)::date, 100, 0) on conflict (mes) do update set tempo_pct = 100, canc_pct = 0");
       await dbm.query("insert into metas_cidade (mes, cidade, entregas) values (date_trunc('month', public.hoje_brasilia())::date, 'LAGARTO - SE', 900000), (date_trunc('month', public.hoje_brasilia() - 30)::date, 'LAGARTO - SE', 900000) on conflict (mes, cidade) do update set entregas = 900000");
       await dbm.end(); }
-    await s.click('nav.tabs a[href="#monitoramento/calendario"]');
+    // 0.10.1e (pedido do usuário): o Calendário é item próprio do menu, fora das abas do Monitoramento
+    ok(!(await s.$$eval("nav.tabs a", (l) => l.map((x) => x.textContent))).some((t) => /Calendário/.test(t)), "0.10.1e: o Monitoramento não tem mais a aba Calendário");
+    await s.click('nav.modulos a[data-mod="calendario"]');
+    ok(await esperar(s, "#v-mon-calendario:not([hidden])") && await s.getAttribute('nav.modulos a[data-mod="calendario"]', "aria-current") === "page"
+      && await s.getAttribute('nav.modulos a[data-mod="monitoramento"]', "aria-current") === null && !(await s.isVisible("nav.tabs")) && !(await s.isVisible("#v-mon-calendario [data-mon-enviar]")),
+      "0.10.1e: o Calendário abre pelo menu e só ele fica marcado (sem barra de abas; o suporte sem Enviar dados)");
     ok(await esperar(s, "#mk-corpo .mon-cal-grade button.mon-dia") && !(await s.isVisible("#mk-corpo .mon-dia-det")), "009z18: o Calendário abre só com o mês, sem dia aberto");
     ok(!/Tranquilo|Atenção|Crítico|Extremo/.test(await s.$$eval("#mk-corpo button.mon-dia", (l) => l.map((b) => b.textContent).join(" "))),
       "009z24: os dias não escrevem o nível (a cor já diz)");
@@ -1646,7 +1674,13 @@ try {
     const ontem = (await dc.query("select (public.hoje_brasilia() - 1)::text d")).rows[0].d;
     const rotDia = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}:`;
     const ABRIR = (cx, dia) => `#mk-corpo button.mon-dia[aria-label^="${rotDia(dia)}"]`;
+    // 0.10.1e: os links antigos continuam: o do aviso (cidade e dia, como o banco grava) e o da aba
+    await ir(m, `#monitoramento/calendario/${CAL.replace(/ /g, "%20")}/${amanha}`);
+    ok(await esperar(m, `${ABRIR("", amanha)}.on`) && await m.evaluate(() => location.hash) === "#calendario/mes" && await m.inputValue("#mk-cidade") === CAL
+      && await m.getAttribute('nav.modulos a[data-mod="calendario"]', "aria-current") === "page", "0.10.1e: o link do aviso abre o Calendário na cidade e no dia certos");
+    await ir(m, "#inicio"); await m.waitForTimeout(400);
     await ir(m, "#monitoramento/calendario");
+    ok(await esperar(m, "#v-mon-calendario:not([hidden])") && await m.evaluate(() => location.hash) === "#calendario/mes", "0.10.1e: o link antigo da aba leva ao Calendário");
     await esperar(m, "#mk-cidade");
     await m.selectOption("#mk-cidade", CAL);
     ok(await esperar(m, "#mk-corpo .mon-cal-grade button.mon-dia"), "0.5.0: o Calendário abre com a cidade de teste");
@@ -1675,6 +1709,12 @@ try {
     ok(await esperar(m, "#cd-dia .cd-grade .cd-bloco[data-quadro=ativos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=bons]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=comecaram]")
       && await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos]") && await m.isVisible("#cd-dia .cd-bloco[data-quadro=tarefas]"), "0.5.0: os cinco quadros de Para planejar o dia");
     ok(!/\bnull\b|undefined|NaN/.test(await texto(m, "#cd-dia")) && !/\bR\$ ?\d|\(?\d{2}\)? ?9\d{4}-?\d{4}/.test(await texto(m, "#cd-dia")), "0.5.0: sem null/undefined/NaN e sem telefone no detalhe");
+    { // 0.10.1d: os dois quadros de cada linha começam e terminam juntos
+      const fora = await m.evaluate(() => { const q = (n) => document.querySelector(`#cd-dia .cd-bloco[data-quadro=${n}]`).getBoundingClientRect();
+        return [["ativos", "novos"], ["bons", "comecaram"]].map(([a, b]) => [Math.abs(q(a).top - q(b).top), Math.abs(q(a).bottom - q(b).bottom)]).flat(); });
+      ok(fora.every((d) => d <= 1), "0.10.1d: os quadros de Para planejar o dia terminam alinhados: " + fora.join(", "));
+      const nAt = await m.$$eval("#cd-dia .cd-bloco[data-quadro=ativos] .cd-lista > li", (l) => l.length);
+      ok(nAt > 4, "0.10.1d: Ativos mostra mais entregadores para chegar à altura do vizinho: " + nAt); }
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
       if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
         ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
@@ -1863,6 +1903,9 @@ try {
       ok(await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa", (l) => l.length) === 4 && /previsto/.test(pxa)
         && await m.$$eval("#cd-dia [data-quadro=previsao] .cd-pxa .pill", (l) => l.length) >= 2 && !/\bnull\b|undefined|NaN/.test(pxa),
         "0.9.2: os 4 números com o previsto e o veredito, sem null: " + pxa.slice(0, 300));
+      const erradas = await m.$$eval("#cd-dia [data-quadro=previsao] tbody tr td:nth-child(3)", (l) => l.map((x) => x.textContent).filter((t) => {
+        const [, r, p] = (t.match(/(\d+) previsto (\d+)/) || []).map(Number); return /como previsto/.test(t) && Math.abs(r - p) > Math.max(0, Math.min(2, Math.floor(p * 0.1))); }));
+      ok(!erradas.length, "0.10.1d: \"como previsto\" só com até 10% de diferença: " + erradas.join(" | "));
       await m.locator("#cd-dia [data-quadro=previsao]").screenshot({ path: path.join(PRINTS, "n6-previsao-x-aconteceu.png") }); }
     await m.setViewportSize({ width: 360, height: 800 });
     ok(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "0.9.0: Como foi o planejamento sem rolagem lateral a 360 px");
@@ -1901,16 +1944,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Dedique um entregador"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Abra o Calendário direto pelo menu"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 61 && hs[0] === "Agora: Entregador dedicado" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 62 && hs[0] === "Agora: Calendário no menu" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Dedique um entregador") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Abra o Calendário direto pelo menu") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 009z18: a versão tem um passo só (o item com "Mostrar onde" aponta para o Monitoramento)
@@ -3010,6 +3053,7 @@ try {
     ok(alt <= 130, "009y1: o cabeçalho do celular é curto: " + Math.round(alt) + " px");
     await v.click("#barra-baixo [data-bb='mais']");
     ok(await esperar(v, "#bb-mais:popover-open a[href^='#parceiros']"), "009y1: Mais abre os outros destinos");
+    ok(await v.isVisible("#bb-mais a[href='#calendario']"), "0.10.1e: no celular, o Calendário fica em Mais");
     await v.click("#bb-mais a[href^='#parceiros']");
     ok(await esperar(v, "#barra-baixo [data-bb='mais'][aria-current='page']"), "009y1: Mais fica marcado quando a tela é de um destino dele");
     await v.close(); }

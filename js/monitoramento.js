@@ -698,7 +698,8 @@
 
   // 009z34: a tela inicial abre a aba Cidade já na cidade escolhida
   // 0.10.0 (spec B4): quem vem da tela inicial abre no mesmo período, no modo do mapa certo, com as horas marcadas
-  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid || ""; C.dados = null; C.cel = null;
+  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid && cid !== "*" ? cid : ""; // 0.10.1c: "Todas as cidades" abre na cidade com mais entregas (a aba Cidade é uma cidade por vez)
+    C.dados = null; C.cel = null;
     if (o.de) { C.f.de = o.de; C.f.ate = o.ate || ""; const de = $("#mc-de"), ate = $("#mc-ate"); if (de) de.value = o.de; if (ate) ate.value = o.ate || ""; }
     if (o.modo) C.modo = o.modo;
     C.horasMarca = o.horas || null;
@@ -711,7 +712,7 @@
     if (location.hash !== "#monitoramento/entregadores") location.hash = "#monitoramento/entregadores"; else recarregar(); };
   // 0.10.0 (spec B5): vindo da meta do mês, os dias que mais puxaram a meta para baixo ficam marcados
   const abrirCalendario = (cid, dia, o = {}) => { K.cidade = cid || ""; K.mes = (dia || o.mes) ? (dia || o.mes).slice(0, 8) + "01" : null; K.sel = dia || null; K.dados = null;
-    K.piores = o.piores || null; location.hash = "#monitoramento/calendario"; };
+    K.piores = o.piores || null; location.hash = "#calendario/mes"; };
   App.monitoramento = { E, carregar, render, abrirCidade, abrirCalendario, abrirEntregadores, marcasDia };
   App.modulo({
     id: "monitoramento", nome: "Monitoramento",
@@ -719,7 +720,6 @@
     abas: [{ id: "entregadores", nome: "Entregadores", secao: "v-mon-entregadores" },
            { id: "parceiros", nome: "Parceiros", secao: "v-pa-sem" },
            { id: "cidade", nome: "Cidade", secao: "v-mon-cidade" },
-           { id: "calendario", nome: "Calendário", secao: "v-mon-calendario" },
            { id: "atrasados", nome: "Pedidos atrasados", secao: "v-bq-pedidos", oculta: true, dono: "entregadores" },
            // 009z18b (pedido do usuário): "Enviar dados" é o botão do canto do título, como no desenho, e não uma aba
            { id: "enviar", nome: "Enviar dados", secao: "v-mon-enviar", pode: mod, oculta: true }],
@@ -728,7 +728,6 @@
       if (aba === "enviar") return;
       if (aba === "parceiros") return App.semChamar?.carregar();
       if (aba === "cidade") return carregarCidade();
-      if (aba === "calendario") return carregarCalendario();
       if (aba === "atrasados") {
         const B = App.bloqueios?.B;   // as cidades da janela de registrar vêm das regras das Restrições
         return Promise.all([App.pedidos.carregar(), B && !B.regras ? rpc("regras_bloqueio").then((d) => { B.regras = d; B.regrasEm = Date.now(); }) : null]);
@@ -740,9 +739,21 @@
       if (aba === "enviar") App.pedidos.renderImportar();
       else if (aba === "parceiros") App.semChamar?.render();
       else if (aba === "cidade") renderCidade();
-      else if (aba === "calendario") renderCalendario();
       else if (aba === "atrasados") App.pedidos.render();
       else render();
+    },
+  });
+  // 0.10.1e (pedido do usuário): o Calendário saiu das abas do Monitoramento para um item próprio do menu, com o mesmo
+  // acesso. O código e a seção (v-mon-calendario) continuam aqui; #monitoramento/calendario leva para cá (js/base.js).
+  App.modulo({
+    id: "calendario", nome: "Calendário",
+    acesso: () => !!papel(),
+    abas: [{ id: "mes", nome: "Calendário", secao: "v-mon-calendario" }],
+    padrao: () => "mes",
+    carregar: () => carregarCalendario(),
+    render() {
+      document.querySelectorAll("[data-mon-enviar]").forEach((b) => (b.hidden = !mod()));
+      renderCalendario();
     },
   });
 })();
