@@ -2,6 +2,10 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.10.1b (silenciosa, 22/12/2026)
+
+- Quadros da tela inicial (Meta do mês, Entregadores novos) com fundo branco e sombra leve, números em caixinhas com borda e os links alinhados ao texto.
+
 ## 0.10.1 (21/12/2026)
 
 `supabase/v0.10.1-entregador-dedicado.sql` (tabela e funções novas; pode rodar de novo). Prévias aprovadas pelo usuário em 21/12/2026.

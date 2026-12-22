@@ -2737,3 +2737,9 @@ tr.falta td { background: var(--warn-soft); }
 .wk-comb li .etq { font-size: 11px; }
 .cd-foi-h.livre { background: var(--gray-soft); border: 1px dashed var(--line-forte); }
 .cd-foi-h.cancel { outline: 2px solid var(--bad); outline-offset: -2px; }
+
+/* 0.10.2: quadros da tela inicial com fundo próprio e links alinhados ao conteúdo */
+.hq { background: var(--surface); box-shadow: 0 1px 2px var(--sombra-1); }
+.hq.foco { background: var(--warn-soft); }
+.hq-duo > span { background: var(--bg); border: 1px solid var(--line); }
+.hq .btn.link.mm-ir { padding-left: 0; padding-right: 0; }
