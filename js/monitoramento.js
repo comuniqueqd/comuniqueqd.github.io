@@ -174,25 +174,17 @@
 
   // ---------- Cidade ----------
   const C = { dados: null, f: { cidade: "", bairro: "", de: "", ate: "", comparar: "anterior", ordem: "assoc", min: 30 }, modo: "atrasos", cel: null, limB: 10 };
-  const CAUSA = { loja: "Espera na loja", entregador: "Atraso do entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
+  const CAUSA = { loja: "Espera na loja", entregador: "Entregador", aceite: "Demora no aceite", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
   const varTxt = (v) => (v == null ? "" : Math.abs(v) < 0.5 ? "igual ao anterior" : `${v > 0 ? "piorou" : "melhorou"} ${n1(Math.abs(v))} min`);
   const varCls = (v) => "mon-dif " + (v == null || Math.abs(v) < 0.5 ? "" : v > 0 ? "bad" : "ok");
   async function carregarCidade() {
     const f = C.f;
     C.dados = await rpc("monitor_cidade", { p_cidade: f.cidade || null, p_de: f.de || null, p_ate: f.ate || null, p_comparar: f.comparar, p_min: f.min });
-    // 30/11 (pedido do usuário): motivos dos atrasos e etapas dos cancelamentos (009z27); sem a migração, a tela segue sem eles
-    C.motivos = null;
+    // motivos (009z27), associar por dia e hora (0.10.0) e o mapa do mês anterior (009z32): juntos; sem um deles, a tela segue
+    C.motivos = C.assoc = C.mapaMes = null;
     if (C.dados && !C.dados.vazio) {
-      try { C.motivos = await rpc("monitor_cidade_causas", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
-      catch (e) { console.warn("Motivos da cidade:", e); }
-      // 30/11 (009z32): o mesmo mapa no mesmo período do mês anterior, para a seta de melhor/pior
-      // 0.10.0 (spec B4): o tempo até associar por dia da semana × hora, com entregadores ao mesmo tempo × quantos precisava
-      C.assoc = null;
-      try { C.assoc = await rpc("cidade_associar", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
-      catch (e) { console.warn("Associar da cidade:", e); }
-      C.mapaMes = null;
-      try { C.mapaMes = await rpc("monitor_cidade_mapa_mes", { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }); }
-      catch (e) { console.warn("Mapa do mês anterior:", e); }
+      const p = { p_cidade: C.dados.cidade, p_de: C.dados.de, p_ate: C.dados.ate }, pegar = (fn) => rpc(fn, p).catch((e) => { console.warn(fn, e); return null; });
+      [C.motivos, C.assoc, C.mapaMes] = await Promise.all([pegar("monitor_cidade_causas"), pegar("cidade_associar"), pegar("monitor_cidade_mapa_mes")]);
     }
   }
   async function recarregarCidade() { try { await carregarCidade(); } catch (e) { toast(msgErro(e)); } renderCidade(); }
@@ -210,7 +202,7 @@
       el("div", { class: "mon-det-linha" }, el("span", { text: "Entregadores ao mesmo tempo" }), el("b", { text: n1(cel.entregadores, 0) })),
       cel.precisa != null ? el("div", { class: "mon-det-linha" }, el("span", { text: "Precisava de" }), el("b", { class: Number(cel.precisa) > Number(cel.entregadores) ? "mon-cor-bad" : "", text: n1(cel.precisa, 0) })) : null,
       el("div", { class: "mon-det-linha" }, el("span", { text: "Pedidos no período" }), el("b", { text: cel.pedidos })),
-      el("button", { class: "btn small", type: "button", onclick: () => abrirCalendario(d.cidade) }, "Marcar atenção no Calendário")].filter(Boolean)
+      d.cidade === "*" ? null : el("button", { class: "btn small", type: "button", onclick: () => abrirCalendario(d.cidade) }, "Marcar atenção no Calendário")].filter(Boolean)
       : [el("p", { class: "meta", text: "Escolha um horário no mapa para ver os números." })];
     return el("div", { class: "mon-mapa-corpo" },
       el("div", { class: "mon-mapa-grade", role: "grid", "aria-label": "Tempo até associar por dia e hora" },
@@ -269,7 +261,7 @@
           at ? mesCelula(cel, at, tendencia) : null,
           at ? null
              : el("div", { class: "mon-det-linha" }, el("span", { text: "Cancelados" }), el("b", { text: `${cel.cancelados} (${n1(val(cel) ?? 0)}%)` })),
-          at ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
+          at && !ehTodas(d) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA da cidade" }), el("b", { text: `−${n1((cel.atraso * 100) / (d.pedidos || 1), 2)} ponto` }))
              : null,
           // 30/11 (pedido do usuário): também o impacto no SLA geral (todas as cidades da Regras de equipe)
           at && C.motivos && Number(C.motivos.pedidos_geral) ? el("div", { class: "mon-det-linha" }, el("span", { text: "Impacto no SLA geral" }),
@@ -280,7 +272,6 @@
       // 30/11 (pedido do usuário): a legenda das cores e das setas fica abaixo do mapa, para o painel do lado não crescer
       // 01/12 (pedido do usuário): abaixo do mapa, os dias do horário escolhido, centralizados; a legenda das cores e das setas no fim do quadro, à esquerda
       cel ? el("div", { class: "mon-faixa" }, diasCelula(cel, at)) : null,
-      rankingMotivos(at),
       el("div", { class: "mon-legendas", "aria-hidden": "true" },
         el("div", { class: "mon-legenda" }, el("span", { text: "menos" }), [0, 1, 2, 3, 4].map((i) => el("span", { class: "mon-cel n" + i })), el("span", { text: "mais" })),
         C.mapaMes ? el("div", { class: "mon-legenda mon-legenda-tend" },
@@ -325,7 +316,7 @@
           `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}`); })));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
-  const ETAPA = { sem_entregador: "Ninguém aceitou (demora para associar)", indo_para_loja: "Com o entregador a caminho da loja",
+  const ETAPA = { sem_entregador: "Ninguém aceitou", indo_para_loja: "Com o entregador a caminho da loja",
     na_loja: "Com o entregador na loja", saiu_da_loja: "Depois de sair da loja", depois_de_entregar: "Depois de entregar" };
   function motivoCelula(cel, at) {
     const m = C.motivos && (C.motivos.celulas || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
@@ -333,41 +324,41 @@
     const txt = at ? (m.causa ? `${CAUSA[m.causa] || m.causa} (${m.n_causa})` : null) : (m.etapa ? `${ETAPA[m.etapa] || m.etapa} (${m.n_etapa})` : null);
     return txt ? el("div", { class: "mon-det-linha" }, el("span", { text: at ? "Motivo mais comum" : "Cancelados mais vezes" }), el("b", { text: txt })) : null;
   }
-  // 30/11 (pedido do usuário): os 3 maiores motivos, abaixo do mapa; acompanha o modo (atrasos ou cancelamentos)
-  function rankingMotivos(at) {
-    const m = C.motivos;
-    if (!m) return null;
-    if (C.modo === "associar") return null;
-    const lista = (at ? m.causas : m.etapas) || [];
-    if (!lista.length) return el("p", { class: "meta mon-motivos", text: at ? "Nenhum atraso no período." : "Nenhum cancelamento no período." });
-    return el("div", { class: "mon-motivos" },
-      el("h4", { text: at ? "Maiores motivos dos atrasos" : "Em que etapa os pedidos foram cancelados" }),
-      el("ol", {}, lista.slice(0, 3).map((x) => el("li", { class: C.destaque && C.destaque === (at ? x.causa : x.etapa) ? "destaque" : "" },
-        el("b", { text: at ? CAUSA[x.causa] || x.causa : ETAPA[x.etapa] || x.etapa }),
-        el("span", { class: "meta", text: at ? `${plural(x.n, "atraso", "atrasos")} · ${n1(x.pct)}% dos atrasos` : `${plural(x.n, "pedido", "pedidos")} · ${n1(x.pct)}% dos cancelados` }),
-        at ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto, 2)} ${Number(x.impacto) === 1 ? "ponto" : "pontos"} no SLA da cidade` }) : null,
-        at && x.impacto_geral != null ? el("span", { class: "mon-cor-bad mon-motivo-imp", text: `−${n1(x.impacto_geral, 2)} ${Number(x.impacto_geral) === 1 ? "ponto" : "pontos"} no SLA geral` }) : null))));
+  // 0.11.4: "Todas as cidades" ("*") soma as cidades da Regras de equipe; os maiores motivos passaram para "De onde vem" (js/origem.js)
+  const ehTodas = (d) => d.cidade === "*";
+  const irPara = (sel) => { const alvo = $(sel); if (alvo) App.u.rolar(alvo); };
+  // cada origem leva à tela em que se resolve, na mesma cidade e no mesmo período
+  async function mudarCidade(cid, { modo, loja, alvo }) {
+    const d = C.dados, outra = d.cidade !== cid;
+    if (modo) C.modo = modo;
+    C.cel = null; C.horasMarca = null; C.destaque = null; C.buscaLoja = loja || ""; C.porEspera = alvo === "#mc-lojas" && !loja;
+    if (outra) { Object.assign(C.f, { cidade: cid, de: d.de, ate: d.ate, bairro: "" }); $("#mc-de").value = d.de; $("#mc-ate").value = d.ate; $("#mc-bairro").value = ""; C.limB = 10; App.origem.limpar(); await recarregarCidade(); }
+    else renderCidade();
+    irPara(alvo || "#mc-corpo .mon-mapa");
   }
+  const ACOES = { entregadores: (c) => abrirEntregadores(c, "pesa"), parceiros: (c, loja) => mudarCidade(c, { loja, alvo: "#mc-lojas" }),
+    associar: (c) => mudarCidade(c, { modo: "associar" }), mapa: (c, modo) => mudarCidade(c, { modo }) };
   function renderCidade() {
     const d = C.dados, box = $("#mc-corpo");
     if (!d) return box.replaceChildren(carregandoEl());
     if (d.vazio) return box.replaceChildren(vazio("Ainda não há pedidos do Tableau", mod() ? "Envie os arquivos na aba Enviar dados." : "Quando um moderador enviar os dados do Tableau, a cidade aparece aqui."));
     const sel = $("#mc-cidade");
-    sel.replaceChildren(...d.cidades.map((c) => el("option", { value: c, text: c }))); sel.value = d.cidade;
+    sel.replaceChildren(el("option", { value: "*", text: "Todas as cidades" }), ...d.cidades.map((c) => el("option", { value: c, text: c }))); sel.value = d.cidade;
     if (!C.f.de) $("#mc-de").value = d.de; if (!C.f.ate) $("#mc-ate").value = d.ate;
     $("#mc-dados").textContent = `Dados do Tableau de ${App.u.dia(d.de)} a ${App.u.dia(d.ate)} · comparado com ${App.u.dia(d.comp_de)} a ${App.u.dia(d.comp_ate)}`;
     const busca = App.u.norm(C.f.bairro || "").toLowerCase();
     const ord = C.f.ordem;
     const bairros = d.bairros.filter((b) => !busca || App.u.norm(b.bairro).toLowerCase().includes(busca))
       .sort((a, b) => Number(b[ord] ?? -1) - Number(a[ord] ?? -1));
+    const todas = ehTodas(d), slaDe = todas ? "SLA geral" : "SLA da cidade", cidDe = (x) => (todas ? el("span", { class: "meta mon-sub", text: App.origem.curta(x.cidade) }) : null);
     const cidNome = d.cidade.replace(/ - [A-Z]{2}$/, "");
     const tabB = el("section", { class: "panel mon-sec" },
       el("div", { class: "mon-lista-cab" }, el("h3", { text: ord === "assoc" ? "Bairros com mais dificuldade para associar" : "Bairros" }),
-        el("span", { class: "meta", text: `${plural(d.bairros.length, "bairro", "bairros")} · ${Number(d.pedidos || 0).toLocaleString("pt-BR")} entregas · SLA da cidade ${n1(d.sla)}%` })),
+        el("span", { class: "meta", text: `${plural(d.bairros.length, "bairro", "bairros")} · ${Number(d.pedidos || 0).toLocaleString("pt-BR")} entregas · ${slaDe} ${n1(d.sla)}%` })),
       bairros.length ? el("div", { class: "tablewrap mon-tabela" }, el("table", {},
-        el("thead", {}, el("tr", {}, ["Bairro", "Entregas", "Atrasadas", "Impacto no SLA da cidade", "Tempo até associar", "Tempo de entrega", "Cancelados", "Lojas mais pedidas", ""].map((h) => el("th", { scope: "col", text: h })))),
+        el("thead", {}, el("tr", {}, ["Bairro", "Entregas", "Atrasadas", "Impacto no " + slaDe, "Tempo até associar", "Tempo de entrega", "Cancelados", "Lojas mais pedidas", ""].map((h) => el("th", { scope: "col", text: h })))),
         el("tbody", {}, bairros.slice(0, C.limB).map((b) => el("tr", {},
-          el("td", {}, el("b", { text: b.bairro })),
+          el("td", {}, el("b", { text: b.bairro }), cidDe(b)),
           el("td", { text: Number(b.pedidos).toLocaleString("pt-BR") }),
           el("td", {}, el("b", { class: b.pct >= 15 ? "mon-cor-bad" : "", text: b.atraso }), " ", el("span", { class: "meta", text: `(${n1(b.pct)}%)` })),
           el("td", {}, el("b", { class: "mon-cor-bad", text: `−${n1(b.impacto, 2)}` }), " ", el("span", { class: "meta", text: "pontos" })),
@@ -375,9 +366,9 @@
           el("td", {}, el("b", { text: b.total == null ? "—" : `${Math.round(b.total)} min` }), el("span", { class: varCls(b.total_var) + " mon-sub", text: varTxt(b.total_var) })),
           el("td", {}, el("span", { text: b.cancelados }), b.sem_entregador ? el("span", { class: "meta mon-sub", text: `${b.sem_entregador} sem entregador` }) : null),
           el("td", { class: "meta", text: (b.lojas || []).join(", ") }),
-          el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => tarefaProcurar(d.cidade, b) }, "Procurar entregador"))))))) : el("p", { class: "meta", style: "padding:0 var(--s5)", text: "Nenhum bairro com esses filtros." }),
+          el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => tarefaProcurar(todas ? b.cidade : d.cidade, b) }, "Procurar entregador"))))))) : el("p", { class: "meta", style: "padding:0 var(--s5)", text: "Nenhum bairro com esses filtros." }),
       bairros.length > C.limB ? el("div", { class: "actions mon-mais" }, el("button", { class: "btn", type: "button", onclick: () => { C.limB += 10; renderCidade(); } }, `Mostrar mais 10 (${bairros.length - C.limB} restantes)`)) : null,
-      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA de ${cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até um entregador aceitar.` }));
+      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA ${todas ? "geral" : "de " + cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até um entregador aceitar.` }));
     // 30/11 (pedido do usuário): posição de cada parceiro no ranking (pelos atrasos) e busca que mostra a posição
     // do parceiro procurado, mesmo fora dos 10 primeiros; a busca redesenha só as linhas (o campo não perde o foco)
     const ranking = d.lojas.map((l, i) => ({ l, pos: i + 1 }));
@@ -385,20 +376,20 @@
       const dif = l.pct_antes == null ? null : l.pct - l.pct_antes;
       const tend = dif == null ? "sem comparação" : Math.abs(dif) < 1 ? "igual" : dif > 0 ? "piorou" : "melhorou";
       return el("tr", {},
-        el("td", {}, el("span", { class: "mon-pos", title: `${pos}º de ${ranking.length} parceiros`, text: pos }), el("b", { text: l.loja })),
+        el("td", {}, el("span", { class: "mon-pos", title: `${pos}º de ${ranking.length} parceiros`, text: pos }), el("b", { text: l.loja }), cidDe(l)),
         el("td", { text: l.pedidos }),
         el("td", {}, el("b", { text: l.atraso }), " ", el("span", { class: "meta", text: `(${n1(l.pct)}%)` })),
         el("td", {}, el("b", { class: "mon-cor-bad", text: `−${n1(l.impacto, 2)}` }), " ", el("span", { class: "meta", text: "pontos" })),
         el("td", { text: l.espera == null ? "—" : `${Math.round(l.espera)} min` }),
         el("td", { text: CAUSA[l.causa] || "—" }),
         el("td", {}, el("span", { class: "mon-dif " + (tend === "piorou" ? "bad" : tend === "melhorou" ? "ok" : ""), text: tend })),
-        el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, d.cidade) }, "Registrar acordo")));
+        el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => App.registrarAcordo?.(l.loja, todas ? l.cidade : d.cidade) }, "Registrar acordo")));
     };
     const corpoL = el("tbody");
     const avisoL = el("p", { class: "meta mon-busca-aviso", hidden: true });
     const desenharLojas = () => {
       const q = App.u.norm((C.buscaLoja || "").trim());
-      const lista = q ? ranking.filter((x) => App.u.norm(x.l.loja).includes(q)) : ranking.slice(0, 10);
+      const lista = q ? ranking.filter((x) => App.u.norm(x.l.loja).includes(q)) : (C.porEspera ? [...ranking].sort((a, b) => Number(b.l.espera || 0) - Number(a.l.espera || 0)) : ranking).slice(0, 10);
       corpoL.replaceChildren(...lista.map(linhaLoja));
       avisoL.hidden = !q;
       avisoL.textContent = !q ? "" : lista.length
@@ -407,16 +398,19 @@
     };
     const buscaL = el("input", { type: "search", class: "mon-busca-loja", placeholder: "Buscar parceiro", "aria-label": "Buscar parceiro", value: C.buscaLoja || "",
       oninput: (e) => { C.buscaLoja = e.target.value; desenharLojas(); } });
-    const tabL = el("section", { class: "panel mon-sec protege-foco" },
-      el("div", { class: "mon-lista-cab" }, el("h3", { text: "Parceiros com mais pedidos atrasados" }),
-        el("div", { class: "mon-cab-dir" }, el("span", { class: "meta", text: "lojas com 30 pedidos ou mais no período" }), d.lojas.length ? buscaL : null)),
+    const tabL = el("section", { class: "panel mon-sec protege-foco", id: "mc-lojas" },
+      el("div", { class: "mon-lista-cab" }, el("h3", { text: C.porEspera ? "Parceiros com mais espera na loja" : "Parceiros com mais pedidos atrasados" }),
+        el("div", { class: "mon-cab-dir" }, C.porEspera ? el("button", { class: "btn small", type: "button", onclick: () => { C.porEspera = false; renderCidade(); irPara("#mc-lojas"); } }, "Ordenar por atrasos") : null, el("span", { class: "meta", text: "lojas com 30 pedidos ou mais no período" }), d.lojas.length ? buscaL : null)),
       d.lojas.length ? avisoL : null,
       d.lojas.length ? el("div", { class: "tablewrap mon-tabela" }, el("table", {},
-        el("thead", {}, el("tr", {}, ["Parceiro", "Pedidos", "Atrasados", "Impacto no SLA da cidade", "Espera na loja", "Causa mais comum", "Tendência", ""].map((h) => el("th", { scope: "col", text: h })))),
+        el("thead", {}, el("tr", {}, ["Parceiro", "Pedidos", "Atrasados", "Impacto no " + slaDe, "Espera na loja", "Causa mais comum", "Tendência", ""].map((h) => el("th", { scope: "col", text: h })))),
         corpoL)) : el("p", { class: "meta", style: "padding:0 var(--s5) var(--s4)", text: "Nenhuma loja com 30 pedidos ou mais e atrasos no período." }));
     desenharLojas();
     // 29/11 (pedido do usuário): "Quando acontece" em destaque, no início da página
-    box.replaceChildren(mapaCidade(d), tabB, tabL);
+    const origem = App.origem.quadro(d, { cel: C.cel, comparar: C.f.comparar, destaque: C.destaque, redesenhar: renderCidade, largura: box.clientWidth - 48, acoes: ACOES,
+      limparHora: () => { C.cel = null; renderCidade(); } });
+    const cidades = todas ? App.origem.porCidade(d, { abrir: (c) => mudarCidade(c, {}), varTxt, varCls }) : null;
+    box.replaceChildren(...[mapaCidade(d), origem, cidades, tabB, tabL].filter(Boolean));
   }
   function tarefaProcurar(cidade, b) {
     App.u.janela("Criar tarefa: Procurar entregador",
@@ -433,7 +427,7 @@
         el("button", { class: "btn link", type: "button", onclick: (e) => e.currentTarget.closest("dialog").close() }, "Cancelar")));
   }
   const mudouC = (k, v, ja) => { C.f[k] = v; C.limB = 10; clearTimeout(espera); espera = setTimeout(recarregarCidade, ja ? 0 : 400); };
-  $("#mc-cidade").addEventListener("change", (e) => { C.f.de = ""; C.f.ate = ""; $("#mc-de").value = ""; $("#mc-ate").value = ""; C.cel = null; mudouC("cidade", e.target.value, true); });
+  $("#mc-cidade").addEventListener("change", (e) => { C.f.de = ""; C.f.ate = ""; $("#mc-de").value = ""; $("#mc-ate").value = ""; C.cel = null; C.destaque = null; C.porEspera = false; C.buscaLoja = ""; App.origem.limpar(); mudouC("cidade", e.target.value, true); });
   $("#mc-de").addEventListener("change", (e) => mudouC("de", e.target.value, true));
   $("#mc-ate").addEventListener("change", (e) => mudouC("ate", e.target.value, true));
   $("#mc-comparar").addEventListener("change", (e) => mudouC("comparar", e.target.value, true));
@@ -698,16 +692,16 @@
 
   // 009z34: a tela inicial abre a aba Cidade já na cidade escolhida
   // 0.10.0 (spec B4): quem vem da tela inicial abre no mesmo período, no modo do mapa certo, com as horas marcadas
-  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid && cid !== "*" ? cid : ""; // 0.10.1c: "Todas as cidades" abre na cidade com mais entregas (a aba Cidade é uma cidade por vez)
+  const abrirCidade = (cid, o = {}) => { C.f.cidade = cid || ""; C.porEspera = false; C.buscaLoja = ""; App.origem.limpar();
     C.dados = null; C.cel = null;
     if (o.de) { C.f.de = o.de; C.f.ate = o.ate || ""; const de = $("#mc-de"), ate = $("#mc-ate"); if (de) de.value = o.de; if (ate) ate.value = o.ate || ""; }
     if (o.modo) C.modo = o.modo;
     C.horasMarca = o.horas || null;
-    C.destaque = o.motivo || (o.modo === "cancelamentos" ? "sem_entregador" : null);
+    C.destaque = o.motivo || null;
     if (location.hash !== "#monitoramento/cidade") location.hash = "#monitoramento/cidade"; };
   // 009z39: a tela inicial abre o Calendário da cidade, já no dia clicado
   // 0.10.0: quem vem da tela inicial abre na cidade, nos últimos 7 dias e no filtro certo
-  const abrirEntregadores = (cid, modo) => { Object.assign(E.filtros, { cidade: cid || "", dias: 7, modo: modo || "pesa", busca: "" }); E.limite = 10; E.aberto = null; E.detalhe = {}; E.dados = null;
+  const abrirEntregadores = (cid, modo) => { Object.assign(E.filtros, { cidade: cid && cid !== "*" ? cid : "", dias: 7, modo: modo || "pesa", busca: "" }); E.limite = 10; E.aberto = null; E.detalhe = {}; E.dados = null;
     const dsel = $("#me-dias"); if (dsel) dsel.value = "7";
     if (location.hash !== "#monitoramento/entregadores") location.hash = "#monitoramento/entregadores"; else recarregar(); };
   // 0.10.0 (spec B5): vindo da meta do mês, os dias que mais puxaram a meta para baixo ficam marcados
