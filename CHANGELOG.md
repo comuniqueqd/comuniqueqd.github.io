@@ -2,6 +2,18 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.12.0 (22/12/2026)
+
+`supabase/v0.12.0-calendario-mais-util.sql` (funções novas, uma coluna em `clima_dia` e dois modelos de mensagem; pode rodar de novo; rodar antes de publicar). Spec `docs/specs/inicio-ficha-calendario.md` (parte F, itens 1, 2, 3, 5 e 9).
+
+- **Voltam de restrição**: o dia do mês ganha a etiqueta "2 voltam"; no detalhe, quem volta, a que horas, com Combinar e Gerar mensagem (quem "ainda não sabe" continua travado).
+- **Convocação pronta** (monitorador e moderador): as horas do dia sem gente, quantos faltam (a mesma conta da Previsão para o dia) e quem costuma rodar nelas; Convocar abre a mensagem para copiar e Combinar os marcados grava todos de uma vez. O app não envia nada.
+- **Dia parecido**: o dia passado mais parecido (mesmo dia da semana, movimento, chuva e feriado), o resultado dele e "Ver DD/MM".
+- **Chuva por hora**: faixas de 3 em 3 horas no Clima, etiqueta "chuva 18h–21h" no mês e Marcar atenção nessas horas.
+- **Resumo da semana** (`#calendario/resumo`, para imprimir ou copiar): números contra a semana anterior e a meta, dias de risco, o que foi planejado e como foi, motivos dos atrasos e a semana seguinte.
+- A cor e os pontos do dia não mudaram. Também: "nos últimos 4 domingos" (era "nas últimas"), "Dezembro de 2026" e os números do mapa de calor com mais contraste.
+- Teste: `npm run test:calendario012` e o bloco 0.12.0 do e2e (prints `r1` e `r2`).
+
 ## 0.11.5 (22/12/2026)
 
 `supabase/v0.11.5-horarios-sem-gente.sql` (refaz `inicio_entregadores` com um campo a mais; pode rodar de novo). Sai com o aviso de versão nova, porque a 0.11.4 saiu no mesmo dia.

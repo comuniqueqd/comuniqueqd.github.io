@@ -100,6 +100,17 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | **O entregador ainda não sabe** | A marca que segura as mensagens até o responsável confirmar. |
 | **Pendência** | O aviso rápido de prestação de contas (retenção de valores). |
 
+## Calendário
+
+| Termo | O que é |
+|---|---|
+| **Volta de restrição** | O dia e a hora em que o prazo da restrição termina. A preventiva não conta: ela não tem prazo. |
+| **Horas sem gente** | No Calendário, as horas em que o tempo até associar ou o tamanho das rotas passou do alvo no mesmo dia das últimas 4 semanas. **Faltam N** = os que precisam rodar ao mesmo tempo menos os que costumam. |
+| **Convocar** | Copiar a mensagem para chamar entregadores. O app não envia nada. |
+| **Dia parecido** | O dia passado mais parecido com um dia que vem: mesmo dia da semana, movimento, chuva e feriado. |
+| **Chuva por hora** | A previsão em blocos de 3 horas. A etiqueta aparece com 40% de chance ou 1 mm ou mais. |
+| **Resumo da semana** | A página para imprimir ou copiar, de segunda a domingo, contra a semana anterior nos mesmos dias. |
+
 ## Cadastro e equipe
 
 | Termo | O que é |
