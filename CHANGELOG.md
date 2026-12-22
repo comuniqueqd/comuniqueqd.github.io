@@ -4,12 +4,12 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 
 ## 0.10.1c (silenciosa, 22/12/2026)
 
-`supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro; pode rodar de novo).
+`supabase/v0.10.1c-noticias-com-aprovados.sql` (só `noticias_rapidas`, corpo inteiro) e `supabase/v0.10.1c2-feita-por-alguem.sql` (uma coluna e uma função novas). Os dois podem rodar de novo.
 
 - Notícias rápidas: a missão de aprovar entregadores/parceiros diz quantos foram aprovados ("A equipe bateu a meta: 36 entregadores aprovados em CARPINA - PE (a meta era 34).") e, quando foi encerrada antes, "Missão encerrada antes da meta: 28 de 34 entregadores aprovados em …".
 - Com "Todas as cidades", os botões da Meta do mês que abrem a aba Cidade (cancelamentos, o que mais atrasa) abrem na cidade com mais entregas; antes a tela ficava vazia.
 - Meta do mês: os Detalhes ficam num quadro branco, com uma linha entre os passos.
-- Tela inicial, Da equipe: as tarefas abertas para a equipe ganharam "Pedir para alguém" ao lado do "Eu faço".
+- Tela inicial, Da equipe: as tarefas abertas para a equipe ganharam "Feita por alguém" ao lado do "Eu faço": escolhe a pessoa e a tarefa fica concluída no nome dela, não de quem clicou. A pessoa e quem criou a tarefa recebem um aviso.
 
 ## 0.10.1b (silenciosa, 22/12/2026)
 

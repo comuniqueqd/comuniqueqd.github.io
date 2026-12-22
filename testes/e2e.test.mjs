@@ -135,6 +135,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.9.2-previsao-x-acont
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.0-inicio-telas-citadas.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1-entregador-dedicado.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c-noticias-com-aprovados.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.10.1c2-feita-por-alguem.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1459,8 +1460,27 @@ try {
       await m.click("#inicio-hoje .hoje-pil:has-text('Lagarto')"); await esperar(m, "#inicio-hoje .hoje-bloco h4:text-is('Como Lagarto está')"); }
     ok(await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Nova tarefa')") && await m.isVisible("#inicio-hoje .hoje-equipe .hoje-cab a:has-text('Ver a fila')")
       && !(await m.isVisible("#inicio-hoje .hoje-equipe .hoje-sub-t:has-text('Com você')")), "009z34/0.2.0: frente Da equipe com Ver a fila e Nova tarefa, sem o Com você");
-    { const n = await m.$$eval("#inicio-hoje .hoje-equipe li.hoje-eq", (l) => l.filter((x) => /Eu faço/.test(x.textContent) && !/Aceitar/.test(x.textContent)).map((x) => /Pedir para alguém/.test(x.textContent)));
-      ok(n.every(Boolean), "0.10.1c: cada tarefa aberta da tela inicial tem Pedir para alguém (" + n.length + ")"); }
+    // 0.10.1c: uma tarefa aberta de verdade, criada por outra pessoa, para conferir o "Feita por alguém" na tela inicial
+    { const dp = new pg.Client({ connectionString: DB }); await dp.connect();
+      const TIT = "Conferir as sacolas da Padaria Lua", card = `#inicio-hoje .hoje-equipe li.hoje-eq:has-text('${TIT}')`;
+      await s.evaluate((t) => App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: t }), TIT);
+      await m.reload(); await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe", 20000);
+      ok(await esperar(m, card), "0.10.1c: a tarefa aberta aparece em Da equipe na tela inicial");
+      const n = await m.$$eval("#inicio-hoje .hoje-equipe li.hoje-eq", (l) => l.filter((x) => /Eu faço/.test(x.textContent)).map((x) => /Feita por alguém/.test(x.textContent)));
+      ok(n.length >= 1 && n.every(Boolean), "0.10.1c: cada tarefa aberta da tela inicial tem Feita por alguém ao lado do Eu faço (" + n.length + ")");
+      await m.click(card + " button:text-is('Feita por alguém')");
+      ok(await esperar(m, `dialog.janela[open]:has-text('${TIT}') select[aria-label='Quem fez']`), "0.10.1c: abre a janela com o título da tarefa e a lista de pessoas");
+      // a tela pode se atualizar sozinha com a janela aberta; mesmo assim, depois de marcar, a lista tem de mudar na hora
+      await m.evaluate(() => App.carregar());
+      await m.selectOption("dialog.janela[open] select[aria-label='Quem fez']", { label: "Suporte Um" });
+      await m.click("dialog.janela[open] button:text-is('Marcar como feita')");
+      ok(await esperar(m, "#toast:has-text('Tarefa concluída por Suporte Um')"), "0.10.1c: o aviso diz quem concluiu");
+      const a = (await dp.query("select status, concluida_por::text, concluida_por_nome nome, aceita_por::text, concluida_marcada_por::text marcou from atividades where titulo = $1", [TIT])).rows[0];
+      ok(a?.status === "concluida" && a.nome === "Suporte Um" && a.concluida_por === sup.sub && a.aceita_por === sup.sub && a.marcou === monitor.sub,
+        "0.10.1c: concluída no nome de quem fez, e não de quem clicou: " + JSON.stringify(a));
+      ok(await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.10.1c: a tarefa feita sai das abertas na hora");
+      ok(await m.waitForSelector(`#inicio-noticias .noticia:has-text('Suporte concluiu: ${TIT}')`, { timeout: 8000 }).then(() => true, () => false), "0.10.1c: a notícia diz que foi a pessoa que concluiu");
+      await dp.query("delete from atividades where titulo = $1", [TIT]); await dp.end(); }
     // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
     { await esperar(m, "#inicio-hoje .hoje-cads");
       // as cidades dele são as das pílulas (responsável ou sub-responsável)
