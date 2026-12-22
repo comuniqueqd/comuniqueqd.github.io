@@ -10,7 +10,7 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 ## 0.10.1d (silenciosa, 22/12/2026)
 
 - Calendário, Para planejar o dia/a semana: os quadros da mesma linha terminam juntos. O mais baixo mostra mais entregadores até a altura do vizinho, sem espaço em branco; "Ver todos" continua para o resto.
-- Previsão × o que aconteceu: "como previsto" para entregadores só até 10% de diferença (no máximo 2). Antes aceitava sempre até 2, e 2 de 4 previstos saía como "como previsto"; agora diz "faltaram 2".
+- Previsão × o que aconteceu: "como previsto" para entregadores só até 10% de diferença (no máximo 2; com menos de 10 previstos, só o número igual). Antes aceitava sempre até 2, e 2 de 4 previstos saía como "como previsto"; agora diz "faltaram 2".
 
 ## 0.10.1c (silenciosa, 22/12/2026)
 
