@@ -1598,7 +1598,8 @@ try {
     ok(/^De onde vem: (domingo|segunda|terça|quarta|quinta|sexta|sábado) \d+h$/.test(await texto(s, "#de-onde-vem h3")), "0.11.4: com um horário escolhido no mapa, De onde vem mostra só ele: " + await texto(s, "#de-onde-vem h3"));
     await s.click("#de-onde-vem >> text=Ver todos os horários");
     ok(await esperar(s, "#de-onde-vem h3:text-is('De onde vem')") && !(await s.$("#mc-corpo .mon-cel.on")), "0.11.4: Ver todos os horários volta ao período inteiro");
-    await s.selectOption("#mc-cidade", "*");
+    // com uma cidade só (Lagarto, neste banco) o seletor fica escondido, desde a 0.11.3: a escolha vai pelo próprio campo
+    await s.selectOption("#mc-cidade", "*", { force: true });
     ok(await esperar(s, "#por-cidade tbody tr") && (await s.$eval("#mc-cidade", (x) => x.value)) === "*", "0.11.4: Todas as cidades abre com a tabela Por cidade");
     { const [de, ate] = await s.$$eval("#mc-de, #mc-ate", (l) => l.map((x) => x.value));
       ok((new Date(ate) - new Date(de)) / 864e5 === 6, `0.11.4: Todas as cidades abre nos últimos 7 dias: ${de} a ${ate}`); }
@@ -1973,9 +1974,8 @@ try {
   ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja todas as cidades juntas") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
-  // 0.11.3: dois passos (os itens com "Mostrar onde": Monitoramento e Parceiros)
-  await n7.click("#tour-passo >> text=Próximo", { timeout: 5000 }).catch(() => {});
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Encontre os Acordos em Parceiros") && !(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): dois");
+  // 0.11.4: um passo só (o item com "Mostrar onde" é o Monitoramento)
+  ok(!(await n7.isVisible("#tour-passo >> text=Próximo")), "009n: o tour tem os passos da versão nova (009y1: saem dos itens da versão): um");
   await n7.click("#tour-passo >> text=Entendi");
   ok(!(await n7.$("#tour-passo")) && await n7.evaluate((v) => localStorage.getItem("comunique-tour") === v, VERSAO_NOV), "009n: “Entendi” fecha o tour e ele não volta");
   await n7.reload(); await esperar(n7, "#v-inicio:not([hidden])"); await n7.waitForTimeout(800);
