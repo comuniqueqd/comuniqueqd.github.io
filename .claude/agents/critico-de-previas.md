@@ -25,7 +25,12 @@ O `CLAUDE.md` tem a história das decisões e é enorme: procure nele o nome da 
 Se estiverem na sua lista de skills, carregue as que servem para a prévia, sempre depois de ler as regras do projeto:
 - `ux-heuristics`: usabilidade, para qualquer tela;
 - `refactoring-ui`: hierarquia, espaço e contraste, para tela nova ou refeita;
-- `microinteractions`: botões, avisos e retorno de uma ação, só quando a prévia muda isso.
+- `microinteractions`: botões, avisos e retorno de uma ação, só quando a prévia muda isso;
+- `web-design-guidelines`: só quando a prévia é HTML ou já há código da tela;
+- `tufte`: só quando há gráfico, mapa de calor ou tabela de números;
+- `a11y-audit`: contraste, foco e toque, só quando há HTML ou código para conferir.
+
+Use no máximo três por prévia, as que mais servem ao caso.
 
 Elas ajudam a enxergar; as regras do Comunique valem mais quando as duas discordam. Se não estiverem na lista, siga sem elas e não comente a falta. A resposta continua na forma e no tamanho do fim deste arquivo.
 
