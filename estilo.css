@@ -3078,13 +3078,13 @@ button.busca-nome:hover { text-decoration: underline; text-underline-offset: 3px
 @media (max-width: 760px) {
   .hoje-titulo { margin-bottom: 0; }
   .hoje-cidades { margin-bottom: var(--s3); }
-  .hoje-cidades > .meta { flex: 1 1 0; white-space: nowrap; }
+  .hoje-cidades > .meta { flex: 1 1 calc(100% - 170px); min-width: 0; }
   .hoje-cidades > .hoje-pedir { order: 0; margin-left: 0; padding-inline: 0; }
   /* com cidades próprias: rótulo e link numa linha, as cidades na outra, o seletor e o atendimento na última */
   .hoje-cidades:has(> .hoje-pil)::before, .hoje-cidades:has(> .hoje-pil)::after { content: ""; order: 1; flex: 1 1 100%; margin-top: calc(-1 * var(--s2)); }
   .hoje-cidades > .hoje-pil { order: 2; min-height: 38px; }
   .hoje-cidades:has(> .hoje-pil)::after { order: 3; }
-  .hoje-cidades > .hoje-outra { order: 4; flex: 20 1 150px; min-width: 0; height: 44px; }
+  .hoje-cidades > .hoje-outra { order: 4; flex: 20 1 120px; min-width: 0; height: 44px; }
   .hoje-cidades > .hoje-atd { order: 5; flex: 1 0 auto; margin-left: 0; height: 44px; }
   .hoje-cab-l .mm-tit { flex: 1 1 100%; justify-content: space-between; flex-wrap: nowrap; }
   .mm-tit h4 { min-width: 0; }
