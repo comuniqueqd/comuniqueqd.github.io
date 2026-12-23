@@ -1284,6 +1284,7 @@
     // o que está com a pessoa fica na Minha fila ("Ver a fila")
     const aceitar = (a) => btnH("Aceitar", async (e) => { const b = e.currentTarget; b.disabled = true;
       try { await App.u.rpc("aceitar_atividade", { p_id: a.id }); App.u.toast("Tarefa aceita. Ela está com você."); H.em = 0; App.carregar(); } catch (err) { b.disabled = false; App.u.toast(App.u.msgErro(err)); } }, true);
+    const feitaPor = (a) => btnH("Feita por alguém", () => App.tarefaFeitaPor(a, () => { H.em = 0; }));
     const pedidas = at.filter((a) => a.status === "aberta" && a.esperando_aceite && a.para_mim && a.pode_aceitar && a.criada_por !== S.me.id);
     const abertasT = at.filter((a) => a.status === "aberta" && !a.automatica && !a.esperando_aceite && a.pode_aceitar && !a.opcional_para_mim)
       .sort((x, y) => String(x.criada_em).localeCompare(String(y.criada_em)));
@@ -1292,13 +1293,14 @@
     void tr; void prazo;
     const grupos = [
       ["Esperando seu aceite", pedidas.map((a) => cartao(a.titulo, a.criada_por_nome ? `Pedida por ${a.criada_por_nome}` : null, App.u.aceite(a.pessoal_ate),
-        [App.devolverTarefa ? btnH("Devolver", () => App.devolverTarefa(a)) : null, aceitar(a)]))],
+        // 0.12.6 (pedido do usuário): Feita por alguém no lugar do Devolver, como na Minha fila; as de aprovar contam sozinhas e continuam com Devolver
+        [a.compartilhavel ? btnH("Devolver", () => App.devolverTarefa(a)) : feitaPor(a), aceitar(a)]))],
       ["Missões da equipe", equipe.map((a) => el("li", { class: "hoje-eq hoje-eq-simples" }, cartaoEquipe(a)))],
       [abertasT.length > 3 ? `Abertas para a equipe (as 3 mais antigas de ${abertasT.length})` : "Abertas para a equipe",
         abertasT.slice(0, 3).map((a) => cartao(a.titulo, a.criada_por_nome ? `Criada por ${a.criada_por_nome}` : null,
           el("span", { class: "hoje-prazo", text: `criada há ${App.u.duracao(a.criada_em).txt}` }),
           // 0.10.1c (pedido do usuário): marcar a tarefa aberta como feita por outra pessoa
-          [App.tarefaFeitaPor && !a.compartilhavel ? btnH("Feita por alguém", () => App.tarefaFeitaPor(a, () => { H.em = 0; })) : null, eufaco(a)]))],
+          [a.compartilhavel ? null : feitaPor(a), eufaco(a)]))],
     ];
     const nFila = App.modulos?.atividades?.totalPendencias?.() || 0;
     return el("section", { class: "hoje-frente hoje-equipe", "aria-labelledby": "hoje-eq-t" },
