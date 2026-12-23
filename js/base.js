@@ -645,7 +645,7 @@
   // (a página não recarrega sozinha). Ao voltar para a aba (no máximo uma vez a cada 5 min) e, com a aba aberta, a cada 30 min, o app confere o versao.txt
   // do site e, se mudou, mostra um aviso com "Atualizar agora". VERSAO_APP = o conteúdo do versao.txt
   // desta publicação (trocar os dois juntos, com o ?v= do index.html).
-  const VERSAO_APP = "0.12.0";
+  const VERSAO_APP = "0.12.4";
   let versaoConferida = 0;
   async function conferirVersao(forcar = false) {
     if (!forcar && Date.now() - versaoConferida < 300000) return;
@@ -724,7 +724,7 @@
     const mod = App.modulos[App.atual?.mod];
     const sec = mod && $("#" + mod.abas.find((x) => x.id === App.atual.aba)?.secao);
     if (!sec || sec.hidden) { alvo.textContent = ""; const ta = $("#topo-acoes"); if (ta) { ta.replaceChildren(); ta.hidden = true; } return; }
-    const h = sec.id === "v-inicio" ? sec.querySelector("#inicio-hoje:not([hidden]) .hoje-titulo") : sec.querySelector(":scope > h2, :scope > .inicio-topo > h2, :scope > .atd-topo > h2");
+    const h = sec.id === "v-inicio" ? sec.querySelector("#inicio-hoje:not([hidden]) .hoje-titulo") : sec.querySelector(":scope > h2, :scope > .inicio-topo > h2, :scope > .fila-topo > .inicio-topo > h2, :scope > .atd-topo > h2");
     if (h) h.classList.add("titulo-no-topo");
     alvo.textContent = h ? h.textContent : sec.id === "v-inicio" ? "Início" : "";
     // 009z36c (pedido do usuário): na tela Tarefas para hoje, Pedir ajuda e Aviso geral ficam no topo, antes da busca

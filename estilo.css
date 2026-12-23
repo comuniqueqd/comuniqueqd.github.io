@@ -1777,7 +1777,6 @@ section.hoje { margin: var(--s4) 0 var(--s5); }
    prévia de 3 linhas fixas nos cartões de cadastros e tratativas; relógio das 24 horas para aceitar */
 .fila-bloco-t { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; margin: var(--s5) 0 calc(-1 * var(--s2)); }
 .fila-bloco-t:first-of-type { margin-top: var(--s3); }
-.grupo-desc { margin: -4px 0 var(--s2); }
 .fila-tipo { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .fila-tipo svg { width: 16px; height: 16px; flex-shrink: 0; }
 .fila-card-t b { overflow-wrap: break-word; hyphens: manual; font-size: 15px; line-height: 1.3; }
@@ -3024,3 +3023,16 @@ tr.falta td { background: var(--warn-soft); }
 
 /* no celular as etiquetas do dia não aparecem (como os ícones): a legenda delas também não */
 @media (max-width: 760px) { .leg-etq { display: none; } }
+
+/* 0.12.4 (pedido do usuário): o topo da Minha fila num quadro com fundo; filtros com a borda dos controles e o escolhido como nas Tratativas */
+.fila-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: var(--s4); margin-bottom: var(--s5); }
+.fila-topo .inicio-topo { display: contents; }
+.fila-topo h2 { margin: 0; align-self: center; }
+#at-filtros { grid-column: 1 / -1; min-width: 0; }
+.fila-topo .fila-filtro { margin: 0; gap: var(--s2); }
+.fila-topo .chip { background: var(--surface); border-color: var(--line-forte); }
+.fila-topo .chip.ativo { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+@media (min-width: 1024px) {
+  #at-filtros { grid-column: 1; grid-row: 1; }
+  #at-proxima { grid-column: 2; grid-row: 1; min-height: 36px; }
+}
