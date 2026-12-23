@@ -3,7 +3,7 @@
 // As tarefas de bloqueio vêm da tabela "tarefas"; as da ativação, dos números de cadastros;
 // as atividades sugeridas (qualquer pessoa cria, alguém aceita), da tabela "atividades".
 // 009d2: a aba "Tarefas" mostra as atividades como cards por tipo (campos próprios, prazo padrão, progresso,
-// aguardando terceiro, checklist, comentários com @menções, agradecimentos, "Pegar a próxima").
+// aguardando terceiro, checklist, comentários com @menções, agradecimentos, "Fazer a próxima").
 (() => {
   "use strict";
   const App = window.App;
@@ -67,7 +67,10 @@
     const aceitar = a.esperando_aceite && a.pode_aceitar;
     const acoes = [
       a.pode_aceitar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, a.compartilhavel && !a.pessoal ? "Tarefa aceita. Outras pessoas ainda podem entrar junto." : "Tarefa aceita. Ela está com você.") }, aceitar ? "Aceitar" : "Eu faço") : null,
-      a.pode_devolver ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver") : null,
+      // 0.12.5 (pedido do usuário): "Feita por alguém" no lugar de "Devolver", que fica em Detalhes. Aprovar conta sozinho
+      // (o banco recusa concluir no nome de outra pessoa), então ali continua o Devolver.
+      !a.pode_devolver ? null : a.compartilhavel ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver")
+        : el("button", { class: "btn small", type: "button", onclick: () => janelaFeitaPor(a) }, "Feita por alguém"),
       a.pode_entrar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Você entrou na tarefa. Suas aprovações contam junto.") }, "Entrar junto") : null,
       a.pode_concluir && !a.pode_entrar && a.status === "aceita" && tipo === "comvoce" ? el("button", { class: "btn approve small", type: "button", onclick: abrir(true) }, "Concluir") : null,
       a.pode_pedir && (tipo === "abertas" || tipo === "pedi") ? el("button", { class: "btn small", type: "button", onclick: () => janelaPedir(a) }, "Pedir para alguém") : null,
@@ -81,10 +84,11 @@
     return li;
   }
   function filaHistorico(box, filtros) {
-    if (!A.atividades) return box.replaceChildren(filtros, carregandoEl());
+    $("#at-filtros").replaceChildren(filtros);
+    if (!A.atividades) return box.replaceChildren(carregandoEl());
     const l = A.atividades.filter((a) => a.status === "concluida").sort((x, y) => String(y.concluida_em).localeCompare(String(x.concluida_em)));
     const lim = A.concLimite || 50, temMais = l.length > lim;
-    box.replaceChildren(filtros, el("div", { class: "grupo", id: "at-historico" },
+    box.replaceChildren(el("div", { class: "grupo", id: "at-historico" },
       el("h3", {}, "Concluídas nos últimos 30 dias", el("span", { class: "count", text: l.length > lim ? lim + "+" : l.length })),
       l.length ? el("ul", { class: "fila-linhas" }, l.slice(0, lim).map((a) => A.detH[a.id]
         ? el("li", { class: "aberto" }, cartaoAtividade(a), el("button", { class: "btn link", type: "button", onclick: () => { delete A.detH[a.id]; render(); } }, "Fechar os detalhes"))
@@ -206,37 +210,37 @@
       ["opcionais", "Opcionais", opcionais.length],
     ].filter(([, , n]) => n);
     if (A.filtroFila && !grupos.some(([t]) => t === A.filtroFila)) A.filtroFila = null;
-    const f = A.filtroFila, ver = (t) => !f || f === t;
+    const f = A.filtroFila || null, ver = (t) => !f || f === t;
     const chip = (t, rotulo, n) => el("button", { class: "chip" + (f === t ? " ativo" : ""), type: "button", "aria-pressed": String(f === t), "data-filtro": t || "tudo",
       onclick: () => { A.filtroFila = f === t ? null : t; render(); } }, n == null ? rotulo : `${rotulo} · ${n}`);
     const filtros = el("div", { class: "fila-filtro", id: "at-fila-filtros", role: "group", "aria-label": "Mostrar" },
       ...(grupos.length > 1 ? [chip(null, "Tudo"), ...grupos.map(([t, rotulo, n]) => chip(t, rotulo, n))] : []), histBtn);
     A.limGrupo = A.limGrupo || {};
-    const secao = (id, tit, desc, lista) => {
+    const secao = (id, tit, lista) => {
       if (!lista.length || !ver(id)) return null;
       const lim = A.limGrupo[id] || 30;
       return el("div", { class: "grupo", id: "at-g-" + id }, el("h3", {}, tit, el("span", { class: "count", text: lista.length })),
-        desc ? el("p", { class: "meta grupo-desc", text: desc }) : null,
         el("ul", { class: "fila-grade" }, lista.slice(0, lim)),
         lista.length > lim ? el("button", { class: "btn link mais-pend", type: "button", onclick: () => { A.limGrupo[id] = lim + 30; render(); } }, `Mostrar mais ${Math.min(30, lista.length - lim)} (de ${lista.length})`) : null);
     };
     const seu = [
-      secao("aceite", "Esperando seu aceite", "Pedidas para você. Sem aceite em 24 horas, vão para a equipe.", paraAceitar.map((a) => miniTarefa(a, "aceite"))),
-      secao("comvoce", "Com você", "O que você aceitou ou pegou da equipe, mais cadastros e tratativas.", comVoce),
-      secao("pedi", "Que você pediu", "Para acompanhar. Esperando aceite primeiro. Concluídas vão para o Histórico.", pedi.map((a) => miniTarefa(a, "pedi"))),
+      secao("aceite", "Esperando seu aceite", paraAceitar.map((a) => miniTarefa(a, "aceite"))),
+      secao("comvoce", "Com você", comVoce),
+      secao("pedi", "Que você pediu", pedi.map((a) => miniTarefa(a, "pedi"))),
     ].filter(Boolean);
     const equipe = [
       ver("equipe") && daEquipe.length ? el("div", { class: "grupo", id: "at-equipe-fila" }, el("h3", {}, "Missões da equipe", el("span", { class: "count", text: daEquipe.length })),
         el("div", { class: "equipe-lista" }, daEquipe.map((a) => App.cartaoEquipe ? App.cartaoEquipe(a) : cartaoAtividade(a)))) : null,
-      secao("abertas", "Abertas para a equipe", null, abertas.map((a) => miniTarefa(a, "abertas"))),
-      secao("andamento", "Em andamento com a equipe", null, andamento.map((a) => miniTarefa(a, "andamento"))),
-      secao("opcionais", "Opcionais: quem puder, pega", null, opcionais),
+      secao("abertas", "Abertas para a equipe", abertas.map((a) => miniTarefa(a, "abertas"))),
+      secao("andamento", "Em andamento com a equipe", andamento.map((a) => miniTarefa(a, "andamento"))),
+      secao("opcionais", "Opcionais: quem puder, pega", opcionais),
     ].filter(Boolean);
     const partes = [
       ...(seu.length ? [el("div", { class: "fila-bloco-t", text: "Seu" }), ...seu] : []),
       ...(equipe.length ? [el("div", { class: "fila-bloco-t", text: "Da equipe" }), ...equipe] : []),
     ];
-    box.replaceChildren(filtros, ...(partes.length ? partes : [vazio("Tudo em dia", "Nada esperando por você agora. Novas tarefas aparecem aqui assim que forem criadas.")]));
+    $("#at-filtros").replaceChildren(filtros);
+    box.replaceChildren(...(partes.length ? partes : [vazio("Tudo em dia", "Nada esperando por você agora. Novas tarefas aparecem aqui assim que forem criadas.")]));
   }
 
   // 0.2.0: devolver um pedido pessoal (motivo obrigatório; quem pediu recebe o motivo)
@@ -603,6 +607,7 @@
         el("b", { icone: a.revisao.resultado === "ok" ? "ok" : "ajustar" }, a.revisao.resultado === "ok" ? "Revisada: tudo certo" : "Revisada: pediu ajuste"), ` por ${a.revisao.por_nome}${a.revisao.comentario ? " — " + a.revisao.comentario : ""}`)) : null,
       el("div", { class: "actions" },
         a.pode_aceitar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, a.compartilhavel && !a.pessoal ? "Tarefa aceita. Outras pessoas ainda podem entrar junto." : "Tarefa aceita. Ela está com você.") }, a.esperando_aceite ? "Aceitar" : "Eu faço") : null,
+        a.pode_devolver && !a.compartilhavel ? el("button", { class: "btn small", type: "button", onclick: () => janelaFeitaPor(a) }, "Feita por alguém") : null,
         a.pode_devolver ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver") : null,
         a.pode_entrar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Você entrou na tarefa. Suas aprovações contam junto.") }, [App.ic("juntos"), "Entrar junto"]) : null,
         a.pode_pedir ? el("button", { class: "btn small", type: "button", onclick: () => janelaPedir(a) }, "Pedir para alguém") : null,

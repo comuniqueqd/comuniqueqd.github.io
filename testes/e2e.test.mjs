@@ -937,8 +937,9 @@ try {
   ok(await esperar(m, "#at-lista >> text=Ligar para o restaurante Sabor"), "pessoa sugerida vê a atividade nas pendências");
   ok((await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view))).join() === "nova,pendencias" && (await texto(m, "nav.tabs a[data-view=pendencias]")).startsWith("Minha fila")
       && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Aceitar")
-      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver")
-      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Devolver e o relógio");
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Feita por alguém")
+      && !(await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver"))
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Feita por alguém e o relógio (0.12.5: sem Devolver no cartão)");
   // 0.2.1 (pedido do usuário): cadastros da cidade em que sou responsável ganham o selo e vêm primeiro
   { const d0 = new pg.Client({ connectionString: DB }); await d0.connect();
     const antes = (await d0.query("select responsavel_email from cidades where nome = 'ITABAIANA - SE'")).rows[0]?.responsavel_email ?? null;
@@ -946,6 +947,16 @@ try {
     await m.reload();
     ok(await esperar(m, "#at-g-comvoce .fila-card:has-text('aguardando análise') .etq-cidade"), "0.2.1: o cartão de cadastros avisa quantos são da sua cidade");
     await m.screenshot({ path: path.join(PRINTS, "m2-fila-aceite.png"), fullPage: true });
+    // 0.12.5 (pedido do usuário): filtros num quadro com fundo e sem as descrições
+    { const q = await m.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)).backgroundColor; return { quadro: c(".fila-topo"), pagina: c("body"), dentro: !!document.querySelector(".fila-topo #at-fila-filtros #at-hist"), txt: document.querySelector("#v-at-pendencias").innerText }; });
+      ok(q.dentro && q.quadro !== q.pagina && q.quadro !== "rgba(0, 0, 0, 0)", "0.12.5: os filtros da Minha fila ficam num quadro com fundo: " + q.quadro);
+      ok(await texto(m, "#topo-titulo") === "Minha fila" && await m.evaluate(() => document.querySelector(".fila-topo h2").classList.contains("titulo-no-topo")), "0.12.5: no computador o título Minha fila fica no topo, fora do quadro");
+      ok(await m.getAttribute("#at-fila-filtros [data-filtro=tudo]", "aria-pressed") === "true", "0.12.5: Tudo começa marcado");
+      ok(!/O que está com você|Pedidas para você|O que você aceitou|Para acompanhar/.test(q.txt), "0.12.5: a Minha fila não tem mais as descrições"); }
+    { const tam = m.viewportSize(); await m.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await m.waitForTimeout(400); await m.screenshot({ path: path.join(PRINTS, "m2-fila-escuro.png") });
+      await m.evaluate(() => { delete document.documentElement.dataset.theme; });
+      for (const w of [320, 390]) { await m.setViewportSize({ width: w, height: 844 }); ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `0.12.5: a Minha fila não rola para o lado a ${w} px`); }
+      await m.waitForTimeout(400); await m.screenshot({ path: path.join(PRINTS, "m2-fila-celular.png") }); await m.setViewportSize(tam); }
     await m.click("#at-g-comvoce .fila-card:has-text('aguardando análise') >> text=Ver os cadastros");
     ok(await esperar(m, "#at-g-comvoce .tira-card.para-mim:has-text('Sua cidade')")
         && await m.evaluate(() => document.querySelector("#at-g-comvoce .tira-card")?.classList.contains("para-mim")), "0.2.1: ao ver os cadastros, os da sua cidade vêm primeiro");
@@ -981,6 +992,7 @@ try {
   await m.evaluate(() => App.carregar());
   const miniCeu = "#at-g-aceite .fila-card:has-text('Padaria Céu')";
   ok(await esperar(m, miniCeu), "0.2.0: pedido novo em Esperando seu aceite");
+  await m.click(miniCeu + " button:has-text('Detalhes')");   // 0.12.5: o Devolver fica em Detalhes
   await m.click(miniCeu + " button:has-text('Devolver')");
   ok(await esperar(m, "#janela-devolver[open] >> text=Não é da minha cidade"), "0.2.0: devolver pede o motivo, com opções prontas");
   await m.click("#janela-devolver label:has-text('Precisa de outra pessoa') input");
@@ -992,6 +1004,19 @@ try {
     const nt = (await dv.query("select texto from notificacoes where texto like '%Padaria Céu%' and texto like '%devolveu%' order by criada_em desc limit 1")).rows[0]?.texto;
     ok(nt && nt.includes("Precisa de outra pessoa"), "0.2.0: quem pediu recebe o aviso com o motivo: " + nt);
     await dv.query("delete from atividades where titulo = 'Conferir o cardápio da Padaria Céu'"); await dv.end(); }
+  // 0.12.5 (pedido do usuário): pedida para mim, mas feita por outra pessoa: conclui no nome de quem fez
+  { const TIT = "Conferir a vitrine da Padaria Sol", card = `#at-g-aceite .fila-card:has-text('${TIT}')`;
+    await s.evaluate((t) => App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: t, p_para: [App.S.pessoas.find((p) => p.nome === "Monitor Um").id] }), TIT);
+    await m.evaluate(() => App.carregar());
+    ok(await esperar(m, card), "0.12.5: o pedido aparece em Esperando seu aceite");
+    await m.click(card + " button:text-is('Feita por alguém')");
+    await m.selectOption("dialog.janela[open] select[aria-label='Quem fez']", { label: "Suporte Um" });
+    await m.click("dialog.janela[open] button:text-is('Marcar como feita')");
+    ok(await esperar(m, "#toast:has-text('Tarefa concluída por Suporte Um')") && await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.12.5: marcada como feita por outra pessoa, sai da fila");
+    const dv = new pg.Client({ connectionString: DB }); await dv.connect();
+    const a = (await dv.query("select status, concluida_por_nome nome, concluida_marcada_por::text marcou from atividades where titulo = $1", [TIT])).rows[0];
+    ok(a?.status === "concluida" && a.nome === "Suporte Um" && a.marcou === monitor.sub, "0.12.5: concluída no nome de quem fez: " + JSON.stringify(a));
+    await dv.query("delete from atividades where titulo = $1", [TIT]); await dv.end(); }
   // registros: feed geral também para o suporte; nome abre a ficha
   await ir(s, "#registros");
   ok(await esperar(s, "#rg-lista .feed >> text=registrou restrição") && await s.isVisible("#rg-lista .feed >> text=Monitor Um"), "suporte vê os registros de todos");
