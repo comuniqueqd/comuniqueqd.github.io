@@ -302,9 +302,11 @@
     const f = C.f;
     const ler = (de) => rpc("monitor_cidade", { p_cidade: f.cidade || null, p_de: de || null, p_ate: f.ate || null, p_comparar: f.comparar, p_min: f.min });
     // 0.11.4: com todas as cidades e sem período escolhido, os últimos 7 dias (medido no Supabase em 22/12: a primeira
-    // leitura de 30 dias de todas as cidades leva cerca de 4 segundos). Se os dados pararam antes disso, vale o período do banco.
+    // leitura de 30 dias de todas as cidades leva cerca de 4 segundos).
     const curto = f.cidade === "*" && !f.de && !f.ate ? somaDia(M.ultimo || somaDia(App.u.diaChave(new Date()), -1), -6) : null;
     C.dados = curto ? await ler(curto).catch(() => ler(null)) : await ler(f.de);
+    // 0.12.4: o último dia com dados não era o esperado: lê de novo, para serem mesmo 7 dias
+    if (curto && C.dados?.ate && C.dados.de !== somaDia(C.dados.ate, -6)) C.dados = await ler(somaDia(C.dados.ate, -6));
     if (!f.ate && C.dados?.ate) M.ultimo = C.dados.ate;
     // 0.11.3: o resto da tela é buscado junto (antes era um pedido depois do outro); sem algum deles, a tela segue sem ele.
     //   motivos (009z27), mapa do mês anterior (009z32), tempo até associar (0.10.0, B4), a meta do mês e os avisos planejados
