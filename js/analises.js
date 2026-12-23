@@ -529,7 +529,7 @@
     const entHora = en.por_hora.filter((x) => x.pedidos >= 30).map((x) => ({ ...x, v: (x.chegada15 + x.entrega35) / x.pedidos }));
     const mediaEnt = t.pedidos ? (en.chegada15 + en.entrega35) / t.pedidos : 0;
     const linhaEnt = (x) => ({ rotulo: faixa(x.hora), v: x.v, extra: `${x.chegada15} até chegar na loja · ${x.entrega35} até entregar` });
-    const cC = cardT("Atraso do entregador", "Os casos em que a demora foi do entregador: levou mais de 15 min do aceite até chegar na loja, ou mais de 30 min com o pedido em tela (do aceite até entregar), saindo sozinho.",
+    const cC = cardT("Atraso do entregador", "Os casos em que a demora foi do entregador: levou mais de 15 min para chegar na loja depois de associar, ou mais de 30 min com o pedido em tela (de associar até entregar), saindo sozinho.",
       el("div", { class: "destaques" }, destaque(en.chegada15, "demoraram até chegar na loja"), destaque(en.entrega35, "demoraram até entregar, saindo sozinhos")),
       el("h4", { text: "Horários com mais casos" }),
       el("p", { class: "meta", text: "A cor compara os casos com o número de pedidos de cada horário." }),
@@ -572,7 +572,7 @@
       listaB.length > 10 ? el("details", { class: "ped-mais" }, el("summary", { text: "Ver todos os bairros" }), ...linhasNivel(listaB.slice(10).map(linhaB), mediaB, "")) : null);
     [cD1, cD2, cD3, cD4].forEach(largo);
     // E. causas por semana (009z11: a causa é a etapa que mais passou do próprio limite)
-    const CAUSAS = [["entregador", "Entregador", "var(--bad)"], ["loja", "Espera na loja", "var(--ambar)"], ["aceite", "Demora para aceitar", "var(--accent)"],
+    const CAUSAS = [["entregador", "Entregador", "var(--bad)"], ["loja", "Espera na loja", "var(--ambar)"], ["aceite", "Demora para associar", "var(--accent)"],
       ["rota", "Rota com vários pedidos", "var(--warn)"], ["outras", "Soma de pequenas demoras", "var(--gray)"]];
     const cE = cardT("De onde veio o atraso, por semana", `Cada pedido acima de ${LIM} entra na etapa que mais passou do próprio limite. “Soma de pequenas demoras” = nenhuma etapa passou do limite, mas juntas passaram de ${LIM}. Semanas de segunda a domingo.`,
       el("div", { class: "legend" }, CAUSAS.map(([, nome, cor]) => el("span", {}, el("i", { style: `background:${cor}` }), nome))),

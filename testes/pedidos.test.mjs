@@ -61,6 +61,7 @@ for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.9.2-previsao-x-aconteceu.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.10.0-inicio-telas-citadas.sql", import.meta.url), "utf8"));
 for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.11.5-horarios-sem-gente.sql", import.meta.url), "utf8"));
+for (let i = 0; i < 2; i++) await db.query(readFileSync(new URL("../supabase/v0.12.2b-glossario.sql", import.meta.url), "utf8"));
 await liberarParaTestes(db);
 
 const pessoa = (email, nome) => ({ email, nome, sub: randomUUID() });
@@ -213,6 +214,7 @@ await t("Pedido informativo também pode virar restrição; ID escolhido pela pe
 await t("Descartar pede o motivo (e o texto em 'Outro') e guarda quem decidiu", async () => {
   await erro(rpc(sup, "descartar_pedido", { p_entrega_id: "pedido000003", p_motivo: "nada" }), "Escolha o motivo");
   await erro(rpc(sup, "descartar_pedido", { p_entrega_id: "pedido000003", p_motivo: "outro" }), "Escreva o motivo");
+  verdade((await um("select pg_get_functiondef('public.descartar_pedido(text, text, text)'::regprocedure) d")).d.includes("'Demora para associar'"), "0.12.2: o motivo do descarte diz associar");
   await rpc(sup, "descartar_pedido", { p_entrega_id: "pedido000003", p_motivo: "rota" });
   const p = await um("select decisao, motivo, decidido_por_nome from pedidos_log where entrega_id = 'pedido000003'");
   igual([p.decisao, p.motivo, p.decidido_por_nome], ["descartado", "Rota com vários pedidos", "Suporte Pedidos"]);
@@ -1289,7 +1291,7 @@ await t("0.7.2: entregadores ao mesmo tempo sobem quando o turno mostra falta de
   await db.query("delete from cidades where nome = $1", [cid]);
 });
 
-await t("0.7.3: Entregadores novos decide pelo serviço (associar até 1 min e rota até 1,25), não só pela quantidade", async () => {
+await t("0.7.3: Entregadores novos decide pelo serviço (associar até 1,5 min e rota até 1,25), não só pela quantidade", async () => {
   const cid = "SERV - SE";
   await db.query("insert into cidades (nome) values ($1) on conflict do nothing", [cid]);
   await db.query("delete from associar_referencia where true");
@@ -1305,7 +1307,9 @@ await t("0.7.3: Entregadores novos decide pelo serviço (associar até 1 min e r
     return (await rpc(mon, "entregadores_do_dia", { p_cidade: cid, p_dia: (await um("select to_char(hoje_brasilia(), 'YYYY-MM-DD') d")).d })).novos;
   };
   let n = await horas(0.6);
-  igual([n.saldo, n.servico.ok, n.faltam, n.aprovacoes, Number(n.servico.assoc), Number(n.servico.alvo)], [-10, true, 0, 0, 0.6, 1], "saldo negativo, mas associar 0,6 min e rota 1: não faltam entregadores");
+  igual([n.saldo, n.servico.ok, n.faltam, n.aprovacoes, Number(n.servico.assoc), Number(n.servico.alvo)], [-10, true, 0, 0, 0.6, 1.5], "saldo negativo, mas associar 0,6 min e rota 1: não faltam entregadores");
+  n = await horas(1.3);
+  igual([n.servico.ok, n.faltam], [true, 0], "0.12.2: associar 1,3 min está dentro do alvo de 1,5 (antes o quadro pedia gente acima de 1 min)");
   n = await horas(2.5);
   igual([n.servico.ok, n.servico.pct_assoc, Number(n.servico.falta_simult), n.servico.ativos, n.faltam], [false, 100, 2, 20, 14], "associar 2,5 min: faltaram 2 ao mesmo tempo (precisa 5, rodam 3) = 2 × 20 ativos ÷ 3 ao mesmo tempo = 14");
   verdade(n.aprovacoes >= n.faltam, "as aprovações sugeridas saem da falta pelo serviço");
@@ -1452,7 +1456,11 @@ await t("0.10.0: quadro Entregadores novos da tela inicial, quem parou, dias rod
   for (let i = 0; i < 4; i++) for (const k of [0, 1, 2]) await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1::date - $2::int, $3, $4, $4, $5, 3)", [u, k, cid, "ini" + i, "Ativo " + i]);
   await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso) values ($1::date - 20, $2, 'ipar1', 'ipar1', 'Parou Um', 10, 0), ($1::date - 21, $2, 'ipar1', 'ipar1', 'Parou Um', 4, 0)", [u, cid]);
   await db.query("insert into pedidos_resumo_cancel (dia, hora, cidade, loja, bairro, etapa, n) values ($1, 19, $2, 'Loja X', 'CENTRO', 'sem_entregador', 3)", [u, cid]);
+  // 0.12.2: ativo = entregou nos últimos 7 dias; quem só entregou há 9 dias conta nos 7 dias antes
+  await db.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values ($1::date - 9, $2, 'iant1', 'iant1', 'Antes Um', 2)", [u, cid]);
   const r = await rpc(mon, "inicio_entregadores", { p_cidade: "inicio - pe" });
+  igual([r.ativos, r.ativos_antes, Number(r.por_ativo)], [4, 1, 35], "0.12.2: ativos em 7 dias, os 7 dias antes e os pedidos por ativo dos mesmos 7 dias");
+  igual((await rpc(mon, "entregadores_ativos_semana", { p_cidade: cid })).length, r.ativos, "0.12.2: o número bate com a lista que ele abre");
   igual([r.ate, r.horas_acima, Number(r.assoc), r.piores.map((p) => [p.hora, Number(p.assoc)]), Number(r.pct_acima), Number(r.cancel_sem)],
     [u, 7, 1.75, [[19, 3], [12, 0.5]], 50, 3], "período da tela inicial: horas acima do alvo, associar médio, piores horários, % acima e cancelados sem entregador");
   // 0.11.5: conta o horário do dia que passou do alvo em 3 dias ou mais; o que passou só em 2 dias fica de fora

@@ -176,6 +176,13 @@
       ["Envie quem ainda não tem cadastro", "ID sem cadastro ganha o botão Enviar para aprovação, já com o ID preenchido."],
       ["Veja a situação na hora", "Um resultado só por entregador, com a etiqueta Aprovado, Restrito ou Entregador dedicado."],
     ] },
+    { versao: "0.12.0", tema: "Calendário mais útil", itens: [
+      ["Veja quem volta de restrição", "O dia do Calendário mostra quantos voltam. Abra o dia para ver quem e a que horas, gerar a mensagem ou combinar um horário.", 'nav.modulos a[data-mod="calendario"]'],
+      ["Convoque para as horas sem gente", "No planejamento do dia, Convocar traz as horas com falta e quem costuma rodar nelas. Copie a mensagem, mande no grupo e marque quem aceitou: todos entram nos combinados de uma vez."],
+      ["Confira a chuva por hora", "O dia mostra as horas com chuva prevista, e Marcar atenção nessas horas avisa a equipe."],
+      ["Compare com um dia parecido", "Em cada dia que vem, o dia passado mais parecido e como ele foi, com um botão para abrir."],
+      ["Imprima o resumo da semana", "Abra uma semana no Calendário e clique em Resumo da semana: números, dias de risco, o que foi planejado e a semana seguinte, para copiar ou imprimir."],
+    ] },
     { versao: "0.11.4", tema: "Todas as cidades", itens: [
       ["Veja todas as cidades juntas", "No Monitoramento, a aba Cidade ganhou Todas as cidades. A tabela Por cidade mostra primeiro as mais longe da meta, e um clique abre a cidade.", 'nav.modulos a[data-mod="monitoramento"]'],
       ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
@@ -206,7 +213,7 @@
     ] },
     { versao: "0.10.0", tema: "Tela inicial que leva às telas certas", itens: [
       ["Quadrinhos que levam à tela certa", "Na tela inicial, o quadro Entregadores novos tem 8 quadrinhos: cada um abre a tela com o número, o porquê e o que está relacionado.", "nav.modulos a[data-mod=\"monitoramento\"]"],
-      ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com quem ninguém aceitou em destaque. A conta do que falta fica em Detalhes."],
+      ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com os cancelados sem entregador em destaque. A conta do que falta fica em Detalhes."],
       ["Restrições em linhas", "Restrições em andamento com os filtros Tratativa pendente, Preventiva e Terminam hoje, um botão principal e Ações em cada linha."],
       ["Tempo até associar no mapa", "Em Monitoramento › Cidade, o mapa tem o modo Até associar, com os entregadores ao mesmo tempo e quantos precisava."],
       ["Da busca para a ativação", "A busca do topo sem resultado e a ficha do entregador oferecem Enviar cadastro para aprovação."],

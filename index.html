@@ -116,9 +116,9 @@
       </div>
       <div class="atd-col">
         <section class="atd-q" aria-labelledby="atd-reg-t"><h3 id="atd-reg-t">Seus registros</h3><div id="atd-registros"></div></section>
+        <section class="atd-q" id="atd-noticias" aria-labelledby="atd-not-t" hidden><h3 id="atd-not-t">Notícias sobre parceiros</h3><div id="atd-not"></div></section>
         <section class="atd-q" aria-labelledby="atd-ac-t"><h3 id="atd-ac-t">O que aconteceu com o que você registrou</h3><div id="atd-aconteceu"></div></section>
         <section class="atd-q" id="atd-cads-sec" aria-labelledby="atd-cads-t"><h3 id="atd-cads-t">Cadastros que você enviou e ainda esperam</h3><div id="atd-cads"></div></section>
-        <section class="atd-q" id="atd-noticias" aria-labelledby="atd-not-t" hidden><h3 id="atd-not-t">Notícias sobre parceiros</h3><div id="atd-not"></div></section>
       </div>
     </div>
   </section>
@@ -473,6 +473,17 @@
     </details>
     <div id="mk-corpo" class="protege-foco"></div>
   </section>
+  <section class="view" id="v-cal-resumo" hidden>
+    <h2 class="nao-imprimir">Resumo da semana</h2>
+    <div class="cr-barra nao-imprimir">
+      <label>Cidade <select id="cr-cidade"></select></label>
+      <div class="cr-sem" role="group" aria-label="Semana"><button class="btn small" type="button" id="cr-antes" aria-label="Semana anterior">‹</button><b id="cr-semana" role="status"></b><button class="btn small" type="button" id="cr-depois" aria-label="Próxima semana">›</button></div>
+      <button class="btn primary" type="button" id="cr-copiar">Copiar</button>
+      <button class="btn" type="button" id="cr-imprimir">Imprimir</button>
+      <a class="btn" href="#calendario/mes">Voltar ao Calendário</a>
+    </div>
+    <div id="cr-corpo"></div>
+  </section>
   <section class="view" id="v-mon-entregadores" hidden>
     <div class="inicio-topo"><h2>Entregadores</h2><p class="meta" id="me-dados" role="status"></p><a class="btn" href="#monitoramento/enviar" data-mon-enviar hidden>Enviar dados</a></div>
     <label class="mon-cidade-sel">Cidade <select id="me-cidade"><option value="">Todas as cidades</option></select><span class="meta">vale para as três abas</span></label>
@@ -606,7 +617,7 @@
       </div>
     </details>
     <div id="ped-lista" class="protege-foco"></div>
-    <p class="meta ped-legenda">Os tempos vêm das etapas do pedido (aceite, chegou na loja, saiu, entregou, finalizou), com um dia de atraso. A espera na loja fica em âmbar e não conta contra o entregador; a etapa que passou do limite fica em vermelho.</p>
+    <p class="meta ped-legenda">Os tempos vêm das etapas do pedido (associou, chegou na loja, saiu, entregou, finalizou), com um dia de atraso. A espera na loja fica em âmbar e não conta contra o entregador; a etapa que passou do limite fica em vermelho.</p>
   </section>
   <section class="view" id="v-mon-enviar" hidden>
     <h2>Enviar dados do Tableau</h2>
@@ -680,7 +691,7 @@
 
   <!-- ===================== ATIVIDADES ===================== -->
   <section class="view" id="v-at-pendencias" hidden>
-    <div class="inicio-topo"><h2>Minha fila</h2><button class="btn primary small" type="button" id="at-proxima"><span data-icone="tocar"></span>Pegar a próxima</button></div>
+    <div class="inicio-topo"><h2>Minha fila</h2><button class="btn primary small" type="button" id="at-proxima"><span data-icone="tocar"></span>Fazer a próxima</button></div>
     <p class="sub">O que está com você, o que espera por você e o que a equipe está fazendo. Para pedir algo, use “Nova tarefa”.</p>
     <div id="at-lista" class="protege-foco"></div>
   </section>
@@ -921,6 +932,7 @@
 <script src="js/origem.js?v=0.12.3"></script>
 <script src="js/monitoramento.js?v=0.12.3"></script>
 <script src="js/calendario-dia.js?v=0.12.3"></script>
+<script src="js/resumo-semana.js?v=0.12.3"></script>
 <script src="js/entregadores.js?v=0.12.3"></script>
 <script src="js/atividades.js?v=0.12.3"></script>
 <script src="js/painel.js?v=0.12.3"></script>

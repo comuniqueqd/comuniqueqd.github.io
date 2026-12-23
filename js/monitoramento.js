@@ -295,7 +295,7 @@
   const C = { dados: null, f: comCidade({ bairro: "", de: "", ate: "", comparar: "anterior", ordem: "assoc", min: 30 }, App.cidadeMon.daCidade), modo: "atrasos", cel: null, limB: 10 };
   M.ouvintes.push(() => { C.dados = null; C.cel = null; C.limB = 10; C.f.de = ""; C.f.ate = ""; $("#mc-de").value = ""; $("#mc-ate").value = "";
     C.destaque = null; C.horasMarca = null; C.porEspera = false; C.buscaLoja = ""; App.origem.limpar(); });
-  const CAUSA = { loja: "Espera na loja", entregador: "Entregador", aceite: "Demora no aceite", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
+  const CAUSA = { loja: "Espera na loja", entregador: "Entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
   const varTxt = (v) => (v == null ? "" : Math.abs(v) < 0.5 ? "igual ao anterior" : `${v > 0 ? "piorou" : "melhorou"} ${n1(Math.abs(v))} min`);
   const varCls = (v) => "mon-dif " + (v == null || Math.abs(v) < 0.5 ? "" : v > 0 ? "bad" : "ok");
   async function carregarCidade() {
@@ -395,7 +395,7 @@
       .filter((x) => x.precisa != null && x.pedidos >= 5 && Number(x.assoc) > alvo && x.quer > x.tem)
       .sort((a, b) => (b.quer - b.tem) - (a.quer - a.tem) || b.assoc - a.assoc).slice(0, 5);
     const cab = el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Horários com mais falta de entregador" }),
-      el("p", { class: "meta", style: "margin:0", text: `Onde o pedido demorou mais de ${n1(alvo)} min para ser aceito e havia menos entregadores do que precisava.` })),
+      el("p", { class: "meta", style: "margin:0", text: `Onde o pedido demorou mais de ${n1(alvo)} min para associar e havia menos entregadores do que precisava.` })),
       l.length ? el("button", { class: "btn small primary", type: "button", onclick: () => tarefaHorarios(d.cidade, l) }, "Buscar entregadores para estes horários") : null);
     if (!l.length) return el("section", { class: "panel mon-sec mon-falta" }, cab, el("p", { class: "meta mon-nota", text: "Nenhum horário com falta de entregador no período." }));
     return el("section", { class: "panel mon-sec mon-falta" }, cab, el("div", { class: "tablewrap mon-tabela" }, el("table", {},
@@ -461,7 +461,7 @@
   function mapaCidade(d) {
     if (C.modo === "associar") return el("section", { class: "panel mon-mapa" },
       el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Quando acontece" }),
-        el("p", { class: "meta", style: "margin:0", text: `Tempo até associar (do chamado até um entregador aceitar) por dia da semana e hora; o alvo é ${n1(C.assoc?.alvo ?? 1.5)} min.${C.horasMarca?.length ? " As horas marcadas são as da tela inicial." : ""}` })),
+        el("p", { class: "meta", style: "margin:0", text: `Tempo até associar (do chamado até o pedido ter um entregador) por dia da semana e hora; o alvo é ${n1(C.assoc?.alvo ?? 1.5)} min.${C.horasMarca?.length ? " As horas marcadas são as da tela inicial." : ""}` })),
         segModo()),
       C.assoc ? mapaAssociar(d) : el("p", { class: "meta", text: "Sem os dados do tempo até associar." }));
     const at = C.modo === "atrasos";
@@ -560,7 +560,7 @@
           `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}`); })));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
-  const ETAPA = { sem_entregador: "Ninguém aceitou", indo_para_loja: "Com o entregador a caminho da loja",
+  const ETAPA = { sem_entregador: "Sem entregador", indo_para_loja: "Com o entregador a caminho da loja",
     na_loja: "Com o entregador na loja", saiu_da_loja: "Depois de sair da loja", depois_de_entregar: "Depois de entregar" };
   function motivoCelula(cel, at) {
     const m = C.motivos && (C.motivos.celulas || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
@@ -612,7 +612,7 @@
           el("td", { class: "meta", text: (b.lojas || []).join(", ") }),
           el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => tarefaProcurar(todas ? b.cidade : d.cidade, b) }, "Procurar entregador"))))))) : el("p", { class: "meta", style: "padding:0 var(--s5)", text: "Nenhum bairro com esses filtros." }),
       bairros.length > C.limB ? el("div", { class: "actions mon-mais" }, el("button", { class: "btn", type: "button", onclick: () => { C.limB += 10; renderCidade(); } }, `Mostrar mais 10 (${bairros.length - C.limB} restantes)`)) : null,
-      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA ${todas ? "geral" : "de " + cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até um entregador aceitar.` }));
+      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA ${todas ? "geral" : "de " + cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até o pedido ter um entregador.` }));
     // 30/11 (pedido do usuário): posição de cada parceiro no ranking (pelos atrasos) e busca que mostra a posição
     // do parceiro procurado, mesmo fora dos 10 primeiros; a busca redesenha só as linhas (o campo não perde o foco)
     const ranking = d.lojas.map((l, i) => ({ l, pos: i + 1 }));
@@ -686,7 +686,7 @@
   // Pedidos do usuário (28/11): abre sem dia escolhido; tempo e cancelamentos valem 1 ponto pela semana passada e 1 pelo
   // mês passado; 5 níveis (o último, "extremo"). A previsão do tempo é buscada aqui no navegador, uma vez por cidade por
   // dia, e guardada no banco (salvar_clima): quem abrir depois só lê.
-  const K = { dados: null, cidade: "", mes: null, sel: null, semana: null, semanas: [], buscandoClima: {} };
+  const K = { dados: null, cidade: "", mes: null, sel: null, semana: null, semanas: [], buscandoClima: {}, etiquetas: null };
   const NIVEIS = ["Tranquilo", "Atenção", "Alto", "Crítico", "Extremo"];
   const isoDia = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const somaDia = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
@@ -698,7 +698,9 @@
   $("#mk-cidade").addEventListener("change", (e) => { K.cidade = e.target.value; K.sel = null; recarregarCalendario(); });
   async function carregarCalendario() {
     K.dados = await rpc("monitor_calendario", { p_cidade: K.cidade || null, p_mes: K.mes });
-    if (!K.dados.vazio) { K.cidade = K.dados.cidade; buscarClima(); }
+    // 0.12.0: as etiquetas do mês (quem volta de restrição e a chuva por hora). Sem o SQL da 0.12.0, o mês segue como antes
+    K.etiquetas = null;
+    if (!K.dados.vazio) { K.cidade = K.dados.cidade; await buscarEtiquetas(); buscarClima(); }
     // 0.7.0: o resumo de cada semana da grade (avisos, trabalhados)
     K.semanas = [];
     if (!K.dados.vazio && !K.dados.todas && K.dados.dias?.length) {
@@ -706,12 +708,35 @@
       try { K.semanas = await rpc("semanas_planejamento", { p_cidade: K.dados.cidade, p_de: ini, p_ate: somaDia(fim, 6 - diaSem(fim)) }) || []; } catch { K.semanas = []; }
     }
   }
+  async function buscarEtiquetas() {
+    try { K.etiquetas = await rpc("calendario_etiquetas", { p_cidade: K.dados.cidade, p_mes: K.dados.mes }); } catch { K.etiquetas = null; }
+  }
+  // 0.12.0: os blocos de 3 horas da previsão com chuva (40% de chance ou 1 mm), da tarde até a meia-noite; seguidos viram uma faixa
+  const molhado = (b) => Number(b.chance) >= 40 || Number(b.mm) >= 1;
+  function faixasChuva(horas) {
+    const F = [];
+    for (const b of [...(horas || [])].sort((a, c) => a.h - c.h)) {
+      if (b.h < 15 || !molhado(b)) continue;
+      const f = F[F.length - 1], ate = Math.min(24, b.h + 3);
+      if (f && f.ate === b.h) { f.ate = ate; f.chance = Math.max(f.chance, Number(b.chance) || 0); } else F.push({ de: b.h, ate, chance: Number(b.chance) || 0 });
+    }
+    return F;
+  }
+  function etiquetasDia(dia) {
+    const e = K.etiquetas?.dias?.[dia];
+    if (!e) return [];
+    const chuva = faixasChuva(e.horas).sort((a, b) => (b.ate - b.de) - (a.ate - a.de) || b.chance - a.chance)[0];
+    return [e.voltam ? ["volta", e.voltam === 1 ? "1 volta" : `${e.voltam} voltam`, `${plural(e.voltam, "entregador volta", "entregadores voltam")} de restrição`] : null,
+      chuva ? ["chuva", `chuva ${chuva.de}h–${chuva.ate}h`, `chuva das ${chuva.de}h às ${chuva.ate}h`] : null].filter(Boolean).slice(0, 3);
+  }
   async function recarregarCalendario() { try { await carregarCalendario(); } catch (e) { toast(msgErro(e)); } renderCalendario(); }
   // OpenWeatherMap: acha a cidade (nome + estado) e soma a previsão de 3 em 3 horas por dia de Brasília
   async function buscarClima() {
     const d = K.dados, cid = d.cidade;
     if (d.todas || !d.tem_chave || K.buscandoClima[cid]) return;
-    if (d.clima_em && App.u.diaChave(d.clima_em) === App.u.diaChave(new Date().toISOString())) return;
+    // 0.12.0: a previsão de hoje só vale se já trouxe as horas (a guardada antes da 0.12.0 não tinha)
+    const climaEm = K.etiquetas ? K.etiquetas.clima_horas_em : d.clima_em;
+    if (climaEm && App.u.diaChave(climaEm) === App.u.diaChave(new Date().toISOString())) return;
     K.buscandoClima[cid] = true;
     try {
       const chave = await rpc("chave_clima");
@@ -731,17 +756,19 @@
       for (const x of f.list || []) {
         const dt = new Date(x.dt * 1000), dia = App.u.diaChave(dt.toISOString());
         const hora = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: App.u.FUSO, hour: "2-digit", hourCycle: "h23" }).format(dt));
-        const o = dias[dia] || (dias[dia] = { dia, chance: 0, chuva_mm: 0, descricao: null, horas: [] });
+        const o = dias[dia] || (dias[dia] = { dia, chance: 0, chuva_mm: 0, descricao: null, horas: [], blocos: [] });
         const pop = Math.round((x.pop || 0) * 100), mm = x.rain?.["3h"] || 0;
         o.chuva_mm += mm;
         if (pop > o.chance) { o.chance = pop; o.descricao = x.weather?.[0]?.description || null; }
         if (pop >= 40 || mm >= 1) o.horas.push(hora);
+        o.blocos.push({ h: hora, chance: pop, mm: Math.round(mm * 10) / 10 });
       }
       const itens = Object.values(dias).map((o) => ({ dia: o.dia, chance: o.chance, chuva_mm: Math.round(o.chuva_mm * 10) / 10, descricao: o.descricao,
-        das: o.horas.length ? Math.min(...o.horas) + "h" : null, ate: o.horas.length ? Math.min(23, Math.max(...o.horas) + 3) + "h" : null }));
+        das: o.horas.length ? Math.min(...o.horas) + "h" : null, ate: o.horas.length ? Math.min(23, Math.max(...o.horas) + 3) + "h" : null, horas: o.blocos }));
       if (!itens.length) return;
       await rpc("salvar_clima", { p_cidade: cid, p_itens: itens });
       K.dados = await rpc("monitor_calendario", { p_cidade: cid, p_mes: K.mes });
+      await buscarEtiquetas();
       renderCalendario();
     } catch (e) { console.warn("Previsão do tempo:", e); }
   }
@@ -802,22 +829,25 @@
         ...comSemanas([...vazios, ...d.dias.map((x) => {
           const futuro = x.futuro, n = Number(x.dia.slice(8));
           // 28/11 (pedido do usuário): a cor já diz o nível; no dia ficam os ícones do que deu ponto
-          const marcas = marcasDia(x);
+          const etqs = etiquetasDia(x.dia);   // 0.12.0
+          const marcas = marcasDia(x), desenhos = etqs.some((t) => t[0] === "chuva") ? marcas.filter((m) => m[0] !== "chuva") : marcas;
           const res = futuro ? null : resultado(x);
           return el("button", { type: "button", class: `mon-dia ${futuro ? "f" : "p"}${x.nivel}${x.dia === hoje ? " e-hoje" : ""}${K.sel === x.dia ? " on" : ""}${(S.veio && K.piores || []).includes(x.dia) ? " pior-meta" : ""}`,
             "aria-pressed": String(K.sel === x.dia),
-            title: [res, ...marcas.map((m) => m[1]), x.nivel_antigo != null ? `Antes da regra nova: ${NIVEIS[x.nivel_antigo].toLowerCase()}. O nível mudou com a regra nova.` : null].filter(Boolean).join(" · ") || null,
-            "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? (x.dia < hoje ? "dados ainda incompletos, previsão" : "previsão") : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}`,
+            title: [res, ...marcas.map((m) => m[1]), ...etqs.map((t) => t[2]), x.nivel_antigo != null ? `Antes da regra nova: ${NIVEIS[x.nivel_antigo].toLowerCase()}. O nível mudou com a regra nova.` : null].filter(Boolean).join(" · ") || null,
+            "aria-label": `${App.u.dia(x.dia)}: ${NIVEIS[x.nivel]}, ${futuro ? (x.dia < hoje ? "dados ainda incompletos, previsão" : "previsão") : "já aconteceu"}${res ? ", " + res.toLowerCase() : ""}${marcas.length ? " · " + marcas.map((m) => m[1]).join(", ") : ""}${etqs.length ? " · " + etqs.map((t) => t[2]).join(", ") : ""}`,
             onclick: () => { K.sel = K.sel === x.dia ? null : x.dia; K.semana = null; renderCalendario(); } },
             el("span", { class: "num", text: n }), x.dia === hoje ? el("span", { class: "niv", text: "Hoje" }) : null,
             res && RES[res] ? el("span", { class: "res " + RES[res], "aria-hidden": "true" }, App.ic(RES[res], { classe: "mon-marca" })) : null,
-            marcas.length ? el("span", { class: "marcas", "aria-hidden": "true" }, marcas.map((m) => App.ic(m[0], { classe: "mon-marca" }))) : null,
+            desenhos.length ? el("span", { class: "marcas", "aria-hidden": "true" }, desenhos.map((m) => App.ic(m[0], { classe: "mon-marca" }))) : null,
+            etqs.length ? el("span", { class: "etqs", "aria-hidden": "true" }, etqs.map((t) => el("span", { class: "mon-etq", text: t[1] }))) : null,
             x.nivel_antigo != null ? el("span", { class: "antigo", "aria-hidden": "true" }, App.ic("historico", { classe: "mon-marca" })) : null);
         })], botaoSemana)),
       el("div", { class: "mon-cal-leg" }, NIVEIS.map((t, i) => el("span", {}, el("i", { class: "f" + i }), t + " (previsão)")),
         el("span", {}, el("i", { class: "p2" }), "cor clara = já aconteceu")),
       el("div", { class: "mon-cal-leg icones" }, MARCAS.map(([ic, t]) => el("span", {}, App.ic(ic, { classe: "mon-marca" }), t)),
-        d.dias.some((x) => x.nivel_antigo != null) ? el("span", {}, el("i", { class: "antigo-leg" }, App.ic("historico", { classe: "mon-marca" })), "nível mudou com a regra nova") : null),
+        d.dias.some((x) => x.nivel_antigo != null) ? el("span", {}, el("i", { class: "antigo-leg" }, App.ic("historico", { classe: "mon-marca" })), "nível mudou com a regra nova") : null,
+        d.dias.some((x) => etiquetasDia(x.dia).some((t) => t[0] === "volta")) ? el("span", { class: "leg-etq" }, el("span", { class: "mon-etq", text: "2 voltam" }), " voltam de restrição no dia") : null),
       el("div", { class: "mon-cal-leg icones" }, el("b", { text: "Dias que já passaram:" }),
         Object.entries(RES).map(([t, ic]) => el("span", { class: "res " + ic }, App.ic(ic, { classe: "mon-marca" }), t.replace(" que a semana passada", "").replace(" à semana passada", ""))),
         el("span", { class: "meta", text: "(contra o mesmo dia da semana passada)" })));
@@ -914,7 +944,11 @@
   }
   // 0.5.0: o detalhe do dia, os quadros de planejar e o resumo moram em js/calendario-dia.js (App.calDia)
   const ctxCal = () => ({ K, rpc, papel, mod, n1, DIAS, NIVEIS, comparar, difTxt, celRes, recarregar: recarregarCalendario, render: renderCalendario,
-    fechar: () => { K.sel = null; K.semana = null; renderCalendario(); } });
+    fechar: () => { K.sel = null; K.semana = null; renderCalendario(); },
+    // 0.12.0: chuva por hora do dia e "Ver DD/MM" (dia parecido)
+    horasClima: (dia) => K.etiquetas?.dias?.[dia]?.horas || [], faixasChuva,
+    verDia: async (dia) => { K.mes = dia.slice(0, 8) + "01"; K.sel = dia; K.semana = null; await recarregarCalendario();
+      $("#cd-dia")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); } });
   function detalheDia(d, x) { return App.calDia.detalhe(ctxCal(), d, x); }
   // 0.7.0: as células da grade em linhas de 7, cada linha começando pelo botão da semana
   function comSemanas(celulas, botao) {
@@ -989,10 +1023,12 @@
   App.modulo({
     id: "calendario", nome: "Calendário",
     acesso: () => !!papel(),
-    abas: [{ id: "mes", nome: "Calendário", secao: "v-mon-calendario" }],
+    abas: [{ id: "mes", nome: "Calendário", secao: "v-mon-calendario" },
+           { id: "resumo", nome: "Resumo da semana", secao: "v-cal-resumo", oculta: true, dono: "mes" }],   // 0.12.0 (js/resumo-semana.js)
     padrao: () => "mes",
-    carregar: () => carregarCalendario(),
-    render() {
+    carregar: (aba) => (aba === "resumo" ? App.resumoSemana.carregar() : carregarCalendario()),
+    render(aba) {
+      if (aba === "resumo") return App.resumoSemana.render();
       document.querySelectorAll("[data-mon-enviar]").forEach((b) => (b.hidden = !mod()));
       renderCalendario();
     },

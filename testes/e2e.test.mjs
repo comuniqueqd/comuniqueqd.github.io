@@ -140,6 +140,8 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.0-ficha-do-entreg
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.3-tres-abas-do-monitoramento.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.4-todas-as-cidades.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.5-horarios-sem-gente.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.0-calendario-mais-util.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.2b-glossario.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.2-busca-com-aprovacao.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
@@ -1194,7 +1196,7 @@ try {
       && !(await s.$eval("#ped-lista .ped-total:has(.estourou)", (b) => { const c = b.cloneNode(true); c.querySelectorAll(".so-leitor").forEach((x) => x.remove()); return c.textContent; })).includes("acima de"),
       "009z14d: o tempo do total acima de 30 min fica em vermelho, sem texto a mais na tela");
     ok(await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Chegada na loja: 19 min")
-      && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Levou 19 min para chegar na loja depois de aceitar.")
+      && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Levou 19 min para chegar na loja depois de associar.")
       && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') .ped-barra .seg.estourou")
       && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Atraso · 1ª ocorrência em 60 dias"), "009z6: o cartão como no desenho: o limite que passou, a frase, a barra das etapas e a sugestão");
   ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-bq-pedidos")), "009z6: nada de null/undefined/NaN na tela de pedidos");
@@ -1430,7 +1432,7 @@ try {
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
           // 0.3.0: a restrição preventiva só aparece para quem já entregou (pedidos do Tableau)
-          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (current_date - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
+          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (public.hoje_brasilia() - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
           await sx.fill("#atd-id", "preve2e02");
           ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
           await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
@@ -1582,13 +1584,13 @@ try {
     { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
       const L = "LAGARTO - SE";
       await dt.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
-        values (current_date - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (current_date - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
+        values (public.hoje_brasilia() - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (public.hoje_brasilia() - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
         on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (current_date - 1, $1, 50), (current_date - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
+      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (public.hoje_brasilia() - 1, $1, 50), (public.hoje_brasilia() - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
-        values (current_date - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (current_date - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
-      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (current_date - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
+        values (public.hoje_brasilia() - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (public.hoje_brasilia() - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
+      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (public.hoje_brasilia() - 1, 11, $1, 30), (public.hoje_brasilia() - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
+      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (public.hoje_brasilia() - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-de .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-de .tl-nums")), "0.6.0: o quadro do entregador começa fechado, numa linha");
       await m.click("#inicio-hoje .hoje-de .tl-busca"); await m.fill("#inicio-hoje .hoje-de .tl-busca", "detteste01");
@@ -1603,7 +1605,7 @@ try {
       await m.click("#inicio-hoje .hoje-de button:text-is('Fechar')");
       ok(await esperar(m, "#inicio-hoje .hoje-de:not(.aberto) .tl-busca"), "0.6.0: Fechar volta para a linha só");
       for (const tb of ["pedidos_resumo_entregador", "pedidos_resumo_entregador_hora", "pedidos_resumo_entregador_loja"]) await dt.query(`delete from ${tb} where chave = 'detteste01'`);
-      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = current_date - 1 and pedidos = 30", [L]);
+      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = public.hoje_brasilia() - 1 and pedidos = 30", [L]);
       await dt.end(); }
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
@@ -1765,7 +1767,7 @@ try {
       ok(nAt > 4, "0.10.1d: Ativos mostra mais entregadores para chegar à altura do vizinho: " + nAt); }
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
       if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
-        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
+        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,5 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
         if (/Tudo ok por aqui/.test(novos)) {
           const b = "#cd-dia .cd-bloco[data-quadro=novos] .cd-verifique button";
           if (await m.isVisible(b)) { const alvo = await texto(m, b); await m.click(b); ok(await esperar(m, "#cd-dia .cd-destaque", 3000), "0.7.3: Tudo ok por aqui aponta outro indicador (" + alvo + ") e leva até ele"); }
@@ -1778,8 +1780,8 @@ try {
         ok(await m.$$eval("#cd-dia .cd-bloco[data-quadro=novos] .cd-escada > li", (l) => l.length) === 3 && /Cobrir as horas: combine \d+ entregador/.test(novos) && /Trazer de volta: /.test(novos)
           && /Pedir mais \d+ cadastros? nas próximas 2 semanas|Não precisa pedir cadastros agora/.test(novos) && /Como chegamos em \d+/.test(novos) && !/umas \d+ aprovações/.test(novos),
           "0.9.1: Entregadores novos mostra a escada (cobrir as horas, trazer de volta, pedir cadastros) e a conta, sem as aprovações de antes");
-        ok(/Horas sem gente/.test(novos) && /Pararam de entregar/.test(novos) && /Começam a rodar/.test(novos) && /Aprove \d+\?/.test(novos) && /Demanda [+−-]?\d+% · saldo de ativos/.test(novos)
-          && !/Saldo de entregadores ativos/.test(novos), "0.9.1: os quadrinhos seguem os passos (horas, quem parou, começam a rodar · aprove N) e saldo/demanda viram uma linha");
+        ok(/Horas sem gente/.test(novos) && /Pararam de entregar/.test(novos) && /Começam a rodar/.test(novos) && /Aprove \d+\?/.test(novos) && /Demanda [+−-]?\d+% · saldo de entregadores/.test(novos)
+          && !/Saldo de entregadores/.test(novos), "0.9.1: os quadrinhos seguem os passos (horas, quem parou, começam a rodar · aprove N) e saldo/demanda viram uma linha");
         await m.locator("#cd-dia .cd-grade").first().screenshot({ path: path.join(PRINTS, "n5-entregadores-novos.png") });
         const pd = +((novos.match(/Pedir mais (\d+) cadastro/) || [])[1] || 0);
         if (pd) {
@@ -1976,6 +1978,98 @@ try {
     await m.click("#cd-resumo .cd-apagar button:text-is('Apagar')");
     ok(await esperar(m, "#toast:has-text('Planejamento apagado')") && await sumir(m, "#cd-resumo", 5000)
       && (await dc.query("select count(*)::int n from planejamentos_dia where cidade = $1 and dia = $2", [CAL, amanha])).rows[0].n === 0, "0.7.1: Apagar tira o planejamento do dia");
+    // 0.12.0 Calendário mais útil: voltam de restrição, chuva por hora, dia parecido, convocação pronta e resumo da semana
+    { const inf = (await dc.query("select id, nome from infracoes where not leve and horas_1a is not null order by nome limit 1")).rows[0];
+      const restr = (id, nome, hora, sig) => dc.query(`insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, ocorrencia, ocorrencia_total, horas, inicio, fim, registrado_por_nome, leve, sigilo, observacao)
+        values ($1, $2, $3, $4, $5, 1, 1, 24, now() - interval '1 day', ($6::date + $7::time) at time zone 'America/Sao_Paulo', 'Teste', false, $8, 'falar antes')`, [id, nome, CAL, inf.id, inf.nome, amanha, hora, sig]);
+      await restr("ent0003", "Carla Dias", "15:30", false); await restr("ent0004", "Davi Lima", "20:00", true);
+      await dc.query(`insert into clima_dia (cidade, dia, chance, chuva_mm, descricao, das, ate, buscado_em, horas) values ($1, $2, 80, 6, 'chuva moderada', '18h', '21h', now(),
+        '[{"h":15,"chance":10,"mm":0},{"h":18,"chance":80,"mm":6},{"h":21,"chance":20,"mm":0}]') on conflict (cidade, dia) do update set horas = excluded.horas, chance = 80, chuva_mm = 6`, [CAL, amanha]);
+      const reabrir = async (px) => { await ir(px, "#inicio"); await px.reload(); await esperar(px, "nav.modulos a"); await px.waitForTimeout(600); await ir(px, `#calendario/mes/${CAL.replace(/ /g, "%20")}/${amanha}`); return esperar(px, "#cd-voltam", 15000); };
+      ok(await reabrir(m), "0.12.0: o dia mostra o quadro Voltam de restrição");
+      const cel = ABRIR(m, amanha), etq = await m.$$eval(`${cel} .mon-etq`, (l) => l.map((x) => x.textContent));
+      ok(etq.join("|") === "2 voltam|chuva 18h–21h", "0.12.0: no mês, o dia tem as etiquetas \"2 voltam\" e \"chuva 18h–21h\": " + etq.join("|"));
+      ok(/2 entregadores voltam de restrição, chuva das 18h às 21h/.test(await m.getAttribute(cel, "aria-label")), "0.12.0: o leitor de tela lê as etiquetas");
+      ok(await m.$$eval("#mk-corpo .mon-dia", (l) => l.every((d) => d.querySelectorAll(".mon-etq").length <= 3)) && await m.$$eval("#mk-corpo button.mon-dia", (l) => { const h = l.map((x) => x.offsetHeight); return Math.max(...h) - Math.min(...h) <= 1; })
+        && await m.$eval(cel, (b) => b.scrollHeight <= b.clientHeight + 1), "0.12.0: no máximo 3 etiquetas, dias do mesmo tamanho e nada cortado");
+      const vol = await texto(m, "#cd-voltam");
+      ok(/Carla Dias\s*volta às 15h30/.test(vol) && /Davi Lima\s*volta às 20h/.test(vol), "0.12.0: quem volta e a que horas: " + vol);
+      await m.click("#cd-voltam li:has-text('Carla Dias') .acoes-btn"); await m.click(".acoes-pop:popover-open button:text-is('Gerar mensagem')");
+      ok(await esperar(m, "dialog[open] .msg-texto") && /^Olá, Carla! A sua restrição temporária termina em \d\d\/\d\d/.test(await m.inputValue("dialog[open] .msg-texto")), "0.12.0: Gerar mensagem traz a volta da restrição");
+      await m.click("dialog[open] button:text-is('Fechar')"); await sumir(m, "dialog[open]");
+      await m.click("#cd-voltam li:has-text('Davi Lima') .acoes-btn"); await m.click(".acoes-pop:popover-open button:text-is('Gerar mensagem')");
+      ok(await esperar(m, "dialog[open] .msg-texto") && /^ATENÇÃO: VERIFICAR/.test(await m.inputValue("dialog[open] .msg-texto")), "0.12.0: quem ainda não pode saber continua travado");
+      await m.click("dialog[open] button:text-is('Fechar')"); await sumir(m, "dialog[open]");
+      // chuva por hora
+      ok(await m.$$eval("#cd-dia .cd-chuva-h", (l) => l.map((x) => x.className.includes("sim")).join()) === "false,true,false", "0.12.0: a faixa da chuva destaca só 18h–21h");
+      await m.click("#cd-dia .cd-chuva button:text-is('Marcar atenção nessas horas')");
+      ok(await esperar(m, "#cd-dia .cd-chuva :text('Atenção marcada das 18h às 21h.')"), "0.12.0: marcar atenção nas horas de chuva");
+      ok((await dc.query("select string_agg(hora::text, ',' order by hora) h from planejamento_faixas where cidade = $1 and dia = $2 and tipo = 'atencao' and not pulado", [CAL, amanha])).rows[0].h === "18,19,20", "0.12.0: grava as 3 horas");
+      // convocação
+      ok(await esperar(m, "#cd-convoca button:text-is('Convocar')"), "0.12.0: a convocação aparece para as horas sem gente");
+      const nomes = await m.$$eval("#cd-convoca .cd-conv-i b", (l) => l.map((x) => x.textContent));
+      ok(nomes.includes("Ana Silva") && nomes.includes("Bruno Costa") && !nomes.includes("Davi Lima"), "0.12.0: quem costuma rodar, sem quem estará com restrição: " + nomes.join(", "));
+      await m.screenshot({ path: path.join(PRINTS, "r1-calendario-dia.png"), fullPage: true });
+      await m.click("#cd-convoca button:text-is('Convocar')");
+      ok(await esperar(m, "dialog[open] .msg-texto") && /entregadores em Calteste n[ao] \S+ \d\d\/\d\d, das \d+h às \d+h\./.test(await m.inputValue("dialog[open] .msg-texto")), "0.12.0: a mensagem leva cidade, dia e horas: " + await m.inputValue("dialog[open] .msg-texto").catch(() => ""));
+      await m.click("dialog[open] button:text-is('Copiar mensagem')"); await m.click("dialog[open] button:text-is('Marcar quem aceitou')"); await sumir(m, "dialog[open]");
+      await m.click("#cd-convoca .cd-conv-i:has-text('Ana Silva') input"); await m.click("#cd-convoca .cd-conv-i:has-text('Bruno Costa') input");
+      await m.click("#cd-convoca button:text-is('Combinar os marcados (2)')");
+      ok(await esperar(m, "#toast:has-text('2 combinados salvos')") && await sumir(m, "#cd-convoca .cd-conv-i:has-text('Ana Silva')", 8000)
+        && (await dc.query("select count(*)::int n from planejamento_combinados where cidade = $1 and dia = $2 and id_app in ('ent0001','ent0002')", [CAL, amanha])).rows[0].n === 2, "0.12.0: quem aceitou entra nos combinados de uma vez");
+      // dia parecido
+      const par = await texto(m, "#cd-parecido");
+      ok(/Dia parecido: /.test(par) && /Em até 30 min/.test(par) && /Associar na pior hora/.test(par) && /Cancelados/.test(par), "0.12.0: dia parecido com o resultado: " + par);
+      const rot = await texto(m, "#cd-parecido button"); await m.click("#cd-parecido button");
+      ok(/^Ver \d\d\/\d\d$/.test(rot.trim()) && await esperar(m, `#mk-corpo button.mon-dia.on[aria-label^="${rot.trim().slice(4)}:"]`), "0.12.0: " + rot + " abre aquele dia");
+      ok(await esperar(m, "#cd-dia [data-quadro=previsao]") && !(await m.isVisible("#cd-parecido")) && !(await m.isVisible("#cd-voltam")) && !(await m.isVisible("#cd-convoca")), "0.12.0: dia que passou não tem os quadros novos");
+      // o suporte vê, sem combinar nem convocar
+      await reabrir(s);
+      ok(await s.isVisible("#cd-voltam li:has-text('Carla Dias') button:text-is('Gerar mensagem')") && !(await s.isVisible("#cd-voltam button:text-is('Combinar')")) && !(await s.isVisible("#cd-convoca"))
+        && !(await s.isVisible("#cd-dia button:text-is('Marcar atenção nessas horas')")), "0.12.0: o suporte só lê (sem Combinar, Convocar nem marcar atenção)");
+      await ir(s, "#inicio");
+      // resumo da semana
+      await reabrir(m);
+      await m.click("#mk-corpo button.mon-semana:not([disabled])"); await m.click("#cd-dia button:text-is('Resumo da semana')");
+      ok(await esperar(m, "#cr-corpo .cr-folha") && await m.evaluate(() => location.hash) === "#calendario/resumo" && await m.getAttribute('nav.modulos a[data-mod="calendario"]', "aria-current") === "page", "0.12.0: o Resumo da semana abre como página do Calendário");
+      await dc.query("update pedidos_resumo set atraso_min = (select analise_atraso_min from parametros_pedidos where unico) where cidade = $1", [CAL]);
+      const seg = (await dc.query("select public.semana_de($1::date - 7)::text d", [ontem])).rows[0].d, rotS = `${seg.slice(8)}/${seg.slice(5, 7)} a`;
+      for (let i = 0; i < 8 && !(await texto(m, "#cr-semana")).startsWith(rotS); i++) { const at = await texto(m, "#cr-semana"); const md = (x) => x.slice(3, 5) + x.slice(0, 2);
+        await m.click(md(at) > md(rotS) && !(md(at) > "1100" && md(rotS) < "0200") ? "#cr-antes" : "#cr-depois");
+        await esperar(m, "#cr-corpo .cr-folha"); }
+      ok((await texto(m, "#cr-semana")).startsWith(rotS), "0.12.0: as setas trocam a semana: " + await texto(m, "#cr-semana"));
+      const res = await texto(m, "#cr-corpo");
+      ok(await m.$$eval("#cr-corpo .cr-num", (l) => l.length) === 4 && /Dias de risco/.test(res) && /Maiores motivos dos atrasos/.test(res) && /O que foi planejado e como foi/.test(res) && /Próxima semana|Resto desta semana/.test(res) && /semana anterior/.test(res),
+        "0.12.0: o resumo tem os números, os dias de risco, os motivos, o planejado e a próxima semana");
+      ok(!/\bnull\b|undefined|NaN|bloque/i.test(res), "0.12.0: resumo sem null e sem \"bloqueio\"");
+      await m.evaluate(() => { window.__copiado = null; navigator.clipboard.writeText = async (t) => { window.__copiado = t; }; });
+      await m.click("#cr-copiar"); await m.waitForFunction(() => window.__copiado, null, { timeout: 5000 }).catch(() => {});
+      { const t = await m.evaluate(() => window.__copiado || ""); ok(/^Resumo da semana: Calteste, semana de/.test(t) && /Maiores motivos/.test(t) && !/null|undefined|NaN/.test(t), "0.12.0: Copiar leva o resumo em texto"); }
+      await m.evaluate(() => { window.__impr = null; window.print = () => { window.__impr = document.querySelector("#v-cal-resumo").classList.contains("imprimir"); dispatchEvent(new Event("afterprint")); }; });
+      await m.click("#cr-imprimir");
+      ok(await m.evaluate(() => window.__impr) === true && !(await m.$eval("#v-cal-resumo", (x) => x.classList.contains("imprimir"))), "0.12.0: Imprimir mostra só o resumo");
+      await m.screenshot({ path: path.join(PRINTS, "r2-resumo-semana.png"), fullPage: true });
+      for (const tema of ["light", "dark"]) {
+        await m.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema); await m.waitForTimeout(200);
+        const ax = async (sel) => { if (!(await m.evaluate(() => !!window.axe))) await m.evaluate(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "node_modules/axe-core/axe.min.js"), "utf8"));
+          return m.evaluate(async (q) => (await window.axe.run(document.querySelector(q), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } })).violations.filter((x) => ["serious", "critical"].includes(x.impact)).map((x) => `${x.id}: ${x.nodes.slice(0, 3).map((n) => n.target + " " + (n.any[0]?.message || "")).join("; ")}`), sel); };
+        let v = await ax("#v-cal-resumo"); ok(!v.length, `0.12.0: axe no resumo da semana (${tema}) ${v.join(" | ")}`);
+        await reabrir(m); v = await ax("#v-mon-calendario"); ok(!v.length, `0.12.0: axe no Calendário com o dia aberto (${tema}) ${v.join(" | ")}`);
+        await ir(m, "#calendario/resumo"); await esperar(m, "#cr-corpo .cr-folha");
+      }
+      await m.evaluate(() => { delete document.documentElement.dataset.theme; });
+      for (const w of [390, 320]) { await m.setViewportSize({ width: w, height: 844 }); await m.waitForTimeout(150);
+        ok(await m.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), `0.12.0: o resumo não rola para o lado a ${w} px`); }
+      await reabrir(m);
+      const estica = () => m.evaluate(() => { const L = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= L + 1) return "";
+        const preso = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") return true; return false; };
+        return document.documentElement.scrollWidth + " px: " + [...document.querySelectorAll("body *")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right + scrollX > L + 1 && !preso(e)).slice(-3)
+          .map((e) => `${e.parentElement.className} > ${e.tagName}.${e.className} "${e.textContent.slice(0, 40)}"`).join(" | "); });
+      // nome de cidade comprido e letra larga (a fonte do GitHub é outra): o seletor encolhe em vez de esticar a página
+      await m.evaluate(() => { document.querySelector("#mk-cidade").append(new Option("CANINDÉ DE SÃO FRANCISCO DO NORTE - SE")); document.querySelector("#mk-cidade").parentElement.style.fontSize = "22px"; });
+      { const q = await estica(); ok(!q, "0.12.0: o dia com os quadros novos não rola para o lado a 320 px" + (q && ": " + q)); }
+      await m.evaluate(() => { document.querySelector("#mk-cidade").lastElementChild.remove(); document.querySelector("#mk-cidade").parentElement.style.fontSize = ""; });
+      await m.setViewportSize({ width: 1200, height: 900 }); }
     // limpeza: tira a cidade de teste (e tudo o que ficou com ela)
     await dc.query(`do $$ declare r record; begin
       for r in select table_name t from information_schema.columns where table_schema = 'public' and column_name = 'cidade' and table_name <> 'cidades'
@@ -1997,7 +2091,7 @@ try {
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 66 && hs[0] === "Agora: Busca com aprovação" && hs.includes("A página do entregador") && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 67 && hs[0] === "Agora: Busca com aprovação" && hs.includes("A página do entregador") && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
@@ -2821,7 +2915,7 @@ try {
         await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
         const n = await abrir(sup, "#atendimento", { atendimento: true });
         ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
-        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        ok(await n.$eval("#atd-noticias", (x) => x === document.querySelectorAll(".atd-grade > .atd-col")[1].children[1] && !!x.previousElementSibling.querySelector("#atd-registros")), "0.12.1: Notícias sobre parceiros em segundo na coluna da direita, depois de Seus registros");
         const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
         const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
         ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
