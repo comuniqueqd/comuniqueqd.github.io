@@ -295,7 +295,7 @@
   const C = { dados: null, f: comCidade({ bairro: "", de: "", ate: "", comparar: "anterior", ordem: "assoc", min: 30 }, App.cidadeMon.daCidade), modo: "atrasos", cel: null, limB: 10 };
   M.ouvintes.push(() => { C.dados = null; C.cel = null; C.limB = 10; C.f.de = ""; C.f.ate = ""; $("#mc-de").value = ""; $("#mc-ate").value = "";
     C.destaque = null; C.horasMarca = null; C.porEspera = false; C.buscaLoja = ""; App.origem.limpar(); });
-  const CAUSA = { loja: "Espera na loja", entregador: "Entregador", aceite: "Demora no aceite", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
+  const CAUSA = { loja: "Espera na loja", entregador: "Entregador", aceite: "Demora para associar", rota: "Rota com vários pedidos", outras: "Soma de pequenas demoras" };
   const varTxt = (v) => (v == null ? "" : Math.abs(v) < 0.5 ? "igual ao anterior" : `${v > 0 ? "piorou" : "melhorou"} ${n1(Math.abs(v))} min`);
   const varCls = (v) => "mon-dif " + (v == null || Math.abs(v) < 0.5 ? "" : v > 0 ? "bad" : "ok");
   async function carregarCidade() {
@@ -395,7 +395,7 @@
       .filter((x) => x.precisa != null && x.pedidos >= 5 && Number(x.assoc) > alvo && x.quer > x.tem)
       .sort((a, b) => (b.quer - b.tem) - (a.quer - a.tem) || b.assoc - a.assoc).slice(0, 5);
     const cab = el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Horários com mais falta de entregador" }),
-      el("p", { class: "meta", style: "margin:0", text: `Onde o pedido demorou mais de ${n1(alvo)} min para ser aceito e havia menos entregadores do que precisava.` })),
+      el("p", { class: "meta", style: "margin:0", text: `Onde o pedido demorou mais de ${n1(alvo)} min para associar e havia menos entregadores do que precisava.` })),
       l.length ? el("button", { class: "btn small primary", type: "button", onclick: () => tarefaHorarios(d.cidade, l) }, "Buscar entregadores para estes horários") : null);
     if (!l.length) return el("section", { class: "panel mon-sec mon-falta" }, cab, el("p", { class: "meta mon-nota", text: "Nenhum horário com falta de entregador no período." }));
     return el("section", { class: "panel mon-sec mon-falta" }, cab, el("div", { class: "tablewrap mon-tabela" }, el("table", {},
@@ -461,7 +461,7 @@
   function mapaCidade(d) {
     if (C.modo === "associar") return el("section", { class: "panel mon-mapa" },
       el("div", { class: "mon-lista-cab" }, el("div", {}, el("h3", { text: "Quando acontece" }),
-        el("p", { class: "meta", style: "margin:0", text: `Tempo até associar (do chamado até um entregador aceitar) por dia da semana e hora; o alvo é ${n1(C.assoc?.alvo ?? 1.5)} min.${C.horasMarca?.length ? " As horas marcadas são as da tela inicial." : ""}` })),
+        el("p", { class: "meta", style: "margin:0", text: `Tempo até associar (do chamado até o pedido ter um entregador) por dia da semana e hora; o alvo é ${n1(C.assoc?.alvo ?? 1.5)} min.${C.horasMarca?.length ? " As horas marcadas são as da tela inicial." : ""}` })),
         segModo()),
       C.assoc ? mapaAssociar(d) : el("p", { class: "meta", text: "Sem os dados do tempo até associar." }));
     const at = C.modo === "atrasos";
@@ -560,7 +560,7 @@
           `${at ? x.atraso : x.cancelados} de ${at ? x.pedidos : x.pedidos + x.cancelados}${v == null ? "" : ` (${n1(v)}%)`}`); })));
   }
   // etapa em que o pedido foi cancelado (o Tableau não traz o motivo escrito)
-  const ETAPA = { sem_entregador: "Ninguém aceitou", indo_para_loja: "Com o entregador a caminho da loja",
+  const ETAPA = { sem_entregador: "Sem entregador", indo_para_loja: "Com o entregador a caminho da loja",
     na_loja: "Com o entregador na loja", saiu_da_loja: "Depois de sair da loja", depois_de_entregar: "Depois de entregar" };
   function motivoCelula(cel, at) {
     const m = C.motivos && (C.motivos.celulas || []).find((x) => x.dow === cel.dow && x.hora === cel.hora);
@@ -612,7 +612,7 @@
           el("td", { class: "meta", text: (b.lojas || []).join(", ") }),
           el("td", { class: "mon-acoes" }, el("button", { class: "btn small", type: "button", onclick: () => tarefaProcurar(todas ? b.cidade : d.cidade, b) }, "Procurar entregador"))))))) : el("p", { class: "meta", style: "padding:0 var(--s5)", text: "Nenhum bairro com esses filtros." }),
       bairros.length > C.limB ? el("div", { class: "actions mon-mais" }, el("button", { class: "btn", type: "button", onclick: () => { C.limB += 10; renderCidade(); } }, `Mostrar mais 10 (${bairros.length - C.limB} restantes)`)) : null,
-      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA ${todas ? "geral" : "de " + cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até um entregador aceitar.` }));
+      el("p", { class: "meta mon-nota", text: `Impacto = quantos pontos o SLA ${todas ? "geral" : "de " + cidNome} subiria sem os atrasos daquele bairro. Tempo até associar = do chamado até o pedido ter um entregador.` }));
     // 30/11 (pedido do usuário): posição de cada parceiro no ranking (pelos atrasos) e busca que mostra a posição
     // do parceiro procurado, mesmo fora dos 10 primeiros; a busca redesenha só as linhas (o campo não perde o foco)
     const ranking = d.lojas.map((l, i) => ({ l, pos: i + 1 }));

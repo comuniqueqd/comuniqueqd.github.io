@@ -3,7 +3,7 @@
 // As tarefas de bloqueio vêm da tabela "tarefas"; as da ativação, dos números de cadastros;
 // as atividades sugeridas (qualquer pessoa cria, alguém aceita), da tabela "atividades".
 // 009d2: a aba "Tarefas" mostra as atividades como cards por tipo (campos próprios, prazo padrão, progresso,
-// aguardando terceiro, checklist, comentários com @menções, agradecimentos, "Pegar a próxima").
+// aguardando terceiro, checklist, comentários com @menções, agradecimentos, "Fazer a próxima").
 (() => {
   "use strict";
   const App = window.App;

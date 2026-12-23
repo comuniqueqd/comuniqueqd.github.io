@@ -12,8 +12,8 @@
   const curta = (c) => String(c || "").replace(/ - [A-Z]{2}$/, "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E) /g, (m) => m.toLowerCase());
   const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   // nomes do docs/glossario.md
-  const MOTIVO = [["rota", "Rota com vários pedidos"], ["entregador", "Entregador"], ["loja", "Espera na loja"], ["aceite", "Demora no aceite"], ["outras", "Soma de pequenas demoras"]];
-  const ETAPA = [["sem_entregador", "Ninguém aceitou"], ["indo_para_loja", "A caminho da loja"], ["na_loja", "Na loja"], ["saiu_da_loja", "Depois de sair da loja"], ["depois_de_entregar", "Depois de entregar"]];
+  const MOTIVO = [["rota", "Rota com vários pedidos"], ["entregador", "Entregador"], ["loja", "Espera na loja"], ["aceite", "Demora para associar"], ["outras", "Soma de pequenas demoras"]];
+  const ETAPA = [["sem_entregador", "Sem entregador"], ["indo_para_loja", "A caminho da loja"], ["na_loja", "Na loja"], ["saiu_da_loja", "Depois de sair da loja"], ["depois_de_entregar", "Depois de entregar"]];
   const LADO = { at: { nomes: MOTIVO, um: "atraso", varios: "atrasos", dos: "dos atrasos" }, ca: { nomes: ETAPA, um: "cancelado", varios: "cancelados", dos: "dos cancelados" } };
   const nomeDe = (q, k) => (LADO[q].nomes.find((x) => x[0] === k) || [k, k])[1];
   // d = a resposta de monitor_cidade; linha = nome escolhido no meio; faixa = { at: [linha, chave], ca: [...] } clicadas
