@@ -2,7 +2,7 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
-## 0.12.6 (23/12/2026)
+## 0.12.7 (23/12/2026)
 
 Só front, sem SQL, silenciosa. Prévia aprovada pelo usuário.
 
@@ -10,7 +10,14 @@ Só front, sem SQL, silenciosa. Prévia aprovada pelo usuário.
 - Em tela de 320 px a tela inicial não rola mais para o lado (o campo de "Tempo de um estabelecimento" passava da borda).
 - Barra de cima do celular com tudo da mesma altura, e a busca sem "(Ctrl+K)" em tela de toque.
 - Os quadros da Meta e dos Entregadores novos não ficam mais com a borda escura presa depois de um toque.
-- Teste: bloco 0.12.6 do e2e (print `m3-inicio-celular`).
+- Teste: bloco 0.12.7 do e2e (print `m3-inicio-celular`).
+
+## 0.12.6 (23/12/2026)
+
+Só front, sem SQL, silenciosa. Pedido do usuário.
+
+- **Tela inicial, "Esperando seu aceite"**: **Feita por alguém** no lugar de Devolver, igual à Minha fila. Devolver fica na Minha fila, em Detalhes; nas tarefas de aprovar, que contam sozinhas, continua no cartão.
+- Teste: o bloco 0.12.6 do e2e (print `e13-aceite-inicio`).
 
 ## 0.12.5 (22/12/2026)
 

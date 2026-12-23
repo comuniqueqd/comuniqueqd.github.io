@@ -28,7 +28,7 @@ const db = new pg.Client({ connectionString: DB });
 await db.connect();
 // a versão das novidades vem do js/busca.js (o teste marca como vista a versão de hoje)
 const VERSAO_NOV = fs.readFileSync(path.join(RAIZ, "js/busca.js"), "utf8").match(/const VERSAO = "([^"]+)"/)[1];
-// 0.12.6 (pedido do usuário): o começo de Tarefas para hoje no celular, sem a saudação e com as linhas no lugar
+// 0.12.7 (pedido do usuário): o começo de Tarefas para hoje no celular, sem a saudação e com as linhas no lugar
 async function inicioCelular(p, quem, foto) {
   const tam = p.viewportSize();
   for (const w of [320, 390, 412]) {
@@ -42,12 +42,12 @@ async function inicioCelular(p, quem, foto) {
         topo: ["header.top .titlebar h1 svg", "#q-topo", "#b-tema", "#b-avisos"].map(r).filter((x) => x?.h).map((x) => [Math.round(x.y), Math.round(x.h)]) };
     });
     const linha = (a, b) => a.y < b.b && b.y < a.b, d = JSON.stringify(v);
-    ok(!v.rola, `0.12.6 (${quem}, ${w} px): não rola para o lado`);
-    ok(v.ola.w <= 1 && v.dia.w <= 1, `0.12.6 (${quem}, ${w} px): sem a saudação e a data`);
-    ok(linha(v.rot, v.pedir) && v.pedir.d > v.sel.d - 2, `0.12.6 (${quem}, ${w} px): Pedir cidades na linha do rótulo, à direita: ` + d);
-    ok(v.pils.every(([y, b]) => y >= v.pedir.b - 1 && b <= v.sel.y + 1), `0.12.6 (${quem}, ${w} px): as cidades entre o rótulo e o seletor: ` + d);
-    ok(w < 360 || linha(v.sel, v.atd), `0.12.6 (${quem}, ${w} px): seletor ao lado de Visão de atendimento: ` + d);
-    ok(new Set(v.topo.map(String)).size === 1, `0.12.6 (${quem}, ${w} px): a barra de cima com tudo na mesma altura: ` + d);
+    ok(!v.rola, `0.12.7 (${quem}, ${w} px): não rola para o lado`);
+    ok(v.ola.w <= 1 && v.dia.w <= 1, `0.12.7 (${quem}, ${w} px): sem a saudação e a data`);
+    ok(linha(v.rot, v.pedir) && v.pedir.d > v.sel.d - 2, `0.12.7 (${quem}, ${w} px): Pedir cidades na linha do rótulo, à direita: ` + d);
+    ok(v.pils.every(([y, b]) => y >= v.pedir.b - 1 && b <= v.sel.y + 1), `0.12.7 (${quem}, ${w} px): as cidades entre o rótulo e o seletor: ` + d);
+    ok(w < 360 || linha(v.sel, v.atd), `0.12.7 (${quem}, ${w} px): seletor ao lado de Visão de atendimento: ` + d);
+    ok(new Set(v.topo.map(String)).size === 1, `0.12.7 (${quem}, ${w} px): a barra de cima com tudo na mesma altura: ` + d);
     if (w === 390) await p.screenshot({ path: path.join(PRINTS, foto) });
   }
   await p.setViewportSize(tam); await p.evaluate(() => App.render());
@@ -1566,6 +1566,26 @@ try {
       ok(await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.10.1c: a tarefa feita sai das abertas na hora");
       ok(await m.waitForSelector(`#inicio-noticias .noticia:has-text('Suporte concluiu: ${TIT}')`, { timeout: 8000 }).then(() => true, () => false), "0.10.1c: a notícia diz que foi a pessoa que concluiu");
       await dp.query("delete from atividades where titulo = $1", [TIT]); await dp.end(); }
+    // 0.12.6 (pedido do usuário): em Esperando seu aceite da tela inicial, Feita por alguém no lugar do Devolver
+    { const dp = new pg.Client({ connectionString: DB }); await dp.connect();
+      const TIT = "Conferir o forno da Padaria Lua", APR = "Aprovar 2 entregadores", card = `#inicio-hoje .hoje-equipe li.hoje-eq:has-text('${TIT}')`;
+      const cartaoApr = `#inicio-hoje .hoje-equipe li.hoje-eq:not(.hoje-eq-simples):has-text('${APR}')`;
+      const apr = await s.evaluate(async (t) => { const eu = [App.S.pessoas.find((p) => p.nome === "Monitor Um").id];
+        await App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: t, p_para: eu });
+        const r = await App.u.rpc("criar_tarefa", { p_tipo: "ativar_entregadores", p_campos: { quantidade: 2, cidade: "LAGARTO - SE" }, p_para: eu }); return r?.id || r; }, TIT);
+      await m.reload(); await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe", 20000);
+      ok(await esperar(m, card + " button:text-is('Feita por alguém')") && await m.isVisible(card + " button:text-is('Aceitar')") && !(await m.isVisible(card + " button:text-is('Devolver')")),
+        "0.12.6: tela inicial, pedida para mim: Feita por alguém e Aceitar, sem Devolver");
+      ok(await esperar(m, cartaoApr + " button:text-is('Devolver')") && !(await m.isVisible(cartaoApr + " button:text-is('Feita por alguém')")), "0.12.6: a tarefa de aprovar, que conta sozinha, continua com Devolver");
+      await m.locator("#inicio-hoje .hoje-equipe").first().screenshot({ path: path.join(AQUI, "prints", "e13-aceite-inicio.png") });
+      await m.click(card + " button:text-is('Feita por alguém')");
+      await m.selectOption("dialog.janela[open] select[aria-label='Quem fez']", { label: "Suporte Um" });
+      await m.click("dialog.janela[open] button:text-is('Marcar como feita')");
+      ok(await esperar(m, "#toast:has-text('Tarefa concluída por Suporte Um')") && await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.12.6: marcada como feita, sai da tela inicial na hora");
+      const a = (await dp.query("select status, concluida_por_nome nome, concluida_marcada_por::text marcou from atividades where titulo = $1", [TIT])).rows[0];
+      ok(a?.status === "concluida" && a.nome === "Suporte Um" && a.marcou === monitor.sub, "0.12.6: concluída no nome de quem fez: " + JSON.stringify(a));
+      await dp.query("delete from atividades where titulo = $1 or id = $2", [TIT, apr]); await dp.end();
+      await m.reload(); await esperar(m, "#inicio-hoje .hoje-equipe .hoje-cab >> text=Da equipe", 20000); }
     // 0.1.4 (pedido do usuário): cadastros aguardando aprovação nas cidades da pessoa, com o atalho para a fila
     { await esperar(m, "#inicio-hoje .hoje-cads");
       // as cidades dele são as das pílulas (responsável ou sub-responsável)
