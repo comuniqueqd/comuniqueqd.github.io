@@ -4,13 +4,24 @@ A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORRE
 
 ## 0.12.5 (22/12/2026)
 
-Só front, sem SQL. Prévia aprovada pelo usuário. 
+Só front, sem SQL. Prévia aprovada pelo usuário.
 
 - **Minha fila**: o botão da próxima tarefa, os filtros e o Histórico ficam num quadro com fundo (antes soltos no bege da página), com a borda dos filtros mais escura.
 - Saíram a frase do topo e as descrições embaixo de "Esperando seu aceite", "Com você" e "Que você pediu".
 - "Esperando seu aceite": **Feita por alguém** no lugar de Devolver (pedido do usuário): conclui a tarefa no nome de quem fez. Devolver fica em Detalhes; nas tarefas de aprovar, que contam sozinhas, continua no cartão.
 - "Tudo" aparece marcado logo que a tela abre (antes nenhum filtro ficava marcado).
 - Teste: o bloco 0.12.5 do e2e (prints `m2-fila-aceite`, `m2-fila-celular` e `m2-fila-escuro`).
+
+## 0.12.3 (22/12/2026)
+
+`supabase/v0.12.2-busca-com-aprovacao.sql` (só a função `busca_rapida`, de leitura; pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 22/12/2026.
+
+- **Busca do topo com um cartão por entregador** (antes o mesmo ID aparecia na ficha, no cadastro e em "Procurar nas fichas"): nome, ID com copiar, cidade e a situação em etiqueta. Clicar no nome abre a página do entregador.
+- **Botões da aprovação:** sem cadastro, Enviar para aprovação; aguardando análise, Aprovar e Reprovar (só monitorador e moderador, com a janela de motivos); reprovado, o motivo e Reenviou os dados. Clicar em "Aguardando análise" ou "Reprovado" abre a fila de Pendentes só com aquele cadastro. Depois de decidir, a lista volta com a situação nova.
+- **Restrito**, **Entregador dedicado** e **Parceria encerrada** entram no lugar de "Aprovado" (juntas, quando for o caso).
+- **Ctrl+K** com um resultado por entregador; com um resultado só, "Ver a aprovação" ou "Enviar para aprovação" logo abaixo.
+- No celular, a lista da busca não sai mais da tela.
+- Teste: `npm run test:busca` e o bloco 0.12.3 do e2e (prints `s1` a `s5`).
 
 ## 0.12.2 (22/12/2026)
 
