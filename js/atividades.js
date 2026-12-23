@@ -67,7 +67,10 @@
     const aceitar = a.esperando_aceite && a.pode_aceitar;
     const acoes = [
       a.pode_aceitar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, a.compartilhavel && !a.pessoal ? "Tarefa aceita. Outras pessoas ainda podem entrar junto." : "Tarefa aceita. Ela está com você.") }, aceitar ? "Aceitar" : "Eu faço") : null,
-      a.pode_devolver ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver") : null,
+      // 0.12.5 (pedido do usuário): "Feita por alguém" no lugar de "Devolver", que fica em Detalhes. Aprovar conta sozinho
+      // (o banco recusa concluir no nome de outra pessoa), então ali continua o Devolver.
+      !a.pode_devolver ? null : a.compartilhavel ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver")
+        : el("button", { class: "btn small", type: "button", onclick: () => janelaFeitaPor(a) }, "Feita por alguém"),
       a.pode_entrar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Você entrou na tarefa. Suas aprovações contam junto.") }, "Entrar junto") : null,
       a.pode_concluir && !a.pode_entrar && a.status === "aceita" && tipo === "comvoce" ? el("button", { class: "btn approve small", type: "button", onclick: abrir(true) }, "Concluir") : null,
       a.pode_pedir && (tipo === "abertas" || tipo === "pedi") ? el("button", { class: "btn small", type: "button", onclick: () => janelaPedir(a) }, "Pedir para alguém") : null,
@@ -604,6 +607,7 @@
         el("b", { icone: a.revisao.resultado === "ok" ? "ok" : "ajustar" }, a.revisao.resultado === "ok" ? "Revisada: tudo certo" : "Revisada: pediu ajuste"), ` por ${a.revisao.por_nome}${a.revisao.comentario ? " — " + a.revisao.comentario : ""}`)) : null,
       el("div", { class: "actions" },
         a.pode_aceitar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, a.compartilhavel && !a.pessoal ? "Tarefa aceita. Outras pessoas ainda podem entrar junto." : "Tarefa aceita. Ela está com você.") }, a.esperando_aceite ? "Aceitar" : "Eu faço") : null,
+        a.pode_devolver && !a.compartilhavel ? el("button", { class: "btn small", type: "button", onclick: () => janelaFeitaPor(a) }, "Feita por alguém") : null,
         a.pode_devolver ? el("button", { class: "btn small", type: "button", onclick: () => janelaDevolver(a) }, "Devolver") : null,
         a.pode_entrar ? el("button", { class: "btn approve small", type: "button", onclick: (e) => acaoAtividade("aceitar_atividade", { p_id: a.id }, e.currentTarget, "Você entrou na tarefa. Suas aprovações contam junto.") }, [App.ic("juntos"), "Entrar junto"]) : null,
         a.pode_pedir ? el("button", { class: "btn small", type: "button", onclick: () => janelaPedir(a) }, "Pedir para alguém") : null,

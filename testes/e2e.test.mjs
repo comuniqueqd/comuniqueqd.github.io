@@ -935,8 +935,9 @@ try {
   ok(await esperar(m, "#at-lista >> text=Ligar para o restaurante Sabor"), "pessoa sugerida vê a atividade nas pendências");
   ok((await m.$$eval("nav.tabs a", (as) => as.map((x) => x.dataset.view))).join() === "nova,pendencias" && (await texto(m, "nav.tabs a[data-view=pendencias]")).startsWith("Minha fila")
       && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Aceitar")
-      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver")
-      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Devolver e o relógio");
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Feita por alguém")
+      && !(await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') >> text=Devolver"))
+      && await m.isVisible("#at-g-aceite .fila-card:has-text('Ligar para o restaurante Sabor') .aceite"), "0.2.0: a tarefa pedida para mim fica em Esperando seu aceite, com Aceitar, Feita por alguém e o relógio (0.12.5: sem Devolver no cartão)");
   // 0.2.1 (pedido do usuário): cadastros da cidade em que sou responsável ganham o selo e vêm primeiro
   { const d0 = new pg.Client({ connectionString: DB }); await d0.connect();
     const antes = (await d0.query("select responsavel_email from cidades where nome = 'ITABAIANA - SE'")).rows[0]?.responsavel_email ?? null;
@@ -989,6 +990,7 @@ try {
   await m.evaluate(() => App.carregar());
   const miniCeu = "#at-g-aceite .fila-card:has-text('Padaria Céu')";
   ok(await esperar(m, miniCeu), "0.2.0: pedido novo em Esperando seu aceite");
+  await m.click(miniCeu + " button:has-text('Detalhes')");   // 0.12.5: o Devolver fica em Detalhes
   await m.click(miniCeu + " button:has-text('Devolver')");
   ok(await esperar(m, "#janela-devolver[open] >> text=Não é da minha cidade"), "0.2.0: devolver pede o motivo, com opções prontas");
   await m.click("#janela-devolver label:has-text('Precisa de outra pessoa') input");
@@ -1000,6 +1002,19 @@ try {
     const nt = (await dv.query("select texto from notificacoes where texto like '%Padaria Céu%' and texto like '%devolveu%' order by criada_em desc limit 1")).rows[0]?.texto;
     ok(nt && nt.includes("Precisa de outra pessoa"), "0.2.0: quem pediu recebe o aviso com o motivo: " + nt);
     await dv.query("delete from atividades where titulo = 'Conferir o cardápio da Padaria Céu'"); await dv.end(); }
+  // 0.12.5 (pedido do usuário): pedida para mim, mas feita por outra pessoa: conclui no nome de quem fez
+  { const TIT = "Conferir a vitrine da Padaria Sol", card = `#at-g-aceite .fila-card:has-text('${TIT}')`;
+    await s.evaluate((t) => App.u.rpc("criar_tarefa", { p_tipo: "livre", p_campos: {}, p_titulo: t, p_para: [App.S.pessoas.find((p) => p.nome === "Monitor Um").id] }), TIT);
+    await m.evaluate(() => App.carregar());
+    ok(await esperar(m, card), "0.12.5: o pedido aparece em Esperando seu aceite");
+    await m.click(card + " button:text-is('Feita por alguém')");
+    await m.selectOption("dialog.janela[open] select[aria-label='Quem fez']", { label: "Suporte Um" });
+    await m.click("dialog.janela[open] button:text-is('Marcar como feita')");
+    ok(await esperar(m, "#toast:has-text('Tarefa concluída por Suporte Um')") && await m.waitForSelector(card, { state: "detached", timeout: 8000 }).then(() => true, () => false), "0.12.5: marcada como feita por outra pessoa, sai da fila");
+    const dv = new pg.Client({ connectionString: DB }); await dv.connect();
+    const a = (await dv.query("select status, concluida_por_nome nome, concluida_marcada_por::text marcou from atividades where titulo = $1", [TIT])).rows[0];
+    ok(a?.status === "concluida" && a.nome === "Suporte Um" && a.marcou === monitor.sub, "0.12.5: concluída no nome de quem fez: " + JSON.stringify(a));
+    await dv.query("delete from atividades where titulo = $1", [TIT]); await dv.end(); }
   // registros: feed geral também para o suporte; nome abre a ficha
   await ir(s, "#registros");
   ok(await esperar(s, "#rg-lista .feed >> text=registrou restrição") && await s.isVisible("#rg-lista .feed >> text=Monitor Um"), "suporte vê os registros de todos");
@@ -1440,7 +1455,7 @@ try {
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
           // 0.3.0: a restrição preventiva só aparece para quem já entregou (pedidos do Tableau)
-          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (current_date - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
+          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (public.hoje_brasilia() - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
           await sx.fill("#atd-id", "preve2e02");
           ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
           await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
@@ -1592,13 +1607,13 @@ try {
     { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
       const L = "LAGARTO - SE";
       await dt.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
-        values (current_date - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (current_date - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
+        values (public.hoje_brasilia() - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (public.hoje_brasilia() - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
         on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (current_date - 1, $1, 50), (current_date - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
+      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (public.hoje_brasilia() - 1, $1, 50), (public.hoje_brasilia() - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
-        values (current_date - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (current_date - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
-      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (current_date - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
+        values (public.hoje_brasilia() - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (public.hoje_brasilia() - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
+      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (public.hoje_brasilia() - 1, 11, $1, 30), (public.hoje_brasilia() - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
+      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (public.hoje_brasilia() - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-de .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-de .tl-nums")), "0.6.0: o quadro do entregador começa fechado, numa linha");
       await m.click("#inicio-hoje .hoje-de .tl-busca"); await m.fill("#inicio-hoje .hoje-de .tl-busca", "detteste01");
@@ -1613,7 +1628,7 @@ try {
       await m.click("#inicio-hoje .hoje-de button:text-is('Fechar')");
       ok(await esperar(m, "#inicio-hoje .hoje-de:not(.aberto) .tl-busca"), "0.6.0: Fechar volta para a linha só");
       for (const tb of ["pedidos_resumo_entregador", "pedidos_resumo_entregador_hora", "pedidos_resumo_entregador_loja"]) await dt.query(`delete from ${tb} where chave = 'detteste01'`);
-      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = current_date - 1 and pedidos = 30", [L]);
+      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = public.hoje_brasilia() - 1 and pedidos = 30", [L]);
       await dt.end(); }
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
@@ -2923,7 +2938,7 @@ try {
         await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
         const n = await abrir(sup, "#atendimento", { atendimento: true });
         ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
-        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        ok(await n.$eval("#atd-noticias", (x) => x === document.querySelectorAll(".atd-grade > .atd-col")[1].children[1] && !!x.previousElementSibling.querySelector("#atd-registros")), "0.12.1: Notícias sobre parceiros em segundo na coluna da direita, depois de Seus registros");
         const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
         const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
         ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
