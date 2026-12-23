@@ -2,7 +2,7 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
-## 0.12.4 (23/12/2026, silenciosa)
+## 0.12.4 (23/12/2026)
 
 Só front, sem SQL. Pedido do usuário.
 
@@ -11,7 +11,18 @@ Só front, sem SQL. Pedido do usuário.
 - Todas as cidades abre sempre em 7 dias inteiros: quando os dados paravam antes de ontem, o período saía menor ou maior.
 - Teste: bloco 0.12.4 do e2e.
 
-## 0.12.2 (22/12/2026, silenciosa)
+## 0.12.3 (22/12/2026)
+
+`supabase/v0.12.2-busca-com-aprovacao.sql` (só a função `busca_rapida`, de leitura; pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 22/12/2026.
+
+- **Busca do topo com um cartão por entregador** (antes o mesmo ID aparecia na ficha, no cadastro e em "Procurar nas fichas"): nome, ID com copiar, cidade e a situação em etiqueta. Clicar no nome abre a página do entregador.
+- **Botões da aprovação:** sem cadastro, Enviar para aprovação; aguardando análise, Aprovar e Reprovar (só monitorador e moderador, com a janela de motivos); reprovado, o motivo e Reenviou os dados. Clicar em "Aguardando análise" ou "Reprovado" abre a fila de Pendentes só com aquele cadastro. Depois de decidir, a lista volta com a situação nova.
+- **Restrito**, **Entregador dedicado** e **Parceria encerrada** entram no lugar de "Aprovado" (juntas, quando for o caso).
+- **Ctrl+K** com um resultado por entregador; com um resultado só, "Ver a aprovação" ou "Enviar para aprovação" logo abaixo.
+- No celular, a lista da busca não sai mais da tela.
+- Teste: `npm run test:busca` e o bloco 0.12.3 do e2e (prints `s1` a `s5`).
+
+## 0.12.2 (22/12/2026)
 
 `supabase/v0.12.2b-glossario.sql` (refaz `inicio_entregadores` e `descartar_pedido` e muda um alvo; pode rodar de novo; rodar antes de publicar). Decisões do usuário no `docs/glossario.md`.
 
@@ -21,6 +32,12 @@ Só front, sem SQL. Pedido do usuário.
 - "Pegar a próxima" virou **Fazer a próxima**, na Minha fila.
 - No Calendário, "Pequenas demoras" virou "Soma de pequenas demoras", como nas outras telas.
 - Testes: `npm run test:pedidos`, `npm run test:casa` (nenhuma tela diz aceite para o pedido) e o e2e.
+
+## 0.12.1 (22/12/2026)
+
+Só front, sem SQL. Pedido do usuário. Sai com o aviso de versão nova, porque a 0.12.0 saiu no mesmo dia.
+
+- Atendimento: "Notícias sobre parceiros" passa a ser o segundo quadro da coluna da direita, logo depois de "Seus registros" (antes era o último).
 
 ## 0.12.0 (22/12/2026)
 

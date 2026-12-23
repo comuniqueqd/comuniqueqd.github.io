@@ -142,6 +142,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.4-todas-as-cidade
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.5-horarios-sem-gente.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.0-calendario-mais-util.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.2b-glossario.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.2-busca-com-aprovacao.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1435,7 +1436,7 @@ try {
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
           // 0.3.0: a restrição preventiva só aparece para quem já entregou (pedidos do Tableau)
-          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (current_date - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
+          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (public.hoje_brasilia() - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
           await sx.fill("#atd-id", "preve2e02");
           ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
           await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
@@ -1587,13 +1588,13 @@ try {
     { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
       const L = "LAGARTO - SE";
       await dt.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
-        values (current_date - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (current_date - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
+        values (public.hoje_brasilia() - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (public.hoje_brasilia() - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
         on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (current_date - 1, $1, 50), (current_date - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
+      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (public.hoje_brasilia() - 1, $1, 50), (public.hoje_brasilia() - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
-        values (current_date - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (current_date - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
-      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (current_date - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
+        values (public.hoje_brasilia() - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (public.hoje_brasilia() - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
+      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (public.hoje_brasilia() - 1, 11, $1, 30), (public.hoje_brasilia() - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
+      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (public.hoje_brasilia() - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-de .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-de .tl-nums")), "0.6.0: o quadro do entregador começa fechado, numa linha");
       await m.click("#inicio-hoje .hoje-de .tl-busca"); await m.fill("#inicio-hoje .hoje-de .tl-busca", "detteste01");
@@ -1608,7 +1609,7 @@ try {
       await m.click("#inicio-hoje .hoje-de button:text-is('Fechar')");
       ok(await esperar(m, "#inicio-hoje .hoje-de:not(.aberto) .tl-busca"), "0.6.0: Fechar volta para a linha só");
       for (const tb of ["pedidos_resumo_entregador", "pedidos_resumo_entregador_hora", "pedidos_resumo_entregador_loja"]) await dt.query(`delete from ${tb} where chave = 'detteste01'`);
-      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = current_date - 1 and pedidos = 30", [L]);
+      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = public.hoje_brasilia() - 1 and pedidos = 30", [L]);
       await dt.end(); }
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
@@ -2091,16 +2092,16 @@ try {
     await d7.query("select importar_bloqueio('rev00002', 'Nome Velho', 'ITABAIANA - SE', 'Avaria de Produto', now() - interval '120 days', 'Planilha', 'Nome diferente na planilha', '24')");
     await d7.end(); }
   const n7 = await abrir(sup, "#inicio", { novidades: true });
-  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Veja quem volta de restrição"), "janela O que há de novo aparece na primeira vez");
+  ok(await esperar(n7, "dialog.janela >> text=O que há de novo") && await n7.isVisible("dialog.janela >> text=Aprove ou reprove pela busca"), "janela O que há de novo aparece na primeira vez");
   // 009y1 (A15-06): só a versão nova aberta; as anteriores recolhidas
   ok(!(await n7.isVisible("dialog.janela >> text=Sino com tira")) && await n7.isVisible("dialog.janela details.versoes-antigas > summary")
       && await n7.isVisible("dialog.janela .mostrar-onde"), "009y1: a janela mostra só a versão nova, com Mostrar onde; as anteriores ficam recolhidas");
   { const hs = await n7.$$eval("dialog.janela .bloco-versao h4", (l) => l.map((x) => x.textContent));
-    ok(hs.length === 66 && hs[0] === "Agora: Calendário mais útil" && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
+    ok(hs.length === 67 && hs[0] === "Agora: Busca com aprovação" && hs.includes("A página do entregador") && hs.includes("Tela inicial mais limpa") && hs.includes("Extensão do Comunique") && !(await texto(n7, "dialog.janela")).match(/\b00[89][a-z0-9]*\b/), "009u: as novidades de todas as versões aparecem juntas, da mais nova para a mais antiga, sem os códigos internos: " + hs.slice(0, 3)); }
   await n7.screenshot({ path: path.join(PRINTS, "f1-novidades.png") });
   await n7.click("dialog.janela >> text=Entendi");
   // 009n: depois da janela, o tour aponta para o que mudou
-  ok(await esperar(n7, "#tour-passo:popover-open >> text=Veja quem volta de restrição") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
+  ok(await esperar(n7, "#tour-passo:popover-open >> text=Aprove ou reprove pela busca") && await n7.evaluate(() => document.activeElement?.closest("#tour-passo") != null)
       && (await n7.getAttribute("#tour-passo", "role")) === "dialog", "009n: tour das novidades abre no 1º passo, com o foco dentro do balão");
   await n7.screenshot({ path: path.join(PRINTS, "f1b-tour.png") });
   // 0.11.4: um passo só (o item com "Mostrar onde" é o Monitoramento)
@@ -2148,7 +2149,7 @@ try {
   ok(await esperar(m7, "#f-historico >> text=Este ID já tem cadastro na ativação: Aprovado"), "e avisa quando o ID já tem cadastro");
   // busca rápida no topo
   await m7.fill("#q-topo", "Maria Sem");
-  ok(await esperar(m7, "#busca-res:not([hidden]) >> text=Cadastros da ativação") && await m7.isVisible("#busca-res >> text=Entregadores"), "busca rápida acha a ficha e o cadastro");
+  ok(await esperar(m7, "#busca-res:not([hidden]) .busca-pessoa:has-text('Maria Sem Nome') .pill.aprovado") && await m7.locator("#busca-res .busca-pessoa").count() === 1, "0.12.3: a busca junta a ficha e o cadastro num cartão só");
   ok(await m7.evaluate(() => !CSS.highlights || (CSS.highlights.get("busca-topo")?.size || 0) > 0), "009l: a busca rápida grifa o termo nos resultados");
   await m7.screenshot({ path: path.join(PRINTS, "f4-busca.png") });
   await m7.click("#busca-res button:has-text('Maria Sem Nome') >> nth=0");
@@ -2920,7 +2921,7 @@ try {
         await dq3.query("update parceiros set primeiro_pedido_em = public.hoje_brasilia() - 1, primeiro_pedido_visto_em = now(), primeiro_pedido_noticia = true where estabelecimento = 'Loja Notícia 6'");
         const n = await abrir(sup, "#atendimento", { atendimento: true });
         ok(await esperar(n, "#atd-noticias:not([hidden]) .atd-not-lista li"), "0.11.1: Atendimento com Notícias sobre parceiros");
-        ok(await n.$eval("#atd-noticias", (x) => x === x.parentElement.lastElementChild && x.parentElement === document.querySelectorAll(".atd-grade > .atd-col")[1]), "0.11.1: no fim da coluna da direita");
+        ok(await n.$eval("#atd-noticias", (x) => x === document.querySelectorAll(".atd-grade > .atd-col")[1].children[1] && !!x.previousElementSibling.querySelector("#atd-registros")), "0.12.1: Notícias sobre parceiros em segundo na coluna da direita, depois de Seus registros");
         const linhas = () => n.$$eval("#atd-noticias li", (l) => l.map((x) => x.textContent));
         const cinco = await linhas(), p1 = cinco.find((x) => x.startsWith("Loja Notícia 6")) || "";
         ok(cinco.length === 5 && /ontem.*Primeiro pedido · Tobias Barreto · ativado por você/.test(p1), "0.11.1: 5 notícias, com o primeiro pedido: " + p1);
@@ -3445,6 +3446,56 @@ try {
     await mt.click(`#mc-corpo .mon-cel[aria-label^="${DN} 19h"]`); await mt.click("#mc-corpo .mon-aviso-cel button:text-is('Planejar este horário')");
     ok(await esperar(mt, "#v-mon-calendario:not([hidden]) .mon-dia-det", 15000), "0.11.3: Planejar este horário abre o Calendário no dia");
     await mt.close(); await dt.end(); }
+  // 0.12.3 (pedido do usuário): busca do topo com um cartão por entregador, a situação e os botões da aprovação
+  { const dt = new pg.Client({ connectionString: DB }); await dt.connect(); const q = (s, a) => dt.query(s, a), CID = "LAGARTO - SE";
+    const quem = (await q("select user_id from membros where email = $1", [sup.email])).rows[0].user_id;
+    const I = (k) => `64f0a1b2c3d4e5f60718${k}`;
+    const cad = (id, st, mot) => q("insert into cadastros (id_app, cidade, enviado_por, status, motivo, status_desde) values ($1, $2, $3, $4, $5, now() - interval '2 days')", [id, CID, quem, st, mot]);
+    await cad(I("0001"), "aguardando_analise", null); await cad(I("0002"), "aguardando_contato", "Documento ilegível"); await cad(I("0003"), "aprovado", null); await cad(I("0004"), "aprovado", null); await cad(I("0005"), "aprovado", null);
+    for (const [k, nm] of [["0003", "Bianca Exemplo"], ["0004", "Caio Exemplo"], ["0005", "Davi Exemplo"]]) await q("insert into entregadores (id_app, nome, cidade) values ($1, $2, $3) on conflict (id_app) do update set nome = $2", [I(k), nm, CID]);
+    for (const k of ["0004", "0005"]) await q("insert into bloqueios (id_app, nome_entregador, cidade, infracao_id, infracao, horas, inicio, fim, ocorrencia, ocorrencia_total, registrado_por, registrado_por_nome) select $1, 'X', $2, id, nome, 24, now(), now() + interval '1 day', 1, 1, $3, 'x' from infracoes order by id limit 1", [I(k), CID, quem]);
+    await q("insert into entregadores_dedicados (id_app, cidade, dias, turnos, desde) values ($1, $2, '{1,2}', '[{\"de\":18,\"ate\":22}]', public.hoje_brasilia())", [I("0005"), CID]);
+    const bp = await abrir(admin, "#avisos/para-mim"), foto = (n) => bp.screenshot({ path: path.join(PRINTS, n) });
+    await esperar(bp, "#busca-topo:not([hidden])");
+    const C = (k) => `#busca-res:not([hidden]) .busca-pessoa[data-id-app='${I(k)}']`;
+    const buscar = async (pg_, t) => { await pg_.fill("#q-topo", ""); await pg_.fill("#q-topo", t); };
+    const pil = async (k) => (await bp.$$eval(`${C(k)} .pill`, (l) => l.map((x) => x.textContent.replace(" ›", "")))).join();
+    const botoes = async (p, k) => (await p.$$eval(`${C(k)} .btn`, (l) => l.map((x) => x.textContent))).join();
+    await buscar(bp, I("0001")); await esperar(bp, C("0001"));
+    ok(await pil("0001") === "Aguardando análise" && await botoes(bp, "0001") === "Aprovar,Reprovar,Ver cadastro" && await bp.locator("#busca-res .busca-pessoa").count() === 1 && !(await texto(bp, "#busca-res")).includes("Procurar"), "0.12.3: aguardando análise: um cartão, com Aprovar e Reprovar: " + await botoes(bp, "0001"));
+    await foto("s1-busca-analise.png");
+    await bp.click(`${C("0001")} button.pill`);
+    ok(await esperar(bp, `#v-pendentes:not([hidden]) article[data-id-app='${I("0001")}'] .btn.approve`) && await bp.locator("#queue article").count() === 1, "0.12.3: clicar em Aguardando análise abre a fila só com esse cadastro, para aprovar ou reprovar");
+    await buscar(bp, I("0001")); await esperar(bp, C("0001")); await bp.click(`${C("0001")} .btn.reject`);
+    await esperar(bp, "dialog[open] .motivos-rep"); await bp.click("dialog[open] .motivos-rep label:has-text('Documento ilegível')"); await bp.click("dialog[open] button:text-is('Confirmar reprovação')");
+    ok(await esperar(bp, `${C("0001")} .pill.aguardando_contato`) && await botoes(bp, "0001") === "Reenviou os dados,Ver cadastro" && (await texto(bp, C("0001"))).includes("Documento ilegível"), "0.12.3: reprovar pede o motivo e a lista volta com Reprovado e Reenviou os dados");
+    await foto("s2-busca-reprovado.png");
+    await bp.click(`${C("0001")} .btn.primary`); await bp.click("dialog[open] #reenv-ok");
+    ok(await esperar(bp, `${C("0001")} .pill.aguardando_analise`), "0.12.3: Reenviou os dados devolve para análise");
+    await bp.click(`${C("0001")} .btn.approve`);
+    ok(await esperar(bp, `${C("0001")} .pill.aprovado`) && await botoes(bp, "0001") === "Ver cadastro", "0.12.3: Aprovar na busca; depois só Ver cadastro");
+    await buscar(bp, "Exemplo"); await esperar(bp, C("0005"));
+    ok(await pil("0003") === "Aprovado" && await pil("0004") === "Restrito" && await pil("0005") === "Restrito,Entregador dedicado", "0.12.3: Restrito e Entregador dedicado no lugar de Aprovado: " + [await pil("0003"), await pil("0004"), await pil("0005")].join(" | "));
+    await foto("s3-busca-varios.png");
+    await bp.setViewportSize({ width: 360, height: 780 }); await buscar(bp, I("0005")); await esperar(bp, C("0005")); await sumir(bp, C("0003"));
+    ok(await bp.evaluate(() => { const r = document.querySelector("#busca-res"), b = r.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && r.scrollWidth <= r.clientWidth + 1; }), "0.12.3: a lista cabe em 360 px");
+    await foto("s4-busca-celular.png"); await bp.setViewportSize({ width: 1200, height: 900 });
+    await buscar(bp, I("9999")); await esperar(bp, C("9999"));
+    ok(await pil("9999") === "Sem cadastro" && await botoes(bp, "9999") === "Enviar para aprovação,Cadastrar entregador", "0.12.3: ID sem cadastro: Enviar para aprovação: " + await botoes(bp, "9999"));
+    await bp.click(`${C("9999")} .btn.primary`);
+    ok(await bp.waitForFunction((id) => document.querySelector("#f-idapp")?.value === id, I("9999"), { timeout: 6000 }).then(() => true, () => false), "0.12.3: Enviar para aprovação abre o Novo cadastro com o ID");
+    await buscar(bp, I("0004")); await esperar(bp, C("0004")); await bp.click(`${C("0004")} .busca-nome`);
+    ok(await esperar(bp, "#v-ficha:not([hidden]) >> text=Caio Exemplo"), "0.12.3: clicar no nome abre a página do entregador");
+    await bp.keyboard.press("Control+k"); await esperar(bp, "dialog.paleta[open] input"); await bp.keyboard.type(I("0002"));
+    ok(await esperar(bp, "dialog.paleta li >> text=Ver a aprovação") && await bp.locator("dialog.paleta li:has-text('Entregador ·')").count() === 1, "0.12.3: Ctrl+K com um resultado por entregador e Ver a aprovação");
+    await foto("s5-busca-ctrlk.png"); await bp.close();
+    const bs = await abrir(sup, "#avisos/para-mim"); await esperar(bs, "#busca-topo:not([hidden])");
+    await q("update cadastros set status = 'aguardando_analise' where id_app = $1", [I("0001")]);
+    await buscar(bs, I("0001")); await esperar(bs, C("0001"));
+    ok(await botoes(bs, "0001") === "Ver cadastro", "0.12.3: o suporte não tem Aprovar nem Reprovar");
+    await buscar(bs, I("0002")); await esperar(bs, C("0002"));
+    ok(await botoes(bs, "0002") === "Reenviou os dados,Ver cadastro", "0.12.3: o suporte informa que o entregador reenviou");
+    await bs.close(); await dt.end(); }
 } finally {
   await b.close(); site.close(); await api.fechar();
 }
