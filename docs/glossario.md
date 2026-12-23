@@ -91,6 +91,7 @@ Cada pedido atrasado tem **uma** causa: a etapa que mais passou do próprio limi
 | Termo | O que é |
 |---|---|
 | **Restrição** | O que antes se chamava bloqueio. Para o entregador, **restrição temporária**. |
+| **Restrito** | A etiqueta da busca para quem está com restrição agora. Entra no lugar de "Aprovado". |
 | **Encerramento de parceria** | A saída definitiva. Tem nome próprio, não é "restrição". |
 | **Restrição preventiva** | Sem prazo: dura até alguém falar com o entregador e liberar. Conta como ocorrência de atraso. |
 | **Infração** | O motivo da restrição. A **ocorrência** diz qual vez é (1ª, 2ª, 3ª) e define a punição. |
