@@ -1431,7 +1431,7 @@ try {
           // 0.1.7 (pedido do usuário): o suporte também registra; a tratativa vai para o responsável pela cidade
           await dt3.query("insert into entregadores (id_app, nome, cidade) values ('preve2e02', 'Rui Preventivo', 'LAGARTO - SE') on conflict do nothing");
           // 0.3.0: a restrição preventiva só aparece para quem já entregou (pedidos do Tableau)
-          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (current_date - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
+          await dt3.query("insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos) values (public.hoje_brasilia() - 1, 'LAGARTO - SE', 'preve2e02', 'preve2e02', 'Rui Preventivo', 5) on conflict do nothing");
           await sx.fill("#atd-id", "preve2e02");
           ok(await esperar(sx, "#atd-entregador button:text-is('Restrição preventiva')"), "0.1.7: o suporte tem Restrição preventiva no Atendimento");
           await sx.click("#atd-entregador button:text-is('Restrição preventiva')");
@@ -1583,13 +1583,13 @@ try {
     { const dt = new pg.Client({ connectionString: DB }); await dt.connect();
       const L = "LAGARTO - SE";
       await dt.query(`insert into pedidos_resumo_entregador (dia, cidade, chave, entregador_id, nome, pedidos, atraso, at_entregador, n_total, soma_total)
-        values (current_date - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (current_date - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
+        values (public.hoje_brasilia() - 1, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2, 1, 12, 300), (public.hoje_brasilia() - 2, $1, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0, 0, 8, 160)
         on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (current_date - 1, $1, 50), (current_date - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
+      await dt.query(`insert into pedidos_dia (dia, cidade, pedidos) values (public.hoje_brasilia() - 1, $1, 50), (public.hoje_brasilia() - 2, $1, 50) on conflict (dia, cidade) do update set pedidos = greatest(pedidos_dia.pedidos, 50)`, [L]);
       await dt.query(`insert into pedidos_resumo_entregador_hora (dia, cidade, hora, chave, entregador_id, nome, pedidos, atraso)
-        values (current_date - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (current_date - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
-      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (current_date - 1, 11, $1, 30), (current_date - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
-      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (current_date - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
+        values (public.hoje_brasilia() - 1, $1, 19, 'detteste01', 'detteste01', 'Detalhe Teste', 12, 2), (public.hoje_brasilia() - 2, $1, 20, 'detteste01', 'detteste01', 'Detalhe Teste', 8, 0) on conflict do nothing`, [L]);
+      await dt.query(`insert into pedidos_resumo_hora (dia, hora, cidade, pedidos) values (public.hoje_brasilia() - 1, 11, $1, 30), (public.hoje_brasilia() - 1, 19, $1, 30) on conflict (dia, hora, cidade) do update set pedidos = excluded.pedidos`, [L]);
+      await dt.query(`insert into pedidos_resumo_entregador_loja (dia, cidade, chave, loja, pedidos, atraso, n_total, soma_total) values (public.hoje_brasilia() - 1, $1, 'detteste01', 'Loja do Detalhe', 12, 2, 12, 300) on conflict do nothing`, [L]);
       await m.reload();
       ok(await esperar(m, "#inicio-hoje .hoje-de .tl-busca", 20000) && !(await m.$("#inicio-hoje .hoje-de .tl-nums")), "0.6.0: o quadro do entregador começa fechado, numa linha");
       await m.click("#inicio-hoje .hoje-de .tl-busca"); await m.fill("#inicio-hoje .hoje-de .tl-busca", "detteste01");
@@ -1604,7 +1604,7 @@ try {
       await m.click("#inicio-hoje .hoje-de button:text-is('Fechar')");
       ok(await esperar(m, "#inicio-hoje .hoje-de:not(.aberto) .tl-busca"), "0.6.0: Fechar volta para a linha só");
       for (const tb of ["pedidos_resumo_entregador", "pedidos_resumo_entregador_hora", "pedidos_resumo_entregador_loja"]) await dt.query(`delete from ${tb} where chave = 'detteste01'`);
-      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = current_date - 1 and pedidos = 30", [L]);
+      await dt.query("delete from pedidos_resumo_hora where cidade = $1 and hora = 11 and dia = public.hoje_brasilia() - 1 and pedidos = 30", [L]);
       await dt.end(); }
     ok(!(await s.isVisible("#inicio-hoje")), "009z34: quem é suporte continua com a tela inicial de antes");
     ok(await m.isVisible("nav.modulos a.item-inicio") && /^Olá, /.test(await texto(m, "#ola-lat")) && (await m.$eval("#v-inicio > #ola", (x) => x.getBoundingClientRect().width)) <= 1,
