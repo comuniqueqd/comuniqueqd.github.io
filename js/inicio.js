@@ -1357,6 +1357,8 @@
       el("div", { class: "hoje-cidades", role: "group", "aria-label": "Cidades" },
         d.cidades.length ? el("span", { class: "meta", text: d.cidades.length === 1 ? "Sua cidade" : "Suas cidades" })
           : el("span", { class: "meta", text: "Você ainda não tem cidade." }),
+        // 009z38 (pedido do usuário): pedir cidades (com responsável, o pedido é de sub-responsável)
+        el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades"),
         ...d.cidades.map((c) => { const n = contaCidade(c);
           return el("button", { type: "button", class: "hoje-pil", "aria-pressed": String(c === H.cidade), onclick: () => trocarCidade(c) },
             nomeCidade(c), subs.includes(c) ? el("span", { class: "sub", title: "Você é sub-responsável", text: "sub" }) : null,
@@ -1367,8 +1369,6 @@
           el("option", { value: "", text: d.cidades.length ? "Outra cidade" : "Escolher cidade" }),
           el("option", { value: "*", selected: H.cidade === "*", text: "Todas as cidades" }),
           ...outras.map((c) => el("option", { value: c, selected: c === H.cidade && !d.cidades.includes(c), text: nomeCidade(c) }))),
-        // 009z38 (pedido do usuário): pedir cidades (com responsável, o pedido é de sub-responsável)
-        el("button", { type: "button", class: "btn link small hoje-pedir", onclick: () => App.pedirCidades?.() }, d.cidades.length ? "Pedir mais cidades" : "Pedir cidades"),
         // 0.1.2 (pedido do usuário): quem abre em Tarefas para hoje troca para a visão do suporte
         el("button", { type: "button", class: "btn small hoje-atd", onclick: () => { location.hash = "#atendimento"; } }, "Visão de atendimento")),
       H.erro ? el("p", { class: "err", text: H.erro }) : "",

@@ -28,6 +28,30 @@ const db = new pg.Client({ connectionString: DB });
 await db.connect();
 // a versão das novidades vem do js/busca.js (o teste marca como vista a versão de hoje)
 const VERSAO_NOV = fs.readFileSync(path.join(RAIZ, "js/busca.js"), "utf8").match(/const VERSAO = "([^"]+)"/)[1];
+// 0.12.6 (pedido do usuário): o começo de Tarefas para hoje no celular, sem a saudação e com as linhas no lugar
+async function inicioCelular(p, quem, foto) {
+  const tam = p.viewportSize();
+  for (const w of [320, 390, 412]) {
+    await p.setViewportSize({ width: w, height: 844 }); await p.evaluate(() => App.render());
+    await p.waitForSelector("#inicio-hoje .hoje-meta-n, #inicio-hoje .hoje-grade", { timeout: 8000 }).catch(() => {});
+    const v = await p.evaluate(() => {
+      const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left, d: b.right, y: b.top, b: b.bottom, h: b.height, w: b.width }; };
+      const H = "#inicio-hoje .hoje-cidades > ";
+      return { rola: document.documentElement.scrollWidth > innerWidth + 1, ola: r("#ola"), dia: r("#inicio-dia"), rot: r(H + ".meta"), pedir: r(H + ".hoje-pedir"), sel: r(H + ".hoje-outra"), atd: r(H + ".hoje-atd"),
+        pils: [...document.querySelectorAll(H + ".hoje-pil")].map((e) => { const b = e.getBoundingClientRect(); return [b.top, b.bottom]; }),
+        topo: ["header.top .titlebar h1 svg", "#q-topo", "#b-tema", "#b-avisos"].map(r).filter((x) => x?.h).map((x) => [Math.round(x.y), Math.round(x.h)]) };
+    });
+    const linha = (a, b) => a.y < b.b && b.y < a.b, d = JSON.stringify(v);
+    ok(!v.rola, `0.12.6 (${quem}, ${w} px): não rola para o lado`);
+    ok(v.ola.w <= 1 && v.dia.w <= 1, `0.12.6 (${quem}, ${w} px): sem a saudação e a data`);
+    ok(linha(v.rot, v.pedir) && v.pedir.d > v.sel.d - 2, `0.12.6 (${quem}, ${w} px): Pedir cidades na linha do rótulo, à direita: ` + d);
+    ok(v.pils.every(([y, b]) => y >= v.pedir.b - 1 && b <= v.sel.y + 1), `0.12.6 (${quem}, ${w} px): as cidades entre o rótulo e o seletor: ` + d);
+    ok(w < 360 || linha(v.sel, v.atd), `0.12.6 (${quem}, ${w} px): seletor ao lado de Visão de atendimento: ` + d);
+    ok(new Set(v.topo.map(String)).size === 1, `0.12.6 (${quem}, ${w} px): a barra de cima com tudo na mesma altura: ` + d);
+    if (w === 390) await p.screenshot({ path: path.join(PRINTS, foto) });
+  }
+  await p.setViewportSize(tam); await p.evaluate(() => App.render());
+}
 await db.query(fs.readFileSync(path.join(AQUI, "supabase-local.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/schema.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/002-bloqueios.sql"), "utf8"));
@@ -1332,6 +1356,7 @@ try {
     await ir(m, "#inicio"); await m.reload();
     ok(await esperar(m, "#inicio-hoje:not([hidden]) .hoje-titulo:has-text('Tarefas para hoje')"), "009z34: monitorador responsável por cidade vê Tarefas para hoje");
     ok(await esperar(m, "#inicio-hoje .hoje-pil[aria-pressed=true]:has-text('Lagarto')"), "009z34: filtro com as cidades dele (Lagarto)");
+    await inicioCelular(m, "com cidade", "m3-inicio-celular.png");
     { const [t, b] = await m.evaluate(() => [document.querySelector("#topo-titulo")?.getBoundingClientRect(), document.querySelector("#q-topo")?.getBoundingClientRect()].map((r) => r && { top: r.top, bottom: r.bottom, w: r.width }));
       ok(await esperar(m, "#topo-titulo:has-text('Tarefas para hoje')") && t.w > 0 && t.top < b.bottom && b.top < t.bottom
         && await m.evaluate(() => document.querySelector("#inicio-hoje .hoje-titulo").getBoundingClientRect().width <= 1),
@@ -2474,6 +2499,7 @@ try {
   await ir(a8, "#inicio"); await esperar(a8, "#topo-acoes #b-pedir-ajuda");
   ok(!(await a8.isVisible("#inicio-funcoes")) && !(await a8.isVisible(".atalhos-titulo")), "009z35: sem os Atalhos na tela do moderador");
   ok(await a8.isVisible("#inicio-hoje select.hoje-outra"), "009z35: o moderador escolhe qualquer cidade (Outra cidade)");
+  await inicioCelular(a8, "moderador", "m3-inicio-celular-moderador.png");
   ok(await a8.evaluate(() => App.som.nivelDe({ categoria: "ajuda" }) === 4 && App.som.nivelDe({ texto: "Tratativa atrasada há 40 h" }) === 3
     && App.som.nivelDe({ texto: "Sua decisão" }) === 2 && App.som.nivelDe({ categoria: "bloqueios" }) === 1 && App.som.nivelDe({ categoria: "bloqueios", motivo: "de_olho" }) === 2),
     "sons: 4 níveis (ajuda 4, atraso/previsão 3, para você 2, o resto 1; de olho sobe um)");
