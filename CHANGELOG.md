@@ -2,6 +2,17 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.12.2 (22/12/2026)
+
+`supabase/v0.12.2b-glossario.sql` (refaz `inicio_entregadores` e `descartar_pedido` e muda um alvo; pode rodar de novo; rodar antes de publicar). Decisões do usuário no `docs/glossario.md`.
+
+- **Uma palavra só para o pedido: associar.** A causa do atraso é "Demora para associar" (era "Demora no aceite" ou "Demora para aceitar") e o cancelado é "Sem entregador" (era "Ninguém aceitou"), em todas as telas. "Aceitar" continua para tarefa e pedido de ajuda, e no nome da infração da política.
+- **Ativo = entregou nos últimos 7 dias.** O quadro Ativos da tela inicial contava 14 dias e abria uma lista de 7; agora os dois batem, e a comparação é com os 7 dias antes. No Calendário, a conta de 14 dias se chama "saldo de entregadores".
+- **Alvo do tempo até associar = 1,5 min em tudo.** O quadro Entregadores novos do Calendário usava 1 min e pedia gente nas horas entre 1 e 1,5 min.
+- "Pegar a próxima" virou **Fazer a próxima**, na Minha fila.
+- No Calendário, "Pequenas demoras" virou "Soma de pequenas demoras", como nas outras telas.
+- Testes: `npm run test:pedidos`, `npm run test:casa` (nenhuma tela diz aceite para o pedido) e o e2e.
+
 ## 0.12.1 (22/12/2026)
 
 Só front, sem SQL. Pedido do usuário. Sai com o aviso de versão nova, porque a 0.12.0 saiu no mesmo dia.

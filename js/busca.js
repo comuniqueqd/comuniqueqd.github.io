@@ -165,7 +165,7 @@
     ] },
     { versao: "0.10.0", tema: "Tela inicial que leva às telas certas", itens: [
       ["Quadrinhos que levam à tela certa", "Na tela inicial, o quadro Entregadores novos tem 8 quadrinhos: cada um abre a tela com o número, o porquê e o que está relacionado.", "nav.modulos a[data-mod=\"monitoramento\"]"],
-      ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com quem ninguém aceitou em destaque. A conta do que falta fica em Detalhes."],
+      ["Meta do mês mais clara", "No mês e meta lado a lado, com a barra; Ver os cancelamentos abre a Cidade com os cancelados sem entregador em destaque. A conta do que falta fica em Detalhes."],
       ["Restrições em linhas", "Restrições em andamento com os filtros Tratativa pendente, Preventiva e Terminam hoje, um botão principal e Ações em cada linha."],
       ["Tempo até associar no mapa", "Em Monitoramento › Cidade, o mapa tem o modo Até associar, com os entregadores ao mesmo tempo e quantos precisava."],
       ["Da busca para a ativação", "A busca do topo sem resultado e a ficha do entregador oferecem Enviar cadastro para aprovação."],

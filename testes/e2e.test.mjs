@@ -141,6 +141,7 @@ await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.3-tres-abas-do-mo
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.4-todas-as-cidades.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.11.5-horarios-sem-gente.sql"), "utf8"));
 await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.0-calendario-mais-util.sql"), "utf8"));
+await db.query(fs.readFileSync(path.join(RAIZ, "supabase/v0.12.2b-glossario.sql"), "utf8"));
 await db.query(`insert into bairros (cidade, nome, valor, taxa_log, apelidos) values ('LAGARTO - SE', 'CENTRO', 5.49, 0.99, '{}'),
   ('LAGARTO - SE', 'BREJO', 16.99, 0.99, '{}'), ('LAGARTO - SE', 'ADEMAR DE CARVALHO', 5.49, 0.99, '{ALDEMAR DE CARVALHO}')`);
 // histórico antigo de atraso (como a importação da planilha): 200 e 150 dias atrás
@@ -1194,7 +1195,7 @@ try {
       && !(await s.$eval("#ped-lista .ped-total:has(.estourou)", (b) => { const c = b.cloneNode(true); c.querySelectorAll(".so-leitor").forEach((x) => x.remove()); return c.textContent; })).includes("acima de"),
       "009z14d: o tempo do total acima de 30 min fica em vermelho, sem texto a mais na tela");
     ok(await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Chegada na loja: 19 min")
-      && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Levou 19 min para chegar na loja depois de aceitar.")
+      && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Levou 19 min para chegar na loja depois de associar.")
       && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') .ped-barra .seg.estourou")
       && await s.isVisible("#ped-lista .linha-ped:has-text('PED001') >> text=Atraso · 1ª ocorrência em 60 dias"), "009z6: o cartão como no desenho: o limite que passou, a frase, a barra das etapas e a sugestão");
   ok(!/\bnull\b|undefined|NaN/.test(await texto(s, "#v-bq-pedidos")), "009z6: nada de null/undefined/NaN na tela de pedidos");
@@ -1765,7 +1766,7 @@ try {
       ok(nAt > 4, "0.10.1d: Ativos mostra mais entregadores para chegar à altura do vizinho: " + nAt); }
     { const novos = await texto(m, "#cd-dia .cd-bloco[data-quadro=novos]");
       if (await m.isVisible("#cd-dia .cd-bloco[data-quadro=novos] .cd-logica")) {
-        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,0 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
+        ok(/Últimas 2 semanas: associar em .+ \(alvo 1,5 min\) · .+ pedido por rota \(alvo 1,25\)/.test(novos) && /Faltam entregadores|Tudo ok por aqui|Cobrir as horas/.test(novos), "0.7.3: Entregadores novos decide pelo serviço e mostra a lógica (associar e rota)");
         if (/Tudo ok por aqui/.test(novos)) {
           const b = "#cd-dia .cd-bloco[data-quadro=novos] .cd-verifique button";
           if (await m.isVisible(b)) { const alvo = await texto(m, b); await m.click(b); ok(await esperar(m, "#cd-dia .cd-destaque", 3000), "0.7.3: Tudo ok por aqui aponta outro indicador (" + alvo + ") e leva até ele"); }
@@ -1778,8 +1779,8 @@ try {
         ok(await m.$$eval("#cd-dia .cd-bloco[data-quadro=novos] .cd-escada > li", (l) => l.length) === 3 && /Cobrir as horas: combine \d+ entregador/.test(novos) && /Trazer de volta: /.test(novos)
           && /Pedir mais \d+ cadastros? nas próximas 2 semanas|Não precisa pedir cadastros agora/.test(novos) && /Como chegamos em \d+/.test(novos) && !/umas \d+ aprovações/.test(novos),
           "0.9.1: Entregadores novos mostra a escada (cobrir as horas, trazer de volta, pedir cadastros) e a conta, sem as aprovações de antes");
-        ok(/Horas sem gente/.test(novos) && /Pararam de entregar/.test(novos) && /Começam a rodar/.test(novos) && /Aprove \d+\?/.test(novos) && /Demanda [+−-]?\d+% · saldo de ativos/.test(novos)
-          && !/Saldo de entregadores ativos/.test(novos), "0.9.1: os quadrinhos seguem os passos (horas, quem parou, começam a rodar · aprove N) e saldo/demanda viram uma linha");
+        ok(/Horas sem gente/.test(novos) && /Pararam de entregar/.test(novos) && /Começam a rodar/.test(novos) && /Aprove \d+\?/.test(novos) && /Demanda [+−-]?\d+% · saldo de entregadores/.test(novos)
+          && !/Saldo de entregadores/.test(novos), "0.9.1: os quadrinhos seguem os passos (horas, quem parou, começam a rodar · aprove N) e saldo/demanda viram uma linha");
         await m.locator("#cd-dia .cd-grade").first().screenshot({ path: path.join(PRINTS, "n5-entregadores-novos.png") });
         const pd = +((novos.match(/Pedir mais (\d+) cadastro/) || [])[1] || 0);
         if (pd) {
