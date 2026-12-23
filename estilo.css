@@ -2860,23 +2860,25 @@ tr.falta td { background: var(--warn-soft); }
 .dov-frase p { margin: 0; }
 .dov-frase .btn { margin-top: auto; }
 .dov-nota { margin: var(--s3) 0 0; }
-.dov-barras { display: none; }
+.dov-barras { display: none; gap: var(--s4); }
+.dov-barras h4 { margin: 0 0 var(--s2); }
+.dov-barras ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+.dov-barra { width: 100%; min-height: 44px; display: grid; gap: 4px; padding: 8px 10px; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--r-controle); cursor: pointer; }
+.dov-barra[aria-pressed="true"] { border-color: var(--line-forte); }
+.dov-barra-t { display: flex; justify-content: space-between; gap: 0 var(--s3); font-variant-numeric: tabular-nums; }
+.dov-barra-t span { white-space: nowrap; }
+.dov-trilho { height: 8px; border-radius: 4px; background: var(--gray-soft); overflow: hidden; }
+.dov-trilho i { display: block; height: 100%; border-radius: 4px; background: var(--calor-3); }
+.dov-barra.ca .dov-trilho i { background: var(--ink); }
+/* 0.12.4: uma cidade, sem horário escolhido: só os motivos, em barras em qualquer largura */
+.dov-so .dov-barras { display: grid; grid-template-columns: 1fr 1fr; }
 @container (max-width: 859px) {
-  .dov-como { display: none; }
-  .dov-barra-t span { white-space: nowrap; }
+  .dov:not(.dov-so) .dov-como { display: none; }
   .dov-fluxo { display: none; }
-  .dov-barras { display: grid; gap: var(--s4); }
-  .dov-barras h4 { margin: 0 0 var(--s2); }
-  .dov-barras ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-  .dov-barra { width: 100%; min-height: 44px; display: grid; gap: 4px; padding: 8px 10px; text-align: left; font: inherit; font-size: 14px; color: var(--ink); background: none; border: 1px solid transparent; border-radius: var(--r-controle); cursor: pointer; }
-  .dov-barra[aria-pressed="true"] { border-color: var(--line-forte); }
-  .dov-barra-t { display: flex; justify-content: space-between; gap: var(--s3); font-variant-numeric: tabular-nums; }
-  .dov-trilho { height: 8px; border-radius: 4px; background: var(--gray-soft); overflow: hidden; }
-  .dov-trilho i { display: block; height: 100%; border-radius: 4px; background: var(--calor-3); }
-  .dov-barra.ca .dov-trilho i { background: var(--ink); }
+  .dov-barras { display: grid; }
 }
 @container (min-width: 600px) and (max-width: 859px) { .dov-barras { grid-template-columns: 1fr 1fr; } .dov-barras > label { grid-column: 1 / -1; } }
-@container (max-width: 599px) { .dov-frases { grid-template-columns: 1fr; } .dov-corpo { padding-inline: var(--s4); } }
+@container (max-width: 599px) { .dov-frases, .dov-so .dov-barras { grid-template-columns: 1fr; } .dov-barra-t { flex-direction: column; } .dov-corpo { padding-inline: var(--s4); } }
 /* Por cidade no celular: cada cidade num bloco, com os números lado a lado (sem rolar para o lado) */
 @media (max-width: 700px) {
   #por-cidade table, #por-cidade tbody { display: block; min-width: 0; }

@@ -2,6 +2,7 @@
 // Dados: monitor_cidade_origens e o por_cidade de monitor_cidade (supabase/v0.11.4-todas-as-cidades.sql).
 // O desenho é um fluxo: motivos do atraso à esquerda, cidades (ou parceiros) no meio, etapas do cancelamento à direita.
 // No quadro estreito (celular), os mesmos números em barras (o CSS troca pela largura do quadro).
+// 0.12.4 (pedido do usuário): uma cidade sem horário escolhido mostra só os motivos e as etapas; os parceiros entram ao clicar num horário do mapa.
 (() => {
   const App = window.App;
   const { el, rpc } = App.u;
@@ -41,21 +42,48 @@
     return [(q === "at" ? "Ver os horários dos atrasos" : "Ver os horários dos cancelamentos") + em, () => acoes.mapa(c, q === "at" ? "atrasos" : "cancelamentos")];
   }
 
+  const lista = (titulo, itens) => el("div", { class: "dov-lado" }, el("h4", { text: titulo }), el("ul", {}, itens));
+  const barra = (q, x, base, { on, aoClicar, extra, meta }) => el("li", {}, el("button", { type: "button", class: "dov-barra " + q, "aria-pressed": String(!!on), disabled: !aoClicar, onclick: aoClicar },
+    el("span", { class: "dov-barra-t" }, el("b", { text: x.nome }), el("span", { text: `${n0(x.n)} · ${n1((x.n * 100) / base)}%${extra || ""}` })),
+    el("span", { class: "dov-trilho", "aria-hidden": "true" }, el("i", { style: `width:${Math.max(2, (x.n * 100) / base)}%` })),
+    meta ? el("span", { class: "meta", text: meta }) : null));
+  const tituloLado = (q, n) => (q === "at" ? `Motivo do atraso (${n0(n)})` : `Etapa do cancelamento (${n0(n)})`);
+
+  // uma cidade, o período inteiro: só os motivos, sem parceiro nenhum
+  function soMotivos(sec, cab, d, o, T, { destaque, redesenhar, acoes, espera }) {
+    O.linha = null;
+    const itens = (q) => LADO[q].nomes.map(([k, nome]) => ({ k, nome, n: o.linhas.reduce((a, l) => a + Number(l[q][k] || 0), 0) })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+    const lados = ["at", "ca"].map((q) => { const l = itens(q);
+      return { q, l, top: l.find((x) => x.k === O.faixa[q]?.[1]) || l.find((x) => x.k === destaque) || l.find((x) => x.k !== "outras") || l[0] }; });
+    const frase = ({ q, l, top }) => {
+      if (!top) return el("div", { class: "dov-frase" }, el("p", { text: q === "at" ? "Nenhum atraso." : "Nenhum cancelamento." }));
+      const L = LADO[q], ac = acaoDe(q, top.k, { cidade: d.cidade }, true, acoes);
+      return el("div", { class: "dov-frase" }, el("p", {}, top === l[0] ? (q === "at" ? "Maior motivo dos atrasos: " : "Onde mais se cancela: ") : null, el("b", { text: top.nome }),
+        `, ${n0(top.n)} de ${App.u.plural(T[q], L.um, L.varios)}.`), ac ? el("button", { class: "btn small", type: "button", onclick: ac[1] }, ac[0]) : null); };
+    sec.append(cab(), el("div", { class: "dov-corpo" + (espera ? " espera" : "") },
+      el("div", { class: "dov-barras" }, lados.map(({ q, l, top }) => lista(tituloLado(q, T[q]), l.map((x) => barra(q, x, T[q], { on: x === top,
+        aoClicar: () => { O.faixa = { ...O.faixa, [q]: [null, x.k] }; redesenhar(); },
+        extra: q === "at" && Number(o.pedidos) ? ` · −${n1((x.n * 100) / Number(o.pedidos), 2)} no SLA` : "" }))))),
+      el("div", { class: "dov-frases" }, lados.map(frase))));
+    return sec;
+  }
+
   function quadro(d, { cel, comparar, redesenhar, limparHora, acoes, largura, destaque }) {
     buscar(d, cel, comparar, redesenhar);
     const todas = d.cidade === "*", o = O.dados;
-    const sec = el("section", { class: "panel mon-sec dov", id: "de-onde-vem" });
+    const sec = el("section", { class: "panel mon-sec dov" + (!todas && !cel ? " dov-so" : ""), id: "de-onde-vem" });
     const hora = cel ? `${DIAS[cel[0]]} ${cel[1]}h` : null;
     const escolher = (nome) => { O.linha = O.linha === nome ? null : nome; O.faixa = {}; redesenhar(); };
     const cab = (extra) => el("div", { class: "mon-lista-cab" },
       el("div", {}, el("h3", { text: hora ? `De onde vem: ${hora}` : "De onde vem" }),
-        el("p", { class: "meta dov-como", text: "Atrasos à esquerda, cancelamentos à direita. Quanto mais larga a faixa, mais pedidos; cada lado tem a sua escala." })),
+        el("p", { class: "meta dov-como", text: !todas && !hora ? "Clique num horário do mapa para ver os parceiros." : "Atrasos à esquerda, cancelamentos à direita. Quanto mais larga a faixa, mais pedidos; cada lado tem a sua escala." })),
       el("div", { class: "dov-cab-bt" }, hora ? el("button", { class: "btn small", type: "button", onclick: limparHora }, "Ver todos os horários") : null, extra));
     if (O.erro) { sec.append(cab(), el("p", { class: "meta dov-vazio", text: "Não deu para carregar a origem dos atrasos agora." })); return sec; }
     if (!o) { sec.append(cab(), el("div", { class: "dov-corpo" }, App.u.carregandoEl())); return sec; }
     const linhas = o.linhas.map((l) => ({ ...l, rot: l.outras ? `${todas ? "Outras" : "Outros"} ${n0(l.quantas)}` : todas ? curta(l.nome) : l.nome, id: l.outras ? "*outras" : l.nome }));
     const T = { at: Number(o.atraso), ca: Number(o.cancelados) };
     if (!T.at && !T.ca) { sec.append(cab(), el("p", { class: "meta dov-vazio", text: "Nenhum atraso e nenhum cancelamento." })); return sec; }
+    if (!todas && o.dow == null) return soMotivos(sec, cab, d, o, T, { destaque, redesenhar, acoes, espera: O.chave !== chaveDe(o, null, comparar) });
     const num = (l, q, k) => Number(l[q][k] || 0);
     const somaL = (l, q) => LADO[q].nomes.reduce((a, [k]) => a + num(l, q, k), 0);
     const somaK = (q, k) => linhas.reduce((a, l) => a + num(l, q, k), 0);
@@ -106,20 +134,15 @@
       g.append(n); });
     const rotMeio = todas ? "Cidade" : "Parceiro";
     const fluxo = sv("svg", { class: "dov-fluxo", viewBox: `0 0 ${W} ${Math.ceil(H) + 40}`, role: "group", "aria-label": "Motivos dos atrasos, " + (todas ? "cidades" : "parceiros") + " e etapas dos cancelamentos" },
-      txt(0, 12, "c", "start", `Motivo do atraso (${n0(T.at)})`), txt(meio, 12, "c", "middle", `${rotMeio}: % dos atrasos · % dos cancelados`), txt(W, 12, "c", "end", `Etapa do cancelamento (${n0(T.ca)})`), g);
+      txt(0, 12, "c", "start", tituloLado("at", T.at)), txt(meio, 12, "c", "middle", `${rotMeio}: % dos atrasos · % dos cancelados`), txt(W, 12, "c", "end", tituloLado("ca", T.ca)), g);
 
     // ---------- barras (quadro estreito) ----------
     const barras = el("div", { class: "dov-barras" },
       el("label", {}, rotMeio + " ", el("select", { onchange: (e) => { O.linha = e.target.value || null; O.faixa = {}; redesenhar(); } },
         el("option", { value: "", text: todas ? "Todas as cidades" : "Todos os parceiros" }), linhas.map((l) => { const op = el("option", { value: l.id, text: l.rot }); op.selected = sel === l; return op; }))),
-      ["at", "ca"].map((q) => el("div", { class: "dov-lado" }, el("h4", { text: q === "at" ? `Motivo do atraso (${n0(base.at)})` : `Etapa do cancelamento (${n0(base.ca)})` }),
-        el("ul", {}, LADO[q].nomes.map(([k, nome]) => ({ k, nome, n: sel ? num(sel, q, k) : somaK(q, k) })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => {
-          const ls = linhas.filter((l) => !l.outras && num(l, q, x.k)).sort((a, b) => num(b, q, x.k) - num(a, q, x.k)), l = sel || ls[0];
-          const on = top[q] && top[q].k === x.k;
-          return el("li", {}, el("button", { type: "button", class: "dov-barra " + q, "aria-pressed": String(!!on), disabled: !l, onclick: () => clicar(q, l, x.k) },
-            el("span", { class: "dov-barra-t" }, el("b", { text: x.nome }), el("span", { text: `${n0(x.n)} · ${n1((x.n * 100) / base[q])}%` })),
-            el("span", { class: "dov-trilho", "aria-hidden": "true" }, el("i", { style: `width:${Math.max(2, (x.n * 100) / base[q])}%` })),
-            !sel && l ? el("span", { class: "meta", text: `mais em ${l.rot} (${n0(num(l, q, x.k))})` }) : null)); })))));
+      ["at", "ca"].map((q) => lista(tituloLado(q, base[q]), LADO[q].nomes.map(([k, nome]) => ({ k, nome, n: sel ? num(sel, q, k) : somaK(q, k) })).filter((x) => x.n).sort((a, b) => b.n - a.n).map((x) => {
+        const l = sel || linhas.filter((y) => !y.outras && num(y, q, x.k)).sort((a, b) => num(b, q, x.k) - num(a, q, x.k))[0];
+        return barra(q, x, base[q], { on: top[q] && top[q].k === x.k, aoClicar: l ? () => clicar(q, l, x.k) : null, meta: !sel && l ? `mais em ${l.rot} (${n0(num(l, q, x.k))})` : null }); }))));
 
     // ---------- as frases ----------
     const frase = (q) => { const m = top[q]; if (!m) return el("div", { class: "dov-frase" }, el("p", { text: q === "at" ? "Nenhum atraso." : "Nenhum cancelamento." }));

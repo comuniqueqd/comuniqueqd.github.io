@@ -137,8 +137,8 @@
     ] },
     { versao: "0.11.4", tema: "Todas as cidades", itens: [
       ["Veja todas as cidades juntas", "No Monitoramento, a aba Cidade ganhou Todas as cidades. A tabela Por cidade mostra primeiro as mais longe da meta, e um clique abre a cidade.", 'nav.modulos a[data-mod="monitoramento"]'],
-      ["Descubra de onde vêm os atrasos", "A parte De onde vem liga cada motivo à cidade ou ao parceiro, e do outro lado mostra em que etapa os pedidos foram cancelados."],
-      ["Escolha um horário", "Clique num quadrado do mapa, como sábado 19h, e De onde vem mostra só aquele horário."],
+      ["Descubra de onde vêm os atrasos", "A parte De onde vem mostra os motivos dos atrasos e em que etapa os pedidos foram cancelados."],
+      ["Escolha um horário", "Clique num quadrado do mapa, como sábado 19h, e De onde vem mostra só aquele horário, com os parceiros de onde veio."],
       ["Vá direto resolver", "Cada origem tem um botão para a tela certa, já na cidade: entregadores, parceiros ou tempo até associar."],
     ] },
     { versao: "0.11.3", tema: "Monitoramento que mostra o porquê", itens: [

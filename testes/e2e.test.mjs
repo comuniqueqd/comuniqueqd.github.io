@@ -1274,10 +1274,14 @@ try {
     await s.click("#mc-corpo .mon-mapa button:text-is('Cancelamentos')");
     ok(await esperar(s, "#mc-corpo .mon-mapa >> text=Pedidos cancelados por dia da semana"), "009z18: o mapa troca para cancelamentos");
     // 0.11.4: os maiores motivos saíram do quadro do mapa e viraram a parte "De onde vem"
-    ok(await esperar(s, "#de-onde-vem .dov-fluxo") && await s.isVisible("#de-onde-vem .dov-fluxo >> text=Etapa do cancelamento"), "0.11.4: abaixo do mapa, De onde vem com os motivos e as etapas");
+    ok(await esperar(s, "#de-onde-vem .dov-barra") && await s.isVisible("#de-onde-vem h4:has-text('Etapa do cancelamento')"), "0.11.4: abaixo do mapa, De onde vem com os motivos e as etapas");
+    { const t = await texto(s, "#de-onde-vem");
+      ok(!t.includes("Loja do Teste") && !(await s.$("#de-onde-vem .dov-linha")) && !(await s.$("#de-onde-vem select")), "0.12.4: sem horário escolhido, De onde vem só com os motivos, nenhum parceiro"); }
+    { const b = s.locator("#de-onde-vem .dov-barra").last(), nome = await b.locator("b").textContent(); await b.click();
+      ok((await s.locator("#de-onde-vem .dov-barra").last().getAttribute("aria-pressed")) === "true" && (await texto(s, "#de-onde-vem .dov-frase:last-child")).includes(nome), "0.12.4: clicar num motivo mostra a frase dele"); }
     ok(await s.$eval("#mc-corpo", (x) => x.querySelector(":scope > .mon-mapa")?.nextElementSibling?.id === "de-onde-vem") && !(await s.$("#mc-corpo .mon-mapa .mon-motivos")), "0.11.4: De onde vem vem logo depois de Quando acontece, sem repetir os motivos");
     await s.click("#mc-corpo .mon-mapa button:text-is('Atrasos')");
-    ok(/no SLA/.test(await texto(s, "#de-onde-vem .dov-fluxo")) && /Maior origem dos atrasos/.test(await texto(s, "#de-onde-vem .dov-frases")), "0.11.4: cada motivo com o que tira do SLA, e a frase da maior origem");
+    ok(/no SLA/.test(await texto(s, "#de-onde-vem .dov-barras")) && /Maior motivo dos atrasos/.test(await texto(s, "#de-onde-vem .dov-frases")), "0.11.4: cada motivo com o que tira do SLA, e a frase da maior origem");
     await s.click("#mc-corpo .mon-cel.n0, #mc-corpo .mon-cel.n1, #mc-corpo .mon-cel.n2, #mc-corpo .mon-cel.n3, #mc-corpo .mon-cel.n4");
     ok(await esperar(s, "#mc-corpo .mon-mapa-lado >> text=Impacto no SLA geral"), "009z29: o horário escolhido mostra o impacto no SLA geral");
     ok(await esperar(s, "#mc-corpo .mon-faixa .mon-cel-dias .mon-dia-chip") && !(await s.$("#mc-corpo .mon-mapa-lado .mon-cel-dias"))
@@ -1627,8 +1631,10 @@ try {
     }
     // 0.11.4: o horário do mapa filtra De onde vem; a faixa leva à tela em que se resolve; Todas as cidades
     ok(/^De onde vem: (domingo|segunda|terça|quarta|quinta|sexta|sábado) \d+h$/.test(await texto(s, "#de-onde-vem h3")), "0.11.4: com um horário escolhido no mapa, De onde vem mostra só ele: " + await texto(s, "#de-onde-vem h3"));
+    await s.click("#mc-corpo .mon-cel.n4");   // um horário com atraso
+    ok(await esperar(s, "#de-onde-vem .dov-fluxo .dov-linha:has-text('Loja do Teste')") && /Parceiro: %/.test(await texto(s, "#de-onde-vem .dov-fluxo")), "0.12.4: com o horário escolhido, De onde vem mostra os parceiros");
     await s.click("#de-onde-vem >> text=Ver todos os horários");
-    ok(await esperar(s, "#de-onde-vem h3:text-is('De onde vem')") && !(await s.$("#mc-corpo .mon-cel.on")), "0.11.4: Ver todos os horários volta ao período inteiro");
+    ok(await esperar(s, "#de-onde-vem h3:text-is('De onde vem')") && !(await s.$("#mc-corpo .mon-cel.on")) && await esperar(s, "#de-onde-vem:not(:has(.dov-fluxo)) .dov-barra"), "0.11.4: Ver todos os horários volta ao período inteiro, só com os motivos");
     // com uma cidade só (Lagarto, neste banco) o seletor fica escondido, desde a 0.11.3: a escolha vai pelo próprio campo
     await s.selectOption("#mc-cidade", "*", { force: true });
     ok(await esperar(s, "#por-cidade tbody tr") && (await s.$eval("#mc-cidade", (x) => x.value)) === "*", "0.11.4: Todas as cidades abre com a tabela Por cidade");
