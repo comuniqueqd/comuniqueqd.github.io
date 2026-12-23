@@ -944,15 +944,15 @@ try {
     await m.reload();
     ok(await esperar(m, "#at-g-comvoce .fila-card:has-text('aguardando análise') .etq-cidade"), "0.2.1: o cartão de cadastros avisa quantos são da sua cidade");
     await m.screenshot({ path: path.join(PRINTS, "m2-fila-aceite.png"), fullPage: true });
-    // 0.12.4 (pedido do usuário): filtros num quadro com fundo e sem as descrições
+    // 0.12.5 (pedido do usuário): filtros num quadro com fundo e sem as descrições
     { const q = await m.evaluate(() => { const c = (s) => getComputedStyle(document.querySelector(s)).backgroundColor; return { quadro: c(".fila-topo"), pagina: c("body"), dentro: !!document.querySelector(".fila-topo #at-fila-filtros #at-hist"), txt: document.querySelector("#v-at-pendencias").innerText }; });
-      ok(q.dentro && q.quadro !== q.pagina && q.quadro !== "rgba(0, 0, 0, 0)", "0.12.4: os filtros da Minha fila ficam num quadro com fundo: " + q.quadro);
-      ok(await texto(m, "#topo-titulo") === "Minha fila" && await m.evaluate(() => document.querySelector(".fila-topo h2").classList.contains("titulo-no-topo")), "0.12.4: no computador o título Minha fila fica no topo, fora do quadro");
-      ok(await m.getAttribute("#at-fila-filtros [data-filtro=tudo]", "aria-pressed") === "true", "0.12.4: Tudo começa marcado");
-      ok(!/O que está com você|Pedidas para você|O que você aceitou|Para acompanhar/.test(q.txt), "0.12.4: a Minha fila não tem mais as descrições"); }
+      ok(q.dentro && q.quadro !== q.pagina && q.quadro !== "rgba(0, 0, 0, 0)", "0.12.5: os filtros da Minha fila ficam num quadro com fundo: " + q.quadro);
+      ok(await texto(m, "#topo-titulo") === "Minha fila" && await m.evaluate(() => document.querySelector(".fila-topo h2").classList.contains("titulo-no-topo")), "0.12.5: no computador o título Minha fila fica no topo, fora do quadro");
+      ok(await m.getAttribute("#at-fila-filtros [data-filtro=tudo]", "aria-pressed") === "true", "0.12.5: Tudo começa marcado");
+      ok(!/O que está com você|Pedidas para você|O que você aceitou|Para acompanhar/.test(q.txt), "0.12.5: a Minha fila não tem mais as descrições"); }
     { const tam = m.viewportSize(); await m.evaluate(() => { document.documentElement.dataset.theme = "dark"; }); await m.waitForTimeout(400); await m.screenshot({ path: path.join(PRINTS, "m2-fila-escuro.png") });
       await m.evaluate(() => { delete document.documentElement.dataset.theme; });
-      for (const w of [320, 390]) { await m.setViewportSize({ width: w, height: 844 }); ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `0.12.4: a Minha fila não rola para o lado a ${w} px`); }
+      for (const w of [320, 390]) { await m.setViewportSize({ width: w, height: 844 }); ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `0.12.5: a Minha fila não rola para o lado a ${w} px`); }
       await m.waitForTimeout(400); await m.screenshot({ path: path.join(PRINTS, "m2-fila-celular.png") }); await m.setViewportSize(tam); }
     await m.click("#at-g-comvoce .fila-card:has-text('aguardando análise') >> text=Ver os cadastros");
     ok(await esperar(m, "#at-g-comvoce .tira-card.para-mim:has-text('Sua cidade')")

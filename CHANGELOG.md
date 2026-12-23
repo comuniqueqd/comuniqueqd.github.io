@@ -2,14 +2,14 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
-## 0.12.4 (22/12/2026)
+## 0.12.5 (22/12/2026)
 
-Só front, sem SQL. Prévia aprovada pelo usuário. Sai depois da 0.12.3.
+Só front, sem SQL. Prévia aprovada pelo usuário. Sai depois da 0.12.4.
 
 - **Minha fila**: o botão da próxima tarefa, os filtros e o Histórico ficam num quadro com fundo (antes soltos no bege da página), com a borda dos filtros mais escura.
 - Saíram a frase do topo e as descrições embaixo de "Esperando seu aceite", "Com você" e "Que você pediu".
 - "Tudo" aparece marcado logo que a tela abre (antes nenhum filtro ficava marcado).
-- Teste: o bloco 0.12.4 do e2e (prints `m2-fila-aceite`, `m2-fila-celular` e `m2-fila-escuro`).
+- Teste: o bloco 0.12.5 do e2e (prints `m2-fila-aceite`, `m2-fila-celular` e `m2-fila-escuro`).
 
 ## 0.12.0 (22/12/2026)
 

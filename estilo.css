@@ -3024,7 +3024,7 @@ tr.falta td { background: var(--warn-soft); }
 /* no celular as etiquetas do dia não aparecem (como os ícones): a legenda delas também não */
 @media (max-width: 760px) { .leg-etq { display: none; } }
 
-/* 0.12.4 (pedido do usuário): o topo da Minha fila num quadro com fundo; filtros com a borda dos controles e o escolhido como nas Tratativas */
+/* 0.12.5 (pedido do usuário): o topo da Minha fila num quadro com fundo; filtros com a borda dos controles e o escolhido como nas Tratativas */
 .fila-topo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lista); padding: var(--s4); margin-bottom: var(--s5); }
 .fila-topo .inicio-topo { display: contents; }
 .fila-topo h2 { margin: 0; align-self: center; }
