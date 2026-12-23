@@ -2,6 +2,12 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.12.1 (22/12/2026)
+
+Só front, sem SQL. Pedido do usuário. Sai com o aviso de versão nova, porque a 0.12.0 saiu no mesmo dia.
+
+- Atendimento: "Notícias sobre parceiros" passa a ser o segundo quadro da coluna da direita, logo depois de "Seus registros" (antes era o último).
+
 ## 0.12.0 (22/12/2026)
 
 `supabase/v0.12.0-calendario-mais-util.sql` (funções novas, uma coluna em `clima_dia` e dois modelos de mensagem; pode rodar de novo; rodar antes de publicar). Spec `docs/specs/inicio-ficha-calendario.md` (parte F, itens 1, 2, 3, 5 e 9).
