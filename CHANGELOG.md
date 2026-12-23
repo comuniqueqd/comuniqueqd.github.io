@@ -2,6 +2,15 @@
 
 A partir da 0.1.0 o Comunique usa versões no formato semver (`MAIOR.MENOR.CORREÇÃO`). A história das versões 008 e 009 está no `CLAUDE.md`.
 
+## 0.12.4 (23/12/2026)
+
+Só front, sem SQL. Pedido do usuário.
+
+- **De onde vem só com os motivos** (Monitoramento, aba Cidade): com uma cidade e sem horário escolhido, a parte mostra os motivos dos atrasos e as etapas dos cancelamentos em barras, sem parceiro nenhum. Ao clicar num horário do mapa, o desenho com os parceiros aparece só com aquele horário. "Ver todos os horários" volta aos motivos.
+- Em Todas as cidades nada muda: o desenho liga os motivos às cidades. "O que mais subiu" era por parceiro e fica só no horário escolhido e em Todas as cidades.
+- Todas as cidades abre sempre em 7 dias inteiros: quando os dados paravam antes de ontem, o período saía menor ou maior.
+- Teste: bloco 0.12.4 do e2e.
+
 ## 0.12.3 (22/12/2026)
 
 `supabase/v0.12.2-busca-com-aprovacao.sql` (só a função `busca_rapida`, de leitura; pode rodar de novo; rodar **antes** de publicar). Prévia aprovada pelo usuário em 22/12/2026.
