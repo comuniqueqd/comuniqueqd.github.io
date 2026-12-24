@@ -2677,7 +2677,7 @@ tr.falta td { background: var(--warn-soft); }
 .hq-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .hq { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--bg); min-height: 128px; cursor: pointer; font-size: 14px; color: var(--ink); }
-.hq:hover { border-color: var(--line-forte); }
+@media (hover: hover) { .hq:hover { border-color: var(--line-forte); } }   /* no toque, a borda ficava presa */
 .hq:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hq.foco { background: var(--warn-soft); border-color: var(--ambar); }
 .hq-t { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -3060,3 +3060,34 @@ button.busca-nome:hover { text-decoration: underline; text-underline-offset: 3px
   #at-filtros { grid-column: 1; grid-row: 1; }
   #at-proxima { grid-column: 2; grid-row: 1; min-height: 36px; }
 }
+
+/* 0.12.7 (pedido do usuário): o começo de Tarefas para hoje no celular. Sem a saudação e a data (no computador elas ficam na barra lateral);
+   o título continua para o leitor de tela e para o atalho "Ir para o conteúdo" */
+#v-inicio.modo-hoje > #ola, #v-inicio.modo-hoje > #inicio-dia { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.hoje-cidades > .hoje-pedir { order: 1; }
+.hoje-cidades > .hoje-atd { order: 2; }
+@media (max-width: 1023px) {
+  /* cabeçalho: símbolo, busca, tema e sino com a mesma altura */
+  header.top h1 a { display: flex; }
+  .who .busca-topo input { height: 34px; }
+  .who .sino { min-width: 40px; height: 34px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .who .sino svg.ic { margin-right: 0; }
+  .who .sino[data-novas="true"] svg.ic { margin-right: .35em; }
+  #v-inicio.modo-hoje section.hoje { margin-top: 0; }
+}
+@media (max-width: 760px) {
+  .hoje-titulo { margin-bottom: 0; }
+  .hoje-cidades { margin-bottom: var(--s3); }
+  .hoje-cidades > .meta { flex: 1 1 calc(100% - 170px); min-width: 0; }
+  .hoje-cidades > .hoje-pedir { order: 0; margin-left: 0; padding-inline: 0; }
+  /* com cidades próprias: rótulo e link numa linha, as cidades na outra, o seletor e o atendimento na última */
+  .hoje-cidades:has(> .hoje-pil)::before, .hoje-cidades:has(> .hoje-pil)::after { content: ""; order: 1; flex: 1 1 100%; margin-top: calc(-1 * var(--s2)); }
+  .hoje-cidades > .hoje-pil { order: 2; min-height: 38px; }
+  .hoje-cidades:has(> .hoje-pil)::after { order: 3; }
+  .hoje-cidades > .hoje-outra { order: 4; flex: 20 1 120px; min-width: 0; height: 44px; }
+  .hoje-cidades > .hoje-atd { order: 5; flex: 1 0 auto; margin-left: 0; height: 44px; }
+  .hoje-cab-l .mm-tit { flex: 1 1 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .mm-tit h4 { min-width: 0; }
+  .mm-seg { flex: none; }
+}
+@media (max-width: 359px) { .hoje-cab-l .mm-tit { flex-wrap: wrap; } .tl-linha > .tl-busca { min-width: 0; width: 100%; } }

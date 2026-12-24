@@ -163,7 +163,7 @@
   document.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); abrirPaleta(); }
   });
-  campo.placeholder = "Buscar ID ou nome (Ctrl+K)";
+  campo.placeholder = matchMedia("(pointer: coarse)").matches ? "Buscar ID ou nome" : "Buscar ID ou nome (Ctrl+K)";   // 0.12.7: sem o atalho de teclado no celular
 
   // ---------- o que há de novo ----------
   const VERSAO = "0.12.3";
